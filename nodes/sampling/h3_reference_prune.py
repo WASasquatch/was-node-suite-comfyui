@@ -1,0 +1,155 @@
+"""Drop the repeated reference tokens of a MiniMax H3 prompt."""
+
+from __future__ import annotations
+
+import torch
+from comfy_api.latest import io, ui
+
+from ...modules import log
+from ...modules.sampling import h3_reference_prune as prune
+
+logger = log.get_logger("nodes.h3_reference_prune")
+
+NODE_NAME = "H3 Reference Token Prune"
+
+
+class H3ReferenceTokenPrune(io.ComfyNode):
+    """Sample MiniMax H3 without the reference tokens that repeat."""
+
+    @classmethod
+    def define_schema(cls) -> io.Schema:
+        return io.Schema(
+            node_id="WASH3ReferenceTokenPrune",
+            display_name=NODE_NAME,
+            search_aliases=[
+                "WASH3ReferenceTokenPrune", NODE_NAME,
+                "token prune",
+                "token merging",
+                "reference tokens",
+                "static background",
+                "minimax h3",
+                "ref2va",
+                "speed",
+                "low vram",
+            ],
+            category="WAS Suite/Sampling",
+            description=(
+                "Make MiniMax H3 skip the parts of its reference videos and pictures that repeat: "
+                "patches that stay the same from frame to frame, and flat areas such as a plain "
+                "backdrop or letterbox bars. Steps run faster and lighter the more of a reference "
+                "holds still. The map shows what is kept."
+            ),
+            inputs=[
+                io.Model.Input("model", tooltip="The MiniMax H3 model, after any LoRA or patch."),
+                io.Conditioning.Input(
+                    "conditioning",
+                    optional=True,
+                    tooltip=(
+                        "The positive prompt carrying the references, to draw the map and count "
+                        "the tokens before sampling. Unwired = no map; pruning is the same."
+                    ),
+                ),
+                io.Float.Input(
+                    "motion_threshold",
+                    default=0.25,
+                    min=0.0,
+                    max=2.0,
+                    step=0.01,
+                    tooltip=(
+                        "How alike a patch and the last kept one at its place must be to count "
+                        "as unchanged: `0` = keep every frame; `0.25` = default; `0.5` = slow "
+                        "drift and grain dropped too."
+                    ),
+                ),
+                io.Float.Input(
+                    "flat_threshold",
+                    default=0.1,
+                    min=0.0,
+                    max=2.0,
+                    step=0.01,
+                    tooltip=(
+                        "How alike a patch and all its neighbours must be to count as flat: "
+                        "`0` = keep flat areas whole; `0.1` = default, plain colour only; `0.3` "
+                        "= soft gradients and blur too."
+                    ),
+                ),
+                io.Combo.Input(
+                    "references",
+                    options=prune.KINDS,
+                    default=prune.KINDS[0],
+                    tooltip=(
+                        "`videos and pictures` = default, both pruned; `videos` or `pictures` = "
+                        "that kind alone. A picture loses only flat areas. First and last frames "
+                        "are never pruned."
+                    ),
+                ),
+                io.Int.Input(
+                    "anchor_spacing",
+                    default=prune.ANCHOR,
+                    min=1,
+                    max=16,
+                    advanced=True,
+                    tooltip=(
+                        "Flat areas keep one patch in this many each way: `4` = default, 1 in "
+                        "16; `1` = all of them; `8` = 1 in 64."
+                    ),
+                ),
+            ],
+            outputs=[
+                io.Model.Output(
+                    display_name="model",
+                    tooltip="The model sampling without the dropped reference tokens, for a guider or sampler.",
+                ),
+                io.String.Output(
+                    display_name="report",
+                    tooltip="Reference tokens kept and dropped, per reference, or the settings when no conditioning is wired.",
+                ),
+            ],
+        )
+
+    @classmethod
+    def execute(cls, model, conditioning=None, motion_threshold=0.25, flat_threshold=0.1,
+                references=prune.KINDS[0], anchor_spacing=prune.ANCHOR) -> io.NodeOutput:
+        """Patch the model and draw the map.
+
+        Raises:
+            ValueError: The model is not MiniMax H3.
+        """
+        settings = prune.Settings(float(motion_threshold), float(flat_threshold),
+                                  int(anchor_spacing), references)
+        patched = prune.apply(model, settings)
+        found = prune.reference_latents(conditioning)
+        if not settings.active:
+            report = "Off: both thresholds are 0, every reference token is kept."
+            return io.NodeOutput(patched, report)
+        if not found:
+            report = (
+                f"motion {settings.motion:g}, flat {settings.flat:g}, {references}. "
+                + ("The conditioning carries no reference pictures or videos."
+                   if conditioning is not None else "Wire conditioning to see the map."))
+            return io.NodeOutput(patched, report)
+        lines, sheets, total, left = [], [], 0, 0
+        for index, (video, latent) in enumerate(found, start=1):
+            named = f"{'video' if video else 'picture'} {index}"
+            tokens = latent.shape[2] * (latent.shape[3] // 2) * (latent.shape[4] // 2)
+            total += tokens
+            if not settings.covers(video):
+                left += tokens
+                lines.append(f"{named}: {tokens} tokens, not pruned")
+                continue
+            classes, keep = prune.classify(latent, settings)
+            kept = int(keep.sum())
+            left += kept
+            lines.append(f"{named}: {kept} of {tokens} tokens kept ({100.0 * kept / tokens:.0f}%)")
+            sheets.append(prune.sheet(latent, classes, keep, f"{named}, {kept} of {tokens} tokens kept"))
+        summary = f"{left} of {total} reference tokens kept, {total - left} dropped ({100.0 * (total - left) / max(1, total):.0f}%)"
+        report = "\n".join([summary] + lines)
+        logger.info("%s: %s", NODE_NAME, summary)
+        if not sheets:
+            return io.NodeOutput(patched, report)
+        high = max(s.shape[0] for s in sheets)
+        wide = max(s.shape[1] for s in sheets)
+        batch = torch.zeros(len(sheets), high, wide, 3)
+        for slot, drawn in enumerate(sheets):
+            batch[slot, :drawn.shape[0], :drawn.shape[1]] = drawn
+        return io.NodeOutput(patched, report, ui=ui.PreviewImage(batch))

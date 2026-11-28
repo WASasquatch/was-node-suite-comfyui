@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **781** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **782** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-694 of them load in a fresh install. The other 87 wait behind a switch that starts off.
+695 of them load in a fresh install. The other 87 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 533 |
+| [Always loaded](#always-loaded) | always on | 534 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`legacy.cache`](#legacycache) | off | 2 |
@@ -41,7 +41,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-533 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+534 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
@@ -83,7 +83,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Logic/Switch](#was-suitelogicswitch) (9)
 - [WAS Suite/Number](#was-suitenumber) (5)
 - [WAS Suite/Number/Operations](#was-suitenumberoperations) (19)
-- [WAS Suite/Sampling](#was-suitesampling) (40)
+- [WAS Suite/Sampling](#was-suitesampling) (41)
 - [WAS Suite/Text](#was-suitetext) (13)
 - [WAS Suite/Text/Dictionary](#was-suitetextdictionary) (7)
 - [WAS Suite/Text/List](#was-suitetextlist) (12)
@@ -14010,6 +14010,36 @@ Read the trained step times of the PTD file a MiniMax H3 model carries, for Samp
 |---|---|---|
 | `sigmas` | `SIGMAS` | The file's trained step times: `0.999, 0.947, 0.857, 0.667, 0` for fl2va 4 step, `1.0, 0.973, 0.923, 0.8, 0` for Ref2VA 4 step. |
 | `steps` | `INT` | Steps the file was trained for: `4`, `6` or `8`. |
+
+</details>
+
+<a id="node-wash3referencetokenprune"></a>
+<details>
+<summary><b>H3 Reference Token Prune</b></summary>
+
+Make MiniMax H3 skip the parts of its reference videos and pictures that repeat: patches that stay the same from frame to frame, and flat areas such as a plain backdrop or letterbox bars. Steps run faster and lighter the more of a reference holds still. The map shows what is kept.
+
+| | |
+|---|---|
+| Node id | `WASH3ReferenceTokenPrune` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA or patch. |
+| `motion_threshold` | `FLOAT` | Yes | 0.25 |  | How alike a patch and the last kept one at its place must be to count as unchanged: `0` = keep every frame; `0.25` = default; `0.5` = slow drift and grain dropped too. |
+| `flat_threshold` | `FLOAT` | Yes | 0.1 |  | How alike a patch and all its neighbours must be to count as flat: `0` = keep flat areas whole; `0.1` = default, plain colour only; `0.3` = soft gradients and blur too. |
+| `references` | `COMBO` | Yes | videos and pictures | `videos and pictures`, `videos`, `pictures` | `videos and pictures` = default, both pruned; `videos` or `pictures` = that kind alone. A picture loses only flat areas. First and last frames are never pruned. |
+| `anchor_spacing` | `INT` | Yes | 4 |  | Flat areas keep one patch in this many each way: `4` = default, 1 in 16; `1` = all of them; `8` = 1 in 64. |
+| `conditioning` | `CONDITIONING` | No |  |  | The positive prompt carrying the references, to draw the map and count the tokens before sampling. Unwired = no map; pruning is the same. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model sampling without the dropped reference tokens, for a guider or sampler. |
+| `report` | `STRING` | Reference tokens kept and dropped, per reference, or the settings when no conditioning is wired. |
 
 </details>
 

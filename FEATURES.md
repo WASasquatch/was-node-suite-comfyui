@@ -455,7 +455,7 @@ prompt, and its other text files, such as `references/layout.md`, leave Load Sys
 answers.
 
 The library ships with built-in prompt enhancers under **Built-in**, read-only, one folder per
-model family: FLUX.1 to FLUX 3 Klein, Krea 2, LTX-Video and LTX-2, MiniMax H3 and H3 Image, Wan, HunyuanVideo,
+model family: FLUX.1 to FLUX 3 Klein, Krea 2, LTX-Video and LTX-2, MAGI-2, MiniMax H3 and H3 Image, Wan, HunyuanVideo,
 Kandinsky 6, Qwen-Image, Z-Image, ERNIE Image, MOSS-Image, Fibo and the tag-based SDXL models. Each
 turns a short idea, a picture or an edit request into the prompt that model reads, and where the
 model's makers publish an enhancer prompt, it is theirs, unchanged or with its changes listed.

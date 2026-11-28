@@ -134,6 +134,8 @@ Most take the idea as it is typed. These want something more:
 | MiniMax H3 Image to Video, First and Last Frame, Last Frame | The clip length in seconds in the request, such as `8 seconds` |
 | MiniMax H3 Reference to Video | Each reference by its label, such as `Picture 1: my dog. Audio 1: my voice.`, then what happens |
 | MiniMax H3 Image Prompt Enhancer | The idea as typed, on a model that reasons with `thinking` on. On LLM Query Engine, the skill's `documents` go into an LLM index and `Built-in/MiniMax H3/MiniMax H3 Image Caption Brief.md` into `qa_prompt` |
+| MAGI-2 Prompt Writer | What happens, with any spoken lines and on-screen text quoted, the length in seconds and the aspect ratio, such as `12 seconds, 9:16`. A first frame or reference pictures go on the generating node's `image` input, named in the request as `Image 1`, `Image 2`. `thinking` on, 8000 tokens |
+| MAGI-2 Chinese Translation | The English prompt from MAGI-2 Prompt Writer, alone. `thinking` off, 8000 tokens |
 
 | Built-in | Its answer goes to |
 |---|---|
@@ -141,6 +143,7 @@ Most take the idea as it is typed. These want something more:
 | MOSS-Image Prompt Enhancer | MOSS-Image Compile Prompt, which turns a layout into the prompt MOSS-Image reads |
 | MiniMax H3 Image Prompt Enhancer | JSON Extract String with the key `expanded_caption`, then the H3 Image text encoder. `aspect_ratio` names one of 1:1, 5:4, 4:3, 3:2, 16:9, 21:9, 4:5, 3:4, 2:3 and 9:16 |
 | MiniMax H3 | MiniMax H3 Conditioning |
+| MAGI-2 Prompt Writer | MAGI-2 Chinese Translation on a second generating node, then MAGI-2 with its prompt enhancer off |
 | Any other | The model's text encoder |
 
 ### Settings the makers use
@@ -157,6 +160,16 @@ Most take the idea as it is typed. These want something more:
 | ERNIE Image | ERNIE's own `ernie-image-prompt-enhancer`, which ignores a system prompt | temperature 0.6 |
 
 ### The built-ins
+
+**Code**
+
+| Prompt | Writes | From |
+|---|---|---|
+| Code Planner | Turns a coding request, or feedback on code already written, into a short plan of files, signatures, tasks and the inputs the code must survive, for Code Writer | obra/superpowers, changed |
+| Code Reviewer | Reviews code against its plan and the request, reporting only the problems the author would fix, each with a severity, an exact line to find it by and the fix | OpenAI Codex and obra/superpowers, changed |
+| Code Reviser | Answers a review finding by finding, fixing what is right and declining what is wrong, then writes only the fixes as SEARCH/REPLACE blocks for Apply Code Edits | obra/superpowers and Aider, changed |
+| Code Writer | Writes the code a plan describes, as whole files on the first round and as SEARCH/REPLACE blocks after that, for Apply Code Edits | Aider, changed |
+| ComfyUI Node Authoring | How a ComfyUI custom node is built on the V3 API, to add to the Code Planner, Writer, Reviewer and Reviser prompts | the pack |
 
 **ERNIE Image**
 
@@ -238,6 +251,14 @@ Most take the idea as it is typed. These want something more:
 | LTX-Video Image to Video Enhancer | A request and a description of the first frame become one shot description, the image first. Send the request, then the frame's caption | Lightricks |
 | LTX-Video Text to Video Enhancer | A short idea becomes one chronological shot description of at most 150 words | Lightricks |
 
+**MAGI-2**
+
+| Prompt | Writes | From |
+|---|---|---|
+| MAGI-2 Chinese Translation | Translates an English MAGI-2 caption into Simplified Chinese, copying its headings, keys, identifiers, numbers, spoken lines and on-screen text character for character | the pack |
+| MAGI-2 Prompt Brief | The request side of the MAGI-2 Prompt Writer skill, for LLM Query Engine's `qa_prompt` | the pack |
+| MAGI-2 Prompt Writer (skill) | A request, and any first frame or references, become one MAGI-2 caption with its shots, cuts, sound, speech and references timed to the second, in English, or in Simplified Chinese when asked. Its documents cover motion, contact, materials, continuity, camera, sound, first frames and content profiles | SandAI, changed |
+
 **MOSS-Image**
 
 | Prompt | Writes | From |
@@ -251,6 +272,8 @@ Most take the idea as it is typed. These want something more:
 | Prompt | Writes | From |
 |---|---|---|
 | MiniMax H3 First and Last Frame | Writes one MiniMax H3 prompt that moves from a first frame to a last frame, with the alignment line and the three fields H3 reads | the pack |
+| MiniMax H3 Image Caption Brief | The request side of the MiniMax H3 Image Prompt Enhancer skill, for LLM Query Engine's `qa_prompt` | the pack |
+| MiniMax H3 Image Prompt Enhancer (skill) | Turns a short idea into the long, literal caption MiniMax H3 Image renders best and picks its aspect ratio, as one JSON object. Its documents cover people, light, motion, hands, lettering and designed pages | the pack |
 | MiniMax H3 Image to Video | Writes one MiniMax H3 prompt that starts from a first frame and develops it forward, with the alignment line and the three fields H3 reads | the pack |
 | MiniMax H3 Last Frame | Writes one MiniMax H3 prompt that builds up to a given last frame, with the alignment line and the three fields H3 reads | the pack |
 | MiniMax H3 Reference to Video | Writes one MiniMax H3 full-reference prompt, the six sections H3 reads when pictures, videos or audio define the people, places and sound | the pack |
@@ -275,6 +298,12 @@ Most take the idea as it is typed. These want something more:
 |---|---|---|
 | Illustrious and NoobAI Tag Writer | Turns an idea into a Danbooru tag prompt in the order Illustrious XL, NoobAI-XL and Animagine XL were trained on, with their quality and year tags | the pack |
 | Pony Diffusion V6 Tag Writer | Turns an idea into a Pony Diffusion V6 XL prompt that opens with the full score string, then a plain description and the tags | the pack |
+
+**Three**
+
+| Prompt | Writes | From |
+|---|---|---|
+| Three Blockout Scene Writer (skill) | Turns a scene described in words into the JSON Three Blockout Scene builds, with props, posed people and a shot list the camera cuts between | the pack |
 
 **Wan**
 
