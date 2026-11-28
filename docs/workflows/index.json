@@ -443,6 +443,12 @@
       "description": "The affine extend loop's anime video, its scenes opened on cuts and continued by carries, each segment sampled with the affine transform."
     },
     {
+      "file": "text-encoder-bridge.json",
+      "section": "MiniMax H3 video",
+      "title": "Text Encoder Bridge",
+      "description": "MiniMax H3 text to video with its prompt encoded by Qwen3-VL-8B through Text Encoder Bridge, and the muted row that calibrates the bridge once from H3's own 32B encoder."
+    },
+    {
       "file": "kandinsky6-lite-distill.json",
       "section": "Kandinsky 6 video",
       "title": "Kandinsky 6 Lite distilled",

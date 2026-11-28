@@ -524,6 +524,40 @@ layer are int8 convrot in all three.
 | `reads text only` | Qwen3 14B and 32B take no picture. Use a Qwen3-VL or Gemma 3 file for pictures |
 | Writing is slow | The file is larger than the graphics card's memory, so part of its weights streams for every token. Pick the file that fits the card in the table above |
 
+## Text encoder bridges
+
+**Text Encoder Bridge** lists the `.safetensors` files in `ComfyUI/models/text_encoder_bridges`,
+and any folder `extra_model_paths.yaml` lists under the key `text_encoder_bridges`. **Text Encoder
+Bridge Calibrate** saves there. A bridge works with any precision of the encoder it was calibrated
+from, and only with that encoder.
+
+| Pair | Source file | Target file | Carries |
+|---|---|---|---|
+| MiniMax H3 from Qwen3-VL-8B | `qwen3vl_8b_fp8_scaled.safetensors`, 9.9 GB | `qwen3vl_32b_minimax_h3_int8_convrot.safetensors`, 25.3 GB | Text, and reference pictures through a picture map; shared token ids |
+| MOSS-Image from Qwen3-VL-4B | `qwen3vl_4b_fp8_scaled.safetensors` | `qwen3.5_9b_int8_convrot.safetensors` | Text; token streams lined up by text |
+
+Each pair loads both files with Load CLIP, the source with its type left at `stable_diffusion`
+and the target with its model's own type. A bridge's picture rows follow a reference's broad look
+only; the picture itself still reaches MiniMax H3 through its VAE as a first frame or reference.
+
+| In a bridge file | Holds |
+|---|---|
+| `text.weight`, `text.mean_x`, `text.inv_std_x`, `text.mean_y`, `text.scale` | The map for text rows |
+| `vision.*` | The same for picture rows, when calibrated with pictures |
+| `special.ids`, `special.bias` | An offset per special token, such as H3's picture brackets |
+| `prefix.<n>.ids`, `prefix.<n>.rows` | Openings many prompts share, and the target's exact rows for them |
+| `sink.row` | The target's first row, where it is the same for every prompt |
+| `tokenizer.*` | The target tokenizer's own state, where it has one |
+| `was_text_encoder_bridge` metadata | JSON naming both encoders, the layers read, and the held-out figures the panel shows |
+
+| Trouble | Cause |
+|---|---|
+| `was calibrated from ... and the CLIP wired in is ...` | The source CLIP is another model. Load the file the bridge was calibrated from |
+| `carries text only` | The encoders differ in tokenizers, so pictures cannot be lined up. Calibrate from an encoder sharing the target's tokenizer |
+| `is already bridged` | A bridged CLIP was wired into a bridge node. Wire the CLIP from Load CLIP |
+| `is not a single language-model text encoder` | The CLIP holds several encoders, such as FLUX.1's CLIP-L and T5, or is not a language model |
+| The bridge is missing from the menu | It was saved after the page loaded. Refresh the node definitions |
+
 ## Quantized models
 
 **Quantize Model** writes to `ComfyUI/output/diffusion_models/` by default, numbered

@@ -190,6 +190,11 @@ header, read up to 64 MB and never past the file's size, names a Parametric Traj
 Distillation release. It loads with `safe_load`, and every other file goes to ComfyUI's own
 loader unchanged.
 
+A text encoder bridge in `models/text_encoder_bridges` names the tokenizer of the encoder it
+answers as. The pack builds that tokenizer only when the name is a tokenizer class defined in a
+module of ComfyUI's `comfy.text_encoders` package, and reads the file with `safetensors`, its
+header at most 1 MB and its tensor shapes checked against the header before use.
+
 A glob pattern, a file name prefix, a frame cache name, and a name or folder typed below a
 folder the node has already chosen are refused before anything is listed or resolved when they
 name another machine, carry a drive, start at a root, or hold a segment of dots and spaces alone
@@ -287,6 +292,7 @@ folder, and the temporary folder the ODT export makes for itself.
 | `modules/archive/save.py` | The `.part` file Zip Save writes, renamed over the archive once complete or removed when the write fails, and a leftover `.part` of the same name |
 | `modules/latent/h3_clip_file.py` | The `.part` file H3 Save Clip writes, renamed over the clip once complete |
 | `modules/latent/h3_refmods.py` | The `.part` file MiniMax H3 Save RefMod writes in `models/refmods`, renamed over the RefMod once complete or removed when the write fails. A file of that name the pack did not write is refused before anything is written |
+| `modules/model/encoder_bridge/files.py` | The `.part` file Text Encoder Bridge Calibrate writes in `models/text_encoder_bridges`, renamed over the bridge once complete or removed when the write fails. A file of that name the pack did not write is refused before anything is written |
 | `modules/interface/preview.py` | Mask editor uploads in `input/clipspace/` written in the last ten minutes, as the route table below states |
 | `modules/util/file_listing.py` | Its own `file_menus.json` in `ComfyUI/user/was-node-suite`, replaced through a `.tmp` file beside it, and that `.tmp` file when the write fails |
 | `modules/image/image_library.py` | Its own vector files in `ComfyUI/user/was-node-suite/image_library`, named by 24 hex digits and `-text.npz` or `-picture.npz`, each replaced through a `.tmp` file beside it, and that `.tmp` file when the write fails |

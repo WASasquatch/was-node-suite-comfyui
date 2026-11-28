@@ -1,0 +1,558 @@
+integrated_multimodal_description: [Shot 1] Cinematic 35mm film look, shallow depth of field. A medium close-up of a woman in a rain-soaked trench coat standing under a flickering neon sign in a narrow alley. At 00:02.000, she turns her head slowly to the left and exhales a white plume of breath. The camera pushes in slowly on her face.
+overall_soundscape: steady rain on metal awnings, a low electrical buzz from the sign, distant traffic hiss.
+non_diegetic_music: slow synth pad in D minor, sparse piano notes, 70 BPM, quiet and building.
+===
+A red fox trots across a snowfield at dawn, its breath puffing in the cold air. The camera tracks alongside at ground level, low and smooth. The fox stops, ears swiveling, then pounces headfirst into the snow and comes up shaking powder from its face. Soft pink light, crisp natural sound of paws crunching snow, a faint wind.
+===
+integrated_multimodal_description: [Shot 1] Stop motion claymation, visible thumbprints in the clay, warm tabletop lighting. A small orange clay bear in a knitted scarf pushes a tiny wheelbarrow full of green clay apples along a wooden plank. At 00:02.500, one apple rolls off and the bear tilts its head, then waddles after it with short jerky steps.
+overall_soundscape: soft wooden clicks, tiny squeaky wheel, muffled studio room tone.
+non_diegetic_music: playful ukulele and glockenspiel, 110 BPM, bouncy.
+===
+integrated_multimodal_description: [Shot 1] Handheld found footage look, grainy night vision green tint, timestamp in the corner. Three teenagers creep down a basement staircase, flashlight beam jittering across damp concrete walls. <Subject 1> (S1), a boy with a shaky whisper, says, <d>[English] Did you hear that? Something moved down there.</d> At 00:04.000, a pale shape slides behind a stack of boxes and the camera whips toward it, then drops to the floor as the flashlight dies.
+overall_soundscape: heavy breathing, creaking wooden steps, dripping water, a low rumble that rises, a sharp clatter when the light falls.
+===
+Macro shot of a single drop of honey falling from a wooden dipper onto a stack of warm pancakes, the golden thread stretching and pooling slowly. Shallow focus, backlit amber glow, steam rising in the background. Gentle sizzle from a pan out of frame, a soft clink of a plate.
+===
+integrated_multimodal_description: [Shot 1] 2D anime style, bold cel shading, speed lines, vivid sunset sky. A teenage girl with a long ponytail sprints along a rooftop edge, pumping both arms, then leaps across a gap with her knees tucked. At 00:03.000 she lands in a roll and springs up, grinning, the wind snapping her scarf behind her. Camera follows in a sweeping side tracking move.
+overall_soundscape: rushing wind, rapid footsteps on tiles, a cloth flutter, distant city murmur.
+non_diegetic_music: driving rock guitar with fast drums, 160 BPM, energetic.
+===
+Drone shot rising over a turquoise lagoon ringed by white sand, a lone wooden outrigger canoe drifting in the center. The camera climbs and tilts down to reveal the coral shapes beneath the clear water. Bright midday sun, gentle lapping waves, a faint distant bird call.
+===
+integrated_multimodal_description: [Shot 1] Black and white silent-era film look, flickering projector grain, iris vignette. A clumsy man in a bowler hat tries to open a stubborn umbrella on a windy street. At 00:02.000 the umbrella snaps open and lifts him onto his toes, dragging him sideways. [Shot 2] At 00:04.500, the shot cuts to a wide view as he skids into a cart of cabbages and sits down heavily among them, tipping his hat.
+overall_soundscape: scratchy projector whir, no dialogue, faint wind, crunching cabbage.
+non_diegetic_music: upbeat honky-tonk piano, fast tempo, ragtime.
+===
+A single astronaut floats outside a space station as Earth turns slowly below, one gloved hand gripping a rail while the other holds a small wrench. The visor reflects the blue curve of the planet. Slow orbit around the figure. A muffled breathing hum inside the helmet, quiet metallic ticks.
+===
+integrated_multimodal_description: [Shot 1] Warm documentary interview framing, natural window light. <Subject 1> (S1), an elderly Mexican potter with weathered hands and a soft raspy voice, shapes a spinning clay bowl and says, <d>[Spanish] Mis manos recuerdan lo que mi cabeza olvida.</d> At 00:03.000 she smiles and lifts her wet thumb from the rim, leaving a perfect curve.
+overall_soundscape: wet clay squelching on a spinning wheel, a quiet electric motor hum, birds outside.
+non_diegetic_music: gentle nylon guitar, slow and warm.
+===
+A neon-lit ramen stall at night in a rainy Asian city. A cook flips a basket of noodles high in the air with a flick of his wrist, steam billowing under a paper lantern. Camera dollies in slowly past the steam to the bubbling broth. Sizzling, a clatter of bowls, rain on a tarp.
+===
+integrated_multimodal_description: [Shot 1] Hand-drawn 2D cartoon with thick outlines and flat colors, 1930s rubber hose animation style. A grinning cartoon cat in white gloves plays a bouncing upright bass, its whole body stretching and squashing with each note. At 00:03.000 the bass pops out a puff of musical notes that turn into tiny birds.
+overall_soundscape: cartoon boings, pizzicato plucks, tiny bird chirps.
+non_diegetic_music: swinging jazz trio with brushed drums, 140 BPM.
+===
+Underwater shot of a sea turtle gliding through a sunlit kelp forest, light rays shimmering through the swaying fronds. A school of silver fish scatters as the camera glides past. Muffled bubbles and a low distant hum of the ocean.
+===
+integrated_multimodal_description: [Shot 1] Glossy commercial look, crisp white studio, soft box lighting. A matte black wireless speaker sits on a pedestal as the camera orbits it slowly. At 00:02.000, a ring of blue light pulses around its base as the speaker lifts slightly on a cushion of vibrating water droplets that leap up in rhythm.
+overall_soundscape: deep bass thumps, water droplets popping, a clean electronic chime.
+non_diegetic_music: minimal electronic beat, 120 BPM, sleek and confident.
+===
+integrated_multimodal_description: [Shot 1] Cinematic wide, golden hour, anamorphic lens flare. A long freight train crosses a high steel trestle over a misty canyon, the camera locked off from the far ridge. At 00:03.000 a hawk glides through the lower left of the frame and banks toward the train. [Shot 2] At 00:06.000 the shot cuts to an inside cab view where an engineer, a woman with gray braids, rests one hand on the throttle and watches the horizon, her face lit amber. [Shot 3] At 00:09.000 the camera cranes up from the wheels on the tracks to reveal the full length of the train curling around the mountain. She lifts the other hand to adjust her cap.
+overall_soundscape: rhythmic wheel clatter on the trestle, a deep diesel throb, a long horn blast that echoes in the canyon, a hawk cry.
+non_diegetic_music: sweeping orchestral strings with a solo cello melody, majestic and slow, 60 BPM.
+===
+integrated_multimodal_description: [Shot 1] Dimly lit horror aesthetic, cold blue-green palette, handheld, shallow focus. A woman in a nightgown stands in a long hospital corridor with flickering fluorescent tubes. At 00:02.000 she raises her right hand slowly toward a door at the far end, her fingers trembling, and the door creaks open on its own. <Subject 1> (S1), a woman with a thin, cracked whisper, says, <d>[English] I told them it wasn't empty.</d> [Shot 2] At 00:07.000 the shot cuts to a low angle looking up at the doorway where a tall, thin silhouette stands motionless. The lights above it pop out one by one, stepping toward the camera. At 00:10.000 the corridor goes completely black and a single breath is heard very close.
+overall_soundscape: buzzing fluorescent tubes, a slow door creak, soft bare footsteps, glass pops, a close ragged breath, silence at the end.
+non_diegetic_music: low sub-bass drone with dissonant violin glissandi, rising tension.
+===
+integrated_multimodal_description: [Shot 1] Bright cheerful comedy look, saturated colors, static wide kitchen set. A heavyset chef in a tall hat balances five eggs on a spoon while walking toward a pot. <Subject 1> (S1), a booming man with a thick comic accent, says, <d>[English] Nobody breathes. Nobody blinks. This is cooking at the speed of art!</d> At 00:04.000 his left foot slides on a puddle of oil, his arms windmill, and the eggs launch upward in a perfect arc. [Shot 2] At 00:06.000, the shot cuts to a close-up of his upturned face with his eyes tracking the falling eggs. At 00:07.500 he bends his knees, spreads both arms wide and catches the eggs one by one in his hat, then peers inside and winces as the last one splats on his head.
+overall_soundscape: oil squelch, cartoonish slide whistle, egg cracks, a kitchen timer ticking.
+non_diegetic_music: bouncy brass band, mischievous.
+===
+integrated_multimodal_description: [Shot 1] Epic fantasy matte painting look, volumetric fog, painterly. A knight in dented silver armor kneels at the edge of a glowing blue lake, helmet resting on the ground beside her. She dips her gauntleted right hand into the water and the lake lights up in rippling threads of light. At 00:04.000 she stands, draws a sword whose blade carries the same glow, and turns her head to the dark treeline behind her. [Shot 2] At 00:08.000 the camera pulls back and cranes up over her shoulder to show a hundred pairs of amber eyes opening among the trees. She plants her left foot back and lowers the blade into a ready stance, her cape swirling in the rising wind.
+overall_soundscape: lapping water that shimmers into chimes, distant wolf howls, creaking armor, a sudden gust.
+non_diegetic_music: choir with deep war drums, minor key, 80 BPM, ominous and heroic.
+===
+integrated_multimodal_description: [Shot 1] Grainy 16mm vintage film from 1974, warm orange cast, soft focus. A family of four crowds around a station wagon packed with luggage at the edge of a desert highway. A father in wide sunglasses taps the hood and says, <d>[English] One more hour and we'll see the ocean, I promise.</d> <Subject 2> (S2), a girl of about eight with a high bright voice, says, <d>[English] You said that an hour ago!</d> At 00:05.000 the mother laughs, throws her head back, and pushes a strand of hair under her scarf. [Shot 2] At 00:07.000 the camera tilts up from the dusty tire to the endless road shimmering with heat, as the car doors slam one after the other.
+overall_soundscape: cicadas, dry wind, a car door thunk, an engine turning over, a radio crackling with a distant song.
+non_diegetic_music: laid-back country rock with slide guitar, 95 BPM.
+===
+integrated_multimodal_description: [Shot 1] Hyper-detailed 3D render, Pixar-like soft global illumination, glossy materials. A small round robot with a single big blue eye sits among sunflowers in a field, holding a rusted watering can. At 00:03.000 it tilts its head, lifts the can with both stubby arms, and carefully pours water on a wilted flower, which slowly stands upright and unfolds golden petals. [Shot 2] At 00:07.000 the camera cuts to a close-up of the eye, which dilates with joy, reflecting the blooming sunflower. The robot lets out a happy chirp and spins in a circle, its feet leaving small prints in the soil. [Shot 3] At 00:11.000 a crane shot rises to show the robot tiny in an endless yellow field, a flock of paper-white butterflies lifting from the blossoms.
+overall_soundscape: bubbling water, soft mechanical whirs, bird chirps, buzzing bees, a beep-boop robot voice.
+non_diegetic_music: tender piano and strings, hopeful, 85 BPM.
+===
+integrated_multimodal_description: [Shot 1] Sleek music video look, high-contrast colored gels in magenta and cyan, smoke haze, lens flares. A singer in a silver jacket stands on a spinning turntable stage, mouthing the lyrics into a vintage microphone. At 00:02.500 she swings her right arm out wide, drops into a deep lunge, then rises with a sharp head snap to the beat. [Shot 2] At 00:04.500 the camera whips around to three backup dancers in matching red jumpsuits who step in sync, left foot, right foot, hip pop, then freeze with one hand overhead. [Shot 3] At 00:07.000 the shot cuts to a top-down view where the dancers form a rotating flower shape and the singer sits at its center, her hands opening like petals.
+overall_soundscape: crowd murmur, squeaking turntable, sharp finger snaps, sneakers squeaking on glossy floor.
+non_diegetic_music: synth pop with a punchy bassline and crisp claps, 118 BPM, glitter and neon.
+===
+integrated_multimodal_description: [Shot 1] Realistic sports broadcast look, long lens, stadium floodlights. A sprinter crouches in the blocks, fingertips on the track, back flat. At 00:01.500, at the gun, she drives out with her right leg first, arms pumping in opposition, chest rising by the fourth stride. [Shot 2] At 00:04.000 the camera tracks sideways at speed alongside her, other runners blurring behind, her ponytail whipping and her jaw tight. [Shot 3] At 00:07.000 a low rear shot as she leans through the line, one arm thrown back, then slows with hands on hips and a bright grin while the crowd noise swells.
+overall_soundscape: starting gun crack, rapid spikes on rubber, labored breath, roaring crowd, a loudspeaker announcer in the distance.
+non_diegetic_music: pounding electronic percussion with a rising riser, 128 BPM.
+===
+integrated_multimodal_description: [Shot 1] Atmospheric sci-fi, cool teal and orange grade, anamorphic widescreen. Inside a dim spaceship cargo hold, two technicians in orange vests crouch around a humming alien crate sealed with glowing seams. <Subject 1> (S1), a woman in her thirties with a calm clipped voice, says, <d>[English] Don't touch the seams. Whatever is in there is warm.</d> <Subject 2> (S2), a young man with a nervous high voice, says, <d>[English] It's breathing. Look, the seams pulse like a heartbeat.</d> At 00:06.000 the lid cracks open a finger width, white vapor curls out, and both lean back with their palms raised. [Shot 2] At 00:08.000 the camera dollies in on the gap where a small iridescent eye opens and blinks. The lights in the hold flicker down to a dull red.
+overall_soundscape: a low engine hum, a rhythmic pulse from the crate, hissing vapor, a distant alarm that begins and fades.
+non_diegetic_music: ambient synth drones with a slow heartbeat kick drum.
+===
+integrated_multimodal_description: [Shot 1] Cinematic nature documentary, long telephoto, soft morning mist. A mother elephant and a calf walk through a shallow river, water streaming off their legs. At 00:03.000 the calf stumbles and the mother wraps her trunk around its middle and steadies it. [Shot 2] At 00:06.000 an overhead drone shot shows the two crossing a sandbar and heading for the tree line, a line of ripples spreading behind them. [Shot 3] At 00:10.000 a close-up of the calf's eye as it blinks, sunlight breaking through the mist.
+overall_soundscape: splashing water, deep elephant rumbles, birds waking, soft wind through reeds.
+non_diegetic_music: warm strings with a single oboe, gentle and reverent.
+===
+integrated_multimodal_description: [Shot 1] Industrial product film, dark seamless background with rim light. A mechanical watch movement sits open under glass, gears turning. The camera macro-tracks across brass wheels and a ruby jewel. At 00:03.000 the balance wheel swings in a smooth oscillation, light glinting on the hairspring. [Shot 2] At 00:06.000 the case closes with a soft click as the camera pulls back in a slow dolly to reveal the full steel watch face with its second hand sweeping, the date window snapping to the next number. [Shot 3] At 00:10.000 the watch rotates on a black mirror surface, reflections gliding along the polished bezel.
+overall_soundscape: fine ticking, a tiny gear ratchet, a soft case click, a velvet silence.
+non_diegetic_music: restrained cinematic pulse, low strings, 72 BPM.
+===
+A grandmother in a flowered apron kneads dough on a flour-dusted wooden table, pressing down with the heels of both hands, folding the dough toward herself, then giving it a quarter turn. A tiny kitchen window lets in soft morning light and the camera holds a steady medium shot. A radio plays quietly, and flour puffs rise with each press.
+===
+integrated_multimodal_description: [Shot 1] Dreamy Studio-style hand-painted animation, watercolor backgrounds, gentle light. A small boy in yellow rain boots stands at a bus stop under a giant leaf umbrella on a country road. At 00:03.000 a huge furry forest spirit arrives silently beside him and shares the umbrella, its ears twitching as rain patters on the leaf. The boy glances up, then back at the rain, and swings his boots in the puddle. [Shot 2] At 00:08.000 a round green bus with cat eyes glides up through the rain, headlights glowing softly.
+overall_soundscape: soft rain on leaves, boots splashing, deep warm breathing of the spirit, a distant bus engine purr.
+non_diegetic_music: soft solo piano and flute, nostalgic, 78 BPM.
+===
+integrated_multimodal_description: [Shot 1] Gritty 90s crime drama, handheld, sodium streetlight orange. Two detectives sit in a parked sedan at night, steam fogging the windows. <Subject 1> (S1), a man in his fifties with a gravelly low voice, says, <d>[English] We should have left an hour ago.</d> <Subject 2> (S2), a woman in her forties with a dry, tired voice, says, <d>[English] If he doesn't show in five minutes, I'm buying you breakfast anyway.</d> At 00:05.000 she lifts a paper cup with her left hand and nods at a figure in a hooded coat crossing the street. [Shot 2] At 00:07.000 the shot cuts to a close-up of the man's eyes narrowing in the mirror as he reaches for the door handle.
+overall_soundscape: a ticking engine, rain drizzle, a distant siren, coffee lid squeak.
+non_diegetic_music: sparse bass guitar, muted trumpet, slow.
+===
+A paper boat folded from a page of handwriting floats down a gutter stream after a storm, spinning through eddies and dodging leaves. Camera travels just above the waterline, tilting to follow it past a storm drain and into a wide puddle reflecting a clearing sky. Water chuckling, distant thunder rolling away, a bird starting up.
+===
+integrated_multimodal_description: [Shot 1] Cinematic Wuxia style, soft gray fog, slow-motion. Two swordswomen in flowing white and indigo robes stand on a bamboo grove's tall stalks. At 00:02.000 they both leap, blades flashing, then clash in midair with a single ringing note, their sleeves unfurling. At 00:04.000 the left one lands first, knees bent, sword trailing to the side, while the other twists down on one toe and rotates her wrist to sheathe the blade. [Shot 2] At 00:07.000 a close-up of falling bamboo leaves cut cleanly in two drifting past a calm face.
+overall_soundscape: rustling bamboo, a bright sword clash, swishing silk, a pin-drop silence after.
+non_diegetic_music: guzheng plucks and a deep taiko hit, restrained.
+===
+integrated_multimodal_description: [Shot 1] Tilt-shift miniature look, saturated colors, time-lapse feel. A tiny city of toy buildings at dusk as little cars glide along the roads and windows light up in warm yellow. At 00:03.000 a tiny Ferris wheel starts turning in the park and its bulbs flicker on. [Shot 2] At 00:06.000 the camera glides higher over the skyline as clouds speed by in pink and violet.
+overall_soundscape: soft cheerful carnival ambience, a distant carousel tune, a gentle hum of tiny traffic.
+non_diegetic_music: bright marimba and light percussion, 100 BPM.
+===
+integrated_multimodal_description: [Shot 1] Naturalistic indie drama, soft overcast daylight, handheld. An old man in a gray cardigan sits on a bench in a quiet harbor town, feeding crumbs to gulls from a paper bag. <Subject 1> (S1), an old man with a slow, thin voice, says, <d>[English] Forty years I fished this water, and now I only watch it.</d> At 00:05.000 he lowers his right hand to his knee, thumb rubbing a worn spot on his trouser, and looks at the boats. [Shot 2] At 00:08.000 the camera slowly pulls back and cranes up to reveal the whole harbor, trawlers lined up and a girl on a pier waving to him.
+overall_soundscape: gulls, halyards clinking against masts, soft water slap, a distant boat horn.
+non_diegetic_music: fingerpicked acoustic guitar, melancholic and hopeful.
+===
+integrated_multimodal_description: [Shot 1] Satirical commercial, bright pastel palette, symmetrical framing. A cheerful woman in a canary-yellow jumpsuit holds a bottle of lemon cleaner in each hand beside a gleaming sink. <Subject 1> (S1), a woman with a bubbly bright voice, says, <d>[English] One spritz, and your whole day gets lighter!</d> At 00:04.000 she sprays the sink and a sparkle ring bursts outward, making a nearby cat float up off the counter and bob gently like a balloon. [Shot 2] At 00:07.000 the cut shows a close-up of the surprised cat, whiskers twitching, drifting up past the cabinets.
+overall_soundscape: spray hiss, sparkle chimes, a muffled meow, a cheerful ding.
+non_diegetic_music: bubbly pop jingle with finger snaps.
+===
+integrated_multimodal_description: [Shot 1] Soft documentary look, overcast light, handheld. A fishmonger in rubber boots hoses down a marble slab at a dawn market in Lisbon, silver sardines glittering in ice. At 00:02.500 he lifts a tray with both hands, swings it onto his hip, and calls out to a passing customer with a wave of his chin.
+overall_soundscape: hose spray on stone, ice shifting, distant market chatter, a rolling cart.
+non_diegetic_music: lively accordion waltz, 90 BPM.
+===
+A black cat sits on a rain-streaked windowsill watching droplets race down the glass. Its tail curls slowly, ears turning toward a faint sound. Static medium shot with a shallow depth of field, city lights blurring into bokeh behind. Rain tapping, a low purr, a clock ticking in the room.
+===
+integrated_multimodal_description: [Shot 1] Low-poly 3D animation, flat shaded pastel polygons, isometric camera. A tiny blocky sailboat crosses a cube-shaped sea as polygon waves rise and fall. At 00:03.000 a triangular whale surfaces beside it, spouting a pillar of blue cubes.
+overall_soundscape: soft bloops, gentle wave swish, a deep friendly whale hum.
+non_diegetic_music: light chiptune melody with soft bass, 100 BPM.
+===
+integrated_multimodal_description: [Shot 1] Gritty Western, dusty tungsten light, wide lens. A gunslinger in a sun-bleached hat stands in the middle of an empty street, her thumb resting on her belt. <Subject 1> (S1), a woman in her forties with a low smoky voice, says, <d>[English] You've got until the bell stops ringing.</d> At 00:04.000 she lets her fingers hang loose and her boots slowly shift apart. [Shot 2] At 00:06.000 the shot cuts to a close-up of a church bell swinging, then the rope going slack.
+overall_soundscape: howling dry wind, a distant bell, creaking shop signs, spurs jingling.
+non_diegetic_music: lone twangy guitar, tense, sparse.
+===
+Close-up macro of a spider building an orb web between two blades of grass at sunrise, dew beads catching rainbow light. The spider pulls a thread with its front legs, then crosses to anchor it. A tiny breeze shakes the web. Faint insect hum and soft wind.
+===
+integrated_multimodal_description: [Shot 1] Neon cyberpunk, rainy night, wide anamorphic lens. A courier on a glowing electric bike weaves between double-decker trams in a vertical market street. At 00:02.000 she leans hard left, dragging her knee, then pops the front wheel over a puddle. [Shot 2] At 00:04.000 a drone camera sweeps down through the neon signs behind her as holographic ads flicker.
+overall_soundscape: whining electric motor, tire hiss on wet asphalt, tram bells, muffled advertising voices.
+non_diegetic_music: dark synthwave, 125 BPM, driving arpeggio.
+===
+integrated_multimodal_description: [Shot 1] Studio ballet film, a single spotlight on a black stage, slow motion. A male dancer in a white shirt stands in fifth position, then at 00:02.000 rises onto the balls of his feet, lifts his left leg behind him in an arabesque, extends both arms in opposition, and turns his head to look over his right shoulder. At 00:05.000 he lowers into a deep plie and springs into a grand jete, landing softly on his right foot.
+overall_soundscape: faint shoes on wood, a quiet breath, a distant cough from the audience.
+non_diegetic_music: solo violin, slow and yearning, 60 BPM.
+===
+A chef torch-sears a block of salmon on a slate board, blue flame traveling slowly across the skin as fat bubbles. Overhead shot, crisp lighting, steam curling. Close focus shifts to a pair of tweezers placing a micro herb leaf. Sizzling, a quiet flame hiss.
+===
+integrated_multimodal_description: [Shot 1] Sun-bleached 8mm home movie, light leaks, rounded corners. A toddler in a diaper walks unsteadily across a lawn toward a sprinkler, arms out for balance. At 00:03.000 she plops down in the spray, giggling, and a golden retriever bounds in and shakes water over her. [Shot 2] At 00:06.000 a shaky pan to a father behind the camera laughing off-screen, his shadow long on the grass.
+overall_soundscape: sprinkler tick and spray, a toddler's giggle, barking, muffled adult laughter, projector flutter.
+non_diegetic_music: faint warm vinyl crackle with a mellow organ.
+===
+integrated_multimodal_description: [Shot 1] Epic sci-fi space battle, lens flares, high contrast. A battered cargo freighter banks away from three pursuing fighters through a ring of ice asteroids. At 00:03.000 its aft guns flash and one fighter explodes in a silent orange bloom. [Shot 2] At 00:05.000 inside the cockpit, a pilot with a scarred cheek jerks the stick to the right with both hands, sweat on her brow. <Subject 1> (S1), a woman with a hard gravelly voice, says, <d>[English] Hold on. We're going through the middle.</d> [Shot 3] At 00:09.000 the freighter squeezes between two enormous rocks as the camera whips behind it, the fighters smashing into the ice and bursting into glittering shards.
+overall_soundscape: roaring engines, muffled explosions, alarm tones, rattling hull, a whoosh as rocks pass.
+non_diegetic_music: pounding brass and taiko-driven orchestral score, 150 BPM.
+===
+integrated_multimodal_description: [Shot 1] Warm family drama, soft practical lighting, medium close-up. An elderly Chinese grandfather sits at a round table peeling an orange in a single long spiral with a small knife. <Subject 1> (S1), an old man with a warm, slow voice, says, <d>[Chinese] 慢慢来，好东西都不着急。</d> At 00:05.000 he hands the intact spiral to a small boy beside him, the boy takes it with both hands and gasps. [Shot 2] At 00:08.000 a close shot of the boy tucking the peel over his own ear and giggling, while the old man's shoulders shake with laughter.
+overall_soundscape: knife slicing peel, a clock chime, kitchen kettle hiss, a child's laughter.
+non_diegetic_music: gentle erhu and soft piano, warm.
+===
+integrated_multimodal_description: [Shot 1] High-speed phantom camera, black background, hard side lighting. A single balloon filled with blue paint bursts mid-air, the paint exploding outward in slow motion. At 00:02.000 the shards of latex peel back while paint forms a liquid crown, and at 00:04.000 the camera slowly orbits the frozen spiral. [Shot 2] At 00:06.000 the drops fall and splash into a shallow pool, rings expanding.
+overall_soundscape: a sharp pop, a wet slow-motion whoosh, droplets plinking, a deep thrum.
+non_diegetic_music: sparse ambient pulses with a low synth drone.
+===
+integrated_multimodal_description: [Shot 1] Medieval fantasy, painterly golden light, wide establishing. A tavern full of dwarves, bards and travelers, firelight dancing on stone walls. A bard in a green cap strums a lute on a table and stomps his boot in time. At 00:04.000 the whole room joins in banging mugs. [Shot 2] At 00:06.000 the camera pushes in past tankards to a hooded stranger in the corner, who slowly lifts her head and sets a glowing silver coin on the table. <Subject 1> (S1), a hooded woman with a quiet velvety voice, says, <d>[English] I'm looking for the man who sold you that song.</d> The bard's fingers freeze on the strings. [Shot 3] At 00:11.000 a close-up of his throat bobbing as he swallows and the music dies out with a last pluck.
+overall_soundscape: roaring crackling fire, stomps and mugs, a lute strum, murmured chatter dropping to silence.
+non_diegetic_music: folk fiddle with hand drums, jaunty, then a low drone under the final line.
+===
+integrated_multimodal_description: [Shot 1] Dramatic ocean documentary, deep blue, natural light. A great white shark glides through a column of sunlight while a school of anchovies spirals around it. At 00:03.000 it turns, the camera tilting to follow its pale underside. [Shot 2] At 00:06.000 an extreme close-up of its black eye and rows of teeth as bubbles drift by. [Shot 3] At 00:09.000 the camera slowly sinks as the shark fades into the blue.
+overall_soundscape: muffled deep underwater hum, rising bubble streams, a distant click of fish.
+non_diegetic_music: slow pulsing cello with sub-bass swells.
+===
+integrated_multimodal_description: [Shot 1] Handheld sports documentary, sweaty gym, tungsten overhead lights. A boxer in red trunks works a heavy bag, throwing a left jab, a right cross, then a hook, his feet pivoting on the balls with each strike. At 00:04.000 he steps back, drops both hands, and shakes out his shoulders, droplets flying. [Shot 2] At 00:06.000 the camera circles him as his coach, a stocky man with a gray beard, tightens his wrist tape. <Subject 1> (S1), a man in his sixties with a raspy voice, says, <d>[English] Again. Slower this time, and feel your hips.</d> [Shot 3] At 00:09.000 the boxer nods once, pulls his shoulders in, and fires a flurry of six quick punches that rock the bag back on its chain.
+overall_soundscape: leather thuds, squeaking sneakers, heavy breaths, chain creaking, a rhythmic skipping rope in the background.
+non_diegetic_music: gritty hip-hop beat with a heavy kick, 92 BPM.
+===
+integrated_multimodal_description: [Shot 1] Quiet wintry arthouse look, desaturated blues. A woman in a long wool coat walks across a frozen lake with a wooden sled behind her, each step crunching. At 00:03.000 the ice lets out a long groan and she stops, bending her knees slightly and raising her left hand for balance. [Shot 2] At 00:06.000 a drone overhead shows the thin line of her footprints and a great crack creeping across the ice beyond her. At 00:09.000 she smiles faintly, looks up at the camera and continues walking.
+overall_soundscape: crisp ice crunch, deep ice groans, a lone raven, wind whispering.
+non_diegetic_music: sparse piano and bowed glass harmonics, slow and cold.
+===
+integrated_multimodal_description: [Shot 1] Hand-built stop motion with felt puppets, soft overhead studio lighting. A small felt rabbit in a green vest stands before a miniature stage curtain. <Subject 1> (S1), a small bright puppet voice, says, <d>[English] Ladies and gentlemen, tonight the moon will juggle!</d> At 00:04.000 the felt curtain parts and a round yellow moon bounces up on a string and drops three little stars one after another into the rabbit's paws. [Shot 2] At 00:07.000 the rabbit bows, its ears flopping over its eyes, and the audience of button-eyed mice claps with tiny paws.
+overall_soundscape: puppet-sized clapping, soft cloth rustles, little jingles for each star, a quiet room tone.
+non_diegetic_music: music box melody, cute and a bit off-kilter.
+===
+integrated_multimodal_description: [Shot 1] Majestic fantasy landscape, volumetric sunbeams, wide lens. A massive dragon with obsidian scales perches on a ruined castle tower, wings folded, steam rising from its nostrils. At 00:03.000 it unfolds its right wing slowly, the membrane glowing red where sun hits it, and tilts its head toward a small village below. [Shot 2] At 00:06.000 the camera sweeps up the length of its neck to its amber eye, pupil narrowing. [Shot 3] At 00:09.000 it launches with a crouch and flap, the downdraft blowing leaves and dust across the courtyard where a lone child in a cloak stands, shielding her face and smiling.
+overall_soundscape: deep reptilian rumbles, a leathery wing snap, whipping wind, falling stones.
+non_diegetic_music: soaring horns and choir, 70 BPM, grand.
+===
+integrated_multimodal_description: [Shot 1] Tight cooking tutorial, bright overhead kitchen light, locked off. A pair of hands rolls dumpling wrappers thin with a small dowel, the left thumb rotating the dough and the right hand pushing the dowel forward. At 00:03.000 she spoons filling into the center, pinches the edge into eight pleats working from right to left, and sets the dumpling on a tray. <Subject 1> (S1), a young woman with a clear friendly voice, says, <d>[English] Eight pleats, no more. Keep the seam sealed or the soup escapes.</d> [Shot 2] At 00:08.000 the dumplings drop into a bamboo steamer and steam rises past the camera.
+overall_soundscape: wooden dowel rolling on a board, a soft pinch, bubbling water, steam hiss.
+non_diegetic_music: light acoustic pop with finger snaps, 105 BPM.
+===
+integrated_multimodal_description: [Shot 1] Eerie folk horror, overcast green light, slow handheld. A field of scarecrows in a wheat field at dusk, each wearing faded dresses. At 00:03.000 the camera drifts past them, and one scarecrow's head slowly turns to follow. [Shot 2] At 00:06.000 a young woman in a red raincoat stands at the edge of the field gripping a lantern with both hands. <Subject 1> (S1), a girl with a trembling young voice, says, <d>[English] They were not here this morning.</d> [Shot 3] At 00:09.000 the lantern flame goes out and every scarecrow is suddenly facing her.
+overall_soundscape: wind in dry wheat, creaking straw, a distant crow, a sudden hush.
+non_diegetic_music: detuned children's choir drone, unsettling.
+===
+integrated_multimodal_description: [Shot 1] Slick racing broadcast, long lens, motion blur. A silver supercar powers out of a hairpin on a mountain pass, tires squealing. At 00:02.000 it flicks through an S-bend, the driver's hands crossing the wheel in quick hand-over-hand turns. [Shot 2] At 00:04.000 a helicopter shot swoops along the cliff road as the car accelerates into a tunnel. [Shot 3] At 00:07.000 a dashboard view of the speedometer needle climbing past the red.
+overall_soundscape: engine scream, tire squeal, wind whip, a tunnel boom, turbo flutter.
+non_diegetic_music: aggressive electronic drums, 140 BPM.
+===
+A line of Tibetan monks in saffron robes walks along a snowy ridge at dawn, each carrying a long horn. The camera holds a wide telephoto shot as they raise the horns and a deep note rolls over the valley. Mist drifts below. The low, resonant horns and thin cold wind carry the scene.
+===
+integrated_multimodal_description: [Shot 1] Sun-soaked beach comedy, saturated color, steady wide. Two lifeguards in red shorts argue over a tiny inflatable duck floating at the shore. At 00:03.000 the duck drifts out and both sprint after it, one tripping on a bucket, the other leaping in a belly flop. <Subject 1> (S1), a lanky man with a nasal voice, says, <d>[English] That's not a rescue, that's a hostage situation!</d>
+overall_soundscape: crashing waves, gulls, slapping splash, a squeaky duck.
+non_diegetic_music: surf rock guitar, 135 BPM.
+===
+integrated_multimodal_description: [Shot 1] Intimate indie film, shallow focus, practical warm lamp. A young Indian woman in a cotton sari sits cross-legged tuning a sitar, her left fingers sliding along the neck while her right hand plucks one string. At 00:04.000 she tilts her head with a satisfied smile and begins a slow alap. [Shot 2] At 00:08.000 the camera glides in a slow dolly along the brass strings to a framed photo of a man on the wall behind her.
+overall_soundscape: resonant sitar notes, a ceiling fan turning, distant street chatter through a window.
+non_diegetic_music: none, only the live sitar, tabla enters softly late in the scene.
+===
+A tiny snail slides up a green stem in extreme close-up, its eye stalks swaying, slime glistening in a shaft of late sunlight. The camera slowly racks focus from the snail to a dewdrop on a leaf behind it. Gentle ambient insects and a faint breeze.
+===
+integrated_multimodal_description: [Shot 1] Retro 1980s VHS aerobics video, scanlines, saturated pink and teal, tracking glitches. Five dancers in neon leotards perform a synchronized routine in a bright studio. At 00:02.000 they step right with the right foot, sweep both arms overhead, clap twice, then drop into a half-squat. At 00:05.000 the instructor, a woman with a big smile and a blonde perm, calls out and winks at the camera. <Subject 1> (S1), a cheery woman with a bright voice, says, <d>[English] And again, with feeling!</d>
+overall_soundscape: sneaker squeaks, rhythmic claps, tape hiss, cheerful whoops.
+non_diegetic_music: upbeat 80s synth pop with gated drums, 124 BPM.
+===
+integrated_multimodal_description: [Shot 1] Clean science explainer, white lab, soft lighting. A researcher in goggles holds a petri dish under a microscope camera. At 00:03.000 the view cuts to magnified green bacteria blooming across agar in time-lapse, colonies spreading in fractal rings. [Shot 2] At 00:07.000 she adjusts a dial with her left hand and the focus sharpens on a single colony.
+overall_soundscape: soft equipment hum, a click of a dial, a quiet room tone.
+non_diegetic_music: curious pizzicato strings, light and bright.
+===
+integrated_multimodal_description: [Shot 1] Lush period costume drama, candlelit palace ballroom, shallow focus. Couples in silk gowns and tailcoats waltz in a wide circle on polished marble, skirts fanning out. At 00:03.000 the camera glides in a circular dolly past a young duke, who bows with his right hand across his chest, and a countess in emerald green who curtsies. <Subject 1> (S1), a young man with a smooth tenor voice, says, <d>[English] May I have the honor of this dance, though I confess I do not know the steps?</d> <Subject 2> (S2), a young woman with a quick, amused voice, says, <d>[English] Then follow my left foot, and try not to look at it.</d> [Shot 2] At 00:09.000 they join the circle, his hand firm at her waist, and the camera cranes up to the chandelier as the dancers swirl beneath.
+overall_soundscape: rustling silk, heels on marble, soft murmured chatter, a far-off cough.
+non_diegetic_music: lilting waltz for strings and harpsichord, 90 BPM.
+===
+integrated_multimodal_description: [Shot 1] Wide rural travelogue, golden hour, drone. A tractor drags a plume of dust across a Kansas wheat field, the harvest lines curving like a fingerprint. At 00:04.000 the camera swoops low, passing over the tractor's cab where a farmer in a straw hat lifts his hand in a wave. [Shot 2] At 00:07.000 a ground-level shot as dust glitters in the low sun and a flock of starlings lifts off from the stubble in a single sweeping cloud. [Shot 3] At 00:11.000 a slow dolly across a roadside stand with jars of honey and peaches glowing in the amber light.
+overall_soundscape: diesel rumble, rustling grain, starling wings, a gentle breeze, a distant church bell.
+non_diegetic_music: easy acoustic slide guitar with brushed snare, 80 BPM.
+===
+integrated_multimodal_description: [Shot 1] Mind-bending sci-fi, symmetrical framing, pale clinical light. A scientist in a white coat stands before a floating sphere of liquid mercury suspended in a glass chamber. She presses her right palm flat on the glass and at 00:03.000 the sphere deforms to mirror her hand, growing a fingered shape. <Subject 1> (S1), a woman in her thirties with a measured, awed voice, says, <d>[English] It's learning the shape of me.</d> [Shot 2] At 00:07.000 the shot cuts to an over-the-shoulder view as the sphere grows a face with her own features, eyes opening slowly. [Shot 3] At 00:11.000 the camera pulls back through the glass wall as a red alarm blinks silently on the console.
+overall_soundscape: a deep resonant hum, liquid ripple, a faint glass squeak, a pulsing alarm that is muffled.
+non_diegetic_music: glassy minimalist synth and bowed bass, tense and slow.
+===
+integrated_multimodal_description: [Shot 1] Whimsical children's picture-book animation, crayon textures, soft pastel colors. A little girl in a paper crown rides a giant snail across a meadow of buttercups, waving a wooden spoon like a scepter. At 00:03.000 the snail hums and pulls a sleeping caterpillar along with its trail, who yawns into a rainbow. [Shot 2] At 00:07.000 a bumblebee orchestra buzzes into view, conducted by a ladybug, as the girl bows from the snail's back.
+overall_soundscape: buzzing bees in harmony, a squeaky snail, soft giggling, birdsong.
+non_diegetic_music: playful clarinet and pizzicato strings, 108 BPM.
+===
+A street musician in Havana plays a battered trumpet at a crumbling plaza corner as pigeons flutter away in a wave. His cheeks puff, his fingers dance on the valves, and he stamps his left foot on the beat. The camera slowly orbits him at hip height, warm sunset light. The brassy melody echoes off pastel walls and passing cars honk faintly.
+===
+integrated_multimodal_description: [Shot 1] Elegant perfume commercial, black and gold, slow motion. A glass bottle sits on a mirror, a ribbon of golden liquid arcing over it and splashing into a swirl. At 00:03.000 the camera pushes in as gold petals blow across the frame and a woman's hand in a long black glove lifts the bottle. [Shot 2] At 00:06.000 the bottle rotates to reveal an engraved crest of an abstract bird, lit by a thin rim light.
+overall_soundscape: liquid flow, a soft glass chime, a rustle of petals.
+non_diegetic_music: lush strings with a deep pulsing bass, 66 BPM, seductive.
+===
+integrated_multimodal_description: [Shot 1] Close documentary look, orange furnace glow, handheld. A blacksmith pulls a glowing bar from the forge with tongs, lays it on the anvil, and at 00:02.000 swings a hammer with a straight right arm, sparks fanning out in an arc. He turns the bar a quarter turn with his left wrist between blows.
+overall_soundscape: ringing hammer strikes, roaring forge bellows, hissing quench, crackling coals.
+non_diegetic_music: low rhythmic drums, earthy and slow.
+===
+A humpback whale breaches in slow motion off the coast of Alaska, water cascading from its fins as it twists in the air. The camera sits on a boat deck in a long telephoto, catching the spray glittering in cold light. A huge splash, a heavy exhale and gull calls.
+===
+integrated_multimodal_description: [Shot 1] Bright Korean variety-show look, colorful captions-free framing, saturated color. Four friends in matching aprons stand at a street food cart in a Seoul night market. <Subject 1> (S1), a young man with a cheerful loud voice, says, <d>[English] Okay, whoever drops a rice cake pays for dinner!</d> At 00:03.000 the second friend flips a skewer high with her wrist and catches it behind her back, and everyone cheers with raised arms.
+overall_soundscape: sizzling oil, laughter, a bustling night market, clinking cups.
+non_diegetic_music: bubbly K-pop style beat, 120 BPM.
+===
+integrated_multimodal_description: [Shot 1] Gothic horror look, black and white with deep shadows, candlelight. A pale woman in a high-collared dress glides down a stone staircase carrying a candelabra, her left hand trailing the banister. At 00:03.000 the flames lean as though breathed on and she stops mid-step, turning her head sharply toward the dark landing. [Shot 2] At 00:05.000 a rapid dolly in on an old portrait whose painted eyes seem to follow. At 00:07.000 all candles go out at once.
+overall_soundscape: soft rustling skirts, a cold wind, a distant harpsichord note, a whisper.
+non_diegetic_music: tremolo strings and a low organ drone.
+===
+Top-down shot of a bustling Tokyo crossing at night in the rain, a sea of transparent umbrellas drifting in all directions as the signal changes. Neon reflections streak across the wet asphalt. The camera slowly rises. Footsteps, rain on vinyl umbrellas, a chiming crosswalk signal.
+===
+integrated_multimodal_description: [Shot 1] Sports slow motion, bright afternoon light, long lens. A volleyball player leaps at the net, right arm cocked behind her head, and at 00:02.000 snaps her wrist and spikes the ball with a snapping hand slap. [Shot 2] At 00:03.500 a rapid cut to the opposing blocker diving to the floor and sliding with her arm stretched out, the ball just beyond her fingertips. [Shot 3] At 00:05.000 the crowd erupts as the camera whips to the scoreboard.
+overall_soundscape: a sharp ball impact, squeaking shoes, a floor slap, roaring crowd, a whistle.
+non_diegetic_music: pumping stadium rock, 130 BPM.
+===
+integrated_multimodal_description: [Shot 1] Luminous aurora landscape, long exposure feel, clear night. A solitary cabin with one lit window sits on a snow ridge beneath ribbons of green and violet aurora. At 00:04.000 the camera slowly cranes up, the light moving across the sky in waves, and the cabin door opens to let out a small figure in a parka who looks up with both arms raised.
+overall_soundscape: absolute stillness, faint wind, a door creak, a husky dog howl in the distance.
+non_diegetic_music: shimmering ambient pads, slow and spacious.
+===
+integrated_multimodal_description: [Shot 1] Stylized motion comic look, ink lines and halftone dots, high contrast red and black. A detective in a long coat jumps between rooftops in a rainstorm, his coat flaring. At 00:02.000 he lands in a crouch with one fist on the ground, rain sheeting down. <Subject 1> (S1), a man with a hard, deadpan voice, says, <d>[English] The city never sleeps. I just stopped trying.</d> [Shot 2] At 00:06.000 the panel cuts to a villain's silhouette in a lit window, laughing.
+overall_soundscape: thundering rain, a distant siren, a low saxophone line, a heavy boot landing.
+non_diegetic_music: noir jazz bass and brushed drums, 85 BPM.
+===
+A glassblower gathers a molten orange blob on the end of a long pipe, rolls it along a steel rail with her forearms, and puffs her cheeks to inflate it into a bulb. The camera holds a medium shot, furnace glow flickering on her face. Heat shimmer, a low roar, a soft puff of breath.
+===
+integrated_multimodal_description: [Shot 1] Calm slice of life, soft morning light, 35mm. A girl of about ten in a school uniform ties her shoes on the steps of a small Brazilian house, tongue between her teeth. <Subject 1> (S1), a mother's voice from off-screen, warm and a little rushed, says, <d>[Spanish] Date prisa, que pierdes el autobus.</d> At 00:04.000 the girl springs up, hoists a bright yellow backpack onto her right shoulder, and runs down the cobbled street as a rooster crows. [Shot 2] At 00:07.000 a wide shot of her getting smaller as the bus rumbles up the hill.
+overall_soundscape: rooster crow, shoes on cobblestones, a bus engine, distant radio samba.
+non_diegetic_music: light cavaquinho and shaker groove, 100 BPM.
+===
+integrated_multimodal_description: [Shot 1] Vast epic landscape, desaturated dusty look, wide anamorphic. A caravan of camels crosses a rippling dune ridge under a white sun, the lead rider in an indigo turban raising a hand to halt them. At 00:03.000 a sandstorm wall is visible on the horizon, a brown cliff rolling forward. [Shot 2] At 00:06.000 close on the rider wrapping a scarf over his face with quick hands, then pulling the lead camel's rope. [Shot 3] At 00:09.000 the camera pulls back as the storm swallows the line, leaving only a faint bell clang.
+overall_soundscape: howling wind, grains hissing on cloth, camel grunts, a clanging bell.
+non_diegetic_music: oud and low frame drum, tense, slow.
+===
+integrated_multimodal_description: [Shot 1] Handheld news-style footage, daylight, slight shake. A volcano erupts in the distance over a green valley, a column of ash climbing. A reporter in a hard hat stands in the foreground, holding a microphone. <Subject 1> (S1), a woman in her thirties with a steady urgent voice, says, <d>[English] The ground has been shaking for an hour. Locals are already moving down the road.</d> At 00:05.000 a tremor jostles the frame and she grips her helmet with her left hand and ducks, glancing back at the ash plume. [Shot 2] At 00:07.000 the camera pans to a line of trucks loaded with families driving down a dusty road.
+overall_soundscape: distant rumbling, wind, engine growls, shouted voices, falling ash patter.
+non_diegetic_music: none.
+===
+integrated_multimodal_description: [Shot 1] Macro nature, extremely shallow focus, soft green light. A bee lands on a purple lavender stalk and at 00:02.000 its legs, dusted with pollen, scrabble for grip while its wings blur. [Shot 2] At 00:04.000 the camera pulls out to show a field of lavender swaying with dozens of bees working in the golden sun. [Shot 3] At 00:07.000 a beekeeper in a white suit walks along the rows with a smoker, the smoke curling away in the breeze.
+overall_soundscape: a warm buzz of many bees, a soft wind, smoker puffs, a distant tractor.
+non_diegetic_music: bright plucked strings, easy and sunny.
+===
+integrated_multimodal_description: [Shot 1] Animated cartoon in a modern flat vector style, bold colors. A purple octopus chef in a tiny hat juggles eight pans over eight burners in a cramped kitchen. At 00:03.000 two of the pans collide and a pancake flies out through the window. [Shot 2] At 00:05.000 the pancake slaps onto a passing seagull's head, and the seagull wobbles in confused circles. <Subject 1> (S1), an octopus with a frantic squeaky voice, says, <d>[English] Table six wants it flipped! Table six always wants it flipped!</d>
+overall_soundscape: frying sizzles, clanging pans, a squelch, a seagull squawk.
+non_diegetic_music: frantic upbeat swing, 170 BPM.
+===
+integrated_multimodal_description: [Shot 1] Dark fantasy, desaturated, thick fog, handheld. A lone wanderer in a tattered cloak walks through a swamp of black water and gnarled trees, a lantern swinging from his left hand. At 00:03.000 pale hands rise from the water behind him but he does not turn. At 00:05.000 he steps over a root, lifting his right knee high and planting his boot in the mud. [Shot 2] At 00:07.000 a floating wisp drifts toward him, and he lifts the lantern to its level, the two lights flaring together. [Shot 3] At 00:10.000 the camera cranes up high through the branches to reveal an enormous tree with a glowing door in its trunk.
+overall_soundscape: squelching mud, croaking frogs, a low whispering, creaking branches, water rippling.
+non_diegetic_music: bleak droning cello with distant chanting.
+===
+integrated_multimodal_description: [Shot 1] Realistic courtroom drama, cool fluorescent light, static medium shot. A defense attorney in a gray suit stands before the bench with his left hand flat on a folder. <Subject 1> (S1), a man in his forties with a precise, measured baritone voice, says, <d>[English] Your Honor, the only thing my client left behind was his reputation.</d> At 00:05.000 he picks up a photograph with two fingers and holds it toward the jury. [Shot 2] At 00:07.000 a reverse shot of a juror frowning and shifting in her seat. [Shot 3] At 00:09.000 a close-up of the judge peering over her glasses and tapping her pen twice on the desk.
+overall_soundscape: a muted courtroom murmur, paper rustle, pen taps, shoes on a wooden floor.
+non_diegetic_music: low tension cello, one long note.
+===
+Time-lapse of a glass skyscraper under construction in Dubai, cranes rotating against a pink dawn. The tower rises floor by floor as clouds streak overhead and the sun arcs across the sky. A fast whooshing wind, distant machinery, a bright synth riser.
+===
+integrated_multimodal_description: [Shot 1] Retro 1960s spy film look, Technicolor saturation, split diopter. A woman in a red dress and sunglasses descends a marble staircase in a casino, her right hand sliding a playing card out of her glove. At 00:03.000 she flicks it toward a croupier, who catches it between two fingers without looking. [Shot 2] At 00:05.000 a swish pan across the roulette wheel to a man in a tuxedo lifting a champagne flute. <Subject 1> (S1), a man in his forties with a smooth, amused voice, says, <d>[English] I do hope you're not here to ruin my evening.</d> <Subject 2> (S2), a woman with a low velvety voice, says, <d>[English] Only your luck, darling.</d>
+overall_soundscape: roulette ball clatter, murmured chatter, ice clinking, a soft casino bell.
+non_diegetic_music: brassy bossa nova with vibraphone, 115 BPM.
+===
+integrated_multimodal_description: [Shot 1] Tender coming-of-age scene, soft backlight, natural. Two teenage boys sit on a dock at sunset dangling their feet above the water. At 00:03.000 the taller boy skips a stone, his wrist snapping and his shoulder rotating, and it hops five times. <Subject 1> (S1), a boy with a cracking adolescent voice, says, <d>[English] My dad says we're moving after summer. Far.</d> At 00:08.000 the other boy stares at the water and nudges his shoulder against the first, saying nothing.
+overall_soundscape: lapping water, crickets beginning, distant laughter from a campsite, a stone plink.
+non_diegetic_music: soft guitar with a muted drum loop, wistful.
+===
+Close shot of a cheese wheel being cracked open at a mountain dairy, a knife sliding in with a crisp pull, the paste glistening. A farmer's hands lift out a slice and hold it to the light. Cowbells ring faintly in the green valley outside.
+===
+integrated_multimodal_description: [Shot 1] Atmospheric Soviet-era documentary, grainy color, muted. A line of workers in heavy coats walks across a snowy factory yard at shift change, breath fogging. At 00:03.000 a young woman in a headscarf laughs at a joke and slaps the arm of her coworker. <Subject 1> (S1), a young woman with a lively voice, says, <d>[English] If the boss gives us another extra shift, I'll marry the furnace.</d> [Shot 2] At 00:06.000 the camera pans up the smoking chimneys into a pale yellow sky, a flag fluttering on the roof.
+overall_soundscape: boots on frozen snow, a distant factory whistle, clanking metal, laughter.
+non_diegetic_music: brooding brass and accordion, march-like, 90 BPM.
+===
+integrated_multimodal_description: [Shot 1] Epic wide fantasy, painterly clouds, golden light. A floating island with a waterfall pouring off its edge into the clouds, and a tiny village of crooked houses on top. At 00:03.000 a girl with copper hair climbs the side of a stone tower using both hands and feet, wind pushing her tunic. [Shot 2] At 00:06.000 she reaches the top, unwinds a rope and ties a banner of woven red cloth to a pole, looking toward a distant larger island with a ship made of glass floating in sunbeams. [Shot 3] At 00:10.000 the camera swoops out through the clouds, spiraling around the tower as the banner snaps open.
+overall_soundscape: roaring waterfall, whistling wind, flapping cloth, wooden creaks, a faint bell.
+non_diegetic_music: sweeping orchestra with harp arpeggios and a lonely flute, 76 BPM.
+===
+integrated_multimodal_description: [Shot 1] Slice-of-life documentary, available light, handheld. A bakery in Paris before opening, a baker with flour on his forearms slides long baguettes from a stone oven on a wooden peel, the crust crackling as they hit the cool air. At 00:03.000 he taps one with a knuckle, listening, then nods. <Subject 1> (S1), a man in his fifties with a gruff, tender voice, says, <d>[English] Quand ca chante, c'est cuit.</d> [Shot 2] At 00:07.000 a close-up of loaves lined up in a basket, the camera tilting to the shopfront where the first customer waits behind the glass door.
+overall_soundscape: crackling crust, a soft oven roar, bakery bell, early street sounds.
+non_diegetic_music: soft accordion, warm.
+===
+integrated_multimodal_description: [Shot 1] High-key fashion film, white cyclorama, strobing flash. A model in a flowing cobalt gown strides toward the camera, then at 00:02.000 pivots on her left heel and throws the train of the gown into a wave. [Shot 2] At 00:04.000 a slow-motion close-up of the fabric rippling in front of a wind machine, the camera sliding along. [Shot 3] At 00:06.000 an overhead shot as she lowers to the floor, the gown blooming around her like a flower.
+overall_soundscape: camera shutter clicks, strong fan wind, heels on glossy floor, a rustle of silk.
+non_diegetic_music: sultry downtempo electronica, 100 BPM.
+===
+A grizzly bear stands knee-deep at the top of a waterfall, jaws open, as a salmon leaps and drops straight into its mouth. The camera captures the moment in slow motion with a long lens, water droplets spraying in the backlight. Roaring water and a deep exhale.
+===
+integrated_multimodal_description: [Shot 1] 3D animated family comedy, glossy, warm light. A talking toaster with big googly eyes sits on a kitchen counter at night watching a sleeping house. <Subject 1> (S1), a cheerful little toaster voice, says, <d>[English] Nobody is awake, so tonight we practice flying!</d> At 00:04.000 it hops, ejects two slices of bread, and they flap like wings as it wobbles into the air. [Shot 2] At 00:07.000 it crashes into a cereal box, which topples over onto a sleeping cat that opens one eye.
+overall_soundscape: a spring boing, flapping bread, a cereal rustle, an indignant meow.
+non_diegetic_music: playful bassoon and pizzicato strings.
+===
+integrated_multimodal_description: [Shot 1] Raw boxing-ring style handheld, tungsten, 16mm grain. A bare-chested bareknuckle fighter in a barn warehouse spits, rolls his neck, then bounces on his toes, left foot forward, fists raised. At 00:03.000 he slips a punch by dipping his head to the right and throws a counter body hook, pivoting his hips. [Shot 2] At 00:05.000 the opponent staggers back into the ropes, and the crowd roars.
+overall_soundscape: roaring crowd, heavy breathing, thudding hits, rope creaks.
+non_diegetic_music: none.
+===
+integrated_multimodal_description: [Shot 1] Slow cinema, wide static frame, muted greens. A woman in a straw hat stands waist-deep in a rice paddy in Vietnam at dawn, bent over, planting seedlings with quick pushes of her right hand. At 00:04.000 she straightens, presses her hand against her lower back, and looks across the shimmering fields toward a line of buffalo. [Shot 2] At 00:07.000 the camera slowly cranes up and reveals terraces stretching to the horizon as the mist burns off.
+overall_soundscape: water sloshing, birds calling, a buffalo lowing, a distant motorbike.
+non_diegetic_music: gentle bamboo flute and sparse strings.
+===
+Quick shot: a pair of hands rapidly shuffles a deck of cards in a cascade, then fans it face-down, then flips one card up with a flick of the thumb, revealing the ace of spades. Warm table lamp, green felt, tight macro. A crisp shuffle sound, a quiet breath.
+===
+integrated_multimodal_description: [Shot 1] Space opera, vast and colorful nebula, high contrast. A lone sleek ship drifts toward a ringed planet, its engines glowing blue. At 00:03.000 the camera cuts inside to a pilot with a shaved head and silver implants sipping from a pouch and studying a holographic map. <Subject 1> (S1), a woman with a weary and amused voice, says, <d>[English] Seventeen hours to the nearest port, and the only thing aboard is regret and noodles.</d> [Shot 2] At 00:07.000 a long dolly shot out the cockpit window as the ship slips through the rings, ice crystals glinting and sliding past.
+overall_soundscape: engine hum, a pouch slurp, soft holo-chimes, ice ticking against the hull.
+non_diegetic_music: dreamy synth arpeggios with a slow bass, 88 BPM.
+===
+integrated_multimodal_description: [Shot 1] Cozy anime slice of life, soft watercolor backgrounds, lens bloom. A small ramen shop in the snow, a young woman in an apron pulling the noren curtain aside to hang a lantern. At 00:03.000 a stray orange cat walks in and hops onto a stool, tail curled. <Subject 1> (S1), a young woman with a gentle warm voice, says, <d>[English] Again? You know you don't pay, right?</d> [Shot 2] At 00:06.000 she places a tiny bowl of broth before the cat and rests her chin on her palm, smiling at the falling snow.
+overall_soundscape: muffled snowfall, a bubbling pot, a sliding door, a quiet purr.
+non_diegetic_music: soft lo-fi piano and brushed drums, 74 BPM.
+===
+integrated_multimodal_description: [Shot 1] Hypnotic abstract, black void, glowing particles. Thousands of tiny gold particles swirl into the shape of a hand, then dissolve into a flock of birds at 00:03.000. [Shot 2] At 00:05.000 the flock coils around the camera in a tunnel, then breaks into rain. [Shot 3] At 00:08.000 the rain forms a ripple on a black lake, and a single drop rises upward back into the sky.
+overall_soundscape: a shimmering ring tone, soft whooshes, sparkling chimes, a deep sub swell.
+non_diegetic_music: slow evolving ambient pad with a heartbeat bass.
+===
+integrated_multimodal_description: [Shot 1] Realistic hospital drama, cool teal, steady cam. A surgeon in blue scrubs scrubs at a sink, elbows high, hands moving in circles under the water. At 00:03.000 a nurse holds open a pair of sterile gloves and he slides his hands in with a snap. <Subject 1> (S1), a woman in her fifties with a calm crisp voice, says, <d>[English] Lights, please. Everyone breathe. We have time.</d> [Shot 2] At 00:07.000 the camera glides over the patient's draped form to the monitor, its green line blipping steadily, then tilts up to the surgeon's focused eyes above his mask.
+overall_soundscape: running water, a rhythmic monitor beep, a gentle ventilator hiss, glove snaps.
+non_diegetic_music: sparse piano, restrained.
+===
+integrated_multimodal_description: [Shot 1] Sun-drenched travel montage, slow motion, warm film grain. A girl in a white dress runs through a field of poppies with both arms stretched out, her palms brushing the red petals. At 00:03.000 she spins and throws her head back, hair spiraling. [Shot 2] At 00:05.000 a drone rises behind her, revealing a stone farmhouse and a line of cypress trees. [Shot 3] At 00:08.000 a close-up of her bare feet pressing into the soil, then a quick tilt to the sky filled with swallows.
+overall_soundscape: rustling stalks, bright laughter, swallow cries, warm wind.
+non_diegetic_music: breezy acoustic guitar and light strings, 90 BPM.
+===
+A slow handheld dolly through a dim antique shop packed with clocks, music boxes and mirrors, dust floating in a single sunbeam. A hand sets a pocket watch ticking on a velvet cushion. Overlapping ticks, a faint chime, a creaking floorboard.
+===
+integrated_multimodal_description: [Shot 1] Handcrafted felt and paper cutout animation, soft shadows, storybook. A paper ship rides on a sea of crumpled blue cloth under a cut-out moon. At 00:03.000 a paper fish leaps over the bow, and a tiny captain in a felt hat lifts his telescope with his right hand and gazes at the stars. [Shot 2] At 00:06.000 a giant paper wave rolls in and the ship rocks as the captain clutches his hat.
+overall_soundscape: crinkling paper waves, wooden creaks, distant seagull whistles, a tiny ship bell.
+non_diegetic_music: wistful accordion and soft glockenspiel.
+===
+integrated_multimodal_description: [Shot 1] Heist thriller, steel blues, tracking handheld. Four people in dark clothing move silently down a service corridor, the leader holding up a closed fist at 00:02.000 to stop them. <Subject 1> (S1), a man with a low whispering voice, says, <d>[English] Camera sweep in six seconds. Move on my count.</d> At 00:04.000 the leader opens his hand and each steps forward in sequence, left foot first, hugging the wall. [Shot 2] At 00:06.000 a security camera POV showing the sweep pass over empty hallway. [Shot 3] At 00:08.000 a close-up of a gloved hand sliding a key card through a reader, the light switching from red to green.
+overall_soundscape: soft footfalls, a ventilation hum, a camera motor whine, a tiny beep and a door latch.
+non_diegetic_music: pulsing minimal techno bass, 110 BPM.
+===
+integrated_multimodal_description: [Shot 1] Dreamlike surreal film, symmetrical, dusty pink sky. A man in a suit opens a door in the middle of a desert and steps through into a ballroom filled with clouds. At 00:04.000 he walks across the cloud floor on tiptoe, arms stretched wide for balance, as fish swim through the air above. [Shot 2] At 00:08.000 a grand piano plays itself and he sits at it, placing his hands on the keys. [Shot 3] At 00:11.000 the camera lifts up through a skylight into a night full of floating lanterns.
+overall_soundscape: an echoing room tone, a soft chord, wet fish flutters, a distant gong.
+non_diegetic_music: slow dreamy piano and wordless choir.
+===
+integrated_multimodal_description: [Shot 1] Handheld street documentary, midday sun. A mariachi trio in blue charro suits plays on a plaza as a toddler dances in front of them, bouncing on bent knees. At 00:03.000 the guitarist leans toward the child and strums faster, and the child throws both hands up. <Subject 1> (S1), an old man in a trumpet player's gruff voice, says, <d>[Spanish] Mira que bailarin, se nos va a robar el trabajo.</d> [Shot 2] At 00:07.000 the camera cuts to the crowd clapping in time as a street vendor holds out a tray of churros.
+overall_soundscape: trumpets, guitar strums, hand claps, plaza chatter, pigeon wings.
+non_diegetic_music: none, only the live music.
+===
+Aerial shot of a lone sailboat cutting through a fjord at blue hour, sheer cliffs rising on both sides with waterfalls streaming. The camera follows from behind and above, slowly rising to reveal a glowing village at the fjord's head. A gentle bow wave, a faint sail flutter.
+===
+integrated_multimodal_description: [Shot 1] Vintage 1950s educational film look, flat Kodachrome colors, scratches. A narrator-voiced cartoon-free demonstration of a boy in a striped shirt brushing his teeth in a bright bathroom, working the brush in small circles. At 00:03.000 he opens wide at the mirror and grins to show every tooth. <Subject 1> (S1), a hearty announcer voice, says, <d>[English] Two minutes, morning and night, and every smile shines bright!</d>
+overall_soundscape: brushing sounds, a faucet drip, projector flutter.
+non_diegetic_music: cheery big-band jingle.
+===
+integrated_multimodal_description: [Shot 1] Foggy mountain thriller, steady helicopter shot. A helicopter skims low above a pine-covered ridge, its shadow racing across the treetops. At 00:03.000 the camera sweeps around to the pilot, a woman with a headset, her left hand easing the collective up. [Shot 2] At 00:05.000 a rear door slides open and a rescuer clips a carabiner on a rope, leaning out. [Shot 3] At 00:08.000 below, a stranded hiker waves an orange jacket from a rocky ledge as the rotor wash whips the snow into a cloud.
+overall_soundscape: thumping rotors, a rushing wind, a radio chatter crackle, a metal click of a carabiner.
+non_diegetic_music: building orchestral pulse with snare ostinato, 120 BPM.
+===
+integrated_multimodal_description: [Shot 1] Gentle nature documentary, close telephoto, dappled forest light. A panda cub tumbles down a mossy slope in a roll, then sits up dazed with bamboo shoots on its head. At 00:03.000 it reaches for a stalk with both front paws and stuffs it clumsily into its mouth. [Shot 2] At 00:06.000 its mother ambles into frame, nuzzles it with her snout, and picks it up by the scruff to carry it uphill.
+overall_soundscape: crunching bamboo, soft squeaks, rustling leaves, birdsong.
+non_diegetic_music: tender strings and a light pizzicato pulse.
+===
+A tall woman in a mustard raincoat stands at a bus stop on a deserted coastal road, shifting her weight from one foot to the other as drizzle falls. She checks her wrist, then looks down the road, where a single yellow headlight cuts through sea fog. The camera slowly dollies in from behind her shoulder. Rain pattering on the shelter roof, a distant foghorn, the rising engine of an old bus.
+===
+integrated_multimodal_description: [Shot 1] Gritty war drama, desaturated, handheld, mud and smoke. A young soldier crouches in a trench, pressing both palms against his helmet as the ground shakes. At 00:03.000 he lifts his head, wipes his eyes with a muddy left sleeve, and reaches for a letter inside his coat. <Subject 1> (S1), a young man with a hoarse voice, says, <d>[English] If I get home, I'm never eating cold beans again.</d>
+overall_soundscape: distant artillery, falling dirt, ragged breathing, a metallic ping of a helmet.
+non_diegetic_music: low sustained strings, mournful.
+===
+An old lighthouse keeper climbs a spiral staircase holding a brass oil lamp, his shadow stretching up the whitewashed wall with every step. The camera follows from below in a slow upward crane, then gets to the top where he sets the lamp in the huge lens and turns it with both hands. A beam of light sweeps across a storm-dark sea. Wind howls, the metal steps ring, waves boom against the rocks.
+===
+integrated_multimodal_description: [Shot 1] Hyper-real food commercial, black slate, dramatic side light. A thick burger is assembled in reverse time: the top bun floats down, then cheese drapes over a patty, steam curling. At 00:03.000 a single drop of sauce falls in slow motion onto the lettuce. [Shot 2] At 00:05.000 a hand lifts the burger and the camera orbits as juice runs down a wrist.
+overall_soundscape: sizzle, a soft bun squish, a wet drop splat, a satisfying crunch.
+non_diegetic_music: slow bluesy guitar riff, 90 BPM.
+===
+integrated_multimodal_description: [Shot 1] Silent comedy short in pastel colors, flat theatrical lighting. A tall waiter in a bow tie balances a tower of wedding cake on a tray as he moves through a crowded restaurant. At 00:03.000 he sidesteps a toddler with his right foot, ducks under a swinging door with his knees bent, and spins on his heel as a diner stands up. [Shot 2] At 00:07.000 the cake tilts, wobbles, and he stretches his free arm sideways to catch it with a single finger, holding the pose while the diners gasp. [Shot 3] At 00:10.000 he looks directly at the camera and shrugs.
+overall_soundscape: clinking cutlery, a squeaking door, a tray rattle, an audience gasp and a tiny trumpet sting.
+non_diegetic_music: whimsical clarinet and pizzicato strings, 120 BPM.
+===
+A glass of dark red wine on a wooden table is slowly swirled by a hand, the liquid clinging to the sides in elegant legs. Candlelight flickers in the background, a window shows a vineyard at dusk. A macro lens catches a tiny air bubble rising. A quiet room, the liquid lapping softly, a distant cello.
+===
+integrated_multimodal_description: [Shot 1] Hand-drawn 2D anime battle, dynamic perspective, glowing energy trails. A swordsman with spiky hair and a red scarf sprints along a collapsing bridge, a giant mechanical spider chasing him. At 00:02.000 he leaps, spins in the air with the blade held behind him, then at 00:03.000 slashes down with both hands, a crescent of light cutting a leg off the spider. [Shot 2] At 00:05.000 a wide shot as the bridge splits and the swordsman lands on one knee. <Subject 1> (S1), a young man with a fierce, breathless voice, says, <d>[English] I said stay down!</d> [Shot 3] At 00:08.000 the camera pushes in on the spider's glowing red eye as it dims and fades.
+overall_soundscape: crumbling stone, a bright sword ring, a mechanical shriek, a deep explosive boom.
+non_diegetic_music: fast taiko and electric guitar, 175 BPM.
+===
+integrated_multimodal_description: [Shot 1] Soft pastel claymation, dreamy. A clay penguin in a tiny backpack waddles across a wide ice floe made of white plasticine, leaving footprints. At 00:03.000 it finds a clay fish frozen in an ice cube and pushes at it with its beak. [Shot 2] At 00:06.000 the fish thaws, wiggles free, and both begin to dance in a circle.
+overall_soundscape: soft squelching clay, tiny squeaks, bubbling water.
+non_diegetic_music: toy piano and light bells.
+===
+Seen from a moving train window, a rural Indian landscape flows by: green paddies, a woman in a bright pink sari carrying a pot on her head, children waving from a level crossing, a temple on a hill. The camera is handheld and swaying with the carriage. The rhythmic clacking of the wheels, a sharp whistle, a vendor's call from the platform.
+===
+integrated_multimodal_description: [Shot 1] Epic historical drama, golden sunset, wide anamorphic. A Roman legion in red cloaks forms a testudo of shields on a dusty hill, each soldier locking a shield overhead with his left arm. At 00:03.000 arrows rain on the shields with sharp thuds. <Subject 1> (S1), a commander with a commanding deep voice, says, <d>[English] Hold the line. Advance on my word, and not a step before.</d> [Shot 2] At 00:07.000 a high crane shot shows the formation inching forward like a gleaming shell, the dust rising. [Shot 3] At 00:11.000 a close-up of a young soldier's eyes behind a helmet rim, wide and wet, as a horn sounds.
+overall_soundscape: thudding arrows, rhythmic marching boots, creaking leather, a long brass horn, distant shouts.
+non_diegetic_music: pounding war drums and low brass, 90 BPM.
+===
+integrated_multimodal_description: [Shot 1] Child-like crayon animation on rough paper, flat colors. A big orange sun with a smiling face rises over a scribbled green hill, and a blue stick-figure dog runs up it, ears flapping. At 00:03.000 the dog barks and a flock of pink scribble birds takes off from the grass. [Shot 2] At 00:06.000 the sun winks and all the colors swirl into a rainbow.
+overall_soundscape: childlike boing sounds, tweets, happy yips.
+non_diegetic_music: bouncy kazoo and ukulele.
+===
+A potter's studio is filmed in a single continuous overhead shot: hands center a lump of clay on a spinning wheel, pull up a wall with a steady inward pressure of the fingertips, and shape a tall vase. A wet sponge squeezes water down the sides. Warm light, a quiet, hypnotic motor hum, the soft squelch of clay.
+===
+integrated_multimodal_description: [Shot 1] Raw documentary footage, noon sun, handheld. A skateboarder in a baggy shirt rolls toward a ten-stair set at a city plaza, pushing with his right foot twice. At 00:02.000 he crouches, pops the tail, and slides his front foot forward, flipping the board a full rotation as he sails over the stairs. [Shot 2] At 00:04.000 a low fisheye shot catches the landing, wheels grinding and his arms spread, and friends shouting as he rolls away. <Subject 1> (S1), a teenager with a rough excited voice, says, <d>[English] Did you get that? Tell me you got that!</d>
+overall_soundscape: rolling wheels, a loud pop, a concrete slap, whoops and hand claps, city traffic.
+non_diegetic_music: lo-fi punk guitar, 150 BPM.
+===
+integrated_multimodal_description: [Shot 1] Elegant tea ceremony film, calm natural light, locked-off shot. A woman in a kimono kneels on tatami, lifts an iron kettle with her right hand and pours steaming water over a bamboo whisk. At 00:04.000 she whisks the matcha in quick strokes with her wrist, the green foam rising. [Shot 2] At 00:07.000 she turns the bowl twice clockwise and offers it with both hands, bowing her head slowly.
+overall_soundscape: water pouring, a fast whisk on ceramic, a soft sleeve rustle, a distant bamboo fountain.
+non_diegetic_music: sparse koto notes.
+===
+A young deer steps cautiously out of a misty forest into a clearing at dawn, lifting each hoof high. The camera holds a long lens at low height, shafts of sunlight cutting between trunks. The deer freezes, ears rotating, then bounds away. Soft birdsong, hooves on dry leaves, a distant stream.
+===
+integrated_multimodal_description: [Shot 1] Neon-soaked sci-fi noir, rain on glass, shallow focus. A private investigator with a metal arm sits in a dim bar and stirs a glowing blue drink with a straw. <Subject 1> (S1), a man with a gravelly low voice, says, <d>[English] You hired me to find your memory, lady. Not to remember it for you.</d> At 00:05.000 a woman in a silver trench slides a data chip across the counter with two fingers. [Shot 2] At 00:08.000 the shot cuts to a close-up of the chip glowing as the investigator's mechanical fingers whir around it. [Shot 3] At 00:11.000 the camera pulls away through the window glass, revealing a drone hovering outside, its red eye locked on him.
+overall_soundscape: rain streaking the window, a bar hum, a servo whirr, ice clinking, a drone's thin whine.
+non_diegetic_music: slow saxophone over dark synth bass, 72 BPM.
+===
+integrated_multimodal_description: [Shot 1] Ultra-slow macro, black background, crisp white light. A drop of milk falls into a bowl of black coffee and at 00:02.000 forms a coronet crown that rises and collapses into swirling white ribbons. [Shot 2] At 00:05.000 the camera tracks along the surface as the cream feathers into a spiral.
+overall_soundscape: a soft plop, a deep liquid hush, a warm room tone.
+non_diegetic_music: breathy low piano, slow.
+===
+Overhead drone shot follows a long line of orange-robed novices walking single file across a narrow wooden bridge over a misty lake at sunrise. Their robes are bright against the pale water. The camera rises slowly. The soft slap of sandals on wood, a gong in the distance, birds calling over the water.
+===
+integrated_multimodal_description: [Shot 1] 1920s newsreel footage, scratched black and white, jittery frame rate. A crowd of flappers dances the Charleston on a hotel rooftop, knees flicking inward and out, arms swinging in loops. At 00:03.000 a woman in a feather headband kicks her right leg high and spins on her left heel, laughing. [Shot 2] At 00:05.000 the camera cuts to a band of six men on a stage, a trumpeter bending back, a drummer spinning a stick. [Shot 3] At 00:08.000 a title card style freeze of the dancers in a pose.
+overall_soundscape: muffled crowd noise, shoes tapping, scratchy audio with a hiss.
+non_diegetic_music: hot jazz with banjo and clarinet, 200 BPM.
+===
+A small boy in a red cape stands on a kitchen chair with a wooden spoon raised like a sword and declares war on a bowl of cereal. His face is solemn, one eyebrow raised. He lunges and the milk splashes. A shaky handheld phone-style video with a parent laughing off-screen, kitchen sounds and a clink of a spoon.
+===
+integrated_multimodal_description: [Shot 1] Majestic cathedral interior, shafts of colored light through stained glass, slow dolly. A choir of boys in white robes stands in tiers, singing with their mouths wide, hands clasped. At 00:03.000 a conductor with white hair raises both arms and brings them down in a smooth arc, and the choir swells. [Shot 2] At 00:07.000 the camera cranes up the nave to the vaulted ceiling, dust glowing in the colored beams. [Shot 3] At 00:11.000 a close-up on one boy who glances sideways and smiles before returning to the music.
+overall_soundscape: rich cathedral reverb, a soft rustle of robes, a distant door creak.
+non_diegetic_music: a pure boys choir singing a slow Latin hymn with organ.
+===
+integrated_multimodal_description: [Shot 1] Glossy automotive commercial, dusk desert road, anamorphic. A matte green electric SUV sweeps down a long straight road, dust curling behind it, the horizon glowing orange. At 00:03.000 the camera tracks from a low side angle as the SUV's lights flick on in a rolling sweep. [Shot 2] At 00:05.000 an interior shot of a driver in sunglasses resting her right hand on the wheel and pressing a dashboard button with her left. [Shot 3] At 00:08.000 a drone pull-up shows the SUV as a tiny speck on a ribbon of road under a sky of stars.
+overall_soundscape: a hush of electric motor, tire hum, a soft dashboard chime, desert wind.
+non_diegetic_music: confident hybrid orchestral and electronic, 100 BPM.
+===
+integrated_multimodal_description: [Shot 1] Studio pet food commercial, bright, high key. A fluffy white Samoyed in a dining room sits upright at a table with a napkin around its neck. <Subject 1> (S1), a smooth, mock-aristocratic voice, says, <d>[English] I shall have the usual, and do try to hurry.</d> At 00:04.000 a butler sets down a silver bowl and the dog tilts its head left, eyes wide, tail sweeping the floor.
+overall_soundscape: a cutlery clink, a kibble rattle, a tail thump on parquet.
+non_diegetic_music: stately string quartet, comedic.
+===
+Time-lapse of a night sky above a red rock desert, the Milky Way wheeling slowly behind a natural stone arch as shooting stars streak. A solitary tent glows from within. Faint desert wind, the occasional cricket, a low synth swell.
+===
+integrated_multimodal_description: [Shot 1] Intense psychological thriller, cold green tint, tight handheld. A man in his forties in a suit sits across a bare table from his own reflection in a long one-way mirror, hands flat on the table. At 00:03.000 he lifts his right index finger and the reflection lifts a different finger a half second late. <Subject 1> (S1), a man with a tense dry voice, says, <d>[English] That is not me. I did not move that hand.</d> [Shot 2] At 00:07.000 a close-up of the reflection's smile spreading slowly, the man's face staying still. [Shot 3] At 00:10.000 the mirror cracks from corner to corner with a sharp line.
+overall_soundscape: a harsh fluorescent hum, a heartbeat, a glass crack, a hard breath.
+non_diegetic_music: dissonant strings with a thudding pulse.
+===
+integrated_multimodal_description: [Shot 1] Wide, bright children's adventure, saturated 3D animation. A band of tiny pirate mice sail a teacup across a bathtub sea, one steering with a toothpick, another hoisting a sail made of a sock. At 00:03.000 a giant rubber duck looms over them and the lead mouse raises a sewing-needle sword. [Shot 2] At 00:06.000 the duck quacks and the wave topples the teacup, mice tumbling into the foam. <Subject 1> (S1), a tiny brave voice, says, <d>[English] Abandon ship! Save the cheese!</d>
+overall_soundscape: splashing water, squeaks, a loud rubber quack, a bubbling drain.
+non_diegetic_music: swashbuckling orchestral score with a tin whistle, 140 BPM.
+===
+A woman in a bright orange life vest paddles a kayak through a narrow turquoise canyon, stroking left, right, left with a steady rhythm, her paddle dripping. The camera glides alongside on the water at eye level. Sunbeams spill on the walls. Water drips echo, a swallow flits past, gentle splash of paddles.
+===
+integrated_multimodal_description: [Shot 1] Warm kitchen documentary, natural light, shallow depth of field. An Italian grandmother rolls out fresh pasta dough with a long wooden pin, pushing forward with both palms, rotating the sheet a quarter turn. At 00:03.000 she folds it, cuts thin ribbons with a knife in quick strokes, and tosses them with flour. <Subject 1> (S1), an old woman with a warm cracked voice, says, <d>[Spanish] Con cariño, siempre con cariño, hijo mio.</d> [Shot 2] At 00:08.000 a young man at the table nods, wiping his hands on his apron, as steam rises from a pot behind them.
+overall_soundscape: a wooden pin thudding, a knife on a board, boiling water, a distant church bell.
+non_diegetic_music: gentle mandolin, nostalgic.
+===
+integrated_multimodal_description: [Shot 1] Dynamic extreme-sports film, GoPro wide angle, bright snow. A snowboarder drops into a steep powder bowl, carving left then right with spray flying off the edge. At 00:03.000 he hits a cornice, throws a backflip with his knees tucked and his right hand grabbing the board, and lands in a spray of powder. [Shot 2] At 00:05.000 a drone follows him as he threads through trees, then rises to show the whole snow-covered range, his tracks drawing a long S in the white.
+overall_soundscape: board hiss on snow, a rushing wind, a joyful whoop, a heartbeat thump.
+non_diegetic_music: driving electronic rock with a big drop, 140 BPM.
+===
+integrated_multimodal_description: [Shot 1] Early silent fantasy film, hand-tinted blue and gold, theatrical stage. A magician in a star-covered robe pulls a long silk ribbon from a hat, and at 00:03.000 the ribbon turns into a snake that coils around his arm. [Shot 2] At 00:05.000 he points his wand to the right and a cardboard moon descends from the sky on a string. He bows deeply, and the audience's top hats fly into the air.
+overall_soundscape: faint piano roll, projector clatter, hat thumps.
+non_diegetic_music: tinkling upright piano, mysterious and playful.
+===
+A weaver sits at a wooden loom in a mountain village in Peru, passing a shuttle through the threads with her right hand and pulling the beater down with her left. Brightly dyed wool in red, yellow and green builds a pattern row by row. The camera moves in a slow lateral slide along the loom. Wooden clacking, soft wool rustle, wind, a distant llama.
+===
+integrated_multimodal_description: [Shot 1] Handheld apocalyptic road movie, dust-filtered sun, wide lens. A rusted school bus rolls across a cracked highway through a dead city, a single child's face pressed against a window. At 00:03.000 the bus lurches and halts, steam hissing from the engine. [Shot 2] At 00:05.000 a woman in welding goggles climbs out, lifts the hood with both hands, and bangs a wrench on a hose. <Subject 1> (S1), a woman in her thirties with a rough, steady voice, says, <d>[English] Stay in your seats. This is the last radiator for a hundred miles.</d> [Shot 3] At 00:09.000 the camera cranes up to reveal a distant column of dust approaching on the road.
+overall_soundscape: a failing diesel, hissing steam, ringing metal, wind through empty streets, a far-off engine growl.
+non_diegetic_music: lonely slide guitar with a sparse drum, slow.
+===
+integrated_multimodal_description: [Shot 1] Polished tech commercial, white and soft blue, tight macro. A slim phone-like tablet unfolds in a smooth wave, its hinge sliding like water. At 00:03.000 a fingertip taps the glass and ripples of light spread across the screen. [Shot 2] At 00:05.000 the camera pulls out to show it standing on a desk beside a plant and a cup of coffee in a sunny room, the screen showing a vivid mountain landscape.
+overall_soundscape: a soft click of the hinge, a delicate chime, a quiet room tone.
+non_diegetic_music: clean minimal piano, 84 BPM.
+===
+integrated_multimodal_description: [Shot 1] Warm theatrical stage musical, spotlights, red velvet. A dozen dancers in colorful skirts line up in a half circle on a Spanish stage, a flamenco guitarist seated at the edge. At 00:02.000 the lead dancer lifts her chin, raises her right arm in a curve above her head, and stamps her heel three times, the group answering in a thunder of footwork. [Shot 2] At 00:05.000 a swooping camera glides above them as the skirts bloom open like flowers, spinning. [Shot 3] At 00:08.000 a close-up of her face, eyes blazing, fingers snapping in the air. <Subject 1> (S1), a woman with a rich throaty voice, sings, <d>[Spanish] Baila, baila, que la noche no perdona.</d>
+overall_soundscape: rapid heel stomps, castanet clicks, a roaring ovation, a swish of fabric.
+non_diegetic_music: flamenco guitar with palmas hand claps, 160 BPM.
+===
+A single white sheet hangs on a clothesline in a breezy meadow, billowing and snapping as the wind picks up, backlit by a setting sun. A girl's silhouette behind it reaches out and her hand presses against the fabric like a shape in a veil. Slow camera arc around the sheet. Wind rushing, cloth snapping, crickets and a faint distant laugh.
+===
+integrated_multimodal_description: [Shot 1] Cinematic wildlife thriller, night vision with high noise. A leopard crouches in the fork of a tree above a grassy clearing, tail twitching, muscles coiled. At 00:03.000 a warthog wanders below and the leopard drops silently, hind legs pushing off first. [Shot 2] At 00:05.000 the warthog bolts away at the last moment and the leopard skids to a halt in the grass, ears flicking, head turning to the stars.
+overall_soundscape: insect chorus, a soft paw landing, a startled snort, a rapid pound of hooves.
+non_diegetic_music: quiet low drums and a thin reedy flute.
+===
+integrated_multimodal_description: [Shot 1] Hand-drawn Japanese ink-wash animation, black and white with a splash of red. A lone crane stands in a still pond, and at 00:03.000 spreads its wings wide, each feather painted in swift strokes. [Shot 2] At 00:05.000 it takes flight, the ripples forming characters that fade, as the camera tilts up to follow it over mountains drawn in a few lines. A red sun is a single circle.
+overall_soundscape: water ripples, a long wing flap, a faint wind, a bell.
+non_diegetic_music: shakuhachi flute with a low drum, sparse.
+===
+A baby elephant at a waterhole tries to drink with its trunk and instead sprays itself in the face, startling backward and flapping its ears. Its mother watches calmly. Documentary telephoto in golden light, a gentle splash, soft rumbles and a nearby bird call.
+===
+integrated_multimodal_description: [Shot 1] Gentle fantasy, warm candlelight, painterly. A tiny witch in a patched hat stirs a cauldron in a treehouse kitchen with a long spoon, her left hand sprinkling dried herbs, sparks drifting up. <Subject 1> (S1), a crisp, creaky old voice, says, <d>[English] Three petals of moon, one drop of rain, and a pinch of patience. Always patience.</d> At 00:06.000 the soup swirls into a tiny cloud that floats out the window and rains over a sleepy garden. [Shot 2] At 00:09.000 a black cat on the sill watches the cloud with narrowed green eyes and licks a paw.
+overall_soundscape: bubbling cauldron, a crackling fire, a wooden spoon clunk, soft rain.
+non_diegetic_music: playful harp and celesta, 96 BPM.
+===
+integrated_multimodal_description: [Shot 1] Industrial documentary, cold light, wide static. A steel mill at night, a ladle pouring molten metal in a cascade of orange sparks, workers in silver heat suits standing back. At 00:03.000 a worker signals with a raised left hand and the crane carries the ladle across the frame. [Shot 2] At 00:06.000 a close-up of a face shield reflecting the glowing metal. [Shot 3] At 00:08.000 the camera tilts up into a shower of sparks hanging in the dark.
+overall_soundscape: a roaring furnace, hissing metal, a heavy crane groan, clanging, muffled shouts.
+non_diegetic_music: low industrial drone with metallic percussion.
+===
+integrated_multimodal_description: [Shot 1] Bright musical comedy, saturated color, symmetrical sets. A mailman on a tiny village street delivers a letter to a woman at her door, tapping his cap with one finger. <Subject 1> (S1), a cheerful middle-aged man with a rich baritone voice, sings, <d>[English] Every letter finds its home, every heart finds a song of its own!</d> At 00:04.000 the villagers pour from their windows and join in a synchronized step, stepping left, left, right, clap. [Shot 2] At 00:08.000 the camera cranes up to show the whole street dancing, a dog pulling his owner in a circle.
+overall_soundscape: a happy chorus of voices, footsteps in rhythm, a bicycle bell, a window slam.
+non_diegetic_music: bouncy show tune with piano and trumpet, 126 BPM.
+===
+A thunderstorm builds over a flat prairie at dusk, a vast anvil cloud lit from within by flickers of lightning. The camera is locked off on a tripod, a single wooden fence post in the foreground. A bolt forks across the sky, followed by a heavy roll of thunder. Gusting wind, then first fat raindrops hitting dry earth.
+===
+integrated_multimodal_description: [Shot 1] Dynamic parkour film, golden hour city, handheld chase cam. A runner in a gray hoodie sprints across a flat rooftop and vaults a low wall with both hands, legs tucked sideways. At 00:03.000 he drops to a lower roof and rolls over his right shoulder, springing up without losing speed. [Shot 2] At 00:05.000 he runs up a wall with two steps, grabs a ledge with his left hand, pulls himself over, and turns to look back at two pursuers. [Shot 3] At 00:08.000 a wide drone shot reveals the gap between buildings that he faces, and he jumps without a pause.
+overall_soundscape: pounding footsteps, heavy breath, a clothes flap, a thud on gravel, distant city.
+non_diegetic_music: relentless electronic percussion, 156 BPM.
+===
+integrated_multimodal_description: [Shot 1] Low-lit intimate folk performance, a single warm bulb. An old man with a white beard sits on a stool playing a battered guitar, his thumb picking the bass strings while his fingers pull the high ones. <Subject 1> (S1), an old man with a cracked, gentle voice, sings, <d>[English] The river took my name, but it never took my song.</d> At 00:05.000 he closes his eyes and bends toward the guitar, his foot tapping softly.
+overall_soundscape: soft guitar strings, a creaking stool, a faint room tone.
+non_diegetic_music: none, only the live voice and guitar.
+===
+integrated_multimodal_description: [Shot 1] Crisp action-comedy, bright daylight, whip pans. A mild-mannered librarian in cardigan and glasses slides a heavy book cart down an aisle like a bobsled. At 00:02.000 she crouches on the lower shelf, her left hand gripping the rail, and rides it around a corner as readers leap aside. <Subject 1> (S1), a woman in her thirties with a prim, urgent voice, says, <d>[English] Quiet, please! This is a controlled emergency!</d> [Shot 2] At 00:06.000 the cart crashes through a stack of encyclopedias, and she lands upright with her glasses still perfectly straight.
+overall_soundscape: rolling wheels, a rush of pages, thumping books, gasps and a long hush.
+non_diegetic_music: fast-paced caper jazz with upright bass, 150 BPM.
+===
+A single paper lantern rises from a river at night in a slow vertical shot, joined by hundreds more as the camera cranes up above a crowd on the bridge. Warm reflections ripple below. Soft murmurs, a gentle gong, water lapping the stone.
+===
+integrated_multimodal_description: [Shot 1] Tense mountaineering drama, harsh white light, handheld. Two climbers cling to a vertical ice wall, the lead swinging an ice axe with his right arm and kicking his crampon into the face with his left foot. At 00:03.000 a chunk of ice breaks away and falls past the camera. <Subject 1> (S1), a man with a breathless, rough voice, says, <d>[English] Rope's holding. Keep three points on the wall and don't look down.</d> [Shot 2] At 00:06.000 the camera hangs below them, looking down into a swirling white void. [Shot 3] At 00:09.000 a close-up of a frosted glove sinking the axe into a seam, and the climber pulling up with a grunt.
+overall_soundscape: biting wind, crunching ice, rope creaks, heavy breath, a distant echoing crack.
+non_diegetic_music: low, sparse strings with a pulsing bass note.
+===
+Extreme close-up of a vinyl record spinning on a turntable, the stylus riding the groove, dust motes glittering in a warm lamp light. The camera slowly pulls back to reveal a dim apartment with a woman asleep on the sofa. A gentle crackle and a soft jazz piano.
+===
+integrated_multimodal_description: [Shot 1] Mythic fantasy animation in thick painterly brush strokes, deep teal and gold. A giant sea serpent coils around a stone lighthouse in a storm, lightning splitting the clouds. At 00:03.000 a girl in a yellow raincoat on the balcony lifts a glowing conch with both hands and blows. [Shot 2] At 00:06.000 the serpent stills, its enormous eye turning to her, and slowly lowers its head until its nose touches the railing. She places her palm on its scales and the storm quiets.
+overall_soundscape: crashing waves, thunder, a low conch note, a deep serpent rumble that softens to a purr.
+non_diegetic_music: rising choir and strings that resolve into calm piano.
+===
+A young man in a hoodie waits at a night train platform, headphones on, tapping his fingers on his knee. Fluorescent lights flicker above. The camera slowly pushes in as he glances at the empty tracks, then closes his eyes and nods along to a song only he can hear. Faint tinny music from his headphones, a distant rumble, a train horn growing nearer.
+===
+integrated_multimodal_description: [Shot 1] Soft focus Technicolor romance, wind in tall grass, wide. A man in a tweed jacket and a woman in a blue scarf meet on a hillside path, each holding a closed umbrella on a bright day. <Subject 1> (S1), a man with a shy tenor voice, says, <d>[English] I brought it in case you would need it.</d> <Subject 2> (S2), a woman with a soft laughing voice, says, <d>[English] I brought mine in case you would not.</d> At 00:06.000 they both raise their umbrellas at the same moment against a sudden sunshower, stepping closer until their shoulders touch. [Shot 2] At 00:09.000 the camera cranes up as they walk away, two umbrellas bobbing in the golden rain.
+overall_soundscape: wind in grass, a light patter of rain, a bird call, soft laughter.
+non_diegetic_music: warm romantic strings with piano, 68 BPM.

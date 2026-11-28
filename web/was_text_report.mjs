@@ -34,6 +34,8 @@ const PANELS = {
   WASJSONValidate: [320, "run to check the JSON", { unit: "" }],
   WASApplyCodeEdits: [360, "run to apply the edits", { unit: "" }],
   WASH3ImageVisRowConditioning: [200, "run to see what was encoded", { unit: "" }],
+  WASTextEncoderBridge: [280, "run to see the bridge", {}],
+  WASTextEncoderBridgeCalibrate: [320, "run to calibrate a bridge", {}],
 };
 
 /**

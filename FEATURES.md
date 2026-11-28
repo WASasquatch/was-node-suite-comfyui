@@ -516,6 +516,25 @@ ship with.
 
 ---
 
+## A small text encoder in place of a large one
+
+**Text Encoder Bridge** runs a small text encoder where a model expects a large one. A bridge file
+maps the small encoder's output into the large encoder's space, and the CLIP the node hands on
+tokenizes as the large one, so it goes into the model's own encode nodes unchanged. **Text Encoder
+Bridge Calibrate** makes a bridge inside ComfyUI from both encoders reading 600 shipped prompts,
+with prompts of one's own read first, and its panel shows how closely the bridge matches prompts it
+was not fitted on. A source sharing the target's tokenizer, such as Qwen3-VL-8B for MiniMax H3,
+carries reference pictures as well as text.
+
+For MiniMax H3 on a graphics card its 32B encoder does not fit, and for any model whose encoder is
+the slow part of a run.
+
+[`NODES.md`](NODES.md) under **WAS Suite/Conditioning**. Files:
+[`docs/MODELS.md`](docs/MODELS.md#text-encoder-bridges). Graph:
+[`text-encoder-bridge.json`](docs/workflows/text-encoder-bridge.json).
+
+---
+
 ## Llama-Index in ComfyUI
 
 The nodes under **WAS Suite/LLM** are llama-index on the canvas: each part of a llama-index

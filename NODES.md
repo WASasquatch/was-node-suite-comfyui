@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **779** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **781** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-692 of them load in a fresh install. The other 87 wait behind a switch that starts off.
+694 of them load in a fresh install. The other 87 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 531 |
+| [Always loaded](#always-loaded) | always on | 533 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`legacy.cache`](#legacycache) | off | 2 |
@@ -41,7 +41,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-531 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+533 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
@@ -49,7 +49,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/3D/Point Cloud](#was-suite3dpoint-cloud) (6)
 - [WAS Suite/Animation](#was-suiteanimation) (34)
 - [WAS Suite/Archive](#was-suitearchive) (9)
-- [WAS Suite/Conditioning](#was-suiteconditioning) (4)
+- [WAS Suite/Conditioning](#was-suiteconditioning) (6)
 - [WAS Suite/Dataset](#was-suitedataset) (8)
 - [WAS Suite/Debug](#was-suitedebug) (4)
 - [WAS Suite/Document](#was-suitedocument) (6)
@@ -2692,6 +2692,62 @@ Turn a Fibo 2.0 caption into conditioning, with up to five images to edit. Hands
 | `positive` | `CONDITIONING` | The prompt, for the sampler's positive. |
 | `negative` | `CONDITIONING` | The negative, for the sampler's negative. |
 | `latent` | `LATENT` | An empty latent at the image size, to sample into. |
+
+</details>
+
+<a id="node-wastextencoderbridge"></a>
+<details>
+<summary><b>Text Encoder Bridge</b></summary>
+
+Run a small text encoder in place of a large one. The bridge maps the small encoder's output into the large encoder's space, so the CLIP it hands on works wherever the large one does, such as the MiniMax H3 encode nodes.
+
+| | |
+|---|---|
+| Node id | `WASTextEncoderBridge` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `clip` | `CLIP` | Yes |  |  | The encoder the bridge was calibrated from, loaded alone with Load CLIP, as qwen3vl_8b_fp8_scaled.safetensors for an H3 bridge from Qwen3-VL-8B. Any precision of that model works. |
+| `bridge` | `COMBO,STRING` | Yes |  |  | Which bridge to apply, from models/text_encoder_bridges. The panel shows the pair it joins and how closely it matched prompts it was not fitted on. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `<output0>` | `CLIP` | Tokenizes and encodes as the bridge's target encoder. Wire it wherever that encoder's CLIP goes. |
+
+</details>
+
+<a id="node-wastextencoderbridgecalibrate"></a>
+<details>
+<summary><b>Text Encoder Bridge Calibrate</b></summary>
+
+Fit a bridge from one text encoder into another by running both over a set of prompts, and save it to models/text_encoder_bridges. Both encoders are needed only here; afterwards Text Encoder Bridge runs the small one alone.
+
+| | |
+|---|---|
+| Node id | `WASTextEncoderBridgeCalibrate` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `source_clip` | `CLIP` | Yes |  |  | The small encoder the bridge will run, loaded alone with Load CLIP. One sharing the target's tokenizer, such as Qwen3-VL-8B for MiniMax H3, also carries pictures. |
+| `target_clip` | `CLIP` | Yes |  |  | The encoder the bridge answers as, loaded alone with Load CLIP, as qwen3vl_32b_minimax_h3_int8_convrot.safetensors for MiniMax H3. |
+| `name` | `STRING` | Yes |  |  | File name in models/text_encoder_bridges, as h3_from_qwen3vl_8b. Empty = named after the two encoders. A name this node saved before is replaced. |
+| `prompts` | `INT` | Yes | 2000 |  | Prompts both encoders read: own_prompts first, then 600 shipped ones, then more mixed from their sentences. 2000 = a few minutes on a 24 GB GPU; more fits finer. |
+| `layers` | `INT` | Yes | 4 |  | Source layers read and joined, spread over its upper half: 1 = the final layer alone, smallest file; 4 = closest match. Each adds the source's width to the map. |
+| `pictures` | `IMAGE` | No |  |  | Pictures of the kind used as references, 8 or more, for a separate picture map: a batch, or image_list from Load Image Batch on all_images, sizes kept. Without them pictures use the text map. |
+| `own_prompts` | `STRING` | No |  |  | Prompts written for the target, one per line, or blocks between lines holding ===, as `a fox at dawn` then `===` then the next. Read first, so the bridge fits the way they are written. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `<output0>` | `CLIP` | The source bridged into the target, ready to compare beside the target's own CLIP. Text Encoder Bridge loads the saved file later. |
 
 </details>
 
