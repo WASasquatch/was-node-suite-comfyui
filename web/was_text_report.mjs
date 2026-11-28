@@ -32,6 +32,7 @@ const PANELS = {
   WASDatasetFilter: [300, "run to split the dataset", {}],
   WASDatasetMerge: [260, "run to join the datasets", {}],
   WASJSONValidate: [320, "run to check the JSON", { unit: "" }],
+  WASMAGI2CheckPrompt: [340, "run to check the prompt", { unit: "" }],
   WASApplyCodeEdits: [360, "run to apply the edits", { unit: "" }],
   WASH3ImageVisRowConditioning: [200, "run to see what was encoded", { unit: "" }],
   WASTextEncoderBridge: [280, "run to see the bridge", {}],

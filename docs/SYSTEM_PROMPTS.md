@@ -143,7 +143,7 @@ Most take the idea as it is typed. These want something more:
 | MOSS-Image Prompt Enhancer | MOSS-Image Compile Prompt, which turns a layout into the prompt MOSS-Image reads |
 | MiniMax H3 Image Prompt Enhancer | JSON Extract String with the key `expanded_caption`, then the H3 Image text encoder. `aspect_ratio` names one of 1:1, 5:4, 4:3, 3:2, 16:9, 21:9, 4:5, 3:4, 2:3 and 9:16 |
 | MiniMax H3 | MiniMax H3 Conditioning |
-| MAGI-2 Prompt Writer | MAGI-2 Chinese Translation on a second generating node, then MAGI-2 with its prompt enhancer off |
+| MAGI-2 Prompt Writer | MAGI-2 Chinese Translation on a second generating node, then MAGI-2 Check Prompt, then MAGI-2 with its prompt enhancer off |
 | Any other | The model's text encoder |
 
 ### Settings the makers use

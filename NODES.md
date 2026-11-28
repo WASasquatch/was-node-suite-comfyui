@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **782** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **783** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-695 of them load in a fresh install. The other 87 wait behind a switch that starts off.
+696 of them load in a fresh install. The other 87 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 534 |
+| [Always loaded](#always-loaded) | always on | 535 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`legacy.cache`](#legacycache) | off | 2 |
@@ -41,7 +41,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-534 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+535 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
@@ -88,7 +88,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Text/Dictionary](#was-suitetextdictionary) (7)
 - [WAS Suite/Text/List](#was-suitetextlist) (12)
 - [WAS Suite/Text/Operations](#was-suitetextoperations) (7)
-- [WAS Suite/Text/Parse](#was-suitetextparse) (5)
+- [WAS Suite/Text/Parse](#was-suitetextparse) (6)
 - [WAS Suite/Text/Search](#was-suitetextsearch) (7)
 - [WAS Suite/Text/Styles](#was-suitetextstyles) (5)
 - [WAS Suite/Text/System Prompts](#was-suitetextsystem-prompts) (2)
@@ -16254,6 +16254,38 @@ Check that text is valid JSON, such as a language model's answer, before another
 | `valid` | `BOOLEAN` | true when json is valid JSON; false only when stop_if_invalid is off and the text could not be repaired. |
 | `repaired` | `BOOLEAN` | true when a repair changed the text; the panel marks each change. |
 | `error` | `STRING` | Why the text is not JSON, with its line and column, such as `Expecting ',' delimiter at line 2, column 341`. Empty when json is valid. |
+
+</details>
+
+<a id="node-wasmagi2checkprompt"></a>
+<details>
+<summary><b>MAGI-2 Check Prompt</b></summary>
+
+Put a MAGI-2 prompt from a language model into the exact shape MAGI-2 was trained on, and check that its shots, sounds, lines and references agree. Spacing, wrapped lines, empty keys and code fences are repaired; gaps in the timeline and undefined names are listed on the panel.
+
+| | |
+|---|---|
+| Node id | `WASMAGI2CheckPrompt` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `prompt` | `STRING` | Yes |  |  | The prompt to check, such as the answer written under the built-in MAGI-2 Prompt Writer or MAGI-2 Chinese Translation, opening `# global_caption`. |
+| `duration` | `FLOAT` | Yes | 0.0 |  | Seconds the clip is generated at, as `12`: the shots must end there. `0` = accept the prompt's own length. |
+| `language` | `COMBO` | Yes | any | `any`, `Chinese`, `English` | `any` = default, no language check; `Chinese` or `English` = warn when a descriptive field is in the other language, as an untranslated line. |
+| `stop_if_invalid` | `BOOLEAN` | Yes | False |  | false = default, the tidied prompt is passed on with valid `false`; true = a prompt with errors stops the run, naming the first. |
+| `english_prompt` | `STRING` | No |  |  | For a translation: the English prompt it came from, opening `# global_caption`. Its headings, names, times, spoken lines and on-screen text must be unchanged. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `prompt` | `STRING` | The prompt in the trained shape, its wording unchanged, to send to MAGI-2 with the enhancer off. |
+| `valid` | `BOOLEAN` | true when no error was found. Warnings leave it true. |
+| `report` | `STRING` | Every error and warning, one a line, as `error shot_02_coin: It starts at 5s and leaves a gap`, for a language model to fix in another turn. |
+| `duration` | `FLOAT` | Seconds the prompt's shots end at, as `12.0`, for the generation's duration. |
 
 </details>
 
