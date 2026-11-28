@@ -51,14 +51,14 @@ class H3ReferenceTokenPrune(io.ComfyNode):
                 ),
                 io.Float.Input(
                     "motion_threshold",
-                    default=0.25,
+                    default=0.3,
                     min=0.0,
                     max=2.0,
                     step=0.01,
                     tooltip=(
                         "How alike a patch and the last kept one at its place must be to count "
-                        "as unchanged: `0` = keep every frame; `0.25` = default; `0.5` = slow "
-                        "drift and grain dropped too."
+                        "as unchanged: `0` = keep every frame; `0.3` = default, a still "
+                        "background in filmed footage; `0.5` = slow drift dropped too."
                     ),
                 ),
                 io.Float.Input(
@@ -108,7 +108,7 @@ class H3ReferenceTokenPrune(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, model, conditioning=None, motion_threshold=0.25, flat_threshold=0.1,
+    def execute(cls, model, conditioning=None, motion_threshold=0.3, flat_threshold=0.1,
                 references=prune.KINDS[0], anchor_spacing=prune.ANCHOR) -> io.NodeOutput:
         """Patch the model and draw the map.
 

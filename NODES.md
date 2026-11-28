@@ -14028,7 +14028,7 @@ Make MiniMax H3 skip the parts of its reference videos and pictures that repeat:
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA or patch. |
-| `motion_threshold` | `FLOAT` | Yes | 0.25 |  | How alike a patch and the last kept one at its place must be to count as unchanged: `0` = keep every frame; `0.25` = default; `0.5` = slow drift and grain dropped too. |
+| `motion_threshold` | `FLOAT` | Yes | 0.3 |  | How alike a patch and the last kept one at its place must be to count as unchanged: `0` = keep every frame; `0.3` = default, a still background in filmed footage; `0.5` = slow drift dropped too. |
 | `flat_threshold` | `FLOAT` | Yes | 0.1 |  | How alike a patch and all its neighbours must be to count as flat: `0` = keep flat areas whole; `0.1` = default, plain colour only; `0.3` = soft gradients and blur too. |
 | `references` | `COMBO` | Yes | videos and pictures | `videos and pictures`, `videos`, `pictures` | `videos and pictures` = default, both pruned; `videos` or `pictures` = that kind alone. A picture loses only flat areas. First and last frames are never pruned. |
 | `anchor_spacing` | `INT` | Yes | 4 |  | Flat areas keep one patch in this many each way: `4` = default, 1 in 16; `1` = all of them; `8` = 1 in 64. |

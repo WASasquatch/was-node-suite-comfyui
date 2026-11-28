@@ -1,7 +1,8 @@
 """Reference token pruning for MiniMax H3.
 
-A token is one 2x2 latent patch of a reference. Tokens repeating the last kept token at their
-position, or all their neighbours, leave the packed sequence. Latents are ``[1, C, T, H, W]``.
+A token is one 2x2 latent patch. Tokens repeating the last kept token at their place and
+frame-group slot, or all their neighbours, leave the sequence. Latents are
+``[1, C, T, H, W]``.
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ ANCHOR = 4
 SEARCH = 2
 
 #: A token past the motion threshold by up to this factor is changed; beyond it, new.
-CHANGED_SPAN = 3.0
+CHANGED_SPAN = 2.0
 
 #: Prepared layouts kept per patched model.
 KEPT = 4
@@ -56,8 +57,9 @@ class Settings(NamedTuple):
     """How reference tokens are pruned.
 
     Attributes:
-        motion: Distance under which a token repeats the last kept token at its position, as a
-            share of the clip's own token size. 0 keeps every token.
+        motion: Distance under which a token repeats the last kept token at its position and
+            slot of the VAE's frame group, as a share of the clip's token size. 0 keeps every
+            token.
         flat: Distance under which a token repeats all its neighbours. 0 keeps every token.
         anchor: Spacing of the grid on which flat tokens are kept.
         kinds: One of :data:`KINDS`.
@@ -122,6 +124,13 @@ def _moved(frame: torch.Tensor, before: torch.Tensor, scale: torch.Tensor, limit
     return found
 
 
+def _period() -> int:
+    """Latent frames in one group of the video VAE, whose slots each hold a different span."""
+    from comfy.ldm.minimax import model
+
+    return max(1, len(getattr(model, "FRAME_PER_TOKEN", (1,))))
+
+
 def classify(latent: torch.Tensor, settings: Settings) -> tuple[torch.Tensor, torch.Tensor]:
     """Class every token of a reference latent and mark the ones kept.
 
@@ -139,18 +148,22 @@ def classify(latent: torch.Tensor, settings: Settings) -> tuple[torch.Tensor, to
     classes = torch.full((frames, high, wide), NEW, dtype=torch.uint8, device=rows.device)
     anchor = torch.zeros(high, wide, dtype=torch.bool, device=rows.device)
     anchor[::max(1, settings.anchor), ::max(1, settings.anchor)] = True
-    held = rows[0].clone()
+    period = _period()
+    held: dict[int, torch.Tensor] = {}
     for index in range(frames):
         frame = rows[index]
-        if index and settings.motion > 0.0:
-            apart = _distance(frame, held, scale)
+        slot = index % period
+        if slot not in held or settings.motion <= 0.0:
+            held[slot] = frame
+        else:
+            apart = _distance(frame, held[slot], scale)
             copied = apart < settings.motion
-            moved = ~copied & _moved(frame, rows[index - 1], scale, settings.motion)
+            moved = ~copied & _moved(frame, rows[index - period], scale, settings.motion)
             changed = ~copied & ~moved & (apart < settings.motion * CHANGED_SPAN)
             classes[index][changed] = CHANGED
             classes[index][moved] = MOVED
             classes[index][copied] = COPIED
-            held = torch.where(copied.unsqueeze(-1), held, frame)
+            held[slot] = torch.where(copied.unsqueeze(-1), held[slot], frame)
         if settings.flat > 0.0:
             flat = _flat(frame, scale, settings.flat) & ~anchor & (classes[index] != COPIED)
             classes[index][flat] = FLAT
