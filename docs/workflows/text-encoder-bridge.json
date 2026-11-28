@@ -405,7 +405,14 @@
           },
           "version": "8.0",
           "input_ue_unconnectable": {}
-        }
+        },
+        "models": [
+          {
+            "name": "h3_from_qwen3vl_8b.safetensors",
+            "url": "https://huggingface.co/WAS/was-node-suite-weights/resolve/main/models/encoder_bridges/text_encoder_bridges/h3_from_qwen3vl_8b.safetensors",
+            "directory": "text_encoder_bridges"
+          }
+        ]
       },
       "widgets_values": [
         "h3_from_qwen3vl_8b.safetensors"
@@ -1651,6 +1658,11 @@
       "name": "qwen3vl_8b_fp8_scaled.safetensors",
       "url": "https://huggingface.co/Comfy-Org/Qwen3-VL/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors",
       "directory": "text_encoders"
+    },
+    {
+      "name": "h3_from_qwen3vl_8b.safetensors",
+      "url": "https://huggingface.co/WAS/was-node-suite-weights/resolve/main/models/encoder_bridges/text_encoder_bridges/h3_from_qwen3vl_8b.safetensors",
+      "directory": "text_encoder_bridges"
     },
     {
       "name": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",

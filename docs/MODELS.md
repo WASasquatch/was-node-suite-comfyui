@@ -531,10 +531,10 @@ and any folder `extra_model_paths.yaml` lists under the key `text_encoder_bridge
 Bridge Calibrate** saves there. A bridge works with any precision of the encoder it was calibrated
 from, and only with that encoder.
 
-| Pair | Source file | Target file | Carries |
-|---|---|---|---|
-| MiniMax H3 from Qwen3-VL-8B | `qwen3vl_8b_fp8_scaled.safetensors`, 9.9 GB | `qwen3vl_32b_minimax_h3_int8_convrot.safetensors`, 25.3 GB | Text, and reference pictures through a picture map; shared token ids |
-| MOSS-Image from Qwen3-VL-4B | `qwen3vl_4b_fp8_scaled.safetensors` | `qwen3.5_9b_int8_convrot.safetensors` | Text; token streams lined up by text |
+| Pair | Bridge | Source file | Target file | Carries | Licence |
+|---|---|---|---|---|---|
+| MiniMax H3 from Qwen3-VL-8B | [`h3_from_qwen3vl_8b.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/encoder_bridges/text_encoder_bridges/h3_from_qwen3vl_8b.safetensors), 210 MB | `qwen3vl_8b_fp8_scaled.safetensors`, 9.9 GB | `qwen3vl_32b_minimax_h3_int8_convrot.safetensors`, 25.3 GB | Text, and reference pictures through a picture map; shared token ids | MiniMax H3 Community License |
+| MOSS-Image from Qwen3-VL-4B | [`moss_from_qwen3vl_4b.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/encoder_bridges/text_encoder_bridges/moss_from_qwen3vl_4b.safetensors), 84 MB | `qwen3vl_4b_fp8_scaled.safetensors` | `qwen3.5_9b_int8_convrot.safetensors` | Text; token streams lined up by text | Apache-2.0 |
 
 Each pair loads both files with Load CLIP, the source with its type left at `stable_diffusion`
 and the target with its model's own type. A bridge's picture rows follow a reference's broad look
