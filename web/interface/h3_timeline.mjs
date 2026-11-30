@@ -389,10 +389,12 @@ function kindGlyph(kind) {
  * @param {object} options - Settings.
  * @param {() => object} options.read - Answers `{rows, assets, selected, selectedAsset,
  *   playhead, dragging}`: `rows` as `[{seconds, overlap, continuity, source, title, colour,
- *   model, warning}]`, `assets` as `[{id, segment, role, frame, name, kind, thumb, frames,
+ *   model, warning, off}]` (`off` for a scene switched off), `assets` as `[{id, segment, role, frame, name, kind, thumb, frames,
  *   tag, moment, pinnable}]` (`pinnable` false for a frame of the video not drawn yet),
  *   `selected` a row index or null, `selectedAsset` an asset id or null, `playhead` in
  *   seconds, `dragging` the `{kind}` of a file being dragged from the media bin, or null.
+ *   An optional `windows` lists context windows as `[start, end]` frames of the rows played
+ *   end to end, marked on the ruler.
  * @param {(index: number) => void} options.onSelect - A scene was pressed.
  * @param {(id: number|null) => void} options.onSelectAsset - An asset was pressed.
  * @param {(change: object) => void} options.onChange - A gesture finished, as
@@ -495,6 +497,7 @@ export function createTimeline(options = {}) {
       model: String(row.model ?? ""),
       sound: String(row.sound ?? "auto"),
       warning: String(row.warning ?? ""),
+      off: row.off === true,
     }));
     return withLayout({
       rows,
@@ -503,6 +506,7 @@ export function createTimeline(options = {}) {
       selectedAsset: value.selectedAsset ?? null,
       playhead: Math.max(0, Number(value.playhead) || 0),
       dragging: value.dragging ?? null,
+      windows: Array.isArray(value.windows) ? value.windows : [],
     });
   };
 
@@ -839,6 +843,7 @@ export function createTimeline(options = {}) {
     pen.rect(GUTTER, 0, w - GUTTER, h);
     pen.clip();
     paintRuler(pen, theme, state, w, h);
+    paintWindows(pen, theme, state);
     paintScenes(pen, theme, state, placed.scenes, w);
     paintPins(pen, theme, state, placed.frames, w);
     paintReferences(pen, theme, state, placed.refs, w);
@@ -850,6 +855,43 @@ export function createTimeline(options = {}) {
     paintGutter(pen, theme, state, placed, h, dragKind);
     paintBar(pen, theme, state, w, h);
     paintReadout(pen, theme, w);
+  };
+
+  /**
+   * Context windows marked along the foot of the ruler, neighbours on alternate lines.
+   *
+   * @returns {void}
+   */
+  const paintWindows = (pen, theme, state) => {
+    if (!state.windows.length || !state.layout.length) return;
+    // A window is placed by the row it falls in, since a row switched off is drawn and not played.
+    const ends = [];
+    let passed = 0;
+    state.layout.forEach((entry, index) => {
+      passed += state.rows[index].off ? 0 : entry.end - (index ? state.layout[index - 1].end : entry.start);
+      ends.push(passed);
+    });
+    const drawn = (frame) => {
+      let index = ends.findIndex((end) => frame < end);
+      if (index < 0) index = ends.length - 1;
+      return state.layout[index].end - (ends[index] - frame);
+    };
+    pen.save();
+    state.windows.forEach(([start, end], index) => {
+      const left = Math.round(xOf(drawn(start))) + 0.5;
+      const right = Math.round(xOf(drawn(end)));
+      const top = RULER - (index % 2 ? 4 : 8);
+      pen.globalAlpha = 0.85;
+      pen.fillStyle = theme.accent;
+      pen.fillRect(left, top, Math.max(2, right - left - 1), 3);
+      pen.globalAlpha = 1;
+      pen.strokeStyle = theme.accent;
+      pen.beginPath();
+      pen.moveTo(left, RULER - 12);
+      pen.lineTo(left, RULER);
+      pen.stroke();
+    });
+    pen.restore();
   };
 
   /**

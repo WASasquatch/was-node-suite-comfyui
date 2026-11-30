@@ -888,8 +888,8 @@ description of the video into every scene's prompt, a shared header and footer, 
 between each pair of scenes, casting each scene from the reference pictures in the asset chain.
 **Rewrite** rewrites one scene's prompt to directions, or writes it from them where it is empty.
 **Plan transitions** reads the scenes as they stand and picks each cut and carry. The **LLM
-settings** tab holds the system prompt every one of them is written under and how the model draws
-its words. Each job is a queued prompt of its own, so it waits behind any run, and the model is
+settings** tab holds the system prompt every one of them is written under, typed or picked from the
+system prompt library, and how the model draws its words. Each job is a queued prompt of its own, so it waits behind any run, and the model is
 never loaded by a render. **MiniMax H3 Scene Writer**, **MiniMax H3 Prompt Rewrite** and **MiniMax
 H3 Plan Transitions** are the nodes those jobs run, and work on a graph of their own as well.
 
@@ -898,6 +898,22 @@ For laying out a whole video by eye, and for drafting it from a few sentences.
 [`docs/H3_COND_TIMELINE.md`](docs/H3_COND_TIMELINE.md) for the window, tab by tab.
 [`NODES.md`](NODES.md) under **WAS Suite/Latent/Video**. Graph:
 [`minimax-h3-prompt-timeline.json`](docs/workflows/minimax-h3-prompt-timeline.json).
+
+---
+
+## Long MiniMax H3 video in one pass
+
+**MiniMax H3 Context Window Prompts** samples a whole long clip in one pass with no loop, in
+overlapping context windows, and gives each window the Prompt Timeline scene playing under it. Each
+window continues from the finished frames of the one before. `anchor_frame` shows every window the
+scene's first frame and `voice_anchor` lets it hear the scene's first window, so people, places and
+voices stay the same across the minute. The chart on the node, and the marks on the Prompt Timeline,
+show where every window falls.
+
+For a minute or more of one continuous scene, such as a dialogue, without stitching clips.
+
+[`NODES.md`](NODES.md) under **WAS Suite/Latent/Video**. Graph:
+[`minimax-h3-context-window-prompts.json`](docs/workflows/minimax-h3-context-window-prompts.json).
 
 ---
 
@@ -912,6 +928,64 @@ For faster, lighter H3 sampling where the speed is worth some softness.
 
 [`NODES.md`](NODES.md) under **WAS Suite/Sampling**. Graph:
 [`minimax-h3-sparse-attention.json`](docs/workflows/minimax-h3-sparse-attention.json).
+
+---
+
+## Conditioning stems
+
+A conditioning stem is one encoded section of a MiniMax H3 prompt kept as a file: a character
+with its reference pictures, a scene, a look or a soundscape. **Save Conditioning Stem** writes
+one into `ComfyUI/models/conditioning_stems`, and **Conditioning Stem Builder** puts stems and
+typed text together as blocks on the node, in order. Only the typed text is encoded on a run.
+`<stem:minimax-h3-video/sound/Rain and jazz>` in a MiniMax H3 prompt places a stem, and
+`<save:minimax-h3-video/sound/Rain and jazz>text</save>` encodes its text once and keeps it as one. **Load
+Conditioning Stem** and **Conditioning Stem Join** build a prompt stem by stem. A stem holds no
+prompt text unless its author wires it in.
+
+For reusing a character, look or sound across prompts without encoding it again, and for sharing
+one without its prompt.
+
+<img src="docs/images/conditioning-stem-builder-node.jpg" alt="Conditioning Stem Builder with a character, a look, a place, an acting style, typed text and a blend of two scores" width="420">
+
+**Open builder** shows the library by folder beside the prompt's blocks. A stem is dragged in,
+reordered, set to a strength, or blended with a second stem.
+
+<img src="docs/images/conditioning-stem-builder-window.jpg" alt="The builder window: the stem library by folder, and the prompt as coloured blocks" width="800">
+
+The window's **Templates** tab keeps a whole prompt, every block in order, under a name of its own
+in `ComfyUI/user/default/was-node-suite/stem_templates`. **Load** puts a template in place of the
+prompt and **Add** places its blocks after the prompt's own. A stem or a template dragged into the
+prompt lands where it is dropped, and a template dropped on the strip that appears over the prompt
+replaces it whole.
+
+<img src="docs/images/conditioning-stem-templates.jpg" alt="The Templates tab with a saved prompt, loaded back as its blocks" width="800">
+
+Stems work with any text encoder that conditions on its hidden states. The library keeps each
+model's stems under its own folder, such as `minimax-h3-video` and `moss-image`, and a stem works
+only with the encoder it was saved from. A ready-made MiniMax H3 library of 366 stems and 12
+characters covers film, animation and art looks, colour grades, lighting, camera moves, world
+physics, acting styles, places, ambience, recording styles and music, at
+[huggingface.co/WAS/conditioning-stems](https://huggingface.co/WAS/conditioning-stems). Its places
+describe layout and objects only, so any look stem placed beside one sets how it is drawn.
+
+<img src="docs/images/conditioning-stem-looks.jpg" alt="One harbour shot under six look stems: film noir, VHS camcorder, claymation, anime, ukiyo-e print and watercolour" width="800">
+
+The same shot, seed and place stem under six look stems.
+
+<img src="docs/images/conditioning-stems-moss.jpg" alt="MOSS-Image portraits: a look typed in full, the look and a lighting stem as tags, and two other tags" width="800">
+
+One MOSS-Image portrait with a look typed, as a look stem with a lighting stem, and with both
+tags changed.
+
+**H3 Reference Token Prune** drops the parts of a reference video or picture that repeat, such as
+a still background, so each step is faster and lighter.
+
+[`NODES.md`](NODES.md) under **WAS Suite/Conditioning/Stems** and **WAS Suite/Sampling**. The
+library, tags, builder window and templates: [`docs/CONDITIONING_STEMS.md`](docs/CONDITIONING_STEMS.md).
+Graph: [`conditioning-stems.json`](docs/workflows/conditioning-stems.json). The library:
+[`conditioning-stem-library.json`](docs/workflows/conditioning-stem-library.json). Using it:
+[`conditioning-stem-prompts.json`](docs/workflows/conditioning-stem-prompts.json). MOSS-Image:
+[`moss-image-conditioning-stems.json`](docs/workflows/moss-image-conditioning-stems.json).
 
 ---
 

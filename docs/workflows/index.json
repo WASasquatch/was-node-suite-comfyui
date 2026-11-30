@@ -95,6 +95,12 @@
       "description": "MOSS-Image past its native size with Model Block Restore against banding, RoPE Extension Patch and Tiled Diffusion Model Patch, compared with a plain render."
     },
     {
+      "file": "moss-image-conditioning-stems.json",
+      "section": "Image generation and sampling",
+      "title": "Conditioning stems for MOSS-Image",
+      "description": "Looks, light and places saved as MOSS-Image stems, then used by tag in two portraits, beside the same words typed out in full."
+    },
+    {
       "file": "spectrum-and-adaptive-detail.json",
       "section": "Image generation and sampling",
       "title": "Spectrum Forecast and Adaptive Detail",
@@ -329,6 +335,12 @@
       "description": "A three scene MiniMax H3 video laid out on the Prompt Timeline, each scene sampled by fl2va or ref2va in a While Loop and joined with carried sound and a referenced cut."
     },
     {
+      "file": "minimax-h3-context-window-prompts.json",
+      "section": "MiniMax H3 video",
+      "title": "Long video in one pass with context windows",
+      "description": "A one minute MiniMax H3 dialogue scene in one pass with no loop: a distilled LoRA draws all eight context windows fast, then the base model finishes them over the same windows, with the opening frame and the voices held."
+    },
+    {
       "file": "minimax-h3-extend-loop.json",
       "section": "MiniMax H3 video",
       "title": "H3 extend loop",
@@ -411,6 +423,30 @@
       "section": "MiniMax H3 video",
       "title": "H3 in four steps with PTD",
       "description": "H3 PTD Patch on an fl2va model for text to video with sound, and on a ref2va model from one reference picture, each in four steps."
+    },
+    {
+      "file": "conditioning-stems.json",
+      "section": "MiniMax H3 video",
+      "title": "Prompts built from conditioning stems",
+      "description": "A scene with its reference picture is saved as a stem, and Conditioning Stem Builder joins it to a sound block that it keeps as a second stem, sampled in four steps."
+    },
+    {
+      "file": "conditioning-stem-references.json",
+      "section": "MiniMax H3 video",
+      "title": "Character stems from a reference picture",
+      "description": "A character is saved as a stem with its reference picture two ways, with Encode Conditioning Stem and with a builder block that names a picture file, and the stem is then used in a prompt sampled in four steps."
+    },
+    {
+      "file": "conditioning-stem-library.json",
+      "section": "MiniMax H3 video",
+      "title": "A library of preset conditioning stems",
+      "description": "Fills the stem library with 366 MiniMax H3 text stems, from film, animation and art looks to colour, light, camera, physics, acting, places, ambience, recording and music, and 12 characters saved with pictures made by MiniMax H3 Image."
+    },
+    {
+      "file": "conditioning-stem-prompts.json",
+      "section": "MiniMax H3 video",
+      "title": "Prompts built from library stems",
+      "description": "Two MiniMax H3 clips built from the preset stem library: one with stem tags typed into a prompt, one with Load Conditioning Stem and Conditioning Stem Join, each sampled in four steps."
     },
     {
       "file": "minimax-h3-pika-flex.json",

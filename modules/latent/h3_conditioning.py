@@ -1304,15 +1304,18 @@ def pairs(count: int, loop: bool, pairing: str = "chain") -> list[tuple[int, int
     return spans
 
 
-def encode(clip, prompt: str, images: list | None = None, references=None):
+def encode(clip, prompt: str, images: list | None = None, references=None, referencer=None):
     """One prompt encoded for the H3 text encoder.
 
     Args:
         clip: A loaded minimax CLIP.
-        prompt: The prompt text.
+        prompt: The prompt text. A ``<stem:key>`` tag adds a saved conditioning stem at
+            that place, and ``<save:key>text</save>`` saves its text as one.
         images: Keyframe images the encoder reads alongside the text.
         references: A :class:`h3_references.References` presented ahead of the text in
             place of ``images``, its blocks attached as ``minimax_refs``.
+        referencer: A ``conditioning_stems.Referencer`` for ``<save:...>`` blocks that list
+            reference files, or None.
 
     Returns:
         A conditioning, carrying the prompt's timed shots where it has two or more.
@@ -1321,13 +1324,30 @@ def encode(clip, prompt: str, images: list | None = None, references=None):
 
     from ..sampling import h3_scene_attention
 
+    from . import conditioning_stems
+
     values = {}
+    pieces = conditioning_stems.split(prompt) if conditioning_stems.has_marks(prompt) else []
+    opening = prompt
+    if pieces:
+        typed_first = not pieces[0].stem and not pieces[0].save
+        opening = pieces[0].text if typed_first else ""
+        pieces = pieces[1:] if typed_first else pieces
     if references is None or not references.items:
-        tokens = clip.tokenize(prompt, images=list(images or []))
+        tokens = clip.tokenize(opening, images=list(images or []))
     else:
-        tokens = clip.tokenize(prompt, minimax_ref_items=references.items)
+        tokens = clip.tokenize(opening, minimax_ref_items=references.items)
         values["minimax_refs"] = list(references.blocks)
-    conditioning = clip.encode_from_tokens_scheduled(tokens)
+    if pieces and not opening and not images and (references is None or not references.items):
+        conditioning = None
+    else:
+        conditioning = clip.encode_from_tokens_scheduled(tokens)
+    if pieces:
+        if conditioning is not None and values:
+            conditioning = node_helpers.conditioning_set_values(conditioning, values)
+        return conditioning_stems.join_pieces(
+            pieces, lambda text: clip.encode_from_tokens_scheduled(clip.tokenize(text)), conditioning,
+            referencer=referencer)[0]
     stash = h3_scene_attention.shot_stash(clip, tokens, prompt)
     if stash is not None:
         values[h3_scene_attention.STASH_KEY] = stash

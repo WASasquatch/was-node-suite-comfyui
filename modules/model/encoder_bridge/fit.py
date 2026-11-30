@@ -24,8 +24,8 @@ class Moments:
         self.n = 0
         self.device = None
 
-    def add(self, x, y) -> None:
-        """Add rows ``x`` ``[n, D]`` paired with ``y`` ``[n, C]``, on the accumulators' device."""
+    def add(self, x, y, weights=None) -> None:
+        """Add rows ``x`` ``[n, D]`` paired with ``y`` ``[n, C]``, each counted ``weights`` ``[n]`` times."""
         if x.shape[0] == 0:
             return
         if self.n == 0:
@@ -40,12 +40,22 @@ class Moments:
             self.xx, self.xy, self.yy = zeros(width_x, width_x), zeros(width_x, width_y), zeros(width_y)
         x = x.to(device=self.device, dtype=torch.float64) - self.shift_x
         y = y.to(device=self.device, dtype=torch.float64) - self.shift_y
-        self.sum_x += x.sum(0)
-        self.sum_y += y.sum(0)
-        self.xx.addmm_(x.T, x)
-        self.xy.addmm_(x.T, y)
-        self.yy += (y * y).sum(0)
-        self.n += int(x.shape[0])
+        if weights is None:
+            self.sum_x += x.sum(0)
+            self.sum_y += y.sum(0)
+            self.xx.addmm_(x.T, x)
+            self.xy.addmm_(x.T, y)
+            self.yy += (y * y).sum(0)
+            self.n += int(x.shape[0])
+            return
+        counted = weights.to(device=self.device, dtype=torch.float64)[:, None]
+        scaled = x * counted
+        self.sum_x += scaled.sum(0)
+        self.sum_y += (y * counted).sum(0)
+        self.xx.addmm_(scaled.T, x)
+        self.xy.addmm_(scaled.T, y)
+        self.yy += (y * y * counted).sum(0)
+        self.n += float(counted.sum())
 
     def to(self, device) -> "Moments":
         """The accumulators moved to ``device``."""
@@ -139,7 +149,7 @@ def solve(moments: Moments, val_x, val_y, device, alphas=ALPHAS) -> Fit:
         scale = 1.0 + (scale - 1.0) * max(0.0, 1.0 - error)
     return Fit(
         weight.T.float().cpu().contiguous(), centre_x.float().cpu(), inv.float().cpu(),
-        centre_y.float().cpu(), scale, alpha, m.n, error,
+        centre_y.float().cpu(), scale, alpha, round(m.n), error,
     )
 
 

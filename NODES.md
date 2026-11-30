@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **783** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **790** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-696 of them load in a fresh install. The other 87 wait behind a switch that starts off.
+703 of them load in a fresh install. The other 87 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 535 |
+| [Always loaded](#always-loaded) | always on | 542 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`legacy.cache`](#legacycache) | off | 2 |
@@ -41,7 +41,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-535 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+542 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
@@ -50,6 +50,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Animation](#was-suiteanimation) (34)
 - [WAS Suite/Archive](#was-suitearchive) (9)
 - [WAS Suite/Conditioning](#was-suiteconditioning) (6)
+- [WAS Suite/Conditioning/Stems](#was-suiteconditioningstems) (5)
 - [WAS Suite/Dataset](#was-suitedataset) (8)
 - [WAS Suite/Debug](#was-suitedebug) (4)
 - [WAS Suite/Document](#was-suitedocument) (6)
@@ -74,7 +75,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Latent](#was-suitelatent) (4)
 - [WAS Suite/Latent/Generate](#was-suitelatentgenerate) (1)
 - [WAS Suite/Latent/Transform](#was-suitelatenttransform) (3)
-- [WAS Suite/Latent/Video](#was-suitelatentvideo) (27)
+- [WAS Suite/Latent/Video](#was-suitelatentvideo) (29)
 - [WAS Suite/LoRA](#was-suitelora) (1)
 - [WAS Suite/Loaders](#was-suiteloaders) (8)
 - [WAS Suite/Logic](#was-suitelogic) (6)
@@ -2738,8 +2739,12 @@ Fit a bridge from one text encoder into another by running both over a set of pr
 | `source_clip` | `CLIP` | Yes |  |  | The small encoder the bridge will run, loaded alone with Load CLIP. One sharing the target's tokenizer, such as Qwen3-VL-8B for MiniMax H3, also carries pictures. |
 | `target_clip` | `CLIP` | Yes |  |  | The encoder the bridge answers as, loaded alone with Load CLIP, as qwen3vl_32b_minimax_h3_int8_convrot.safetensors for MiniMax H3. |
 | `name` | `STRING` | Yes |  |  | File name in models/text_encoder_bridges, as h3_from_qwen3vl_8b. Empty = named after the two encoders. A name this node saved before is replaced. |
+| `save_to` | `COMBO` | Yes |  |  | Folder the bridge is saved in: a `models: ...` entry is one of ComfyUI's bridge model folders, listed by Text Encoder Bridge; `output` saves under text_encoder_bridges there, loaded by a wired path. |
 | `prompts` | `INT` | Yes | 2000 |  | Prompts both encoders read: own_prompts first, then 600 shipped ones, then more mixed from their sentences. 2000 = a few minutes on a 24 GB GPU; more fits finer. |
 | `layers` | `INT` | Yes | 4 |  | Source layers read and joined, spread over its upper half: 1 = the final layer alone, smallest file; 4 = closest match. Each adds the source's width to the map. |
+| `lexical_layer` | `BOOLEAN` | Yes | True |  | `true` = default, one of the layers read is the source's token embeddings, which carry each word's identity; `false` = upper layers only. |
+| `speech_weight` | `FLOAT` | Yes | 5.0 |  | How many times a token inside `<d>...</d>` or double quotes counts in the fit: `1` = as any token; `5` = default, spoken lines and visible text match closer. |
+| `token_by_token` | `BOOLEAN` | Yes | True |  | For encoders with different tokenizers: `true` = default, the source reads each of the target's tokens on its own, so rows line up exactly; `false` = lined up by the text they cover. |
 | `pictures` | `IMAGE` | No |  |  | Pictures of the kind used as references, 8 or more, for a separate picture map: a batch, or image_list from Load Image Batch on all_images, sizes kept. Without them pictures use the text map. |
 | `own_prompts` | `STRING` | No |  |  | Prompts written for the target, one per line, or blocks between lines holding ===, as `a fox at dawn` then `===` then the next. Read first, so the bridge fits the way they are written. |
 
@@ -2748,6 +2753,163 @@ Fit a bridge from one text encoder into another by running both over a set of pr
 | Name | Type | What it is |
 |---|---|---|
 | `<output0>` | `CLIP` | The source bridged into the target, ready to compare beside the target's own CLIP. Text Encoder Bridge loads the saved file later. |
+
+</details>
+
+### WAS Suite/Conditioning/Stems
+
+<a id="node-wasconditioningstembuilder"></a>
+<details>
+<summary><b>Conditioning Stem Builder</b></summary>
+
+Build a prompt from saved stems and typed text, in the order written. `<stem:name>` adds a saved section without encoding it again, and `<save:name>text</save>` encodes its text once, with any reference pictures, clips and sounds given to it in the builder window, and keeps it as a new stem.
+
+| | |
+|---|---|
+| Node id | `WASConditioningStemBuilder` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `clip` | `CLIP` | Yes |  |  | The text encoder the stems were made with, such as the MiniMax H3 one, to encode the typed text. |
+| `prompt` | `STRING` | Yes |  |  | The prompt in order: typed text, `<stem:minimax-h3-video/sound/Rain and jazz>` wherever a saved stem goes, `<stem:looks/Film noir:0.5>` for one at half strength (0 to 1), `<blend:looks/Film noir\|looks/Anime:0.3>` for two mixed, and `<save:looks/Night grade>text</save>` to keep text as a new stem. |
+| `keep_text` | `BOOLEAN` | Yes | False |  | For `<save:...>` blocks: `false` = default, the stem holds no prompt text; `true` = it keeps its text and a one-line description, for stems meant to be read and learned from. |
+| `conditioning` | `CONDITIONING` | No |  |  | A conditioning the prompt follows, such as the MiniMax H3 encode node's output carrying this run's own references. |
+| `vae` | `VAE` | No |  |  | The H3 video VAE, needed once a stem is given a reference picture or clip. |
+| `audio_vae` | `VAE` | No |  |  | The H3 audio VAE, needed once a stem is given a reference sound or a clip with sound. |
+| `ref_image_size` | `COMBO` | No | 768 |  | Longest edge reference pictures are encoded at: `768` = default; `256` to `2048` = that edge; `max` = 2048 on the short edge. Smaller pictures add fewer tokens. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `conditioning` | `CONDITIONING` | The built prompt, for a guider or a sampler. |
+| `report` | `STRING` | Each block in order with its tokens, as `stem minimax-h3-video/sound/Rain and jazz: 96 tokens`, and the total. |
+
+</details>
+
+<a id="node-wasconditioningstemjoin"></a>
+<details>
+<summary><b>Conditioning Stem Join</b></summary>
+
+Build a MiniMax H3 prompt from sections encoded on their own, such as a subject, a scene and a soundscape, by adding one after another. A section encoded once is reused across prompts without encoding it again. Chain one node per section, in the order the prompt reads.
+
+| | |
+|---|---|
+| Node id | `WASConditioningStemJoin` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `conditioning` | `CONDITIONING` | Yes |  |  | The prompt so far: the first section, from the MiniMax H3 encode node that carries the references and makes the latent, Load Conditioning Stem or another Conditioning Stem Join. |
+| `section` | `CONDITIONING` | Yes |  |  | The section that reads next, such as `overall_soundscape: ...` encoded by CLIP Text Encode, or a stem from Load Conditioning Stem. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `conditioning` | `CONDITIONING` | Both sections as one prompt, for the next join, a guider or a sampler. |
+| `report` | `STRING` | Tokens in each side and in the joined prompt, as `1840 + 96 = 1936 tokens`. |
+
+</details>
+
+<a id="node-wasconditioningstemencode"></a>
+<details>
+<summary><b>Encode Conditioning Stem</b></summary>
+
+Encode one prompt section, such as a character, with reference pictures, clips and sounds from MiniMax H3 Asset, and save it as a stem. The stem is then placed in any prompt with Conditioning Stem Builder, without its references being encoded again.
+
+| | |
+|---|---|
+| Node id | `WASConditioningStemEncode` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `clip` | `CLIP` | Yes |  |  | The MiniMax H3 text encoder, from Load CLIP with type `minimax`. |
+| `text` | `STRING` | Yes |  |  | The section, such as `subject_definitions: <Subject 1> is the man in <Picture 1>, ...`. References are named `<Picture 1>`, `<Video 1>`, `<Audio 1>` in the order they are chained. |
+| `name` | `STRING` | Yes |  |  | What the stem is called, and its file name, such as `Jason Duvall`. |
+| `folder` | `STRING` | Yes | subjects |  | Folder inside the stem library, such as `minimax-h3-video/subjects`. Empty = the top of ComfyUI/models/conditioning_stems. |
+| `kind` | `COMBO` | Yes | subject | `subject`, `scene`, `look`, `motion`, `sound`, `music`, `other` | What it holds, for sorting and colour in the builder: `subject`, `scene`, `look`, `motion`, `sound`, `music` or `other`. |
+| `description` | `STRING` | Yes |  |  | A line shown in the builder, such as `Field archaeologist, tan hat, olive jacket`. |
+| `save` | `BOOLEAN` | Yes | True |  | `true` = default, the stem is written to the library; `false` = it is only encoded. |
+| `overwrite` | `BOOLEAN` | Yes | False |  | `false` = a stem of the same name and folder stops the run; `true` = it is replaced. |
+| `keep_text` | `BOOLEAN` | Yes | False |  | `false` = default, the stem holds no prompt text; `true` = it keeps the text inside the file. |
+| `ref_image_size` | `COMBO` | Yes | 768 |  | Longest edge reference pictures are encoded at: `768` = default; `256` to `2048` = that edge; `max` = 2048 on the short edge. Smaller pictures add fewer tokens. |
+| `vae` | `VAE` | No |  |  | The H3 video VAE, needed once a stem is given a reference picture or clip. |
+| `audio_vae` | `VAE` | No |  |  | The H3 audio VAE, needed once a stem is given a reference sound or a clip with sound. |
+| `assets` | `WAS_H3_ASSETS` | No |  |  | Reference pictures, clips and sounds from MiniMax H3 Asset, each set to a reference role. Their segment is not read. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `conditioning` | `CONDITIONING` | The encoded section with its references, for Conditioning Stem Join or a sampler. |
+| `stem` | `STRING` | The stem's tag, such as `<stem:minimax-h3-video/subjects/Jason Duvall>`, or empty when save is off. |
+| `report` | `STRING` | Tokens encoded and each reference as the text names it, one a line. |
+
+</details>
+
+<a id="node-wasloadconditioningstem"></a>
+<details>
+<summary><b>Load Conditioning Stem</b></summary>
+
+Load one saved stem as a conditioning, with the reference pictures, clips and sounds it carries, for Conditioning Stem Join or a sampler. Use Conditioning Stem Builder to put several together with typed text.
+
+| | |
+|---|---|
+| Node id | `WASLoadConditioningStem` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `stem` | `COMBO,STRING` | Yes |  |  | Which stem to load, by its place in the stem library, such as `minimax-h3-video/subjects/Jason Duvall`. A wired path, such as `E:\images\cat.png`, works too. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `conditioning` | `CONDITIONING` | The stem's encoded section and its references. |
+| `text` | `STRING` | The prompt text the stem carries, or empty when its author left it out. |
+| `report` | `STRING` | The stem's name, kind, tokens and references, as `Rain and jazz, sound, 96 tokens`. |
+
+</details>
+
+<a id="node-wassaveconditioningstem"></a>
+<details>
+<summary><b>Save Conditioning Stem</b></summary>
+
+Save an encoded prompt section, such as a character with its reference pictures, a look or a soundscape, as a stem in the stem library. Conditioning Stem Builder puts stems together into new prompts without encoding them again. A stem can be shared without its prompt text.
+
+| | |
+|---|---|
+| Node id | `WASSaveConditioningStem` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `conditioning` | `CONDITIONING` | Yes |  |  | The section to keep, from a text encode node: one subject with its references, or one block of text such as `overall_soundscape: ...`. |
+| `name` | `STRING` | Yes |  |  | What the stem is called, and its file name, such as `Jason Duvall` or `Rain and jazz`. |
+| `folder` | `STRING` | Yes |  |  | Folder inside the stem library, such as `minimax-h3-video/subjects` or `moss-image/looks`. Empty = the top of ComfyUI/models/conditioning_stems. |
+| `kind` | `COMBO` | Yes | subject | `subject`, `scene`, `look`, `motion`, `sound`, `music`, `other` | What it holds, for sorting and colour in the builder: `subject`, `scene`, `look`, `motion`, `sound`, `music` or `other`. |
+| `description` | `STRING` | Yes |  |  | A line shown in the builder, such as `Photoreal 35mm night grade, teal and amber`. |
+| `overwrite` | `BOOLEAN` | Yes | False |  | `false` = a stem of the same name and folder stops the run; `true` = it is replaced. |
+| `text` | `STRING` | No |  |  | The prompt text the section was encoded from, such as `overall_soundscape: Heavy rain`, to keep inside the file. Unwired = the stem carries no text. |
+| `image` | `IMAGE` | No |  |  | A picture shown beside the stem in the builder, such as the character's reference. Kept at 256 pixels. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `conditioning` | `CONDITIONING` | The conditioning as it came in, to keep building the prompt. |
+| `stem` | `STRING` | The stem's tag, such as `<stem:minimax-h3-video/subjects/Jason Duvall>`, to type into Conditioning Stem Builder. |
 
 </details>
 
@@ -11082,6 +11244,52 @@ Prompt every segment of a MiniMax H3 video on one node, each row with its own pr
 
 </details>
 
+<a id="node-wasminimaxh3contextwindowprompts"></a>
+<details>
+<summary><b>MiniMax H3 Context Window Prompts</b></summary>
+
+Make one long MiniMax H3 clip in a single sampling pass with context windows. Takes the timed prompts of MiniMax H3 Conditioning, works out the windows, and gives each window the prompt playing at its centre. A scene set to cut on the Prompt Timeline cuts in; one set to carry continues the shot.
+
+| | |
+|---|---|
+| Node id | `WASMiniMaxH3ContextWindowPrompts` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 model the whole clip is sampled with. |
+| `prompts` | `WAS_H3_PROMPTS` | Yes |  |  | The timed prompts from MiniMax H3 Conditioning. Each row plays for the frames the Prompt Timeline draws it over, and the clip is as long as all of them. |
+| `preset` | `COMBO` | Yes | custom | `custom`, `long take` | `custom` = default, the settings below as typed; `long take` = 192 window, 22 overlap, every step chained. |
+| `context_length` | `INT` | Yes | 192 |  | Frames in one window, on `17n + 5`: `192` = default, 8 seconds; `124` = about 5 seconds. |
+| `context_overlap` | `INT` | Yes | 22 |  | Frames neighbouring windows share, on `17n + 5`: `22` = default; `39` = more shared, more windows. |
+| `chain_until` | `FLOAT` | Yes | 0.0 |  | Noise level down to which windows are sampled one after another, each continuing the last; below it they are sampled together: `0` = default, every step chained; `0.8` = chained while structure forms; `1` = never. |
+| `fuse_method` | `COMBO` | Yes | handover | `handover`, `pyramid`, `relative`, `flat`, `overlap-linear` | Who draws shared frames in the steps sampled together: `handover` = default, the earlier window alone; `pyramid` = both, strongest at each centre; `overlap-linear` = a straight fade; `flat` = an even average; `relative` = by distance from the centre. |
+| `moving_joins` | `BOOLEAN` | Yes | False |  | Where windows join in the steps sampled together: `false` = default, the same frames every step; `true` = different frames each step, so no frame is always a join. Adds one window a step. |
+| `anchor_frame` | `BOOLEAN` | Yes | False |  | `false` = default, a window sees only the frames it shares with the one before; `true` = each window also opens on its scene's first frame, held. Acts in the chained steps. |
+| `back_anchor` | `BOOLEAN` | Yes | False |  | `false` = default; `true` = each window is also shown the last frame of its scene's first window after its own end, held and then dropped. Acts in the chained steps. |
+| `voice_anchor` | `BOOLEAN` | Yes | False |  | `false` = default; `true` = each window also hears the sound of its scene's first window after its own end, held and then dropped, so voices stay the same. Acts in the chained steps. |
+| `anchor_attention` | `FLOAT` | Yes | 1.0 |  | How many times the anchor frames outweigh the frames shared with the window before when attention is split between them: `1` = default, off; `20` = strong. Needs anchor_frame or back_anchor. |
+| `carry_noise` | `FLOAT` | Yes | 0.0 |  | Share of each chained step's noise put back on the frames a window keeps from the one before, so they guide and are not copied: `0` = default, off; `1` = the farthest kept frame is drawn afresh. |
+| `carry_spread` | `COMBO` | Yes | fade to the join | `fade to the join`, `even` | Where carry_noise goes: `fade to the join` = default, most on the farthest kept frame and none beside the new frames; `even` = the same on every kept frame. |
+| `blend_prompts` | `BOOLEAN` | Yes | False |  | `false` = default, each window takes one prompt; `true` = a window spanning two prompts takes a blend of them, by how much of it each covers. Prompts with references are not blended. |
+| `finished_handoff` | `BOOLEAN` | Yes | True |  | `true` = default, a window continues from the finished frames of the one before, sampled to the end for the purpose; `false` = from its last unfinished estimate, which saves those steps and softens every later window. |
+| `anchor_blocks` | `STRING` | Yes | 31-33, 36-44, 47 |  | The model blocks anchor_attention acts in, as numbers and ranges: `31-33, 36-44, 47` = default. |
+| `freenoise` | `BOOLEAN` | Yes | True |  | With chain_until at 1: `true` = default, the starting noise repeats across windows so they blend; `false` = fresh noise throughout. Not used when steps are chained. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model set to sample in these windows. |
+| `positive` | `CONDITIONING` | The prompts in the order the windows take them, for a guider or a sampler. |
+| `latent` | `LATENT` | An empty H3 video and sound latent as long as the whole clip. |
+| `frames` | `INT` | Frames in the whole clip, as `1688`. |
+| `report` | `STRING` | Each window's frames and time and the prompt it takes, one a line. |
+
+</details>
+
 <a id="node-wash3plantransitions"></a>
 <details>
 <summary><b>MiniMax H3 Plan Transitions</b></summary>
@@ -11114,6 +11322,41 @@ Reads the scenes of a MiniMax H3 video with a language model and chooses how eac
 |---|---|---|
 | `transitions` | `STRING` | One entry per scene from the second, as JSON: scene number, transition, the continuity and overlap it sets, and why. |
 | `report` | `STRING` | How many of each transition were chosen. |
+
+</details>
+
+<a id="node-wasminimaxh3prompt"></a>
+<details>
+<summary><b>MiniMax H3 Prompt</b></summary>
+
+Encode one MiniMax H3 prompt for a single clip, with reference pictures, clips and sounds from MiniMax H3 Asset. A `<stem:name>` in the prompt adds a saved conditioning stem, and `<save:name>text</save>` keeps its text as one. Hands on the conditioning and an empty latent of the clip's size.
+
+| | |
+|---|---|
+| Node id | `WASMiniMaxH3Prompt` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `clip` | `CLIP` | Yes |  |  | The MiniMax H3 text encoder, from Load CLIP with type `minimax`. |
+| `prompt` | `STRING` | Yes |  |  | The prompt in H3's sections. `<stem:looks/Film noir>` places a saved stem, `<stem:looks/Film noir:0.5>` at half strength, and `<save:sound/Rain>text</save>` keeps its text as a new one. References are named `<Picture 1>`, `<Video 1>`, `<Audio 1>`. |
+| `width` | `INT` | Yes | 1344 |  | Clip width in pixels, a multiple of 32: `1344` = default, wide; `768` = tall. |
+| `height` | `INT` | Yes | 768 |  | Clip height in pixels, a multiple of 32: `768` = default, wide; `1344` = tall. |
+| `frames` | `INT` | Yes | 124 |  | Frames at 24 fps, snapped onto the model's grid: `124` = default, about 5 seconds. |
+| `ref_image_size` | `COMBO` | Yes | match | `match`, `256`, `512`, `768`, `1024`, `1536`, `2048`, `max` | Size reference pictures are encoded at: `match` = default, the clip's area; `512` to `2048` = that short edge; `max` = 2048. |
+| `vae` | `VAE` | No |  |  | The H3 video VAE, needed once a reference picture or clip is on the asset chain. |
+| `audio_vae` | `VAE` | No |  |  | The H3 audio VAE, needed once a reference sound or a clip with sound is on the chain. |
+| `assets` | `WAS_H3_ASSETS` | No |  |  | Reference pictures, clips and sounds from MiniMax H3 Asset, set to segment 1 or 0. First frames, last frames and keyframes are placed by MiniMax H3 Conditioning, not here. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `positive` | `CONDITIONING` | The encoded prompt with its references and stems, for a guider or a sampler. |
+| `latent` | `LATENT` | An empty H3 video and sound latent of the clip's size, for the sampler. |
+| `frames` | `INT` | Frames the clip will hold after snapping, as `124`. |
+| `report` | `STRING` | Tokens encoded, references carried and any asset left unused, one a line. |
 
 </details>
 

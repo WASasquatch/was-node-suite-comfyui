@@ -19,7 +19,7 @@ from .. import log
 
 logger = log.get_logger("model.language_model")
 
-__all__ = ["Loaded", "dense_qwen3", "load", "offered"]
+__all__ = ["Loaded", "QWEN25", "dense_qwen25", "dense_qwen3", "load", "offered"]
 
 #: The name the encoder and its tokens are filed under.
 NAME = "was_qwen3"
@@ -35,6 +35,9 @@ TURN_START = "<|im_start|>"
 
 #: Qwen's padding token, ``<|endoftext|>``.
 PAD = 151643
+
+#: The ``family`` a dense Qwen2.5 configuration carries.
+QWEN25 = "qwen25"
 
 #: Width of each attention head in every dense Qwen3.
 HEAD_WIDTH = 128
@@ -53,6 +56,10 @@ PARTS = "parts"
 
 #: The column a slice of a split layer starts on is a multiple of this.
 PART_ALIGN = 256
+
+#: Slice alignments tried in turn, coarsest first, and how many slice counts each is tried at.
+PART_ALIGNS = (PART_ALIGN, 64, 16)
+PART_SEARCH = 8
 
 #: The end of a column slice's layer name, ``.parts.<index>``.
 PART_SUFFIX = re.compile(r"\.parts\.\d+$")
@@ -165,6 +172,52 @@ def dense_qwen3(state_dict) -> dict | None:
     }
 
 
+def dense_qwen25(state_dict) -> dict | None:
+    """The shape of a dense Qwen2.5 text checkpoint, read from its tensors.
+
+    Args:
+        state_dict: Tensors or meta tensors keyed in the Hugging Face layout.
+
+    Returns:
+        Keyword arguments for ComfyUI's Qwen2.5 configuration with ``family`` set to
+        :data:`QWEN25`, or ``None`` when the checkpoint is not a dense Qwen2.5.
+    """
+    embed = state_dict.get("model.embed_tokens.weight")
+    query = state_dict.get("model.layers.0.self_attn.q_proj.weight")
+    key = state_dict.get("model.layers.0.self_attn.k_proj.weight")
+    gate = state_dict.get("model.layers.0.mlp.gate_proj.weight")
+    if any(value is None for value in (embed, query, key, gate)):
+        return None
+    if "model.layers.0.self_attn.k_proj.bias" not in state_dict:
+        return None
+    if "model.layers.0.self_attn.q_norm.weight" in state_dict:
+        return None
+    if any(name.startswith(FOREIGN) or ".mlp.experts." in name for name in state_dict):
+        return None
+    if int(query.shape[0]) % HEAD_WIDTH or int(key.shape[0]) % HEAD_WIDTH:
+        return None
+    parts = down_parts(state_dict)
+    if parts and int(gate.shape[0]) % parts:
+        return None
+    layers = sum(
+        1 for name in state_dict
+        if name.startswith("model.layers.") and name.endswith(".input_layernorm.weight")
+    )
+    return {
+        "family": QWEN25,
+        "vocab_size": int(embed.shape[0]),
+        "hidden_size": int(embed.shape[1]),
+        "intermediate_size": int(gate.shape[0]),
+        "num_hidden_layers": layers,
+        "num_attention_heads": int(query.shape[0]) // HEAD_WIDTH,
+        "num_key_value_heads": int(key.shape[0]) // HEAD_WIDTH,
+        "max_position_embeddings": 32768,
+        "rms_norm_eps": 1e-6,
+        "rope_theta": 1000000.0,
+        "lm_head": "lm_head.weight" in state_dict or "model.lm_head.weight" in state_dict,
+    }
+
+
 def split_widths(width: int, widest: int) -> list[int]:
     """The column slices a layer of ``width`` inputs is stored in, none wider than ``widest``.
 
@@ -173,13 +226,17 @@ def split_widths(width: int, widest: int) -> list[int]:
         widest: The widest slice allowed.
 
     Returns:
-        Equal widths, each a multiple of :data:`PART_ALIGN`, adding up to ``width``; one entry
-        when the layer needs no split.
+        Equal widths, each a multiple of one of :data:`PART_ALIGNS`, adding up to ``width``;
+        one entry when the layer needs no split or no even split exists.
     """
-    parts = max(1, -(-width // widest))
-    while width % (parts * PART_ALIGN) and parts * PART_ALIGN <= width:
-        parts += 1
-    return [width // parts] * parts
+    fewest = max(1, -(-width // widest))
+    if fewest == 1:
+        return [width]
+    for align in PART_ALIGNS:
+        for parts in range(fewest, fewest + PART_SEARCH):
+            if width % (parts * align) == 0:
+                return [width // parts] * parts
+    return [width]
 
 
 def down_parts(state_dict) -> int:
@@ -205,7 +262,7 @@ def load(name: str) -> Loaded:
 
     path = folder_paths.get_full_path_or_raise(FOLDER, name)
     header = _header(path)
-    config = dense_qwen3(header) if header is not None else None
+    config = (dense_qwen3(header) or dense_qwen25(header)) if header is not None else None
     if config is not None and not _core_reads(header):
         return _build(path, config)
     return _core(path, name, header)
@@ -332,11 +389,14 @@ def _build(path: str, config: dict) -> Loaded:
     # The output layer's weight, scale and quantization tag move under the model together.
     for key in [key for key in state_dict if key.startswith("lm_head.")]:
         state_dict[f"model.{key}"] = state_dict.pop(key)
+    if not config["lm_head"]:
+        for key in [key for key in state_dict if key.startswith("model.lm_head.")]:
+            del state_dict[key]
     detected = comfy.text_encoders.hunyuan_video.llama_detect(state_dict)
     target = types.SimpleNamespace(
         clip=_encoder(config, detected.get("dtype_llama"), detected.get("llama_quantization_metadata"),
                       down_parts(state_dict)),
-        tokenizer=_tokenizer(config["hidden_size"]),
+        tokenizer=_tokenizer(config["hidden_size"], config.get("family") != QWEN25),
         params={},
     )
     parameters = _qwen3_parameters(config)
@@ -349,7 +409,8 @@ def _build(path: str, config: dict) -> Loaded:
         model_options={},
     )
     clip.patcher.cached_patcher_init = (load_patcher, (path,))
-    model = _qwen3_name(parameters)
+    model = (f"Qwen2.5 {parameters / 1e9:.0f}B" if config.get("family") == QWEN25
+             else _qwen3_name(parameters))
     logger.info("built %s, %d layers, %d wide, %s", model, config["num_hidden_layers"],
                 config["hidden_size"], weights)
     return Loaded(
@@ -370,6 +431,8 @@ def _qwen3_parameters(config: dict) -> int:
     query = config["num_attention_heads"] * HEAD_WIDTH
     keys = config["num_key_value_heads"] * HEAD_WIDTH
     block = 2 * hidden * query + 2 * hidden * keys + 3 * hidden * inner + 2 * hidden + 2 * HEAD_WIDTH
+    if config.get("family") == QWEN25:
+        block += query + 2 * keys - 2 * HEAD_WIDTH
     tables = 2 if config["lm_head"] else 1
     return config["num_hidden_layers"] * block + tables * config["vocab_size"] * hidden + hidden
 
@@ -459,8 +522,11 @@ def _encoder(config: dict, dtype_llama, quantization, parts: int = 0):
                      attention_mask=True, model_options={}):
             super().__init__(
                 device=device, layer=layer, layer_idx=layer_idx,
-                textmodel_json_config=dict(config), dtype=dtype, special_tokens={"pad": PAD},
-                layer_norm_hidden_state=False, model_class=comfy.text_encoders.llama.Qwen3_8B,
+                textmodel_json_config={key: value for key, value in config.items() if key != "family"},
+                dtype=dtype, special_tokens={"pad": PAD},
+                layer_norm_hidden_state=False,
+                model_class=(comfy.text_encoders.llama.Qwen25_3B if config.get("family") == QWEN25
+                             else comfy.text_encoders.llama.Qwen3_8B),
                 enable_attention_masks=attention_mask, return_attention_masks=attention_mask,
                 model_options=model_options,
             )
@@ -491,8 +557,13 @@ def _encoder(config: dict, dtype_llama, quantization, parts: int = 0):
     return WASQwen3TextModel
 
 
-def _tokenizer(width: int):
-    """The tokenizer class ComfyUI's ``CLIP`` builds, writing Qwen's chat turns."""
+def _tokenizer(width: int, thinks: bool = True):
+    """The tokenizer class ComfyUI's ``CLIP`` builds, writing Qwen's chat turns.
+
+    Args:
+        width: The model's hidden width.
+        thinks: The model has a thinking block, which a turn closes empty unless asked for.
+    """
     import comfy.sd1_clip
     import comfy.text_encoders.llama
     from transformers import Qwen2Tokenizer
@@ -534,7 +605,7 @@ def _tokenizer(width: int):
                 if llama_template is not None:
                     llama_text = llama_template.format(text)
                 else:
-                    llama_text = self.llama_template.format(text) + ("" if thinking else EMPTY_THINK)
+                    llama_text = self.llama_template.format(text) + ("" if thinking or not thinks else EMPTY_THINK)
                 if system_prompt:
                     llama_text = SYSTEM_TURN.format(system_prompt) + llama_text
             return super().tokenize_with_weights(llama_text, return_word_ids=return_word_ids,

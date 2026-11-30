@@ -1,5 +1,5 @@
 /**
- * What a MiniMax H3 Asset, RefMod or Save RefMod read, drawn on the node.
+ * What a MiniMax H3 Asset, RefMod, Save RefMod or Encode Conditioning Stem read, drawn on the node.
  *
  * Each node publishes its summary, counts and facts through `run_result`, and a picture under
  * its entry's slot, which the band draws.
@@ -17,6 +17,7 @@ const NODES = {
   WASMiniMaxH3Asset: { slot: "image", label: "what it holds" },
   WASMiniMaxH3RefMod: { slot: "refmod", label: "what it holds" },
   WASMiniMaxH3SaveRefMod: { slot: "refmod", label: "what was saved" },
+  WASConditioningStemEncode: { slot: "reference", label: "first reference" },
 };
 
 // Height of the panel in node units: the summary, the counts, the facts and the picture.

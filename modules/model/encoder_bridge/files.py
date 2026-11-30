@@ -83,6 +83,15 @@ def located(value) -> tuple[str, str]:
     from ...util import sandbox
 
     directories()
+    written = picker.written_path(value)
+    if written is not None and written.lower().endswith(SUFFIX):
+        real = Path(os.path.realpath(written))
+        inside = any(sandbox.contains(Path(os.path.realpath(root)), real) for root in directories())
+        if not inside:
+            real = sandbox.resolve_read(written)
+            if not real.is_file():
+                raise FileNotFoundError(f"No bridge is at `{sandbox._shown(written)}`. Wire the path of one that is there.")
+            return real.name, str(real)
     name = picker.model_name(value, (FOLDER,))
     if not name:
         raise FileNotFoundError(
@@ -108,8 +117,38 @@ def located(value) -> tuple[str, str]:
     return name, str(real)
 
 
-def target(name: str) -> tuple[str, str]:
-    """``(path, menu name)`` a bridge saved under ``name`` lands at, in the first bridge folder.
+def places() -> list[tuple[str, Path, bool]]:
+    """Where a bridge can be saved, as ``(label, folder, listed)``.
+
+    Returns:
+        Each bridge model folder, labelled by the end of its path and listed by the bridge
+        menu, then the folders nodes write into, such as ``output``.
+    """
+    from ...io import rooted
+
+    found = []
+    for folder in directories():
+        parts = [part for part in Path(folder).parts if part not in ("\\", "/")]
+        found.append(("models: " + "/".join(parts[-3:]), Path(folder), True))
+    try:
+        found += [(label, Path(path), False) for label, path in rooted.roots()]
+    except Exception:
+        pass
+    return found
+
+
+def place_labels() -> list[str]:
+    """The labels a save-to menu offers, the first bridge model folder first."""
+    return [label for label, _, _ in places()] or ["models"]
+
+
+def target(name: str, place: str = "") -> tuple[str, str]:
+    """``(path, menu name)`` a bridge saved under ``name`` lands at.
+
+    Args:
+        name: The bridge's file name, with or without the suffix.
+        place: A label from :func:`place_labels`, or empty for the first bridge model folder.
+            A bridge saved outside the model folders is named by its full path.
 
     Raises:
         PathNotAllowed: The name leaves the folder.
@@ -132,7 +171,17 @@ def target(name: str) -> tuple[str, str]:
             f"refusing to save the bridge `{sandbox._shown(text)}`: a bridge name is a name inside "
             f"models/text_encoder_bridges, and this one {reason}"
         )
-    folder = Path(os.path.realpath(folders[0]))
+    chosen = next((entry for entry in places() if entry[0] == str(place or "")), None)
+    if chosen is not None and not chosen[2]:
+        from ...io import rooted
+
+        folder = Path(os.path.realpath(rooted.destination(chosen[0], FOLDER)))
+        path = Path(os.path.realpath(os.path.join(str(folder), *text.split("/"))))
+        if not sandbox.contains(folder, path):
+            raise sandbox.PathNotAllowed(
+                f"refusing to save the bridge `{sandbox._shown(text)}`: it leaves {chosen[0]} through a link")
+        return str(path), str(path)
+    folder = Path(os.path.realpath(str(chosen[1]) if chosen is not None else folders[0]))
     path = Path(os.path.realpath(os.path.join(str(folder), *text.split("/"))))
     if not sandbox.contains(folder, path):
         raise sandbox.PathNotAllowed(
@@ -240,7 +289,9 @@ def load(value):
     text = metadata.get(META_KEY)
     if not text:
         raise ValueError(
-            f"`{name}` is not a Text Encoder Bridge file. Make one with Text Encoder Bridge Calibrate."
+            f"`{name}` is not a Text Encoder Bridge file. A Plato's Key file made for another pack "
+            "is a different format and is not read here. Make a bridge with Text Encoder Bridge "
+            "Calibrate, or download one from the links in MODELS.md."
         )
     if len(text) > MAX_HEADER_CHARS:
         raise ValueError(f"`{name}` carries a header too large for a bridge")

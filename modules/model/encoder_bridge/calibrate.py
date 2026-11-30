@@ -29,7 +29,17 @@ from .encoders import (
     single_encoder,
 )
 from .fit import Moments, measure, solve, special_bias
-from .tokens import PROBES, Vocabulary, build_tokenizer, hf_tokenizer, same_tokens, text_alignment, tokenizer_spec
+from .tokens import (
+    PROBES,
+    Vocabulary,
+    build_tokenizer,
+    emphasis,
+    forced_alignment,
+    hf_tokenizer,
+    same_tokens,
+    text_alignment,
+    tokenizer_spec,
+)
 
 __all__ = [
     "CORPUS_DIR",
@@ -58,6 +68,15 @@ SINK_COSINE = 0.98
 MIN_SPECIAL = 16
 MIN_ROWS = 2048
 PICTURE_SIDES = (384, 512, 640, 768, 896, 1024)
+
+#: Widest fit the GPU solves; a wider one is solved on the CPU.
+GPU_SOLVE_WIDTH = 8192
+
+#: Square float64 matrices of the fit's width the solve holds at once.
+SOLVE_COPIES = 7
+
+#: A picture row this many times its prompt's median picture row in size is left out of the fit.
+OUTLIER_FACTOR = 8.0
 
 _SENTENCE = re.compile(r"(?<=[.!?。！？])\s+")
 _DIVIDER = re.compile(r"(?m)^\s*===\s*$")
@@ -245,14 +264,20 @@ def _solve_device(width: int):
     import comfy.model_management as model_management
 
     device = model_management.get_torch_device()
-    if device.type != "cuda":
+    if device.type != "cuda" or int(width) > GPU_SOLVE_WIDTH:
         return torch.device("cpu")
-    model_management.free_memory(int(width) * int(width) * 8 * 5, device)
+    needed = int(width) * int(width) * 8 * SOLVE_COPIES
+    model_management.unload_all_models()
+    model_management.soft_empty_cache()
+    if model_management.get_free_memory(device) < needed:
+        logger.info("bridge calibration: the fit is solved in system memory, the GPU has too little free")
+        return torch.device("cpu")
     return device
 
 
 def calibrate(source_clip, target_clip, prompts, pictures=None, layers: int = 4, picture_count: int = 0,
-              progress=None) -> tuple[dict, dict, dict]:
+              progress=None, lexical: bool = True, speech_weight: float = 5.0,
+              forced: bool = True) -> tuple[dict, dict, dict]:
     """Fit a bridge from ``source_clip`` into ``target_clip``.
 
     Args:
@@ -263,6 +288,9 @@ def calibrate(source_clip, target_clip, prompts, pictures=None, layers: int = 4,
         layers: Source layers read and joined.
         picture_count: Prompts calibrated with a picture.
         progress: ``progress(done, total)``, or ``None``.
+        lexical: Also read the source's token embeddings.
+        speech_weight: Times a row of spoken or quoted text counts in the text fit. 1 = as any row.
+        forced: Encoders with different tokenizers are lined up one target token at a time.
 
     Returns:
         ``(header, tensors, notes)``: what :func:`~.files.save` writes, and what the run noticed.
@@ -304,7 +332,10 @@ def calibrate(source_clip, target_clip, prompts, pictures=None, layers: int = 4,
     start = None if shared else getattr(inner_source, "start_token", None)
     source_pad = source_model.special_tokens.get("pad", 0) or 0
     target_pad = target_model.special_tokens.get("pad", 0) or 0
-    taps = default_taps(found["layers"], layers)
+    taps = default_taps(found["layers"], layers, lexical)
+    align = forced_alignment if forced else text_alignment
+    speech_weight = max(1.0, float(speech_weight))
+    outliers = [0]
 
     rng = random.Random(0)
     items, skipped = [], 0
@@ -334,7 +365,7 @@ def calibrate(source_clip, target_clip, prompts, pictures=None, layers: int = 4,
         if shared:
             item["source"] = stream
         else:
-            item["source"], item["index"] = text_alignment(ints, target_vocab, source_vocab, start, source_pad)
+            item["source"], item["index"] = align(ints, target_vocab, source_vocab, start, source_pad)
         items.append(item)
     if pictures is not None and not shared:
         notes["pictures"] = "the encoders differ in tokens, so pictures were not calibrated"
@@ -362,7 +393,7 @@ def calibrate(source_clip, target_clip, prompts, pictures=None, layers: int = 4,
     total = len(items) * 2 + 2
     done = 0
     text_moments, vision_moments = Moments(), Moments()
-    held = {(role, group): {"x": [], "y": [], "lengths": [], "rows": 0}
+    held = {(role, group): {"x": [], "y": [], "lengths": [], "rows": 0, "speech": []}
             for role in ("val", "test") for group in (TEXT, VISION)}
     specials = {}
     prefixes, prefix_rows, sink = None, {}, None
@@ -388,7 +419,7 @@ def calibrate(source_clip, target_clip, prompts, pictures=None, layers: int = 4,
                 centre = stack.mean(0)
                 if float(torch.nn.functional.cosine_similarity(stack, centre[None], dim=1).mean()) >= SINK_COSINE:
                     sink = centre
-        pending = {TEXT: ([], []), VISION: ([], [])}
+        pending = {TEXT: ([], [], []), VISION: ([], [], [])}
 
         def consume(slot, features, info, chunk=chunk, targets=targets, pending=pending):
             item, rows = chunk[slot], targets[slot]
@@ -407,22 +438,31 @@ def calibrate(source_clip, target_clip, prompts, pictures=None, layers: int = 4,
                 keep[0] = False
                 if item["role"] == "train":
                     sink_rows.append(rows[0])
+            if bool(vision.any()):
+                size = rows.pow(2).mean(1).sqrt()
+                large = vision & (size > OUTLIER_FACTOR * size[vision].median())
+                outliers[0] += int(large.sum())
+                keep &= ~large
+            spoken = torch.tensor(emphasis(target_vocab.piece(t) if t >= 0 else b"" for t in ids), dtype=torch.bool)
             y = rows.to(features.device)
             for group, mask in ((TEXT, keep & ~vision), (VISION, keep & vision)):
                 if not bool(mask.any()):
                     continue
+                said = spoken[mask]
                 mask = mask.to(features.device)
                 whole, gy = features[mask], y[mask]
                 gx = whole[:, -found["width"]:] if group == VISION else whole
                 if item["role"] == "train":
                     pending[group][0].append(gx)
                     pending[group][1].append(gy)
+                    pending[group][2].append(1.0 + (speech_weight - 1.0) * said.to(gx.device, torch.float32))
                 else:
                     bucket = held[(item["role"], group)]
                     if bucket["rows"] < HELD_ROWS:
                         bucket["x"].append(whole.cpu())
                         bucket["y"].append(gy.cpu())
                         bucket["lengths"].append(int(gx.shape[0]))
+                        bucket["speech"].append(said)
                         bucket["rows"] += int(gx.shape[0])
             if item["role"] == "train":
                 for at, token in enumerate(ids):
@@ -432,20 +472,21 @@ def calibrate(source_clip, target_clip, prompts, pictures=None, layers: int = 4,
                         entry[1] = entry[1] + features[at].double().cpu()
                         entry[2] = entry[2] + rows[at].double()
             for group, moments in ((TEXT, text_moments), (VISION, vision_moments)):
-                xs, ys = pending[group]
+                xs, ys, ws = pending[group]
                 if sum(int(x.shape[0]) for x in xs) >= 8192:
-                    moments.add(torch.cat(xs), torch.cat(ys))
+                    moments.add(torch.cat(xs), torch.cat(ys), torch.cat(ws) if group == TEXT and speech_weight > 1.0 else None)
                     xs.clear()
                     ys.clear()
+                    ws.clear()
 
         device = _accumulator_device(source_clip.patcher.load_device)
         for moments in (text_moments, vision_moments):
             moments.to(device)
         device = _source_pass(source_clip, source_model, chunk, taps, source_pad, consume)
         for group, moments in ((TEXT, text_moments), (VISION, vision_moments)):
-            xs, ys = pending[group]
+            xs, ys, ws = pending[group]
             if xs:
-                moments.add(torch.cat(xs), torch.cat(ys))
+                moments.add(torch.cat(xs), torch.cat(ys), torch.cat(ws) if group == TEXT and speech_weight > 1.0 else None)
         for moments in (text_moments, vision_moments):
             moments.to("cpu")
         done += len(chunk)
@@ -491,6 +532,12 @@ def calibrate(source_clip, target_clip, prompts, pictures=None, layers: int = 4,
         if test_x is not None:
             test_x = test_x.to(device)
             metrics[group] = measure(fit, test_x, test_y, lengths)
+            said = torch.cat(held[("test", group)]["speech"]) if held[("test", group)]["speech"] else None
+            if group == TEXT and said is not None and int(said.sum()) >= 64:
+                speech = measure(fit, test_x[said.to(test_x.device)], test_y[said], [int(said.sum())])
+                metrics[group]["speech_centered"] = speech["centered"]
+                metrics[group]["speech_r2"] = speech["r2"]
+                metrics[group]["speech_rows"] = speech["rows"]
             half = fit.weight.half()
             parity = measure(fit, test_x, fit.apply(test_x).cpu(), lengths, weight=half.float())
             fit.store_half = parity["cosine"] > 0.99999
@@ -522,7 +569,9 @@ def calibrate(source_clip, target_clip, prompts, pictures=None, layers: int = 4,
     label = spec.rsplit(".", 1)[-1].removesuffix("Tokenizer") or target_name
     header = {
         "format": 1,
-        "alignment": "shared" if shared else "text",
+        "alignment": "shared" if shared else "forced" if forced else "text",
+        "speech_weight": speech_weight,
+        "outliers": outliers[0],
         "taps": taps,
         "source": {**found, "start": start, "label": describe(found)},
         "target": {

@@ -12,7 +12,7 @@ from contextlib import nullcontext
 
 import torch
 
-from .tokens import Vocabulary, hf_tokenizer, text_alignment
+from .tokens import Vocabulary, forced_alignment, hf_tokenizer, text_alignment
 
 __all__ = [
     "Bridge",
@@ -89,13 +89,24 @@ def describe(found: dict) -> str:
     return f"{name}, {found.get('layers', '?')} layers, {found.get('width', '?')} wide"
 
 
-def default_taps(layers: int, count: int) -> list[int]:
-    """``count`` taps spread over the upper half of ``layers``, ending on the final output."""
+def default_taps(layers: int, count: int, lexical: bool = False) -> list[int]:
+    """``count`` taps over the upper half of ``layers``, ending on the final output.
+
+    Args:
+        layers: Layers the encoder has.
+        count: Taps to place.
+        lexical: With two taps or more, one of them is tap 0, the token embeddings.
+    """
     layers = int(layers)
     count = max(1, min(int(count), layers))
-    if count == 1:
-        return [layers]
-    return sorted({round(layers * (0.5 + 0.5 * i / (count - 1))) for i in range(count)})
+    upper = count - 1 if lexical and count > 1 else count
+    if upper == 1:
+        taps = {layers}
+    else:
+        taps = {round(layers * (0.5 + 0.5 * i / (upper - 1))) for i in range(upper)}
+    if lexical and count > 1:
+        taps.add(0)
+    return sorted(taps)
 
 
 def video_blocks(streams) -> bool:
@@ -188,6 +199,7 @@ class Bridge:
         self.header = header
         self.tokenizer = tokenizer
         self.shared = header.get("alignment") == "shared"
+        self.forced = header.get("alignment") == "forced"
         self.taps = [int(tap) for tap in header["taps"]]
         target = header["target"]
         self.target_name = str(target["name"])
@@ -278,7 +290,8 @@ class Bridge:
                     "tokenizer, such as Qwen3-VL-8B for MiniMax H3."
                 )
             ids = [int(entry) for entry in stream]
-            source_ids, index = text_alignment(
+            align = forced_alignment if self.forced else text_alignment
+            source_ids, index = align(
                 ids, self.target_vocab, source_text.vocab, source_text.start, source_text.fallback,
             )
             rows, info = hidden_states(model, [source_ids], self.taps, device)

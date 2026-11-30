@@ -15,6 +15,8 @@ from functools import lru_cache
 __all__ = [
     "Vocabulary",
     "build_tokenizer",
+    "emphasis",
+    "forced_alignment",
     "hf_tokenizer",
     "same_tokens",
     "solid_ends",
@@ -33,6 +35,10 @@ _WORD_START = "▁"
 
 #: The byte-level BPE space mark.
 _SPACE_MARK = "Ġ"
+
+#: Spoken lines and quoted text, in UTF-8 bytes.
+_EMPHASIS = re.compile(
+    rb'<d>.*?</d>|"[^"\n]*"|\xe2\x80\x9c[^\n]*?\xe2\x80\x9d', re.S)
 
 _MODULE = re.compile(r"comfy\.text_encoders\.[A-Za-z0-9_]+")
 _CLASS = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -167,6 +173,68 @@ def text_alignment(target_ids, target: Vocabulary, source: Vocabulary, start_tok
         else:
             index.append(offset + min(bisect_left(source_ends, end), last))
     return source_ids, index
+
+
+def forced_alignment(target_ids, target: Vocabulary, source: Vocabulary, start_token=None, fallback=0):
+    """The source stream built one target token at a time, and the source row each target row reads.
+
+    Args:
+        target_ids: The target's token ids.
+        target: The target's vocabulary.
+        source: The source's vocabulary.
+        start_token: An id the source puts first, such as a BOS, or ``None``.
+        fallback: The id the source stream holds when the text is empty.
+
+    Returns:
+        ``(source_ids, index)``: every target token's text is encoded on its own, so index ``j``
+        is the last source row of target token ``j``, or the row before it for a special token.
+    """
+    source_ids = [int(start_token)] if start_token is not None else []
+    index = [0] * len(target_ids)
+    waiting, pending = [], b""
+
+    def flush(text: str) -> None:
+        source_ids.extend(source.encode(text))
+        for row in waiting:
+            index[row] = max(len(source_ids) - 1, 0)
+
+    for row, token in enumerate(target_ids):
+        piece = target.piece(token)
+        if not piece:
+            index[row] = max(len(source_ids) - 1, 0)
+            continue
+        pending += piece
+        waiting.append(row)
+        try:
+            text = pending.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        flush(text)
+        waiting, pending = [], b""
+    if waiting:
+        flush(pending.decode("utf-8", errors="replace"))
+    if not source_ids:
+        return [int(fallback)], [0] * len(target_ids)
+    return source_ids, index
+
+
+def emphasis(pieces) -> list[bool]:
+    """Which tokens lie in spoken or quoted text: inside ``<d>...</d>`` or double quotes.
+
+    Args:
+        pieces: Each token's bytes, in order.
+    """
+    pieces = list(pieces)
+    text = b"".join(pieces)
+    spans = [match.span() for match in _EMPHASIS.finditer(text)]
+    flags, at, cursor = [], 0, 0
+    for piece in pieces:
+        end = at + len(piece)
+        while cursor < len(spans) and spans[cursor][1] <= at:
+            cursor += 1
+        flags.append(bool(piece) and cursor < len(spans) and spans[cursor][0] < end)
+        at = end
+    return flags
 
 
 def tokenizer_spec(tokenizer) -> str:

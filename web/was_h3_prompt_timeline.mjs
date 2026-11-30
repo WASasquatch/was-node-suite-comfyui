@@ -8,6 +8,7 @@
 import { api } from "../../scripts/api.js";
 import { app } from "../../scripts/app.js";
 import { DRAG_TYPE, KIND_EXTENSIONS, createAssetBrowser, kindOf as entryKind } from "./interface/asset_browser.mjs";
+import { WINDOW_NODE_ID, windowsOver } from "./interface/h3_windows.mjs";
 import { addButton } from "./interface/decoration.mjs";
 import { createFloatingWindow } from "./interface/floating_window.mjs";
 import {
@@ -44,6 +45,9 @@ import {
 
 const EXT_NAME = "WASNodeSuite.H3PromptTimelineUI";
 const LOG_NAME = EXT_NAME;
+
+// The route the System Prompt Library is listed and read through.
+const SYSTEM_PROMPT_ROUTE = "/was/interface/api/system_prompts";
 const SETTING_ID = "WAS.H3.ShowPromptTimelineButton";
 
 const NODE_ID = "WASMiniMaxH3Conditioning";
@@ -2761,6 +2765,33 @@ function createPromptTimeline(first) {
     }
   }
 
+  /**
+   * The context windows a MiniMax H3 Context Window Prompts node wired to this one samples in.
+   *
+   * @returns {number[][]} Each window as `[start, end]` frames of the scenes played end to end,
+   *   or none when no such node is wired.
+   */
+  function contextWindows() {
+    try {
+      const output = (node.outputs ?? []).find((each) => each?.name === "prompts");
+      for (const id of output?.links ?? []) {
+        const link = node.graph?.links?.get?.(id) ?? node.graph?.links?.[id];
+        const target = link ? node.graph?.getNodeById?.(link.target_id) : null;
+        if (target?.type !== WINDOW_NODE_ID) continue;
+        const value = (name) => (target.widgets ?? []).find((each) => each?.name === name)?.value;
+        const played = [];
+        state.layout.forEach((entry, index) => {
+          if (!entry || state.scenes[index]?.enabled === false) return;
+          played.push(entry.end - (index && state.layout[index - 1] ? state.layout[index - 1].end : entry.start));
+        });
+        return played.length ? windowsOver(played, value("context_length"), value("context_overlap")).windows : [];
+      }
+    } catch (error) {
+      console.error(`[${LOG_NAME}] Failed to read the context windows:`, error);
+    }
+    return [];
+  }
+
   const stripHost = el("div", `flex:0 0 ${TIMELINE_HEIGHT}px;min-height:0;`
     + `border-top:1px solid ${LOOK.border}`);
   win.body.appendChild(stripHost);
@@ -2770,7 +2801,7 @@ function createPromptTimeline(first) {
       rows: state.scenes.map((scene, index) => ({
         seconds: scene.seconds, overlap: scene.overlap, continuity: scene.continuity,
         source: scene.source, title: scene.enabled === false ? `off · ${scene.title}` : scene.title,
-        colour: scene.colour, model: scene.model,
+        colour: scene.colour, model: scene.model, off: scene.enabled === false,
         warning: scene.warning, preview: previewOf(index), sound: scene.sound,
       })),
       assets: state.assets.map((asset) => (asset.moment ? { ...asset, pinnable: frameDrawn(asset.frame) } : asset)),
@@ -2778,6 +2809,7 @@ function createPromptTimeline(first) {
       selectedAsset,
       playhead,
       dragging,
+      windows: contextWindows(),
     }),
     onSelect: (index) => {
       selectScene(index);
@@ -3137,6 +3169,67 @@ function createPromptTimeline(first) {
   }
 
   /**
+   * Offer the System Prompt Library's prompts, and write under the one picked.
+   *
+   * @param {MouseEvent} event - The press that asked.
+   * @returns {Promise<void>}
+   */
+  async function openSystemPromptMenu(event) {
+    const { clientX: x, clientY: y } = event;
+    let entries = [];
+    try {
+      const response = await api.fetchApi(SYSTEM_PROMPT_ROUTE, { cache: "no-store" });
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+      const data = await response.json();
+      entries = (Array.isArray(data?.entries) ? data.entries : []).filter((entry) => entry?.key && !entry.skill);
+    } catch (error) {
+      console.error(`[${LOG_NAME}] Failed to list the system prompt library:`, error);
+      say("The system prompt library could not be read");
+      return;
+    }
+    if (disposed) return;
+    const items = [];
+    if (!entries.length) items.push({ label: "No system prompts saved", disabled: true });
+    let folder = null;
+    for (const entry of entries) {
+      const key = String(entry.key);
+      const top = key.includes("/") ? key.slice(0, key.lastIndexOf("/")) : "";
+      if (top !== folder) {
+        folder = top;
+        items.push({ header: top || "Library" });
+      }
+      items.push({
+        label: String(entry.name || key.slice(key.lastIndexOf("/") + 1)),
+        detail: String(entry.description ?? "").slice(0, 80),
+        onSelect: () => useSystemPrompt(key),
+      });
+    }
+    openPopupMenu({ items, x, y, logName: LOG_NAME });
+  }
+
+  /**
+   * Write under one prompt of the System Prompt Library.
+   *
+   * @param {string} key - The prompt's key in the library.
+   * @returns {Promise<void>}
+   */
+  async function useSystemPrompt(key) {
+    try {
+      const response = await api.fetchApi(`${SYSTEM_PROMPT_ROUTE}?key=${encodeURIComponent(key)}`, { cache: "no-store" });
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+      const data = await response.json();
+      const text = typeof data?.text === "string" ? data.text.trim() : "";
+      if (!text) throw new Error("the prompt is empty");
+      if (disposed) return;
+      saveSettings({ system: text, system_source: key }, true);
+      if (data.truncated) say("Only the start of that prompt could be read");
+    } catch (error) {
+      console.error(`[${LOG_NAME}] Failed to read a system prompt:`, error);
+      say("That system prompt could not be read");
+    }
+  }
+
+  /**
    * Draw the language model settings: the model, the system prompt and how words are drawn.
    *
    * @returns {void}
@@ -3155,17 +3248,26 @@ function createPromptTimeline(first) {
 
     const rules = settings.system ?? systemText;
     const edited = settings.system !== null && settings.system !== undefined && settings.system !== systemText;
-    const reset = makeButton("Reset to default", () => saveSettings({ system: null }, true), {
+    const reset = makeButton("Reset to default", () => saveSettings({ system: null, system_source: null }, true), {
       kind: "tool", hint: "Use the nodes' own rules",
     });
     setDisabled(reset, !edited);
-    pane.appendChild(heading("System prompt", reset));
+    const fromLibrary = makeButton("From library", (event) => openSystemPromptMenu(event), {
+      kind: "tool", hint: "Write under a prompt from the System Prompt Library",
+    });
+    const actions = el("div", "display:flex;gap:6px;align-items:center");
+    actions.append(fromLibrary, reset);
+    pane.appendChild(heading("System prompt", actions));
     const box = textBox(20, `min-height:320px;font:12px/1.55 ${MONO}`);
     box.placeholder = systemText ? "" : "Loading the default rules…";
     show(box, rules);
-    box.addEventListener("change", () => saveSettings({ system: box.value === systemText ? null : box.value }, true));
+    box.addEventListener("change", () => saveSettings({
+      system: box.value === systemText ? null : box.value,
+      system_source: box.value === rules ? settings.system_source ?? null : null,
+    }, true));
     const words = String(rules ?? "").split(/\s+/).filter(Boolean).length;
-    const rulesField = field("Rules", box, `${edited ? "edited" : "default"} · ${words} words`,
+    const origin = !edited ? "default" : settings.system_source ? `library · ${settings.system_source}` : "edited";
+    const rulesField = field("Rules", box, `${origin} · ${words} words`,
       "Every scene, header, footer and rewrite is written under these rules.");
     pane.appendChild(rulesField);
 

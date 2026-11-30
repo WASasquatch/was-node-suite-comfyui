@@ -558,6 +558,34 @@ only; the picture itself still reaches MiniMax H3 through its VAE as a first fra
 | `is not a single language-model text encoder` | The CLIP holds several encoders, such as FLUX.1's CLIP-L and T5, or is not a language model |
 | The bridge is missing from the menu | It was saved after the page loaded. Refresh the node definitions |
 
+## Conditioning stems
+
+The stem nodes and the `<stem:>` tag read the `.safetensors` stems in `ComfyUI/models/conditioning_stems`,
+and any folder `extra_model_paths.yaml` lists under the key `conditioning_stems`. **Save
+Conditioning Stem** and `<save:>` write there. Folders inside it are part of a stem's name:
+`ComfyUI/models/conditioning_stems/minimax-h3-video/looks/cinema/Film noir 1940s.safetensors` is
+`<stem:minimax-h3-video/looks/cinema/Film noir 1940s>`. Stems saved in
+`ComfyUI/user/was-node-suite/stems` are still read, and a stem of the same name in `models` is used
+first.
+
+A stem works only with the text encoder it was saved from. Each model family has its own top folder.
+
+| Folder | Text encoder | Stems |
+|---|---|---|
+| `minimax-h3-video` | `qwen3vl_32b_minimax_h3` | 366 looks, motions, places, sounds and scores, and 12 characters |
+| `moss-image` | `qwen3.5_9b` | 10 looks, lights and places |
+
+The ready-made library is at
+[huggingface.co/WAS/conditioning-stems](https://huggingface.co/WAS/conditioning-stems). Its
+`conditioning_stems` folder goes into `ComfyUI/models/`, whole or one folder at a time. Tags,
+kinds, the file format and templates: [`CONDITIONING_STEMS.md`](CONDITIONING_STEMS.md).
+
+| Trouble | Cause |
+|---|---|
+| A stem is not in the menu | It is outside `models/conditioning_stems`, or it was not saved by Save Conditioning Stem. Press R to refresh the menu |
+| The video ignores a stem | It was saved from another text encoder |
+| A look stem does not show | Typed text beside it names colours, light or surface wear, which outweigh the look. Describe the place by its layout and objects only |
+
 ## Quantized models
 
 **Quantize Model** writes to `ComfyUI/output/diffusion_models/` by default, numbered

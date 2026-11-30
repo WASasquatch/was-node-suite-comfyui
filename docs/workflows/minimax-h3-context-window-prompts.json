@@ -1,0 +1,6271 @@
+{
+  "id": "5cda2eff-c26e-496c-b866-1f3ae260f51d",
+  "revision": 0,
+  "last_node_id": 49,
+  "last_link_id": 35,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "UNETLoader",
+      "pos": [
+        40,
+        120
+      ],
+      "size": [
+        270,
+        82
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "unet_name",
+          "name": "unet_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "unet_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "weight_dtype",
+          "name": "weight_dtype",
+          "type": "COMBO",
+          "widget": {
+            "name": "weight_dtype"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "MODEL",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            1,
+            21
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UNETLoader",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "unet_name": true,
+            "weight_dtype": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        },
+        "models": [
+          {
+            "name": "minimax_h3_fl2va_pruned_w6a8.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_w6a8.safetensors",
+            "directory": "diffusion_models"
+          }
+        ]
+      },
+      "widgets_values": [
+        "minimax_h3_fl2va_pruned_w6a8.safetensors",
+        "default"
+      ],
+      "widgets_values_named": {
+        "unet_name": "MiniMax\\minimax_h3_fl2va_pruned_w6a8.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    {
+      "id": 2,
+      "type": "LoraLoaderModelOnly",
+      "pos": [
+        390,
+        120
+      ],
+      "size": [
+        270,
+        82
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 1
+        },
+        {
+          "localized_name": "lora_name",
+          "name": "lora_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "lora_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_model",
+          "name": "strength_model",
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_model"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "MODEL",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            20
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoraLoaderModelOnly",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "lora_name": true,
+            "strength_model": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        },
+        "models": [
+          {
+            "name": "dmad_minimax_h3_4step_full_critic_comfyui.safetensors",
+            "url": "https://huggingface.co/ZhengmingYu/DMAD/resolve/main/minimax_h3/dmad_minimax_h3_4step_full_critic_comfyui.safetensors",
+            "directory": "loras"
+          }
+        ]
+      },
+      "widgets_values": [
+        "dmad_minimax_h3_4step_full_critic_comfyui.safetensors",
+        0.7
+      ],
+      "widgets_values_named": {
+        "lora_name": "H3\\dmad_minimax_h3_4step_full_critic_comfyui.safetensors",
+        "strength_model": 0.7
+      }
+    },
+    {
+      "id": 3,
+      "type": "WASH3LowVRAM",
+      "pos": [
+        390,
+        784
+      ],
+      "size": [
+        270,
+        106
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 2
+        },
+        {
+          "localized_name": "head_chunks",
+          "name": "head_chunks",
+          "type": "INT",
+          "widget": {
+            "name": "head_chunks"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "query_chunks",
+          "name": "query_chunks",
+          "type": "INT",
+          "widget": {
+            "name": "query_chunks"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "token_slice",
+          "name": "token_slice",
+          "type": "INT",
+          "widget": {
+            "name": "token_slice"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WASH3LowVRAM",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "head_chunks": true,
+            "query_chunks": true,
+            "token_slice": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        4,
+        4,
+        8192
+      ],
+      "widgets_values_named": {
+        "head_chunks": 4,
+        "query_chunks": 4,
+        "token_slice": 8192
+      }
+    },
+    {
+      "id": 4,
+      "type": "ModelAttentionBackend",
+      "pos": [
+        390,
+        440
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 20
+        },
+        {
+          "localized_name": "backend",
+          "name": "attention",
+          "type": "COMBO",
+          "widget": {
+            "name": "attention"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ModelAttentionBackend",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "attention": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "pytorch attention"
+      ],
+      "widgets_values_named": {
+        "attention": "pytorch attention"
+      }
+    },
+    {
+      "id": 5,
+      "type": "CLIPLoader",
+      "pos": [
+        40,
+        588
+      ],
+      "size": [
+        270,
+        106
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "clip_name",
+          "name": "clip_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "clip_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "type",
+          "name": "type",
+          "type": "COMBO",
+          "widget": {
+            "name": "type"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "device",
+          "name": "device",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "device"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "CLIP",
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPLoader",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "clip_name": true,
+            "type": true,
+            "device": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        },
+        "models": [
+          {
+            "name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+            "directory": "text_encoders"
+          }
+        ]
+      },
+      "widgets_values": [
+        "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "minimax",
+        "default"
+      ],
+      "widgets_values_named": {
+        "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "type": "minimax",
+        "device": "default"
+      }
+    },
+    {
+      "id": 6,
+      "type": "VAELoader",
+      "pos": [
+        40,
+        440
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "vae_name",
+          "name": "vae_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "vae_name"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "VAE",
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            4,
+            17
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAELoader",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "vae_name": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        },
+        "models": [
+          {
+            "name": "minimax_h3_video_vae_int8_convrot.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors",
+            "directory": "vae"
+          }
+        ]
+      },
+      "widgets_values": [
+        "minimax_h3_video_vae_int8_convrot.safetensors"
+      ],
+      "widgets_values_named": {
+        "vae_name": "minimax_h3_video_vae_int8_convrot.safetensors"
+      }
+    },
+    {
+      "id": 7,
+      "type": "VAELoader",
+      "pos": [
+        40,
+        292
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "vae_name",
+          "name": "vae_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "vae_name"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "VAE",
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            18
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAELoader",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "vae_name": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        },
+        "models": [
+          {
+            "name": "minimax_h3_audio_vae_fp32.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors",
+            "directory": "vae"
+          }
+        ]
+      },
+      "widgets_values": [
+        "minimax_h3_audio_vae_fp32.safetensors"
+      ],
+      "widgets_values_named": {
+        "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+      }
+    },
+    {
+      "id": 10,
+      "type": "WASMiniMaxH3Conditioning",
+      "pos": [
+        820,
+        120
+      ],
+      "size": [
+        400,
+        3386
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "clip",
+          "name": "clip",
+          "type": "CLIP",
+          "link": 3
+        },
+        {
+          "localized_name": "vae",
+          "name": "vae",
+          "type": "VAE",
+          "link": 4
+        },
+        {
+          "localized_name": "model_fl2va",
+          "name": "model_fl2va",
+          "shape": 7,
+          "type": "MODEL",
+          "link": null
+        },
+        {
+          "localized_name": "model_ref2va",
+          "name": "model_ref2va",
+          "shape": 7,
+          "type": "MODEL",
+          "link": null
+        },
+        {
+          "localized_name": "audio_vae",
+          "name": "audio_vae",
+          "shape": 7,
+          "type": "VAE",
+          "link": null
+        },
+        {
+          "localized_name": "assets",
+          "name": "assets",
+          "shape": 7,
+          "type": "WAS_H3_ASSETS",
+          "link": null
+        },
+        {
+          "localized_name": "vlm_clip",
+          "name": "vlm_clip",
+          "shape": 7,
+          "type": "CLIP",
+          "link": null
+        },
+        {
+          "localized_name": "mode",
+          "name": "mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "mode"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "aspect_ratio",
+          "name": "aspect_ratio",
+          "type": "COMBO",
+          "widget": {
+            "name": "aspect_ratio"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "megapixels",
+          "name": "megapixels",
+          "type": "FLOAT",
+          "widget": {
+            "name": "megapixels"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_header",
+          "name": "prompt_header",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_header"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_footer",
+          "name": "prompt_footer",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_footer"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_1",
+          "name": "prompt_1",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_1",
+          "name": "duration_1",
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_1",
+          "name": "overlap_1",
+          "type": "INT",
+          "widget": {
+            "name": "overlap_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_1",
+          "name": "continuity_1",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_1",
+          "name": "source_1",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_1",
+          "name": "header_footer_1",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_1",
+          "name": "model_1",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_1",
+          "name": "strength_1",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_1",
+          "name": "sound_1",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_1",
+          "name": "seed_1",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_1",
+          "name": "enabled_1",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_2",
+          "name": "prompt_2",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_2",
+          "name": "duration_2",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_2",
+          "name": "overlap_2",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_2",
+          "name": "continuity_2",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_2",
+          "name": "source_2",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_2",
+          "name": "header_footer_2",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_2",
+          "name": "model_2",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_2",
+          "name": "strength_2",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_2",
+          "name": "sound_2",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_2",
+          "name": "seed_2",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_2",
+          "name": "enabled_2",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_3",
+          "name": "prompt_3",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_3",
+          "name": "duration_3",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_3",
+          "name": "overlap_3",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_3",
+          "name": "continuity_3",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_3",
+          "name": "source_3",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_3",
+          "name": "header_footer_3",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_3",
+          "name": "model_3",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_3",
+          "name": "strength_3",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_3",
+          "name": "sound_3",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_3",
+          "name": "seed_3",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_3",
+          "name": "enabled_3",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_4",
+          "name": "prompt_4",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_4",
+          "name": "duration_4",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_4",
+          "name": "overlap_4",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_4",
+          "name": "continuity_4",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_4",
+          "name": "source_4",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_4",
+          "name": "header_footer_4",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_4",
+          "name": "model_4",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_4",
+          "name": "strength_4",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_4",
+          "name": "sound_4",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_4",
+          "name": "seed_4",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_4",
+          "name": "enabled_4",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_5",
+          "name": "prompt_5",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_5"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_5",
+          "name": "duration_5",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_5"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_5",
+          "name": "overlap_5",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_5"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_5",
+          "name": "continuity_5",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_5"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_5",
+          "name": "source_5",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_5"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_5",
+          "name": "header_footer_5",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_5"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_5",
+          "name": "model_5",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_5"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_5",
+          "name": "strength_5",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_5"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_5",
+          "name": "sound_5",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_5"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_5",
+          "name": "seed_5",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_5"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_5",
+          "name": "enabled_5",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_5"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_6",
+          "name": "prompt_6",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_6"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_6",
+          "name": "duration_6",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_6"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_6",
+          "name": "overlap_6",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_6"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_6",
+          "name": "continuity_6",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_6"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_6",
+          "name": "source_6",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_6"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_6",
+          "name": "header_footer_6",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_6"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_6",
+          "name": "model_6",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_6"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_6",
+          "name": "strength_6",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_6"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_6",
+          "name": "sound_6",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_6"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_6",
+          "name": "seed_6",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_6"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_6",
+          "name": "enabled_6",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_6"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_7",
+          "name": "prompt_7",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_7"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_7",
+          "name": "duration_7",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_7"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_7",
+          "name": "overlap_7",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_7"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_7",
+          "name": "continuity_7",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_7"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_7",
+          "name": "source_7",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_7"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_7",
+          "name": "header_footer_7",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_7"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_7",
+          "name": "model_7",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_7"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_7",
+          "name": "strength_7",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_7"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_7",
+          "name": "sound_7",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_7"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_7",
+          "name": "seed_7",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_7"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_7",
+          "name": "enabled_7",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_7"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_8",
+          "name": "prompt_8",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_8"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_8",
+          "name": "duration_8",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_8"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_8",
+          "name": "overlap_8",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_8"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_8",
+          "name": "continuity_8",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_8"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_8",
+          "name": "source_8",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_8"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_8",
+          "name": "header_footer_8",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_8"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_8",
+          "name": "model_8",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_8"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_8",
+          "name": "strength_8",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_8"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_8",
+          "name": "sound_8",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_8"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_8",
+          "name": "seed_8",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_8"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_8",
+          "name": "enabled_8",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_8"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_9",
+          "name": "prompt_9",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_9"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_9",
+          "name": "duration_9",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_9"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_9",
+          "name": "overlap_9",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_9"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_9",
+          "name": "continuity_9",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_9"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_9",
+          "name": "source_9",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_9"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_9",
+          "name": "header_footer_9",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_9"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_9",
+          "name": "model_9",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_9"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_9",
+          "name": "strength_9",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_9"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_9",
+          "name": "sound_9",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_9"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_9",
+          "name": "seed_9",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_9"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_9",
+          "name": "enabled_9",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_9"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_10",
+          "name": "prompt_10",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_10"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_10",
+          "name": "duration_10",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_10"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_10",
+          "name": "overlap_10",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_10"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_10",
+          "name": "continuity_10",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_10"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_10",
+          "name": "source_10",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_10"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_10",
+          "name": "header_footer_10",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_10"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_10",
+          "name": "model_10",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_10"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_10",
+          "name": "strength_10",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_10"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_10",
+          "name": "sound_10",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_10"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_10",
+          "name": "seed_10",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_10"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_10",
+          "name": "enabled_10",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_10"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_11",
+          "name": "prompt_11",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_11"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_11",
+          "name": "duration_11",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_11"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_11",
+          "name": "overlap_11",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_11"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_11",
+          "name": "continuity_11",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_11"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_11",
+          "name": "source_11",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_11"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_11",
+          "name": "header_footer_11",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_11"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_11",
+          "name": "model_11",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_11"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_11",
+          "name": "strength_11",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_11"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_11",
+          "name": "sound_11",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_11"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_11",
+          "name": "seed_11",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_11"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_11",
+          "name": "enabled_11",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_11"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_12",
+          "name": "prompt_12",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_12"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_12",
+          "name": "duration_12",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_12"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_12",
+          "name": "overlap_12",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_12"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_12",
+          "name": "continuity_12",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_12"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_12",
+          "name": "source_12",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_12"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_12",
+          "name": "header_footer_12",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_12"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_12",
+          "name": "model_12",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_12"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_12",
+          "name": "strength_12",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_12"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_12",
+          "name": "sound_12",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_12"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_12",
+          "name": "seed_12",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_12"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_12",
+          "name": "enabled_12",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_12"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_13",
+          "name": "prompt_13",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_13"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_13",
+          "name": "duration_13",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_13"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_13",
+          "name": "overlap_13",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_13"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_13",
+          "name": "continuity_13",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_13"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_13",
+          "name": "source_13",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_13"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_13",
+          "name": "header_footer_13",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_13"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_13",
+          "name": "model_13",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_13"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_13",
+          "name": "strength_13",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_13"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_13",
+          "name": "sound_13",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_13"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_13",
+          "name": "seed_13",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_13"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_13",
+          "name": "enabled_13",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_13"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_14",
+          "name": "prompt_14",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_14"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_14",
+          "name": "duration_14",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_14"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_14",
+          "name": "overlap_14",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_14"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_14",
+          "name": "continuity_14",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_14"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_14",
+          "name": "source_14",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_14"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_14",
+          "name": "header_footer_14",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_14"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_14",
+          "name": "model_14",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_14"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_14",
+          "name": "strength_14",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_14"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_14",
+          "name": "sound_14",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_14"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_14",
+          "name": "seed_14",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_14"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_14",
+          "name": "enabled_14",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_14"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_15",
+          "name": "prompt_15",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_15"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_15",
+          "name": "duration_15",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_15"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_15",
+          "name": "overlap_15",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_15"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_15",
+          "name": "continuity_15",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_15"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_15",
+          "name": "source_15",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_15"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_15",
+          "name": "header_footer_15",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_15"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_15",
+          "name": "model_15",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_15"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_15",
+          "name": "strength_15",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_15"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_15",
+          "name": "sound_15",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_15"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_15",
+          "name": "seed_15",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_15"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_15",
+          "name": "enabled_15",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_15"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_16",
+          "name": "prompt_16",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_16"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_16",
+          "name": "duration_16",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_16"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_16",
+          "name": "overlap_16",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_16"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_16",
+          "name": "continuity_16",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_16"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_16",
+          "name": "source_16",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_16"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_16",
+          "name": "header_footer_16",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_16"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_16",
+          "name": "model_16",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_16"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_16",
+          "name": "strength_16",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_16"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_16",
+          "name": "sound_16",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_16"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_16",
+          "name": "seed_16",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_16"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_16",
+          "name": "enabled_16",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_16"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_17",
+          "name": "prompt_17",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_17"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_17",
+          "name": "duration_17",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_17"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_17",
+          "name": "overlap_17",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_17"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_17",
+          "name": "continuity_17",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_17"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_17",
+          "name": "source_17",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_17"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_17",
+          "name": "header_footer_17",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_17"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_17",
+          "name": "model_17",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_17"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_17",
+          "name": "strength_17",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_17"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_17",
+          "name": "sound_17",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_17"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_17",
+          "name": "seed_17",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_17"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_17",
+          "name": "enabled_17",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_17"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_18",
+          "name": "prompt_18",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_18"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_18",
+          "name": "duration_18",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_18"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_18",
+          "name": "overlap_18",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_18"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_18",
+          "name": "continuity_18",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_18"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_18",
+          "name": "source_18",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_18"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_18",
+          "name": "header_footer_18",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_18"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_18",
+          "name": "model_18",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_18"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_18",
+          "name": "strength_18",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_18"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_18",
+          "name": "sound_18",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_18"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_18",
+          "name": "seed_18",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_18"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_18",
+          "name": "enabled_18",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_18"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_19",
+          "name": "prompt_19",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_19"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_19",
+          "name": "duration_19",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_19"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_19",
+          "name": "overlap_19",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_19"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_19",
+          "name": "continuity_19",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_19"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_19",
+          "name": "source_19",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_19"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_19",
+          "name": "header_footer_19",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_19"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_19",
+          "name": "model_19",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_19"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_19",
+          "name": "strength_19",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_19"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_19",
+          "name": "sound_19",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_19"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_19",
+          "name": "seed_19",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_19"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_19",
+          "name": "enabled_19",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_19"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_20",
+          "name": "prompt_20",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_20"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_20",
+          "name": "duration_20",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_20"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_20",
+          "name": "overlap_20",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_20"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_20",
+          "name": "continuity_20",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_20"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_20",
+          "name": "source_20",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_20"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_20",
+          "name": "header_footer_20",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_20"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_20",
+          "name": "model_20",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_20"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_20",
+          "name": "strength_20",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_20"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_20",
+          "name": "sound_20",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_20"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_20",
+          "name": "seed_20",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_20"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_20",
+          "name": "enabled_20",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_20"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_21",
+          "name": "prompt_21",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_21"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_21",
+          "name": "duration_21",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_21"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_21",
+          "name": "overlap_21",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_21"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_21",
+          "name": "continuity_21",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_21"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_21",
+          "name": "source_21",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_21"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_21",
+          "name": "header_footer_21",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_21"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_21",
+          "name": "model_21",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_21"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_21",
+          "name": "strength_21",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_21"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_21",
+          "name": "sound_21",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_21"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_21",
+          "name": "seed_21",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_21"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_21",
+          "name": "enabled_21",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_21"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_22",
+          "name": "prompt_22",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_22"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_22",
+          "name": "duration_22",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_22"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_22",
+          "name": "overlap_22",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_22"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_22",
+          "name": "continuity_22",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_22"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_22",
+          "name": "source_22",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_22"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_22",
+          "name": "header_footer_22",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_22"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_22",
+          "name": "model_22",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_22"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_22",
+          "name": "strength_22",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_22"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_22",
+          "name": "sound_22",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_22"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_22",
+          "name": "seed_22",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_22"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_22",
+          "name": "enabled_22",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_22"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_23",
+          "name": "prompt_23",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_23"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_23",
+          "name": "duration_23",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_23"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_23",
+          "name": "overlap_23",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_23"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_23",
+          "name": "continuity_23",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_23"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_23",
+          "name": "source_23",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_23"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_23",
+          "name": "header_footer_23",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_23"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_23",
+          "name": "model_23",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_23"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_23",
+          "name": "strength_23",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_23"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_23",
+          "name": "sound_23",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_23"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_23",
+          "name": "seed_23",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_23"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_23",
+          "name": "enabled_23",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_23"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt_24",
+          "name": "prompt_24",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "prompt_24"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration_24",
+          "name": "duration_24",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration_24"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap_24",
+          "name": "overlap_24",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "overlap_24"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity_24",
+          "name": "continuity_24",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity_24"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "source_24",
+          "name": "source_24",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "source_24"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "header_footer_24",
+          "name": "header_footer_24",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "header_footer_24"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_24",
+          "name": "model_24",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "model_24"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_24",
+          "name": "strength_24",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_24"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sound_24",
+          "name": "sound_24",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sound_24"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed_24",
+          "name": "seed_24",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed_24"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enabled_24",
+          "name": "enabled_24",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled_24"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "ref_image_size",
+          "name": "ref_image_size",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "ref_image_size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "loop",
+          "name": "loop",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "loop"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "latent",
+          "name": "latent",
+          "type": "LATENT",
+          "links": null
+        },
+        {
+          "localized_name": "prompts",
+          "name": "prompts",
+          "type": "WAS_H3_PROMPTS",
+          "links": [
+            6,
+            24
+          ]
+        },
+        {
+          "localized_name": "segments",
+          "name": "segments",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "localized_name": "report",
+          "name": "report",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "latents",
+          "name": "latents",
+          "shape": 6,
+          "type": "LATENT",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WASMiniMaxH3Conditioning",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "mode": true,
+            "aspect_ratio": true,
+            "megapixels": true,
+            "width": true,
+            "height": true,
+            "prompt_header": true,
+            "prompt_footer": true,
+            "prompt_1": true,
+            "duration_1": true,
+            "overlap_1": true,
+            "continuity_1": true,
+            "source_1": true,
+            "header_footer_1": true,
+            "model_1": true,
+            "strength_1": true,
+            "sound_1": true,
+            "seed_1": true,
+            "enabled_1": true,
+            "prompt_2": true,
+            "duration_2": true,
+            "overlap_2": true,
+            "continuity_2": true,
+            "source_2": true,
+            "header_footer_2": true,
+            "model_2": true,
+            "strength_2": true,
+            "sound_2": true,
+            "seed_2": true,
+            "enabled_2": true,
+            "prompt_3": true,
+            "duration_3": true,
+            "overlap_3": true,
+            "continuity_3": true,
+            "source_3": true,
+            "header_footer_3": true,
+            "model_3": true,
+            "strength_3": true,
+            "sound_3": true,
+            "seed_3": true,
+            "enabled_3": true,
+            "prompt_4": true,
+            "duration_4": true,
+            "overlap_4": true,
+            "continuity_4": true,
+            "source_4": true,
+            "header_footer_4": true,
+            "model_4": true,
+            "strength_4": true,
+            "sound_4": true,
+            "seed_4": true,
+            "enabled_4": true,
+            "prompt_5": true,
+            "duration_5": true,
+            "overlap_5": true,
+            "continuity_5": true,
+            "source_5": true,
+            "header_footer_5": true,
+            "model_5": true,
+            "strength_5": true,
+            "sound_5": true,
+            "seed_5": true,
+            "enabled_5": true,
+            "prompt_6": true,
+            "duration_6": true,
+            "overlap_6": true,
+            "continuity_6": true,
+            "source_6": true,
+            "header_footer_6": true,
+            "model_6": true,
+            "strength_6": true,
+            "sound_6": true,
+            "seed_6": true,
+            "enabled_6": true,
+            "prompt_7": true,
+            "duration_7": true,
+            "overlap_7": true,
+            "continuity_7": true,
+            "source_7": true,
+            "header_footer_7": true,
+            "model_7": true,
+            "strength_7": true,
+            "sound_7": true,
+            "seed_7": true,
+            "enabled_7": true,
+            "prompt_8": true,
+            "duration_8": true,
+            "overlap_8": true,
+            "continuity_8": true,
+            "source_8": true,
+            "header_footer_8": true,
+            "model_8": true,
+            "strength_8": true,
+            "sound_8": true,
+            "seed_8": true,
+            "enabled_8": true,
+            "prompt_9": true,
+            "duration_9": true,
+            "overlap_9": true,
+            "continuity_9": true,
+            "source_9": true,
+            "header_footer_9": true,
+            "model_9": true,
+            "strength_9": true,
+            "sound_9": true,
+            "seed_9": true,
+            "enabled_9": true,
+            "prompt_10": true,
+            "duration_10": true,
+            "overlap_10": true,
+            "continuity_10": true,
+            "source_10": true,
+            "header_footer_10": true,
+            "model_10": true,
+            "strength_10": true,
+            "sound_10": true,
+            "seed_10": true,
+            "enabled_10": true,
+            "prompt_11": true,
+            "duration_11": true,
+            "overlap_11": true,
+            "continuity_11": true,
+            "source_11": true,
+            "header_footer_11": true,
+            "model_11": true,
+            "strength_11": true,
+            "sound_11": true,
+            "seed_11": true,
+            "enabled_11": true,
+            "prompt_12": true,
+            "duration_12": true,
+            "overlap_12": true,
+            "continuity_12": true,
+            "source_12": true,
+            "header_footer_12": true,
+            "model_12": true,
+            "strength_12": true,
+            "sound_12": true,
+            "seed_12": true,
+            "enabled_12": true,
+            "prompt_13": true,
+            "duration_13": true,
+            "overlap_13": true,
+            "continuity_13": true,
+            "source_13": true,
+            "header_footer_13": true,
+            "model_13": true,
+            "strength_13": true,
+            "sound_13": true,
+            "seed_13": true,
+            "enabled_13": true,
+            "prompt_14": true,
+            "duration_14": true,
+            "overlap_14": true,
+            "continuity_14": true,
+            "source_14": true,
+            "header_footer_14": true,
+            "model_14": true,
+            "strength_14": true,
+            "sound_14": true,
+            "seed_14": true,
+            "enabled_14": true,
+            "prompt_15": true,
+            "duration_15": true,
+            "overlap_15": true,
+            "continuity_15": true,
+            "source_15": true,
+            "header_footer_15": true,
+            "model_15": true,
+            "strength_15": true,
+            "sound_15": true,
+            "seed_15": true,
+            "enabled_15": true,
+            "prompt_16": true,
+            "duration_16": true,
+            "overlap_16": true,
+            "continuity_16": true,
+            "source_16": true,
+            "header_footer_16": true,
+            "model_16": true,
+            "strength_16": true,
+            "sound_16": true,
+            "seed_16": true,
+            "enabled_16": true,
+            "prompt_17": true,
+            "duration_17": true,
+            "overlap_17": true,
+            "continuity_17": true,
+            "source_17": true,
+            "header_footer_17": true,
+            "model_17": true,
+            "strength_17": true,
+            "sound_17": true,
+            "seed_17": true,
+            "enabled_17": true,
+            "prompt_18": true,
+            "duration_18": true,
+            "overlap_18": true,
+            "continuity_18": true,
+            "source_18": true,
+            "header_footer_18": true,
+            "model_18": true,
+            "strength_18": true,
+            "sound_18": true,
+            "seed_18": true,
+            "enabled_18": true,
+            "prompt_19": true,
+            "duration_19": true,
+            "overlap_19": true,
+            "continuity_19": true,
+            "source_19": true,
+            "header_footer_19": true,
+            "model_19": true,
+            "strength_19": true,
+            "sound_19": true,
+            "seed_19": true,
+            "enabled_19": true,
+            "prompt_20": true,
+            "duration_20": true,
+            "overlap_20": true,
+            "continuity_20": true,
+            "source_20": true,
+            "header_footer_20": true,
+            "model_20": true,
+            "strength_20": true,
+            "sound_20": true,
+            "seed_20": true,
+            "enabled_20": true,
+            "prompt_21": true,
+            "duration_21": true,
+            "overlap_21": true,
+            "continuity_21": true,
+            "source_21": true,
+            "header_footer_21": true,
+            "model_21": true,
+            "strength_21": true,
+            "sound_21": true,
+            "seed_21": true,
+            "enabled_21": true,
+            "prompt_22": true,
+            "duration_22": true,
+            "overlap_22": true,
+            "continuity_22": true,
+            "source_22": true,
+            "header_footer_22": true,
+            "model_22": true,
+            "strength_22": true,
+            "sound_22": true,
+            "seed_22": true,
+            "enabled_22": true,
+            "prompt_23": true,
+            "duration_23": true,
+            "overlap_23": true,
+            "continuity_23": true,
+            "source_23": true,
+            "header_footer_23": true,
+            "model_23": true,
+            "strength_23": true,
+            "sound_23": true,
+            "seed_23": true,
+            "enabled_23": true,
+            "prompt_24": true,
+            "duration_24": true,
+            "overlap_24": true,
+            "continuity_24": true,
+            "source_24": true,
+            "header_footer_24": true,
+            "model_24": true,
+            "strength_24": true,
+            "sound_24": true,
+            "seed_24": true,
+            "enabled_24": true,
+            "ref_image_size": true,
+            "loop": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "t2va",
+        "16:9",
+        0.79,
+        832,
+        480,
+        "",
+        "",
+        "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the clockmaker holds an open silver pocket watch in his left hand a few centimetres above the grey felt, and with his right hand he holds the black loupe to his right eye, his head bowed over the watch; the woman sits upright with both hands folded on the edge of the bench, watching his hands. He tilts the watch slightly toward the lamp and holds still for a moment, then lowers the loupe from his eye to the bench with his right hand, straightens his back and lifts his head to look at her over the top of his glasses. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] This watch has not run in years.</d> The woman's eyes drop to the watch and she gives one small nod. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] Eleven years.</d> Both of them stay still, he looking at her and she looking at the watch, while the pendulum keeps swinging behind them.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        8,
+        22,
+        "carry",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the clockmaker sits upright holding the open silver pocket watch in his left hand above the grey felt, the loupe lying on the bench beside his right hand, and he looks at the woman over his glasses; she sits with both hands folded on the edge of the bench, looking down at the watch. After a moment he looks back down at the watch, turns it over in his left hand so that its back faces up, and presses his right thumbnail into the seam of the back cover, which springs open. Still looking into the watch, he speaks. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] Who wound it last?</d> The woman lifts her eyes from the watch to his face, and the corners of her mouth rise in a faint, sad smile. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] My grandfather. Every morning.</d> He nods slowly once, his eyes on the open back of the watch, and then both of them hold still.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        8,
+        22,
+        "carry",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the clockmaker holds the silver pocket watch back-up and open in his left hand above the grey felt, his right hand resting on the bench beside the row of screwdrivers, his eyes on the watch; the woman sits with her hands folded, looking at his face. His right hand moves to the row of screwdrivers, picks up the smallest one between thumb and forefinger and brings its tip down into the open back of the watch; he bends his head closer until his glasses nearly touch his hand, and turns the screwdriver a quarter turn to the left, twice. The woman unfolds her hands, lays both palms flat on the bench and leans her shoulders forward a little to see. He stops turning and, still bent over the watch, he speaks. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] The mainspring is whole. Only tired.</d> She looks up from the watch to him. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] Can you wake it?</d> He lifts the screwdriver just clear of the watch and holds it still in the air, and neither of them moves.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        8,
+        22,
+        "carry",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the clockmaker is bent over the open silver pocket watch held in his left hand above the grey felt, holding the smallest screwdriver in his right hand just clear of the watch; the woman leans slightly forward with both palms flat on the bench, looking at him. He lays the screwdriver back in its place at the end of the row, picks up the small brass oiler with the same hand and lowers its needle tip slowly into the back of the watch, touches it to one point and lifts it straight away. He raises his head and holds up his right forefinger beside the oiler. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] One drop of oil. No more.</d> The woman tilts her head to one side, raises her eyebrows and lifts her right hand to tuck a loose strand of auburn hair behind her ear. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] That is all?</d> He sets the oiler down beside the ceramic dish and she lowers her hand back to the bench; both become still.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        8,
+        22,
+        "carry",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the clockmaker sits upright holding the open silver pocket watch in his left hand above the grey felt, his empty right hand resting on the bench beside the brass oiler; the woman leans slightly forward with both palms on the bench, her head tilted, watching the watch. He presses the back cover of the watch shut with his right thumb, turns the watch face up in his left palm, and takes the small ridged crown at its top between his right thumb and forefinger. He turns the crown slowly forward three times with a short pause after each turn, his eyes on the watch face. He looks up at her with a slow smile that deepens the lines beside his eyes. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] Now we ask it politely.</d> She lets out a short, quiet laugh through her nose, her shoulders lifting once, and leans a little closer to the watch. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says in a near whisper: <d>[English] Please.</d> He lets go of the crown and keeps the watch resting on his open left palm, and both of them look down at it without moving.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        8,
+        22,
+        "carry",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the silver pocket watch rests face up on the clockmaker's open left palm above the grey felt, his right hand resting on the bench, and both he and the woman look down at it; she leans slightly toward it with her palms on the bench. He closes his fingers around the watch, raises it slowly to his left ear and holds it there with his eyes closed, keeping perfectly still for a moment while the woman watches his face with her lips slightly parted. His eyes open, his eyebrows rise and a wide smile spreads across his face. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] There. Listen.</d> He lowers the watch from his ear and reaches his left arm across the bench toward her with the watch on his open palm. She lifts both hands from the bench, takes the watch carefully between her fingertips and raises it to her right ear. Her eyes widen and then shine. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] It's ticking.</d> He draws his empty hand back to rest on the felt, and she stays still with the watch held at her ear.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        8,
+        22,
+        "carry",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the woman holds the silver pocket watch against her right ear with both hands, her eyes shining, and the clockmaker sits with both hands resting on the grey felt, smiling at her. She lowers the watch slowly from her ear to chest height and cradles it in both hands, looking down at its face; her right thumb strokes once across the glass, and her eyes are wet. The clockmaker folds his hands together on the felt and watches her, his smile softening. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] He kept good time, your grandfather.</d> She breathes out a small laugh, blinks, and looks up at him with a smile. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] He was always early.</d> He nods twice, slowly. She looks back down at the watch in her hands, and both of them hold still.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        8,
+        22,
+        "carry",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the woman cradles the open silver pocket watch in both hands at chest height, looking down at it, and the clockmaker sits with his hands folded together on the grey felt, looking at her. She closes the hinged silver lid over the watch face with her left thumb and wraps both hands around the closed watch. The clockmaker unfolds his hands, lifts his right hand and taps the air once with his forefinger toward the watch. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] Wind it every morning.</d> She presses the watch against her chest over the mustard-yellow scarf with both hands and bows her head slightly toward him. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] I will. Thank you.</d> He lowers his hand to the felt and inclines his head in return. They sit facing each other without moving, both smiling faintly, while the brass pendulum of the grandfather clock keeps swinging slowly behind them.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        8,
+        22,
+        "carry",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "",
+        5.9,
+        17,
+        "carry (audio only)",
+        -1,
+        "both",
+        "auto",
+        1,
+        "auto",
+        0,
+        true,
+        "max",
+        false
+      ],
+      "widgets_values_named": {
+        "mode": "t2va",
+        "aspect_ratio": "16:9",
+        "megapixels": 0.79,
+        "width": 832,
+        "height": 480,
+        "prompt_header": "",
+        "prompt_footer": "",
+        "prompt_1": "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the clockmaker holds an open silver pocket watch in his left hand a few centimetres above the grey felt, and with his right hand he holds the black loupe to his right eye, his head bowed over the watch; the woman sits upright with both hands folded on the edge of the bench, watching his hands. He tilts the watch slightly toward the lamp and holds still for a moment, then lowers the loupe from his eye to the bench with his right hand, straightens his back and lifts his head to look at her over the top of his glasses. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] This watch has not run in years.</d> The woman's eyes drop to the watch and she gives one small nod. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] Eleven years.</d> Both of them stay still, he looking at her and she looking at the watch, while the pendulum keeps swinging behind them.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        "duration_1": 8,
+        "overlap_1": 22,
+        "continuity_1": "carry",
+        "source_1": -1,
+        "header_footer_1": "both",
+        "model_1": "auto",
+        "strength_1": 1,
+        "sound_1": "auto",
+        "seed_1": 0,
+        "enabled_1": true,
+        "prompt_2": "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the clockmaker sits upright holding the open silver pocket watch in his left hand above the grey felt, the loupe lying on the bench beside his right hand, and he looks at the woman over his glasses; she sits with both hands folded on the edge of the bench, looking down at the watch. After a moment he looks back down at the watch, turns it over in his left hand so that its back faces up, and presses his right thumbnail into the seam of the back cover, which springs open. Still looking into the watch, he speaks. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] Who wound it last?</d> The woman lifts her eyes from the watch to his face, and the corners of her mouth rise in a faint, sad smile. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] My grandfather. Every morning.</d> He nods slowly once, his eyes on the open back of the watch, and then both of them hold still.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        "duration_2": 8,
+        "overlap_2": 22,
+        "continuity_2": "carry",
+        "source_2": -1,
+        "header_footer_2": "both",
+        "model_2": "auto",
+        "strength_2": 1,
+        "sound_2": "auto",
+        "seed_2": 0,
+        "enabled_2": true,
+        "prompt_3": "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the clockmaker holds the silver pocket watch back-up and open in his left hand above the grey felt, his right hand resting on the bench beside the row of screwdrivers, his eyes on the watch; the woman sits with her hands folded, looking at his face. His right hand moves to the row of screwdrivers, picks up the smallest one between thumb and forefinger and brings its tip down into the open back of the watch; he bends his head closer until his glasses nearly touch his hand, and turns the screwdriver a quarter turn to the left, twice. The woman unfolds her hands, lays both palms flat on the bench and leans her shoulders forward a little to see. He stops turning and, still bent over the watch, he speaks. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] The mainspring is whole. Only tired.</d> She looks up from the watch to him. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] Can you wake it?</d> He lifts the screwdriver just clear of the watch and holds it still in the air, and neither of them moves.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        "duration_3": 8,
+        "overlap_3": 22,
+        "continuity_3": "carry",
+        "source_3": -1,
+        "header_footer_3": "both",
+        "model_3": "auto",
+        "strength_3": 1,
+        "sound_3": "auto",
+        "seed_3": 0,
+        "enabled_3": true,
+        "prompt_4": "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the clockmaker is bent over the open silver pocket watch held in his left hand above the grey felt, holding the smallest screwdriver in his right hand just clear of the watch; the woman leans slightly forward with both palms flat on the bench, looking at him. He lays the screwdriver back in its place at the end of the row, picks up the small brass oiler with the same hand and lowers its needle tip slowly into the back of the watch, touches it to one point and lifts it straight away. He raises his head and holds up his right forefinger beside the oiler. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] One drop of oil. No more.</d> The woman tilts her head to one side, raises her eyebrows and lifts her right hand to tuck a loose strand of auburn hair behind her ear. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] That is all?</d> He sets the oiler down beside the ceramic dish and she lowers her hand back to the bench; both become still.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        "duration_4": 8,
+        "overlap_4": 22,
+        "continuity_4": "carry",
+        "source_4": -1,
+        "header_footer_4": "both",
+        "model_4": "auto",
+        "strength_4": 1,
+        "sound_4": "auto",
+        "seed_4": 0,
+        "enabled_4": true,
+        "prompt_5": "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the clockmaker sits upright holding the open silver pocket watch in his left hand above the grey felt, his empty right hand resting on the bench beside the brass oiler; the woman leans slightly forward with both palms on the bench, her head tilted, watching the watch. He presses the back cover of the watch shut with his right thumb, turns the watch face up in his left palm, and takes the small ridged crown at its top between his right thumb and forefinger. He turns the crown slowly forward three times with a short pause after each turn, his eyes on the watch face. He looks up at her with a slow smile that deepens the lines beside his eyes. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] Now we ask it politely.</d> She lets out a short, quiet laugh through her nose, her shoulders lifting once, and leans a little closer to the watch. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says in a near whisper: <d>[English] Please.</d> He lets go of the crown and keeps the watch resting on his open left palm, and both of them look down at it without moving.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        "duration_5": 8,
+        "overlap_5": 22,
+        "continuity_5": "carry",
+        "source_5": -1,
+        "header_footer_5": "both",
+        "model_5": "auto",
+        "strength_5": 1,
+        "sound_5": "auto",
+        "seed_5": 0,
+        "enabled_5": true,
+        "prompt_6": "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the silver pocket watch rests face up on the clockmaker's open left palm above the grey felt, his right hand resting on the bench, and both he and the woman look down at it; she leans slightly toward it with her palms on the bench. He closes his fingers around the watch, raises it slowly to his left ear and holds it there with his eyes closed, keeping perfectly still for a moment while the woman watches his face with her lips slightly parted. His eyes open, his eyebrows rise and a wide smile spreads across his face. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] There. Listen.</d> He lowers the watch from his ear and reaches his left arm across the bench toward her with the watch on his open palm. She lifts both hands from the bench, takes the watch carefully between her fingertips and raises it to her right ear. Her eyes widen and then shine. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] It's ticking.</d> He draws his empty hand back to rest on the felt, and she stays still with the watch held at her ear.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        "duration_6": 8,
+        "overlap_6": 22,
+        "continuity_6": "carry",
+        "source_6": -1,
+        "header_footer_6": "both",
+        "model_6": "auto",
+        "strength_6": 1,
+        "sound_6": "auto",
+        "seed_6": 0,
+        "enabled_6": true,
+        "prompt_7": "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the woman holds the silver pocket watch against her right ear with both hands, her eyes shining, and the clockmaker sits with both hands resting on the grey felt, smiling at her. She lowers the watch slowly from her ear to chest height and cradles it in both hands, looking down at its face; her right thumb strokes once across the glass, and her eyes are wet. The clockmaker folds his hands together on the felt and watches her, his smile softening. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] He kept good time, your grandfather.</d> She breathes out a small laugh, blinks, and looks up at him with a smile. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] He was always early.</d> He nods twice, slowly. She looks back down at the watch in her hands, and both of them hold still.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        "duration_7": 8,
+        "overlap_7": 22,
+        "continuity_7": "carry",
+        "source_7": -1,
+        "header_footer_7": "both",
+        "model_7": "auto",
+        "strength_7": 1,
+        "sound_7": "auto",
+        "seed_7": 0,
+        "enabled_7": true,
+        "prompt_8": "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the woman cradles the open silver pocket watch in both hands at chest height, looking down at it, and the clockmaker sits with his hands folded together on the grey felt, looking at her. She closes the hinged silver lid over the watch face with her left thumb and wraps both hands around the closed watch. The clockmaker unfolds his hands, lifts his right hand and taps the air once with his forefinger toward the watch. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] Wind it every morning.</d> She presses the watch against her chest over the mustard-yellow scarf with both hands and bows her head slightly toward him. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] I will. Thank you.</d> He lowers his hand to the felt and inclines his head in return. They sit facing each other without moving, both smiling faintly, while the brass pendulum of the grandfather clock keeps swinging slowly behind them.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
+        "duration_8": 8,
+        "overlap_8": 22,
+        "continuity_8": "carry",
+        "source_8": -1,
+        "header_footer_8": "both",
+        "model_8": "auto",
+        "strength_8": 1,
+        "sound_8": "auto",
+        "seed_8": 0,
+        "enabled_8": true,
+        "prompt_9": "",
+        "duration_9": 5.9,
+        "overlap_9": 17,
+        "continuity_9": "carry (audio only)",
+        "source_9": -1,
+        "header_footer_9": "both",
+        "model_9": "auto",
+        "strength_9": 1,
+        "sound_9": "auto",
+        "seed_9": 0,
+        "enabled_9": true,
+        "prompt_10": "",
+        "duration_10": 5.9,
+        "overlap_10": 17,
+        "continuity_10": "carry (audio only)",
+        "source_10": -1,
+        "header_footer_10": "both",
+        "model_10": "auto",
+        "strength_10": 1,
+        "sound_10": "auto",
+        "seed_10": 0,
+        "enabled_10": true,
+        "prompt_11": "",
+        "duration_11": 5.9,
+        "overlap_11": 17,
+        "continuity_11": "carry (audio only)",
+        "source_11": -1,
+        "header_footer_11": "both",
+        "model_11": "auto",
+        "strength_11": 1,
+        "sound_11": "auto",
+        "seed_11": 0,
+        "enabled_11": true,
+        "prompt_12": "",
+        "duration_12": 5.9,
+        "overlap_12": 17,
+        "continuity_12": "carry (audio only)",
+        "source_12": -1,
+        "header_footer_12": "both",
+        "model_12": "auto",
+        "strength_12": 1,
+        "sound_12": "auto",
+        "seed_12": 0,
+        "enabled_12": true,
+        "prompt_13": "",
+        "duration_13": 5.9,
+        "overlap_13": 17,
+        "continuity_13": "carry (audio only)",
+        "source_13": -1,
+        "header_footer_13": "both",
+        "model_13": "auto",
+        "strength_13": 1,
+        "sound_13": "auto",
+        "seed_13": 0,
+        "enabled_13": true,
+        "prompt_14": "",
+        "duration_14": 5.9,
+        "overlap_14": 17,
+        "continuity_14": "carry (audio only)",
+        "source_14": -1,
+        "header_footer_14": "both",
+        "model_14": "auto",
+        "strength_14": 1,
+        "sound_14": "auto",
+        "seed_14": 0,
+        "enabled_14": true,
+        "prompt_15": "",
+        "duration_15": 5.9,
+        "overlap_15": 17,
+        "continuity_15": "carry (audio only)",
+        "source_15": -1,
+        "header_footer_15": "both",
+        "model_15": "auto",
+        "strength_15": 1,
+        "sound_15": "auto",
+        "seed_15": 0,
+        "enabled_15": true,
+        "prompt_16": "",
+        "duration_16": 5.9,
+        "overlap_16": 17,
+        "continuity_16": "carry (audio only)",
+        "source_16": -1,
+        "header_footer_16": "both",
+        "model_16": "auto",
+        "strength_16": 1,
+        "sound_16": "auto",
+        "seed_16": 0,
+        "enabled_16": true,
+        "prompt_17": "",
+        "duration_17": 5.9,
+        "overlap_17": 17,
+        "continuity_17": "carry (audio only)",
+        "source_17": -1,
+        "header_footer_17": "both",
+        "model_17": "auto",
+        "strength_17": 1,
+        "sound_17": "auto",
+        "seed_17": 0,
+        "enabled_17": true,
+        "prompt_18": "",
+        "duration_18": 5.9,
+        "overlap_18": 17,
+        "continuity_18": "carry (audio only)",
+        "source_18": -1,
+        "header_footer_18": "both",
+        "model_18": "auto",
+        "strength_18": 1,
+        "sound_18": "auto",
+        "seed_18": 0,
+        "enabled_18": true,
+        "prompt_19": "",
+        "duration_19": 5.9,
+        "overlap_19": 17,
+        "continuity_19": "carry (audio only)",
+        "source_19": -1,
+        "header_footer_19": "both",
+        "model_19": "auto",
+        "strength_19": 1,
+        "sound_19": "auto",
+        "seed_19": 0,
+        "enabled_19": true,
+        "prompt_20": "",
+        "duration_20": 5.9,
+        "overlap_20": 17,
+        "continuity_20": "carry (audio only)",
+        "source_20": -1,
+        "header_footer_20": "both",
+        "model_20": "auto",
+        "strength_20": 1,
+        "sound_20": "auto",
+        "seed_20": 0,
+        "enabled_20": true,
+        "prompt_21": "",
+        "duration_21": 5.9,
+        "overlap_21": 17,
+        "continuity_21": "carry (audio only)",
+        "source_21": -1,
+        "header_footer_21": "both",
+        "model_21": "auto",
+        "strength_21": 1,
+        "sound_21": "auto",
+        "seed_21": 0,
+        "enabled_21": true,
+        "prompt_22": "",
+        "duration_22": 5.9,
+        "overlap_22": 17,
+        "continuity_22": "carry (audio only)",
+        "source_22": -1,
+        "header_footer_22": "both",
+        "model_22": "auto",
+        "strength_22": 1,
+        "sound_22": "auto",
+        "seed_22": 0,
+        "enabled_22": true,
+        "prompt_23": "",
+        "duration_23": 5.9,
+        "overlap_23": 17,
+        "continuity_23": "carry (audio only)",
+        "source_23": -1,
+        "header_footer_23": "both",
+        "model_23": "auto",
+        "strength_23": 1,
+        "sound_23": "auto",
+        "seed_23": 0,
+        "enabled_23": true,
+        "prompt_24": "",
+        "duration_24": 5.9,
+        "overlap_24": 17,
+        "continuity_24": "carry (audio only)",
+        "source_24": -1,
+        "header_footer_24": "both",
+        "model_24": "auto",
+        "strength_24": 1,
+        "sound_24": "auto",
+        "seed_24": 0,
+        "enabled_24": true,
+        "ref_image_size": "max",
+        "loop": false
+      }
+    },
+    {
+      "id": 20,
+      "type": "WASMiniMaxH3ContextWindowPrompts",
+      "pos": [
+        1380,
+        120
+      ],
+      "size": [
+        300,
+        646
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 5
+        },
+        {
+          "localized_name": "prompts",
+          "name": "prompts",
+          "type": "WAS_H3_PROMPTS",
+          "link": 6
+        },
+        {
+          "localized_name": "preset",
+          "name": "preset",
+          "type": "COMBO",
+          "widget": {
+            "name": "preset"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "context_length",
+          "name": "context_length",
+          "type": "INT",
+          "widget": {
+            "name": "context_length"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "context_overlap",
+          "name": "context_overlap",
+          "type": "INT",
+          "widget": {
+            "name": "context_overlap"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "chain_until",
+          "name": "chain_until",
+          "type": "FLOAT",
+          "widget": {
+            "name": "chain_until"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fuse_method",
+          "name": "fuse_method",
+          "type": "COMBO",
+          "widget": {
+            "name": "fuse_method"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "moving_joins",
+          "name": "moving_joins",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "moving_joins"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "anchor_frame",
+          "name": "anchor_frame",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "anchor_frame"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "back_anchor",
+          "name": "back_anchor",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "back_anchor"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "voice_anchor",
+          "name": "voice_anchor",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "voice_anchor"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "anchor_attention",
+          "name": "anchor_attention",
+          "type": "FLOAT",
+          "widget": {
+            "name": "anchor_attention"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "carry_noise",
+          "name": "carry_noise",
+          "type": "FLOAT",
+          "widget": {
+            "name": "carry_noise"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "carry_spread",
+          "name": "carry_spread",
+          "type": "COMBO",
+          "widget": {
+            "name": "carry_spread"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "blend_prompts",
+          "name": "blend_prompts",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "blend_prompts"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "finished_handoff",
+          "name": "finished_handoff",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "finished_handoff"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "anchor_blocks",
+          "name": "anchor_blocks",
+          "type": "STRING",
+          "widget": {
+            "name": "anchor_blocks"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "freenoise",
+          "name": "freenoise",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "freenoise"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "links": [
+            8,
+            9
+          ]
+        },
+        {
+          "localized_name": "positive",
+          "name": "positive",
+          "type": "CONDITIONING",
+          "links": [
+            10
+          ]
+        },
+        {
+          "localized_name": "latent",
+          "name": "latent",
+          "type": "LATENT",
+          "links": [
+            15
+          ]
+        },
+        {
+          "localized_name": "frames",
+          "name": "frames",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "localized_name": "report",
+          "name": "report",
+          "type": "STRING",
+          "links": [
+            7
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WASMiniMaxH3ContextWindowPrompts",
+        "was_show_advanced": false,
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "preset": true,
+            "context_length": true,
+            "context_overlap": true,
+            "chain_until": true,
+            "fuse_method": true,
+            "moving_joins": true,
+            "anchor_frame": true,
+            "back_anchor": true,
+            "voice_anchor": true,
+            "anchor_attention": true,
+            "carry_noise": true,
+            "carry_spread": true,
+            "blend_prompts": true,
+            "finished_handoff": true,
+            "anchor_blocks": true,
+            "freenoise": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "custom",
+        192,
+        22,
+        0,
+        "handover",
+        false,
+        true,
+        false,
+        true,
+        1,
+        0,
+        "fade to the join",
+        false,
+        true,
+        "31-33, 36-44, 47",
+        true
+      ],
+      "widgets_values_named": {
+        "preset": "custom",
+        "context_length": 192,
+        "context_overlap": 22,
+        "chain_until": 0,
+        "fuse_method": "handover",
+        "moving_joins": false,
+        "anchor_frame": true,
+        "back_anchor": false,
+        "voice_anchor": true,
+        "anchor_attention": 1,
+        "carry_noise": 0,
+        "carry_spread": "fade to the join",
+        "blend_prompts": false,
+        "finished_handoff": true,
+        "anchor_blocks": "31-33, 36-44, 47",
+        "freenoise": true
+      }
+    },
+    {
+      "id": 21,
+      "type": "WASDisplayAny",
+      "pos": [
+        1760,
+        120
+      ],
+      "size": [
+        390,
+        220
+      ],
+      "flags": {},
+      "order": 20,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "value",
+          "name": "value",
+          "type": "*",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "value",
+          "name": "value",
+          "shape": 6,
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WASDisplayAny",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 22,
+      "type": "WASMiniMaxH3ContextWindowPrompts",
+      "pos": [
+        3490,
+        120
+      ],
+      "size": [
+        300,
+        646
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 23
+        },
+        {
+          "localized_name": "prompts",
+          "name": "prompts",
+          "type": "WAS_H3_PROMPTS",
+          "link": 24
+        },
+        {
+          "localized_name": "preset",
+          "name": "preset",
+          "type": "COMBO",
+          "widget": {
+            "name": "preset"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "context_length",
+          "name": "context_length",
+          "type": "INT",
+          "widget": {
+            "name": "context_length"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "context_overlap",
+          "name": "context_overlap",
+          "type": "INT",
+          "widget": {
+            "name": "context_overlap"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "chain_until",
+          "name": "chain_until",
+          "type": "FLOAT",
+          "widget": {
+            "name": "chain_until"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fuse_method",
+          "name": "fuse_method",
+          "type": "COMBO",
+          "widget": {
+            "name": "fuse_method"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "moving_joins",
+          "name": "moving_joins",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "moving_joins"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "anchor_frame",
+          "name": "anchor_frame",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "anchor_frame"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "back_anchor",
+          "name": "back_anchor",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "back_anchor"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "voice_anchor",
+          "name": "voice_anchor",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "voice_anchor"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "anchor_attention",
+          "name": "anchor_attention",
+          "type": "FLOAT",
+          "widget": {
+            "name": "anchor_attention"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "carry_noise",
+          "name": "carry_noise",
+          "type": "FLOAT",
+          "widget": {
+            "name": "carry_noise"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "carry_spread",
+          "name": "carry_spread",
+          "type": "COMBO",
+          "widget": {
+            "name": "carry_spread"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "blend_prompts",
+          "name": "blend_prompts",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "blend_prompts"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "finished_handoff",
+          "name": "finished_handoff",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "finished_handoff"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "anchor_blocks",
+          "name": "anchor_blocks",
+          "type": "STRING",
+          "widget": {
+            "name": "anchor_blocks"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "freenoise",
+          "name": "freenoise",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "freenoise"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "links": [
+            26,
+            28
+          ]
+        },
+        {
+          "localized_name": "positive",
+          "name": "positive",
+          "type": "CONDITIONING",
+          "links": [
+            29
+          ]
+        },
+        {
+          "localized_name": "latent",
+          "name": "latent",
+          "type": "LATENT",
+          "links": null
+        },
+        {
+          "localized_name": "frames",
+          "name": "frames",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "localized_name": "report",
+          "name": "report",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WASMiniMaxH3ContextWindowPrompts",
+        "was_show_advanced": false,
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "preset": true,
+            "context_length": true,
+            "context_overlap": true,
+            "chain_until": true,
+            "fuse_method": true,
+            "moving_joins": true,
+            "anchor_frame": true,
+            "back_anchor": true,
+            "voice_anchor": true,
+            "anchor_attention": true,
+            "carry_noise": true,
+            "carry_spread": true,
+            "blend_prompts": true,
+            "finished_handoff": true,
+            "anchor_blocks": true,
+            "freenoise": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "custom",
+        192,
+        22,
+        0,
+        "handover",
+        false,
+        true,
+        false,
+        true,
+        1,
+        0,
+        "fade to the join",
+        false,
+        true,
+        "31-33, 36-44, 47",
+        true
+      ],
+      "widgets_values_named": {
+        "preset": "custom",
+        "context_length": 192,
+        "context_overlap": 22,
+        "chain_until": 0,
+        "fuse_method": "handover",
+        "moving_joins": false,
+        "anchor_frame": true,
+        "back_anchor": false,
+        "voice_anchor": true,
+        "anchor_attention": 1,
+        "carry_noise": 0,
+        "carry_spread": "fade to the join",
+        "blend_prompts": false,
+        "finished_handoff": true,
+        "anchor_blocks": "31-33, 36-44, 47",
+        "freenoise": true
+      }
+    },
+    {
+      "id": 30,
+      "type": "RandomNoise",
+      "pos": [
+        2660,
+        288
+      ],
+      "size": [
+        270,
+        82
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "noise_seed",
+          "name": "noise_seed",
+          "type": "INT",
+          "widget": {
+            "name": "noise_seed"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "NOISE",
+          "name": "NOISE",
+          "type": "NOISE",
+          "links": [
+            11
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "RandomNoise",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "noise_seed": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        4242,
+        "fixed"
+      ],
+      "widgets_values_named": {
+        "noise_seed": 4242,
+        "control_after_generate": "fixed"
+      }
+    },
+    {
+      "id": 31,
+      "type": "KSamplerSelect",
+      "pos": [
+        2660,
+        460
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "sampler_name",
+          "name": "sampler_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler_name"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "SAMPLER",
+          "name": "SAMPLER",
+          "type": "SAMPLER",
+          "links": [
+            13
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSamplerSelect",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "sampler_name": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "res_multistep"
+      ],
+      "widgets_values_named": {
+        "sampler_name": "res_multistep"
+      }
+    },
+    {
+      "id": 32,
+      "type": "BasicScheduler",
+      "pos": [
+        2310,
+        120
+      ],
+      "size": [
+        270,
+        106
+      ],
+      "flags": {},
+      "order": 18,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 8
+        },
+        {
+          "localized_name": "scheduler",
+          "name": "scheduler",
+          "type": "COMBO",
+          "widget": {
+            "name": "scheduler"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "steps",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "denoise",
+          "name": "denoise",
+          "type": "FLOAT",
+          "widget": {
+            "name": "denoise"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "SIGMAS",
+          "name": "SIGMAS",
+          "type": "SIGMAS",
+          "links": [
+            25
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "BasicScheduler",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "scheduler": true,
+            "steps": true,
+            "denoise": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "simple",
+        8,
+        1
+      ],
+      "widgets_values_named": {
+        "scheduler": "simple",
+        "steps": 8,
+        "denoise": 1
+      }
+    },
+    {
+      "id": 33,
+      "type": "BasicGuider",
+      "pos": [
+        2310,
+        316
+      ],
+      "size": [
+        160,
+        46
+      ],
+      "flags": {},
+      "order": 19,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 9
+        },
+        {
+          "localized_name": "conditioning",
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 10
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "GUIDER",
+          "name": "GUIDER",
+          "type": "GUIDER",
+          "links": [
+            12
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "BasicGuider",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      }
+    },
+    {
+      "id": 34,
+      "type": "SamplerCustomAdvanced",
+      "pos": [
+        3010,
+        120
+      ],
+      "size": [
+        320,
+        330
+      ],
+      "flags": {},
+      "order": 24,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "noise",
+          "name": "noise",
+          "type": "NOISE",
+          "link": 11
+        },
+        {
+          "localized_name": "guider",
+          "name": "guider",
+          "type": "GUIDER",
+          "link": 12
+        },
+        {
+          "localized_name": "sampler",
+          "name": "sampler",
+          "type": "SAMPLER",
+          "link": 13
+        },
+        {
+          "localized_name": "sigmas",
+          "name": "sigmas",
+          "type": "SIGMAS",
+          "link": 14
+        },
+        {
+          "localized_name": "latent_image",
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 15
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "output",
+          "name": "output",
+          "type": "LATENT",
+          "links": [
+            34
+          ]
+        },
+        {
+          "localized_name": "denoised_output",
+          "name": "denoised_output",
+          "type": "LATENT",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SamplerCustomAdvanced",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      }
+    },
+    {
+      "id": 35,
+      "type": "SplitSigmas",
+      "pos": [
+        2660,
+        120
+      ],
+      "size": [
+        270,
+        78
+      ],
+      "flags": {},
+      "order": 22,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "sigmas",
+          "name": "sigmas",
+          "type": "SIGMAS",
+          "link": 25
+        },
+        {
+          "localized_name": "step",
+          "name": "step",
+          "type": "INT",
+          "widget": {
+            "name": "step"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "high_sigmas",
+          "name": "high_sigmas",
+          "type": "SIGMAS",
+          "links": [
+            14
+          ]
+        },
+        {
+          "localized_name": "low_sigmas",
+          "name": "low_sigmas",
+          "type": "SIGMAS",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SplitSigmas",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "step": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        6
+      ],
+      "widgets_values_named": {
+        "step": 6
+      }
+    },
+    {
+      "id": 36,
+      "type": "BasicScheduler",
+      "pos": [
+        3870,
+        120
+      ],
+      "size": [
+        270,
+        106
+      ],
+      "flags": {},
+      "order": 16,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 26
+        },
+        {
+          "localized_name": "scheduler",
+          "name": "scheduler",
+          "type": "COMBO",
+          "widget": {
+            "name": "scheduler"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "steps",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "denoise",
+          "name": "denoise",
+          "type": "FLOAT",
+          "widget": {
+            "name": "denoise"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "SIGMAS",
+          "name": "SIGMAS",
+          "type": "SIGMAS",
+          "links": [
+            27
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "BasicScheduler",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "scheduler": true,
+            "steps": true,
+            "denoise": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "simple",
+        25,
+        1
+      ],
+      "widgets_values_named": {
+        "scheduler": "simple",
+        "steps": 25,
+        "denoise": 1
+      }
+    },
+    {
+      "id": 37,
+      "type": "SplitSigmas",
+      "pos": [
+        4220,
+        120
+      ],
+      "size": [
+        270,
+        78
+      ],
+      "flags": {},
+      "order": 21,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "sigmas",
+          "name": "sigmas",
+          "type": "SIGMAS",
+          "link": 27
+        },
+        {
+          "localized_name": "step",
+          "name": "step",
+          "type": "INT",
+          "widget": {
+            "name": "step"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "high_sigmas",
+          "name": "high_sigmas",
+          "type": "SIGMAS",
+          "links": null
+        },
+        {
+          "localized_name": "low_sigmas",
+          "name": "low_sigmas",
+          "type": "SIGMAS",
+          "links": [
+            35
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SplitSigmas",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "step": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        19
+      ],
+      "widgets_values_named": {
+        "step": 19
+      }
+    },
+    {
+      "id": 38,
+      "type": "BasicGuider",
+      "pos": [
+        3870,
+        316
+      ],
+      "size": [
+        160,
+        46
+      ],
+      "flags": {},
+      "order": 17,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 28
+        },
+        {
+          "localized_name": "conditioning",
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 29
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "GUIDER",
+          "name": "GUIDER",
+          "type": "GUIDER",
+          "links": [
+            31
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "BasicGuider",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      }
+    },
+    {
+      "id": 39,
+      "type": "DisableNoise",
+      "pos": [
+        4570,
+        268
+      ],
+      "size": [
+        140,
+        26
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "localized_name": "NOISE",
+          "name": "NOISE",
+          "type": "NOISE",
+          "links": [
+            30
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "DisableNoise",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      }
+    },
+    {
+      "id": 40,
+      "type": "WASH3DecodeVideo",
+      "pos": [
+        5400,
+        120
+      ],
+      "size": [
+        270,
+        190
+      ],
+      "flags": {},
+      "order": 26,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "latent",
+          "name": "latent",
+          "type": "LATENT",
+          "link": 16
+        },
+        {
+          "localized_name": "vae",
+          "name": "vae",
+          "type": "VAE",
+          "link": 17
+        },
+        {
+          "localized_name": "audio_vae",
+          "name": "audio_vae",
+          "shape": 7,
+          "type": "VAE",
+          "link": 18
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "root",
+          "name": "root",
+          "type": "COMBO",
+          "widget": {
+            "name": "root"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "name",
+          "name": "name",
+          "type": "STRING",
+          "widget": {
+            "name": "name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "delete_after_save",
+          "name": "delete_after_save",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "delete_after_save"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "frame_rate",
+          "name": "frame_rate",
+          "type": "FLOAT",
+          "widget": {
+            "name": "frame_rate"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": [
+            19
+          ]
+        },
+        {
+          "localized_name": "frames",
+          "name": "frames",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "localized_name": "report",
+          "name": "report",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WASH3DecodeVideo",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "root": true,
+            "name": true,
+            "delete_after_save": true,
+            "frame_rate": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "temp",
+        "frame_cache/h3",
+        false,
+        24
+      ],
+      "widgets_values_named": {
+        "root": "temp",
+        "name": "frame_cache/h3",
+        "delete_after_save": false,
+        "frame_rate": 24
+      }
+    },
+    {
+      "id": 41,
+      "type": "SaveVideo",
+      "pos": [
+        5750,
+        120
+      ],
+      "size": [
+        460,
+        430
+      ],
+      "flags": {},
+      "order": 27,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 19
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "format.codec",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format.codec"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "codec",
+          "shape": 7,
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "codec"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SaveVideo",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "filename_prefix": true,
+            "format": true,
+            "format.codec": true,
+            "codec": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "video/h3_context_window_prompts",
+        "auto",
+        "auto",
+        "auto"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "video/h3_context_window_prompts",
+        "format": "auto",
+        "format.codec": "auto",
+        "codec": "auto"
+      }
+    },
+    {
+      "id": 42,
+      "type": "SamplerCustomAdvanced",
+      "pos": [
+        4920,
+        120
+      ],
+      "size": [
+        320,
+        330
+      ],
+      "flags": {},
+      "order": 25,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "noise",
+          "name": "noise",
+          "type": "NOISE",
+          "link": 30
+        },
+        {
+          "localized_name": "guider",
+          "name": "guider",
+          "type": "GUIDER",
+          "link": 31
+        },
+        {
+          "localized_name": "sampler",
+          "name": "sampler",
+          "type": "SAMPLER",
+          "link": 32
+        },
+        {
+          "localized_name": "sigmas",
+          "name": "sigmas",
+          "type": "SIGMAS",
+          "link": 33
+        },
+        {
+          "localized_name": "latent_image",
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 34
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "output",
+          "name": "output",
+          "type": "LATENT",
+          "links": [
+            16
+          ]
+        },
+        {
+          "localized_name": "denoised_output",
+          "name": "denoised_output",
+          "type": "LATENT",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SamplerCustomAdvanced",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      }
+    },
+    {
+      "id": 45,
+      "type": "KSamplerSelect",
+      "pos": [
+        4570,
+        384
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "sampler_name",
+          "name": "sampler_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler_name"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "SAMPLER",
+          "name": "SAMPLER",
+          "type": "SAMPLER",
+          "links": [
+            32
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSamplerSelect",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "sampler_name": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "euler"
+      ],
+      "widgets_values_named": {
+        "sampler_name": "euler"
+      }
+    },
+    {
+      "id": 46,
+      "type": "SetFirstSigma",
+      "pos": [
+        4570,
+        120
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {},
+      "order": 23,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "sigmas",
+          "name": "sigmas",
+          "type": "SIGMAS",
+          "link": 35
+        },
+        {
+          "localized_name": "sigma",
+          "name": "sigma",
+          "type": "FLOAT",
+          "widget": {
+            "name": "sigma"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "SIGMAS",
+          "name": "SIGMAS",
+          "type": "SIGMAS",
+          "links": [
+            33
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SetFirstSigma",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "sigma": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        0.8
+      ],
+      "widgets_values_named": {
+        "sigma": 0.8
+      }
+    },
+    {
+      "id": 47,
+      "type": "WASH3LowVRAM",
+      "pos": [
+        390,
+        588
+      ],
+      "size": [
+        270,
+        106
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 22
+        },
+        {
+          "localized_name": "head_chunks",
+          "name": "head_chunks",
+          "type": "INT",
+          "widget": {
+            "name": "head_chunks"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "query_chunks",
+          "name": "query_chunks",
+          "type": "INT",
+          "widget": {
+            "name": "query_chunks"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "token_slice",
+          "name": "token_slice",
+          "type": "INT",
+          "widget": {
+            "name": "token_slice"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "links": [
+            23
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WASH3LowVRAM",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "head_chunks": true,
+            "query_chunks": true,
+            "token_slice": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        4,
+        4,
+        8192
+      ],
+      "widgets_values_named": {
+        "head_chunks": 4,
+        "query_chunks": 4,
+        "token_slice": 8192
+      }
+    },
+    {
+      "id": 48,
+      "type": "ModelAttentionBackend",
+      "pos": [
+        390,
+        292
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 21
+        },
+        {
+          "localized_name": "backend",
+          "name": "attention",
+          "type": "COMBO",
+          "widget": {
+            "name": "attention"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "links": [
+            22
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ModelAttentionBackend",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "attention": true
+          },
+          "version": "8.0",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "pytorch attention"
+      ],
+      "widgets_values_named": {
+        "attention": "pytorch attention"
+      }
+    },
+    {
+      "id": 49,
+      "type": "MarkdownNote",
+      "pos": [
+        -580,
+        0
+      ],
+      "size": [
+        520,
+        760
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "# One long video, no loop\n**MiniMax H3 Context Window Prompts** makes a whole minute in one pass, in overlapping 8 second windows. Each window continues the one before it and is given the scene playing under it.\n\n1. Press **Open Prompt Timeline** on MiniMax H3 Conditioning and write one scene per window.\n2. Run. The chart on the node shows each window against the scenes.\n\n## Two stages\n- **Stage 1** draws the clip fast with a distilled LoRA: 6 of 8 steps.\n- **Stage 2** finishes it with the base model: the last 6 of 25 steps, over the same windows.\n- Keep both Context Window Prompts nodes set the same.\n\n## Switches\n- `anchor_frame`: every window also sees the scene's first frame, so people and places stay the same.\n- `voice_anchor`: every window also hears the first window, so voices stay the same.\n- `back_anchor`: holds every window to the first window's last frame. Only for a shot where nothing changes: it stops action.\n- `finished_handoff`: each window continues from finished frames. Leave it on.\n\n## Writing scenes\n- Describe the same place, people and camera in every scene, word for word. Change only the action.\n- Start each scene on the pose the last one ended on, and end it on a quiet beat.\n- Anything new moves into the frame. Something a scene simply says is there fades in.\n- A change of place wants its transition set to **cut**."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "MODEL"
+    ],
+    [
+      2,
+      4,
+      0,
+      3,
+      0,
+      "MODEL"
+    ],
+    [
+      5,
+      3,
+      0,
+      20,
+      0,
+      "MODEL"
+    ],
+    [
+      6,
+      10,
+      1,
+      20,
+      1,
+      "WAS_H3_PROMPTS"
+    ],
+    [
+      7,
+      20,
+      4,
+      21,
+      0,
+      "STRING"
+    ],
+    [
+      8,
+      20,
+      0,
+      32,
+      0,
+      "MODEL"
+    ],
+    [
+      9,
+      20,
+      0,
+      33,
+      0,
+      "MODEL"
+    ],
+    [
+      10,
+      20,
+      1,
+      33,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      11,
+      30,
+      0,
+      34,
+      0,
+      "NOISE"
+    ],
+    [
+      12,
+      33,
+      0,
+      34,
+      1,
+      "GUIDER"
+    ],
+    [
+      13,
+      31,
+      0,
+      34,
+      2,
+      "SAMPLER"
+    ],
+    [
+      14,
+      35,
+      0,
+      34,
+      3,
+      "SIGMAS"
+    ],
+    [
+      15,
+      20,
+      2,
+      34,
+      4,
+      "LATENT"
+    ],
+    [
+      16,
+      42,
+      0,
+      40,
+      0,
+      "LATENT"
+    ],
+    [
+      17,
+      6,
+      0,
+      40,
+      1,
+      "VAE"
+    ],
+    [
+      18,
+      7,
+      0,
+      40,
+      2,
+      "VAE"
+    ],
+    [
+      20,
+      2,
+      0,
+      4,
+      0,
+      "MODEL"
+    ],
+    [
+      21,
+      1,
+      0,
+      48,
+      0,
+      "MODEL"
+    ],
+    [
+      22,
+      48,
+      0,
+      47,
+      0,
+      "MODEL"
+    ],
+    [
+      23,
+      47,
+      0,
+      22,
+      0,
+      "MODEL"
+    ],
+    [
+      24,
+      10,
+      1,
+      22,
+      1,
+      "WAS_H3_PROMPTS"
+    ],
+    [
+      25,
+      32,
+      0,
+      35,
+      0,
+      "SIGMAS"
+    ],
+    [
+      26,
+      22,
+      0,
+      36,
+      0,
+      "MODEL"
+    ],
+    [
+      27,
+      36,
+      0,
+      37,
+      0,
+      "SIGMAS"
+    ],
+    [
+      28,
+      22,
+      0,
+      38,
+      0,
+      "MODEL"
+    ],
+    [
+      29,
+      22,
+      1,
+      38,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      30,
+      39,
+      0,
+      42,
+      0,
+      "NOISE"
+    ],
+    [
+      31,
+      38,
+      0,
+      42,
+      1,
+      "GUIDER"
+    ],
+    [
+      32,
+      45,
+      0,
+      42,
+      2,
+      "SAMPLER"
+    ],
+    [
+      33,
+      46,
+      0,
+      42,
+      3,
+      "SIGMAS"
+    ],
+    [
+      34,
+      34,
+      0,
+      42,
+      4,
+      "LATENT"
+    ],
+    [
+      35,
+      37,
+      1,
+      46,
+      0,
+      "SIGMAS"
+    ],
+    [
+      19,
+      40,
+      0,
+      41,
+      0,
+      "VIDEO"
+    ],
+    [
+      3,
+      5,
+      0,
+      10,
+      0,
+      "CLIP"
+    ],
+    [
+      4,
+      6,
+      0,
+      10,
+      1,
+      "VAE"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "Models",
+      "bounding": [
+        0,
+        0,
+        700,
+        960
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "Prompts",
+      "bounding": [
+        780,
+        0,
+        480,
+        3576
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "Context windows",
+      "bounding": [
+        1340,
+        0,
+        850,
+        836
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 4,
+      "title": "Stage 1: LoRA model, windows chained",
+      "bounding": [
+        2270,
+        0,
+        1100,
+        588
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 5,
+      "title": "Stage 2: base model, same windows chained",
+      "bounding": [
+        3450,
+        0,
+        1830,
+        836
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 6,
+      "title": "Output",
+      "bounding": [
+        5360,
+        0,
+        890,
+        620
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ue_links": [],
+    "links_added_by_ue": [],
+    "ds": {
+      "scale": 0.26417089678510997,
+      "offset": [
+        3385.9367493995196,
+        511
+      ]
+    }
+  },
+  "version": 0.4
+}

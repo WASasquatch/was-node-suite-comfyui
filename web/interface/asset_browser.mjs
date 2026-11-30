@@ -129,7 +129,7 @@ function dateOf(mtime) {
  * @param {object} entry - A row of the listing.
  * @returns {string} The URL an image element loads.
  */
-function thumbnailUrl(entry) {
+export function thumbnailUrl(entry) {
   const stamp = encodeURIComponent(String(entry.mtime ?? ""));
   return api.apiURL(
     `${THUMBNAIL_ROUTE}?label=${encodeURIComponent(entry.label)}&edge=${THUMB_EDGE}&stamp=${stamp}`,

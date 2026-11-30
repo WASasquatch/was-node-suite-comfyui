@@ -44,10 +44,18 @@ def _report(header: dict, name: str, notes=None) -> None:
         "source": str(header["source"].get("label", "")),
         "target": f"{header['target'].get('label', '')}, {header['target'].get('width', '')} wide",
         "layers": ", ".join(str(tap) for tap in header.get("taps", [])),
-        "tokens": "shared ids" if shared else "lined up by text",
+        "tokens": ("shared ids" if shared else "one target token at a time"
+                   if header.get("alignment") == "forced" else "lined up by text"),
         "pictures": pictures,
         "calibrated": f"{header.get('prompts', 0)} prompts, {fit.get('text', {}).get('rows', 0):,} rows",
     }
+    if text and "speech_centered" in text:
+        facts["speech"] = (
+            f"centered {float(text['speech_centered']):.3f} on {int(text.get('speech_rows', 0)):,} spoken rows, "
+            f"counted {float(header.get('speech_weight', 1)):g} times"
+        )
+    if header.get("outliers"):
+        facts["left out"] = f"{int(header['outliers']):,} oversized picture rows"
     if text and text.get("shuffled") == text.get("shuffled"):
         facts["control"] = f"centered {float(text['shuffled']):.3f} against another prompt"
     if header.get("prefixes") or header.get("sink"):
@@ -178,6 +186,14 @@ class TextEncoderBridgeCalibrate(io.ComfyNode):
                         "named after the two encoders. A name this node saved before is replaced."
                     ),
                 ),
+                io.Combo.Input(
+                    "save_to", options=files.place_labels(),
+                    tooltip=(
+                        "Folder the bridge is saved in: a `models: ...` entry is one of ComfyUI's "
+                        "bridge model folders, listed by Text Encoder Bridge; `output` saves under "
+                        "text_encoder_bridges there, loaded by a wired path."
+                    ),
+                ),
                 io.Int.Input(
                     "prompts", default=2000, min=64, max=8000, step=64,
                     tooltip=(
@@ -192,6 +208,29 @@ class TextEncoderBridgeCalibrate(io.ComfyNode):
                         "Source layers read and joined, spread over its upper half: 1 = the final "
                         "layer alone, smallest file; 4 = closest match. Each adds the source's width "
                         "to the map."
+                    ),
+                ),
+                io.Boolean.Input(
+                    "lexical_layer", default=True, advanced=True,
+                    tooltip=(
+                        "`true` = default, one of the layers read is the source's token "
+                        "embeddings, which carry each word's identity; `false` = upper layers only."
+                    ),
+                ),
+                io.Float.Input(
+                    "speech_weight", default=5.0, min=1.0, max=20.0, step=0.5, advanced=True,
+                    tooltip=(
+                        "How many times a token inside `<d>...</d>` or double quotes counts in the "
+                        "fit: `1` = as any token; `5` = default, spoken lines and visible text "
+                        "match closer."
+                    ),
+                ),
+                io.Boolean.Input(
+                    "token_by_token", default=True, advanced=True,
+                    tooltip=(
+                        "For encoders with different tokenizers: `true` = default, the source "
+                        "reads each of the target's tokens on its own, so rows line up exactly; "
+                        "`false` = lined up by the text they cover."
                     ),
                 ),
                 io.Image.Input(
@@ -222,8 +261,8 @@ class TextEncoderBridgeCalibrate(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, source_clip, target_clip, name=None, prompts=None, layers=None, pictures=None,
-                own_prompts=None) -> io.NodeOutput:
+    def execute(cls, source_clip, target_clip, name=None, save_to=None, prompts=None, layers=None, lexical_layer=None,
+                speech_weight=None, token_by_token=None, pictures=None, own_prompts=None) -> io.NodeOutput:
         import comfy.utils
 
         from ...modules.model.encoder_bridge import calibrate, encoders
@@ -232,14 +271,17 @@ class TextEncoderBridgeCalibrate(io.ComfyNode):
         name = name[0] if name else ""
         prompts = int(prompts[0]) if prompts else 2000
         layers = int(layers[0]) if layers else 4
+        lexical = bool(lexical_layer[0]) if lexical_layer else True
+        weight = float(speech_weight[0]) if speech_weight else 5.0
+        forced = bool(token_by_token[0]) if token_by_token else True
         if pictures:
             pictures = [frame for batch in pictures for frame in batch]
         own_prompts = "\n===\n".join(str(text) for text in own_prompts or [] if str(text).strip())
         stem = str(name or "").strip() or _default_name(source_clip, target_clip)
-        path, menu = files.target(stem)
+        path, menu = files.target(stem, save_to[0] if save_to else "")
         if files.foreign(path):
             raise ValueError(
-                f"`{menu}` is already in models/text_encoder_bridges and was not saved by "
+                f"`{os.path.basename(menu)}` is already in that folder and was not saved by "
                 f"{CALIBRATE_NAME}. Type another name."
             )
         texts = calibrate.assemble(int(prompts), calibrate.own_prompts(own_prompts))
@@ -254,6 +296,7 @@ class TextEncoderBridgeCalibrate(io.ComfyNode):
 
         header, tensors, notes = calibrate.calibrate(
             source_clip, target_clip, texts, pictures or None, layers, picture_count, progress,
+            lexical, weight, forced,
         )
         files.save(path, header, tensors)
         logger.info("saved a text encoder bridge as %s from %d prompts", menu, header["prompts"])

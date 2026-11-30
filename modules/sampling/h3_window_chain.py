@@ -1,0 +1,580 @@
+"""MiniMax H3 context windows sampled one after another while structure forms, then together.
+
+The noisy steps run a window at a time, each holding the frames it shares with the windows
+before; the rest run over every window at once.
+"""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+from .. import log
+from ..lora.schedule import RUN_SIGMAS
+
+__all__ = ["BLOCKS", "KEY", "SPREADS", "Settings", "block_list", "install"]
+
+logger = log.get_logger("sampling.h3_window_chain")
+
+#: The name the sampling wrapper is filed under on a model.
+KEY = "was_h3_window_chain"
+
+#: The axis of a video latent that runs through time.
+TIME = 2
+
+#: Latents in one block of the video latent, the first of which holds a single frame.
+BLOCK = 5
+
+#: The blocks anchor attention acts in unless others are typed.
+BLOCKS = "31-33, 36-44, 47"
+
+#: The most blocks a list may name.
+MAX_BLOCKS = 256
+
+#: How carry noise is spread over the held frames, the first being the default.
+SPREADS = ("fade to the join", "even")
+
+#: A held frame counts as context for anchor attention below this hold value.
+HELD_BELOW = 0.5
+
+#: Added to each pass's seed, so a sampler that draws noise does not repeat it window to window.
+SEED_STRIDE = 7919
+
+
+class Settings(NamedTuple):
+    """How a run is chained.
+
+    Attributes:
+        latents: Video latents in the whole clip.
+        chain_until: Steps starting above this sigma run a window at a time; 0 chains every
+            step, 1 none.
+        opening: ``{window: latent}`` for each window, from 0, that opens a scene, and the
+            latent of the window the scene starts at.
+        front: Hold the scene's first frame at the head of its later windows.
+        back: Hold the scene's first window's last single frame after the end of its later
+            windows.
+        finish: Hand every window's finished frames to the next, not its last estimate.
+        voice: Hold the sound of the scene's first window after the end of its later windows.
+        carry_noise: Share of each step's noise the held frames are given, 0 to 1.
+        carry_spread: One of :data:`SPREADS`.
+        balance: How many times the anchor frames outweigh the held frames in attention; 1
+            leaves attention alone.
+        blocks: The blocks attention is moved in, as :data:`BLOCKS`.
+    """
+
+    latents: int
+    chain_until: float = 0.0
+    opening: dict = {0: 0}
+    front: bool = False
+    back: bool = False
+    finish: bool = True
+    carry_noise: float = 0.0
+    carry_spread: str = SPREADS[0]
+    balance: float = 1.0
+    blocks: str = BLOCKS
+    voice: bool = False
+
+
+def block_list(text: str, count: int) -> list[int]:
+    """Block numbers from a list such as ``31-33, 36-44, 47``.
+
+    Args:
+        text: Numbers and ranges, comma separated.
+        count: Blocks the model has.
+
+    Returns:
+        The blocks named, in order, each once.
+
+    Raises:
+        ValueError: An entry is not a number or a range, or names a block the model lacks.
+    """
+    found: list[int] = []
+    for part in str(text or "").split(","):
+        entry = part.strip()
+        if not entry:
+            continue
+        first, _, last = entry.partition("-")
+        try:
+            low = int(first)
+            high = int(last) if last.strip() else low
+        except ValueError:
+            raise ValueError(
+                f"`{entry}` is not a block or a range of blocks. Type numbers such as {BLOCKS}.") from None
+        if low > high or low < 0 or high >= count or high - low >= MAX_BLOCKS:
+            raise ValueError(f"`{entry}` is outside this model's blocks, 0 to {count - 1}.")
+        found.extend(index for index in range(low, high + 1) if index not in found)
+    return found[:MAX_BLOCKS]
+
+
+def _attend(attn, q, k, v, options):
+    """Attention for ``(rows, heads, head_dim)`` queries, keys and values, as ``(rows, heads, head_dim)``."""
+    import comfy.ldm.modules.attention as attention
+
+    out = attention.optimized_attention(
+        q.transpose(0, 1).unsqueeze(0), k.transpose(0, 1).unsqueeze(0), v.transpose(0, 1).unsqueeze(0),
+        int(attn.heads), preferred_attention=getattr(attn, "comfy_attention", None), mask=None,
+        skip_reshape=True, transformer_options=options)
+    return out.reshape(q.shape[0], q.shape[1], -1)
+
+
+def anchor_attention(attn, x, rope_freqs, options, anchors, context, balance: float):
+    """One block's attention with the anchor frames outweighing the held frames.
+
+    Args:
+        attn: The block's attention module.
+        x: The normalised block input, ``(tokens, hidden)``.
+        rope_freqs: The call's rotation table, or None.
+        options: The call's transformer options.
+        anchors: Rows of the anchor frames, a long tensor.
+        context: Rows of the held frames, a long tensor.
+        balance: The weight on the anchor frames when each token's attention to anchor and
+            held frames together is split between them again.
+
+    Returns:
+        The attention output after ``out_proj``, ``(tokens, hidden)``.
+    """
+    import torch
+
+    import comfy.model_management
+    import comfy.quant_ops
+
+    count = x.shape[0]
+    heads, width = int(attn.heads), int(attn.head_dim)
+    q, k, v = attn.qkv_proj(x).split(heads * width, dim=-1)
+    v = v.view(count, heads, width)
+    if rope_freqs is not None:
+        q = q.view(1, count, heads, width)
+        k = k.view(1, count, heads, width)
+        qw = comfy.model_management.cast_to(attn.q_norm.weight, device=x.device)
+        kw = comfy.model_management.cast_to(attn.k_norm.weight, device=x.device)
+        turned = rope_freqs.shape[-3] * 2
+        if comfy.model_management.in_training:
+            q, k = comfy.quant_ops.ck.rms_rope_split_half(q, k, rope_freqs, qw, kw, epsilon=attn.q_norm.eps,
+                                                          rot_dim=turned)
+        else:
+            comfy.quant_ops.ck.rms_rope_split_half_(q, k, rope_freqs, qw, kw, epsilon=attn.q_norm.eps,
+                                                    rot_dim=turned)
+        q, k = q[0], k[0]
+    else:
+        q = attn.q_norm(q.view(count, heads, width))
+        k = attn.k_norm(k.view(count, heads, width))
+
+    out = _attend(attn, q, k, v, options)
+    # Two marker values read each token's share of attention on the anchor and on the held
+    # frames back out of the same attention the block runs.
+    marks = torch.zeros_like(v)
+    marks[anchors, :, 0] = 1
+    marks[context, :, 1] = 1
+    shares = _attend(attn, q, k, marks, options)
+    del marks
+    on_anchor = shares[..., 0:1].float().clamp_(0.0, 1.0)
+    on_context = shares[..., 1:2].float().clamp_(0.0, 1.0)
+    del shares
+    weighed = float(balance) * on_anchor + on_context
+    wanted = torch.where(weighed > 1e-12,
+                         (on_anchor + on_context) * float(balance) * on_anchor / weighed.clamp_min(1e-12),
+                         on_anchor)
+    moved = (wanted - on_anchor).to(out.dtype)
+    del on_anchor, on_context, weighed, wanted
+    drawn = _attend(attn, q, k.index_select(0, anchors), v.index_select(0, anchors), options)
+    drawn -= _attend(attn, q, k.index_select(0, context), v.index_select(0, context), options)
+    out += drawn * moved
+    return attn.out_proj(out.reshape(count, heads * width))
+
+
+class _AnchorBlock:
+    """A block replacement applying anchor attention while an anchored window is sampled."""
+
+    def __init__(self, state: dict, attn, previous=None):
+        self.state = state
+        self.attn = attn
+        self.previous = previous
+
+    def __call__(self, args, extra_args):
+        watch, layout = self.state.get("attention"), args.get("layout")
+        if watch is not None and layout is not None:
+            video = next(((a, b) for a, b, kind in getattr(layout, "segments", ()) if kind == "video"), None)
+            signature = getattr(layout, "signature", None)
+            frames = int(signature[1]) if signature else 0
+            if video is not None and frames == watch["frames"] and (video[1] - video[0]) % frames == 0:
+                import torch
+
+                rows = (video[1] - video[0]) // frames
+                device = args["img"].device
+                spread = torch.arange(rows, device=device)
+                anchors = torch.cat([video[0] + row * rows + spread for row in watch["anchors"]])
+                context = torch.cat([video[0] + row * rows + spread for row in watch["context"]])
+                balance = watch["balance"]
+
+                def attention(h, rope_freqs=None, transformer_options={}):
+                    return anchor_attention(self.attn, h, rope_freqs, transformer_options, anchors, context, balance)
+
+                args = {**args, "attention": attention}
+        if self.previous is None:
+            return extra_args["original_block"](args)
+        return self.previous(args, extra_args)
+
+    def to(self, device_or_dtype):
+        """Pass a device or dtype move on to the replacement this one wraps."""
+        if hasattr(self.previous, "to"):
+            self.previous = self.previous.to(device_or_dtype)
+        return self
+
+    def models(self) -> list:
+        """Whatever the wrapped replacement loads."""
+        return self.previous.models() if hasattr(self.previous, "models") else []
+
+
+def _noised_rows(first: int, last: int, strength: float, spread: str) -> list[tuple[int, float]]:
+    """The hold value each held latent from ``first`` to ``last`` takes, as ``(latent, value)``."""
+    if strength <= 0.0 or last < first:
+        return []
+    if spread == SPREADS[1]:
+        return [(row, float(strength)) for row in range(first, last + 1)]
+    if last == first:
+        return []
+    return [(row, float(strength) * (last - row) / (last - first)) for row in range(first, last)]
+
+
+class _Run:
+    """One sampling run chained over its windows."""
+
+    def __init__(self, settings: Settings, state: dict, executor, guider, sigmas, extra_args, callback, noise,
+                 latent_image, denoise_mask, disable_pbar, handler):
+        import torch
+
+        import comfy.utils
+
+        self.torch, self.utils = torch, comfy.utils
+        self.settings, self.shared = settings, state
+        self.executor, self.guider, self.sigmas = executor, guider, sigmas
+        self.extra_args, self.callback, self.disable_pbar = extra_args, callback, disable_pbar
+        self.noise, self.latent_image, self.denoise_mask = noise, latent_image, denoise_mask
+        self.handler = handler
+        self.inner = guider.inner_model
+        self.sampling = self.inner.model_sampling
+        self.scale = float(getattr(self.sampling, "noise_scale", 1.0))
+        self.shapes = list(self.inner.latent_shapes)
+        self.dims = self.inner.context_window_modality_dims(self.shapes, TIME)
+        self.conds = guider.conds
+        self.cond_lists = list(self.conds.values())
+        handler._model = self.inner
+        # Chained windows keep the layout of step 0 whatever schedule the steps sampled together use.
+        handler._step = 0
+        self.window_state = handler._build_window_state(noise, self.cond_lists, self.inner)
+        self.windows = [
+            self.window_state.prepare_window(window, self.inner)
+            for window in handler.get_context_windows(self.inner, self.window_state.latents[0],
+                                                      extra_args["model_options"])
+        ]
+        self.spans = [self._spans(window) for window in self.windows]
+        self.passes = 0
+        self.done = 0
+        self.total = 1
+
+    def _spans(self, window):
+        """Where a window sits in each stream, as ``(start, end)``, or None for a broken run."""
+        found = []
+        for index in range(len(self.shapes)):
+            rows = sorted(window.get_window_for_modality(index).index_list)
+            if not rows or rows != list(range(rows[0], rows[-1] + 1)):
+                return None
+            found.append((rows[0], rows[-1] + 1))
+        return found
+
+    def unpack(self, packed, shapes=None):
+        return list(self.utils.unpack_latents(packed, shapes or self.shapes))
+
+    def usable(self) -> bool:
+        return len(self.windows) > 1 and all(spans is not None for spans in self.spans)
+
+    def _args(self, windowed: bool) -> dict:
+        """The sampler arguments for one pass: its own seed, the whole run's levels on record."""
+        options = dict(self.extra_args["model_options"])
+        if windowed:
+            options.pop("context_handler", None)
+        options["transformer_options"] = {**options.get("transformer_options", {}), RUN_SIGMAS: self.sigmas}
+        args = {**self.extra_args, "model_options": options}
+        if args.get("seed") is not None and self.passes:
+            args["seed"] = (int(args["seed"]) + SEED_STRIDE * self.passes) % (2 ** 63)
+        return args
+
+    def one_pass(self, number: int, levels, source, front, back, voice=None):
+        """Sample one window over ``levels`` from the noisy state ``source``.
+
+        Returns:
+            ``(noisy, estimate)``: the window's streams at the last level and the sampler's
+            last clean estimate of them, each a list by stream.
+        """
+        torch = self.torch
+        spans = self.spans[number]
+        clean, hold, noisy = [], [], []
+        held_video = 0
+        for index, (start, end) in enumerate(spans):
+            dim = self.dims[index]
+            piece = self.clean[index].narrow(dim, start, end - start).clone()
+            mask = self.base[index].narrow(dim, start, end - start).clone()
+            held = max(0, min(end, self.owned[index]) - start)
+            if held:
+                piece.narrow(dim, 0, held).copy_(self.pins[index].narrow(dim, start, held))
+                mask.narrow(dim, 0, held).zero_()
+            if index == 0:
+                held_video = held
+            clean.append(piece)
+            hold.append(mask)
+            noisy.append(source[index].narrow(dim, start, end - start).clone())
+
+        anchors, redrawn = [], []
+        first_held = 0
+        if front is not None and held_video >= 1:
+            clean[0].narrow(TIME, 0, 1).copy_(front.to(clean[0]))
+            anchors.append(0)
+            first_held = 1
+        redrawn = _noised_rows(first_held, held_video - 1, self.settings.carry_noise, self.settings.carry_spread)
+        for row, value in redrawn:
+            hold[0].narrow(TIME, row, 1).fill_(value)
+        length = int(clean[0].shape[TIME])
+        if back is not None:
+            clean[0] = torch.cat([clean[0], back.to(clean[0])], dim=TIME)
+            hold[0] = torch.cat([hold[0], torch.zeros_like(hold[0].narrow(TIME, 0, 1))], dim=TIME)
+            noisy[0] = torch.cat([noisy[0], torch.zeros_like(noisy[0].narrow(TIME, 0, 1))], dim=TIME)
+            anchors.append(length)
+        sound = None
+        if voice is not None and len(clean) > 1:
+            # The sound of the scene's first window follows this one as held rows, and is cut off again below.
+            along = self.dims[1]
+            sound = int(clean[1].shape[along])
+            extra = list(hold[1].shape)
+            extra[along] = int(voice.shape[along])
+            clean[1] = torch.cat([clean[1], voice.to(clean[1])], dim=along)
+            hold[1] = torch.cat([hold[1], hold[1].new_zeros(extra)], dim=along)
+            noisy[1] = torch.cat([noisy[1], torch.zeros_like(voice).to(noisy[1])], dim=along)
+
+        level = float(levels[0])
+        drawn = [(state - (1.0 - level) * piece) / (level * self.scale) for state, piece in zip(noisy, clean)]
+        if redrawn:
+            # A partly held latent starts from noise of its own, as any latent being drawn does.
+            generator = torch.Generator(device="cpu").manual_seed(
+                int(self.extra_args.get("seed") or 0) + 104729 * (number + 1))
+            for row, _ in redrawn:
+                spot = drawn[0].narrow(TIME, row, 1)
+                spot.copy_(torch.randn(spot.shape, generator=generator).to(spot))
+        packed_clean, shapes = self.utils.pack_latents(clean)
+        packed_hold = self.utils.pack_latents(hold)[0]
+        packed_noise = self.utils.pack_latents(drawn)[0]
+        del clean, hold, noisy, drawn
+
+        window = self.windows[number]
+        conds = [self.handler.get_resized_cond(cond, self.window_state.latents[0], window) for cond in self.cond_lists]
+        self.window_state.patch_latent_shapes(conds, shapes)
+        reader = getattr(self.inner, "denoise_mask_conds", None) or getattr(self.inner, "_denoise_mask_conds")
+        marks = reader(packed_hold, shapes)
+        for cond in conds:
+            for item in cond or []:
+                item["model_conds"].update(marks)
+
+        context = [row for row in range(first_held, held_video)
+                   if all(row != noised or value < HELD_BELOW for noised, value in redrawn)]
+        if anchors and context and self.settings.balance > 1.0:
+            self.shared["attention"] = {
+                "frames": length + (1 if back is not None else 0), "anchors": anchors, "context": context,
+                "balance": float(self.settings.balance),
+            }
+        kept = {}
+        offset, total = self.done, self.total
+
+        def report(step, x0, x, steps):
+            kept["estimate"] = x0
+            if self.callback is not None:
+                try:
+                    view = self._whole(x0, shapes, spans, length, sound)
+                    self.callback(offset + step, view, view, total)
+                except Exception as error:
+                    logger.debug("a window preview could not be drawn (%s)", type(error).__name__)
+
+        full_shapes = self.inner.latent_shapes
+        self.guider.conds = dict(zip(self.conds.keys(), conds))
+        self.inner.latent_shapes = shapes
+        try:
+            out = self.executor(self.guider, levels, self._args(True), report, packed_noise, packed_clean,
+                                packed_hold, self.disable_pbar)
+        finally:
+            self.guider.conds, self.inner.latent_shapes = self.conds, full_shapes
+            self.shared.pop("attention", None)
+        self.passes += 1
+        self.done += len(levels) - 1
+        ending = float(levels[-1])
+        noisy = [part * (1.0 - ending) for part in self.unpack(out, shapes)]
+        estimate = self.unpack(kept["estimate"], shapes) if "estimate" in kept else [part.clone() for part in noisy]
+        noisy[0], estimate[0] = noisy[0].narrow(TIME, 0, length), estimate[0].narrow(TIME, 0, length)
+        if sound is not None:
+            noisy[1] = noisy[1].narrow(self.dims[1], 0, sound)
+            estimate[1] = estimate[1].narrow(self.dims[1], 0, sound)
+        return noisy, estimate
+
+    def _whole(self, packed, shapes, spans, length, sound=None):
+        """A window's estimate set into the whole clip's estimates so far, for the preview."""
+        parts = self.unpack(packed, shapes)
+        parts[0] = parts[0].narrow(TIME, 0, length)
+        if sound is not None:
+            parts[1] = parts[1].narrow(self.dims[1], 0, sound)
+        whole = [pin.clone() for pin in self.pins]
+        for index, (start, end) in enumerate(spans):
+            whole[index].narrow(self.dims[index], start, end - start).copy_(parts[index].to(whole[index]))
+        return self.utils.pack_latents(whole)[0]
+
+    def _placed(self, number: int, parts):
+        """The noisy state with a window's streams written over it."""
+        placed = [part.clone() for part in self.state]
+        for index, (start, end) in enumerate(self.spans[number]):
+            placed[index].narrow(self.dims[index], start, end - start).copy_(parts[index].to(placed[index]))
+        return placed
+
+    def _closing(self, levels):
+        """Levels from the last of ``levels`` down to zero at the pace ``levels`` kept, or ``None`` at zero."""
+        ending = float(levels[-1])
+        if ending <= 0.0:
+            return None
+        table = getattr(self.sampling, "sigmas", None)
+        closing = []
+        if table is not None and table.numel() > 2:
+            table = table.flatten().float().cpu()
+            position = int(self.torch.searchsorted(table, self.torch.tensor(ending)))
+            pace = (table.numel() - position) / max(1, len(levels) - 1)
+            count = max(1, round(position / max(pace, 1e-6)))
+            closing = [float(table[round(position * (count - step) / count)]) for step in range(1, count)]
+        return levels.new_tensor([ending] + [level for level in closing if 0.0 < level < ending] + [0.0])
+
+    def _keep(self, number: int, noisy, handed):
+        """Give a window the positions no window before it made."""
+        for index, (start, end) in enumerate(self.spans[number]):
+            dim = self.dims[index]
+            local = max(0, self.owned[index] - start)
+            width = end - start - local
+            if width <= 0:
+                continue
+            self.state[index].narrow(dim, start + local, width).copy_(
+                noisy[index].narrow(dim, local, width).to(self.state[index]))
+            self.pins[index].narrow(dim, start + local, width).copy_(
+                handed[index].narrow(dim, local, width).to(self.pins[index]))
+            self.owned[index] = end
+
+    def sample(self, chained: int):
+        """Chain the first ``chained`` steps window by window, then sample the rest together."""
+        torch, settings = self.torch, self.settings
+        sigmas, steps = self.sigmas, len(self.sigmas) - 1
+        mask = self.denoise_mask if self.denoise_mask is not None else torch.ones_like(self.latent_image)
+        self.base = self.unpack(mask)
+        self.clean = self.unpack(self.latent_image)
+        self.state = [part.clone() for part in
+                      self.unpack(self.sampling.noise_scaling(sigmas[0], self.noise.clone(), self.latent_image))]
+        self.pins = [part.clone() for part in self.clean]
+        self.owned = [0] * len(self.shapes)
+        tail = steps - chained
+        anchored = settings.front or settings.back or settings.voice
+        early, late = sigmas[:chained + 1], sigmas[chained:]
+        # The levels a window is finished over to hand clean frames on: the rest of the run,
+        # or levels of its own when the run stops while its frames are still noisy.
+        finishing = late if tail else self._closing(early) if (anchored or settings.finish) else None
+        finishes = 0
+        if finishing is not None:
+            finishes = (len(self.windows) - 1) if settings.finish else (len(settings.opening) if anchored else 0)
+        self.total = len(self.windows) * chained + finishes * (len(finishing) - 1 if finishes else 0) + tail
+        clean_end = not tail and float(sigmas[-1]) <= 0.0
+        front = back = voice = None
+
+        for number in range(len(self.windows)):
+            opens = number in settings.opening
+            noisy, estimate = self.one_pass(number, early, self.state,
+                                            None if opens or not settings.front else front,
+                                            None if opens or not settings.back else back,
+                                            None if opens else voice)
+            finished = noisy if clean_end else None
+            last = number == len(self.windows) - 1
+            if finishing is not None and not last and (settings.finish or (opens and anchored)):
+                # The window is carried to its end only to hand its finished frames on.
+                finished, _ = self.one_pass(number, finishing, self._placed(number, noisy),
+                                            None if opens or not settings.front else front,
+                                            None if opens or not settings.back else back,
+                                            None if opens else voice)
+            if opens and anchored:
+                made = finished if finished is not None else estimate
+                source = made[0]
+                voice = made[1].clone() if settings.voice and len(made) > 1 else None
+                length = int(source.shape[TIME])
+                single = BLOCK * ((length - 1) // BLOCK)
+                row = min(single, -(-int(settings.opening[number]) // BLOCK) * BLOCK)
+                front = source.narrow(TIME, row, 1).clone()
+                back = source.narrow(TIME, single, 1).clone()
+            handed = finished if settings.finish and finished is not None else estimate
+            self._keep(number, noisy, handed)
+            del noisy, estimate, finished, handed
+
+        packed = self.utils.pack_latents(self.state)[0]
+        if not tail:
+            return self.sampling.inverse_noise_scaling(sigmas[-1], packed)
+        level = float(sigmas[chained])
+        packed -= (1.0 - level) * self.latent_image
+        packed /= level * self.scale
+        offset, total = self.done, self.total
+
+        def report(step, x0, x, steps_):
+            if self.callback is not None:
+                self.callback(offset + step, x0, x, total)
+
+        self.state = self.pins = self.clean = self.base = None
+        return self.executor(self.guider, late, self._args(False), report, packed, self.latent_image,
+                             self.denoise_mask, self.disable_pbar)
+
+
+def install(model, settings: Settings):
+    """Chain a windowed MiniMax H3 model's noisy steps.
+
+    Args:
+        model: A model already set to sample in context windows.
+        settings: How the run is chained.
+
+    Returns:
+        The model, patched in place.
+
+    Raises:
+        ValueError: ``settings.blocks`` names a block the model lacks, or anchor attention is
+            asked of a model with no such blocks.
+    """
+    import comfy.model_sampling
+    import comfy.patcher_extension
+
+    state: dict = {}
+    if settings.balance > 1.0 and (settings.front or settings.back):
+        network = model.get_model_object("diffusion_model")
+        layers = getattr(network, "blocks", None)
+        if layers is None:
+            raise ValueError("anchor attention patches MiniMax H3 video models, and this model has no such blocks.")
+        for layer in block_list(settings.blocks, len(layers)):
+            options = model.model_options.get("transformer_options", {})
+            previous = options.get("patches_replace", {}).get("dit", {}).get(("double_block", layer))
+            model.set_model_patch_replace(_AnchorBlock(state, layers[layer].attn, previous), "dit",
+                                          "double_block", layer)
+
+    def wrapper(executor, guider, sigmas, extra_args, callback, noise, latent_image, denoise_mask, disable_pbar):
+        def plain():
+            return executor(guider, sigmas, extra_args, callback, noise, latent_image, denoise_mask, disable_pbar)
+
+        inner = guider.inner_model
+        shapes = getattr(inner, "latent_shapes", None)
+        handler = extra_args.get("model_options", {}).get("context_handler")
+        steps = len(sigmas) - 1
+        chained = sum(1 for step in range(steps) if float(sigmas[step]) > settings.chain_until + 1e-6)
+        if (handler is None or not shapes or len(shapes) < 2 or chained < 1
+                or int(shapes[0][TIME]) != int(settings.latents)
+                or not isinstance(inner.model_sampling, comfy.model_sampling.CONST)):
+            return plain()
+        run = _Run(settings, state, executor, guider, sigmas, extra_args, callback, noise, latent_image,
+                   denoise_mask, disable_pbar, handler)
+        if not run.usable():
+            return plain()
+        logger.info("H3 window chain: %d window(s), %d of %d step(s) one window at a time",
+                    len(run.windows), chained, steps)
+        return run.sample(chained)
+
+    model.add_wrapper_with_key(comfy.patcher_extension.WrappersMP.SAMPLER_SAMPLE, KEY, wrapper)
+    return model

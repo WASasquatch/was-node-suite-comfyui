@@ -15,6 +15,7 @@ from ..util.numbers import as_number
 __all__ = [
     "INJECTION_KEY",
     "MAX_VALUES",
+    "RUN_SIGMAS",
     "WRAPPER_KEY",
     "attach",
     "step_of",
@@ -29,6 +30,9 @@ INJECTION_KEY = "was_lora_schedule"
 
 #: The key the step reader is registered under on a model.
 WRAPPER_KEY = "was_lora_schedule"
+
+#: The transformer option holding a whole run's noise levels while a part of it is sampled.
+RUN_SIGMAS = "was_run_sigmas"
 
 #: Most values one strength list holds.
 MAX_VALUES = 10000
@@ -160,7 +164,10 @@ class _State:
         """
         sigma = args[1] if len(args) > 1 else kwargs.get("t")
         options = args[5] if len(args) > 5 else kwargs.get("transformer_options")
-        found = step_of(sigma, (options or {}).get("sample_sigmas")) if sigma is not None else None
+        levels = (options or {}).get(RUN_SIGMAS)
+        if levels is None:
+            levels = (options or {}).get("sample_sigmas")
+        found = step_of(sigma, levels) if sigma is not None else None
         if found is None:
             self.deltas = [0.0] * len(self.rows)
         else:
