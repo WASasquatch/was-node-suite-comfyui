@@ -401,6 +401,12 @@
       "description": "A MiniMax H3 clip generated from text, then stretched, refined and recovered by the De-RoPE nodes, compared with the plain render."
     },
     {
+      "file": "minimax-h3-ad-spot.json",
+      "section": "MiniMax H3 video",
+      "title": "Ad spot from a brief",
+      "description": "A vertical 8 second advert with sound from a few lines of text: logo, product and actor drawn by MiniMax H3 Image, the shot planned and filmed by MiniMax H3, then captions, brand text and a logo card."
+    },
+    {
       "file": "minimax-h3-sparse-attention.json",
       "section": "MiniMax H3 video",
       "title": "H3 sparse attention",

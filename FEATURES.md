@@ -1027,6 +1027,20 @@ frames or references.
 [`minimax-h3-pika-flex.json`](docs/workflows/minimax-h3-pika-flex.json),
 [`minimax-h3-pikatd.json`](docs/workflows/minimax-h3-pikatd.json).
 
+## Ad spots from a brief
+
+**MiniMax H3 Ad Spot Prompt** turns a planned shot, timed beats with a spoken line, into the
+prompt MiniMax H3 films, with the line timed to its words and captions to match. **Video Brand
+Card** lays a logo, a tagline and a call to action over a clip's opening or ending, or adds them
+as a card before or after it. The Ad Spot workflow joins them with MiniMax H3 Image drawing the
+logo, product and actor, and a built-in writer planning the shot.
+
+For a vertical 8 second advert with sound from a few lines of text.
+
+[`NODES.md`](NODES.md) under **WAS Suite/Text** and **WAS Suite/Animation**. Guide:
+[`docs/AD_SPOT.md`](docs/AD_SPOT.md). Graph:
+[`minimax-h3-ad-spot.json`](docs/workflows/minimax-h3-ad-spot.json).
+
 ## MiniMax H3 in four to eight steps
 
 **H3 PTD Patch** gives MiniMax H3 a Parametric Trajectory Distillation file's per-step adapters

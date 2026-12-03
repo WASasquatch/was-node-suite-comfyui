@@ -110,7 +110,7 @@ made with.
 
 | Needs | Detail |
 |---|---|
-| Models | MiniMax H3 video and MiniMax H3 Image with their text encoder and VAEs, Qwen3.5 9B as the writer, the DMAD 4-step LoRA, the Steppe H3 to FLUX.2 translator and `flux2-vae_small`. Opening the workflow offers each missing file for download; all are listed in [`MODELS.md`](MODELS.md) |
+| Models | MiniMax H3 video and MiniMax H3 Image with their text encoder and VAEs, Qwen3.5 9B as the writer, the DMAD 4-step and Acc 8-step LoRAs, the Steppe H3 to FLUX.2 translator and `flux2-vae_small`. Opening the workflow offers each missing file for download; all are listed in [`MODELS.md`](MODELS.md) |
 | Custom nodes | WAS Node Suite |
 | Memory | 24 GB of VRAM |
 | Time | About 16 minutes for a full run with the kit drawn from text on an RTX 4090, about 13 with loaded pictures |

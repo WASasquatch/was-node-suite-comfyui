@@ -1,6 +1,6 @@
 # Workflow index
 
-All 155 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
+All 156 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
 
 | Section | Workflows |
 |---|--:|
@@ -10,7 +10,7 @@ All 155 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 | [Colour, HDR and scopes](#colour-hdr-and-scopes) | 6 |
 | [Masks, regions and subjects](#masks-regions-and-subjects) | 7 |
 | [Filters, layers and preprocessors](#filters-layers-and-preprocessors) | 10 |
-| [MiniMax H3 video](#minimax-h3-video) | 27 |
+| [MiniMax H3 video](#minimax-h3-video) | 28 |
 | [Kandinsky 6 video](#kandinsky-6-video) | 3 |
 | [Video editing and restoration](#video-editing-and-restoration) | 9 |
 | [3D and Three.js](#3d-and-threejs) | 24 |
@@ -134,6 +134,7 @@ All 155 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **H3 extend loop with De-RoPE** | A Prompt Timeline video whose every segment is stretched, refined and recovered by the De-RoPE nodes before it joins, so fast motion is re-rendered at a slowed pace. | [open](workflows/minimax-h3-extend-loop-derope.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-extend-loop-derope.json) |
 |  | **De-RoPE a finished clip** | A finished MiniMax H3 clip stretched where it moves fastest by H3 De-RoPE Stretch, refined, and put back on its own timing by H3 De-RoPE Recover, compared with the source. | [open](workflows/minimax-h3-derope.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-derope.json) |
 |  | **De-RoPE a text to video clip** | A MiniMax H3 clip generated from text, then stretched, refined and recovered by the De-RoPE nodes, compared with the plain render. | [open](workflows/minimax-h3-derope-t2v.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-derope-t2v.json) |
+|  | **Ad spot from a brief** | A vertical 8 second advert with sound from a few lines of text: logo, product and actor drawn by MiniMax H3 Image, the shot planned and filmed by MiniMax H3, then captions, brand text and a logo card. | [open](workflows/minimax-h3-ad-spot.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-ad-spot.json) |
 |  | **H3 sparse attention** | One MiniMax H3 image to video clip sampled with dense attention and with H3 Sparse Attention, compared side by side. | [open](workflows/minimax-h3-sparse-attention.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-sparse-attention.json) |
 |  | **H3 scene attention** | A three-shot MiniMax H3 clip sampled with full attention and with H3 Scene Attention, each shot reading its own text, compared side by side. | [open](workflows/minimax-h3-scene-attention.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-scene-attention.json) |
 |  | **H3 World actions** | A first frame driven like a game with H3 World: walking forward, then strafing left, with a pan to the right, set on H3 World Actions' timeline. | [open](workflows/minimax-h3-world.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-world.json) |
