@@ -153,4 +153,5 @@ class ResolutionSelector(io.ComfyNode):
         width, height = resolution.resolve(aspect_ratio, size_by, size, megapixels, multiple_of, unit)
         area = width * height / unit
         label = f"{width} x {height}, {aspect_ratio}, {area:.2f} MP"
-        return io.NodeOutput(width, height, width / height, area, label)
+        return io.NodeOutput(width, height, width / height, area, label,
+                             ui={"was_resolution": [{"aspect_ratio": str(aspect_ratio)}]})

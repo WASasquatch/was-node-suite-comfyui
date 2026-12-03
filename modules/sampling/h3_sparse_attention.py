@@ -1,7 +1,8 @@
-"""Per-layer block-sparse attention for MiniMax H3 on comfy_kitchen's Sol-Attn kernel.
+"""Per-layer block-sparse attention for MiniMax H3.
 
-Each DiT block runs dense on the model's attention backend, or sparse at its own setting under
-one of :data:`METHODS`. Sparse blocks compute in INT8.
+Each DiT block runs dense, or sparse at its own setting under one of :data:`METHODS`.
+``sol-attn``, ``sla`` and ``vsa`` run on comfy_kitchen's Sol-Attn kernel in INT8; ``spark``
+on compiled flex attention.
 """
 
 from __future__ import annotations
@@ -11,9 +12,10 @@ import math
 import re
 
 from .. import log
+from . import h3_spark
 
 __all__ = ["BLOCK", "CHUNK", "CUBE", "HEAD_DIM", "MANUAL", "METHODS", "PRESETS", "SENSITIVE",
-           "SINKS", "blocks_of", "describe", "kernel_problem", "parse_plan", "sparse"]
+           "SINKS", "blocks_of", "describe", "kernel_problem", "parse_plan", "sparse", "video_start"]
 
 logger = log.get_logger("sampling.h3_sparse_attention")
 
@@ -38,6 +40,7 @@ METHODS = {
     "sol-attn": ("tau", 0.0, 4.0),
     "sla": ("keep percent", 0.5, 95.0),
     "vsa": ("keep percent", 0.5, 95.0),
+    "spark": ("keep percent", 0.5, 95.0),
 }
 
 #: Layers of MiniMax H3 left dense by default: the ones its video suffers most for making sparse.
@@ -55,6 +58,29 @@ MANUAL = "manual"
 
 #: How the packed conditioning rows are treated, in the order the widget offers them.
 SINKS = ["exact_kv_and_rows", "exact_kv", "off"]
+
+
+def _leave_allocation_record() -> None:
+    """End ComfyUI's allocation record for the forward pass under way, where one is kept."""
+    try:
+        import comfy.model_prefetch as prefetch
+    except ImportError:
+        return
+    cleanup = getattr(prefetch, "cleanup_malloc_graph", None)
+    if cleanup is not None:
+        cleanup()
+
+
+def _record_wrapper(state):
+    """A diffusion model wrapper that runs sparse steps outside ComfyUI's allocation record."""
+
+    def wrapper(executor, *args, **kwargs):
+        options = args[3] if len(args) > 3 else kwargs.get("transformer_options")
+        if state.in_window(options):
+            _leave_allocation_record()
+        return executor(*args, **kwargs)
+
+    return wrapper
 
 
 def _outside_graph():
@@ -156,15 +182,39 @@ def describe(plan: list[float | None], method: str = "sol-attn") -> str:
     return f"{method}, {len(plan) - len(dense)} of {len(plan)} layers sparse: " + "; ".join(parts)
 
 
-def kernel_problem(device=None) -> str | None:
-    """Why the Sol-Attn kernel cannot run here, or ``None`` where it can.
+def video_start(layout, tokens: int) -> int | None:
+    """The first video row of a packed H3 sequence whose video rows come last.
+
+    Args:
+        layout: The call's H3 layout, or ``None``.
+        tokens: Rows in the call.
+
+    Returns:
+        The row, or ``None`` when the layout is missing, covers other rows or ends in something else.
+    """
+    if layout is None or getattr(layout, "seq_len", None) != tokens:
+        return None
+    segments = list(getattr(layout, "segments", ()))
+    if not segments:
+        return None
+    start, end, kind = segments[-1]
+    if kind != "video" or end != tokens:
+        return None
+    return int(start)
+
+
+def kernel_problem(device=None, method: str = "sol-attn") -> str | None:
+    """Why a method's kernel cannot run here, or ``None`` where it can.
 
     Args:
         device: The device to ask about, or ``None`` for the current CUDA device.
+        method: One of :data:`METHODS`.
 
     Returns:
         A sentence naming what is missing.
     """
+    if method == "spark":
+        return h3_spark.problem(device)
     try:
         import comfy_kitchen as ck
     except ImportError:
@@ -228,8 +278,9 @@ class _State:
     """What every sparse layer of one patched model shares: settings and the run's statistics."""
 
     def __init__(self, method: str, high: float, low: float, sinks: str, extra_tokens: int,
-                 min_tokens: int):
+                 min_tokens: int, replan: int = 1):
         self.method = method
+        self.plans = h3_spark.Plans(replan)
         self.high = high
         self.low = low
         self.sinks_mode = sinks
@@ -248,6 +299,7 @@ class _State:
         self.refused = set()
         self.reported = set()
         self.rope = None
+        self.plans.clear()
 
     def report(self, key, level: str, message: str, *values):
         """Log a message once per run."""
@@ -255,20 +307,27 @@ class _State:
             self.reported.add(key)
             getattr(logger, level)(message, *values)
 
+    def in_window(self, options) -> bool:
+        """Whether a step's noise level lies where sparse attention runs."""
+        sigmas = (options or {}).get("sigmas")
+        if sigmas is None:
+            return True
+        sigma = float(sigmas.flatten()[0]) if hasattr(sigmas, "flatten") else float(sigmas[0])
+        return self.low <= sigma <= self.high
+
     def wanted(self, x, rope_freqs, options, attn, layout) -> bool:
         """Whether one block call runs sparse."""
         tokens = int(x.shape[0])
         if tokens < self.min_tokens or tokens in self.refused or rope_freqs is None:
             return False
-        sigmas = (options or {}).get("sigmas")
-        if sigmas is not None:
-            sigma = float(sigmas.flatten()[0]) if hasattr(sigmas, "flatten") else float(sigmas[0])
-            if sigma > self.high or sigma < self.low:
-                return False
+        if not self.in_window(options):
+            return False
         if x.device.type != "cuda" or getattr(attn, "head_dim", None) != HEAD_DIM:
             return False
         import torch
 
+        if self.method == "spark":
+            return self.spark_ready(x, layout, tokens)
         if x.dtype != torch.bfloat16:
             self.report(("dtype", x.dtype), "warning",
                         "H3 Sparse Attention runs dense: the model computes in %s, and Sol-Attn "
@@ -280,6 +339,22 @@ class _State:
             return False
         if str(x.device) not in self.kernels:
             self.kernels[str(x.device)] = kernel_problem(x.device)
+        problem = self.kernels[str(x.device)]
+        if problem is not None:
+            self.report(("kernel",), "warning", "H3 Sparse Attention runs dense: %s.", problem)
+            return False
+        return True
+
+    def spark_ready(self, x, layout, tokens: int) -> bool:
+        """Whether one block call can run under Spark: a known layout ending in video, and a kernel."""
+        start = video_start(layout, tokens)
+        if start is None or tokens - start < h3_spark.TILE * 4:
+            self.report(("layout",), "warning",
+                        "H3 Sparse Attention runs dense: Spark needs the H3 layout of the call, "
+                        "with the video rows last.")
+            return False
+        if str(x.device) not in self.kernels:
+            self.kernels[str(x.device)] = h3_spark.problem(x.device)
         problem = self.kernels[str(x.device)]
         if problem is not None:
             self.report(("kernel",), "warning", "H3 Sparse Attention runs dense: %s.", problem)
@@ -362,12 +437,37 @@ class _SparseBlock:
                               "to keep them sparse.", tokens)
         return self.attn(h, rope_freqs=rope_freqs, transformer_options=options)
 
+    def spark(self, h, rope_freqs, options, layout):
+        """The block's attention through Spark, in the model's own precision."""
+        import comfy.model_management
+        import comfy.quant_ops
+
+        attn = self.attn
+        tokens, heads = int(h.shape[0]), int(attn.heads)
+        q, k, v = attn.qkv_proj(h).split(heads * HEAD_DIM, dim=-1)
+        q = q.view(1, tokens, heads, HEAD_DIM)
+        k = k.view(1, tokens, heads, HEAD_DIM)
+        q_weight = comfy.model_management.cast_to(attn.q_norm.weight, device=h.device)
+        k_weight = comfy.model_management.cast_to(attn.k_norm.weight, device=h.device)
+        comfy.quant_ops.ck.rms_rope_split_half_(
+            q, k, rope_freqs, q_weight, k_weight, epsilon=attn.q_norm.eps, rot_dim=rope_freqs.shape[-3] * 2)
+        start = video_start(layout, tokens)
+        out = h3_spark.attend(q[0], k[0], v.view(tokens, heads, HEAD_DIM), start, self.setting / 100.0,
+                              persistent=_outside_graph, plans=self.state.plans,
+                              plan_key=(self.layer, tuple((options or {}).get("uuids", ()))))
+        self.state.report(("sparse", tokens), "info",
+                          "H3 Sparse Attention: %d tokens under spark, %d conditioning rows exact "
+                          "and dense, %g%% of video tiles exact", tokens, start, self.setting)
+        return attn.out_proj(out.reshape(tokens, heads * HEAD_DIM))
+
     def sparse(self, h, rope_freqs, options, layout):
         """The block's attention through the chunked Sol-Attn producer."""
         import comfy.model_management
         import comfy_kitchen as ck
         import torch
 
+        if self.state.method == "spark":
+            return self.spark(h, rope_freqs, options, layout)
         attn, state = self.attn, self.state
         tokens, heads = int(h.shape[0]), int(attn.heads)
         q_weight = comfy.model_management.cast_to(attn.q_norm.weight, device=h.device)
@@ -464,7 +564,7 @@ def blocks_of(model) -> list:
 
 def sparse(model, plan: list[float | None], method: str = "sol-attn", start_percent: float = 0.2,
            end_percent: float = 1.0, sinks: str = SINKS[0], extra_tokens: int = 256,
-           min_tokens: int = 12288):
+           min_tokens: int = 12288, replan: int = 1):
     """A clone of a MiniMax H3 model whose planned layers run block-sparse.
 
     Args:
@@ -477,6 +577,7 @@ def sparse(model, plan: list[float | None], method: str = "sol-attn", start_perc
         extra_tokens: Top-scoring tokens each query block reads beyond its blocks, 0 to 256 in
             steps of 64, read by ``sol-attn`` and ``sla``.
         min_tokens: Calls with fewer tokens run dense.
+        replan: Steps one ``spark`` tile order serves before it is rebuilt from the current keys.
 
     Returns:
         The patched clone.
@@ -493,7 +594,7 @@ def sparse(model, plan: list[float | None], method: str = "sol-attn", start_perc
     sampling = model.get_model_object("model_sampling")
     high = math.inf if start_percent <= 0.0 else float(sampling.percent_to_sigma(start_percent))
     low = -math.inf if end_percent >= 1.0 else float(sampling.percent_to_sigma(end_percent))
-    state = _State(method, high, low, sinks, extra_tokens, min_tokens)
+    state = _State(method, high, low, sinks, extra_tokens, min_tokens, replan)
     patched = model.clone()
     for layer, setting in enumerate(plan):
         if setting is None:
@@ -502,4 +603,9 @@ def sparse(model, plan: list[float | None], method: str = "sol-attn", start_perc
         previous = options.get("patches_replace", {}).get("dit", {}).get(("double_block", layer))
         patched.set_model_patch_replace(_SparseBlock(state, layer, setting, blocks[layer].attn, previous),
                                         "dit", "double_block", layer)
+    if any(setting is not None for setting in plan):
+        import comfy.patcher_extension
+
+        patched.add_wrapper_with_key(comfy.patcher_extension.WrappersMP.DIFFUSION_MODEL,
+                                     "was_h3_sparse_attention", _record_wrapper(state))
     return patched

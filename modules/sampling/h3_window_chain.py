@@ -11,12 +11,15 @@ from typing import NamedTuple
 from .. import log
 from ..lora.schedule import RUN_SIGMAS
 
-__all__ = ["BLOCKS", "KEY", "SPREADS", "Settings", "block_list", "install"]
+__all__ = ["BLOCKS", "KEY", "SPANS", "SPREADS", "Settings", "block_list", "install"]
 
 logger = log.get_logger("sampling.h3_window_chain")
 
 #: The name the sampling wrapper is filed under on a model.
 KEY = "was_h3_window_chain"
+
+#: The ``transformer_options`` key a chained pass files its window under: ``(start, end)`` in each stream.
+SPANS = "was_h3_window_spans"
 
 #: The axis of a video latent that runs through time.
 TIME = 2
@@ -287,12 +290,14 @@ class _Run:
     def usable(self) -> bool:
         return len(self.windows) > 1 and all(spans is not None for spans in self.spans)
 
-    def _args(self, windowed: bool) -> dict:
-        """The sampler arguments for one pass: its own seed, the whole run's levels on record."""
+    def _args(self, windowed: bool, spans=None) -> dict:
+        """The sampler arguments for one pass: its own seed, its window, the whole run's levels on record."""
         options = dict(self.extra_args["model_options"])
         if windowed:
             options.pop("context_handler", None)
         options["transformer_options"] = {**options.get("transformer_options", {}), RUN_SIGMAS: self.sigmas}
+        if spans is not None:
+            options["transformer_options"][SPANS] = [tuple(span) for span in spans]
         args = {**self.extra_args, "model_options": options}
         if args.get("seed") is not None and self.passes:
             args["seed"] = (int(args["seed"]) + SEED_STRIDE * self.passes) % (2 ** 63)
@@ -395,7 +400,7 @@ class _Run:
         self.guider.conds = dict(zip(self.conds.keys(), conds))
         self.inner.latent_shapes = shapes
         try:
-            out = self.executor(self.guider, levels, self._args(True), report, packed_noise, packed_clean,
+            out = self.executor(self.guider, levels, self._args(True, spans), report, packed_noise, packed_clean,
                                 packed_hold, self.disable_pbar)
         finally:
             self.guider.conds, self.inner.latent_shapes = self.conds, full_shapes

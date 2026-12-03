@@ -27,7 +27,9 @@ __all__ = [
     "model_channels",
     "prepare",
     "publish",
+    "RENOISE_BANDS",
     "release",
+    "renoised",
     "source_size",
     "stage_sizes",
     "tracked",
@@ -326,6 +328,69 @@ def prepare(image: torch.Tensor | None, model, vae, upscale_by: float, upscale_m
         texts.append(tile_captions.encode(clip, text))
     frame.texts = texts
     return frame
+
+
+#: Where renoise puts its fresh noise: the fine detail an upscale leaves smooth, or everywhere.
+RENOISE_BANDS = ("fine detail", "everything")
+
+
+def _detail(latent, factor: float):
+    """The part of a latent finer than ``factor`` latent cells, its broad shapes taken out."""
+    import torch.nn.functional as F
+
+    shape = latent.shape
+    flat = latent.movedim(2, 1).reshape(-1, shape[1], shape[-2], shape[-1]) if latent.ndim == 5 else latent
+    height, width = int(flat.shape[-2]), int(flat.shape[-1])
+    small = (max(1, round(height / factor)), max(1, round(width / factor)))
+    broad = F.interpolate(F.interpolate(flat, size=small, mode="area"), size=(height, width), mode="bilinear",
+                          align_corners=False)
+    fine = flat - broad
+    if latent.ndim == 5:
+        fine = fine.reshape(shape[0], shape[2], shape[1], height, width).movedim(1, 2)
+    return fine
+
+
+def renoised(model, samples, sigmas, strength: float, band: str = RENOISE_BANDS[0], factor: float = 2.0) -> tuple:
+    """Sigmas started higher by ``strength``, and the hook that holds the picture's broad shapes while they run.
+
+    Args:
+        model: The model patcher sampled.
+        samples: The latent the sampler starts from.
+        sigmas: The schedule as given.
+        strength: ``0`` to ``1``: how far toward pure noise the first level is raised.
+        band: One of :data:`RENOISE_BANDS`; ``fine detail`` holds everything broader than ``factor``.
+        factor: Latent cells broader than this are held to the picture.
+
+    Returns:
+        ``(sigmas, hook)``: the schedule with the raised level in front, and a post-guidance
+        function for ``set_model_sampler_post_cfg_function``, or the schedule as given and None.
+    """
+    import torch
+
+    strength = max(0.0, min(1.0, float(strength)))
+    sampling = model.get_model_object("model_sampling")
+    top = float(getattr(sampling, "sigma_max", 1.0))
+    first = float(sigmas[0])
+    if strength <= 0.0 or first >= top * 0.999 or not bool(torch.count_nonzero(samples)):
+        return sigmas, None
+    raised = torch.cat([sigmas.new_tensor([first + strength * (top - first)]), sigmas])
+    if band == RENOISE_BANDS[1]:
+        return raised, None
+    factor = max(2.0, float(factor))
+    picture = model.model.process_latent_in(samples.float())
+    broad = picture - _detail(picture, factor)
+    held = {}
+
+    def hold(args):
+        denoised = args["denoised"]
+        if tuple(denoised.shape) != tuple(broad.shape):
+            return denoised
+        key = (denoised.device, denoised.dtype)
+        if key not in held:
+            held[key] = broad.to(device=denoised.device, dtype=denoised.dtype)
+        return _detail(denoised, factor) + held[key]
+
+    return raised, hold
 
 
 def release(*keep) -> None:

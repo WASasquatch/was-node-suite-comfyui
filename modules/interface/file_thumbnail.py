@@ -1,7 +1,7 @@
 """A small picture of one file a menu lists, for a node interface to draw.
 
-``GET /was/interface/api/file_thumbnail?label=<label>&edge=<pixels>`` answers an image, or a
-video's first frame, fitted inside ``edge`` pixels a side. Anything else answers 204.
+``GET /was/interface/api/file_thumbnail?label=<label>&edge=<pixels>`` answers an image, a video's
+first frame, or the preview its saver provided, fitted inside ``edge`` pixels a side. Else 204.
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ from ..util import file_listing, sandbox
 from .channel import NO_STORE
 
 __all__ = [
-    "DEFAULT_EDGE", "EXTENSIONS", "MAX_EDGE", "MAX_SOURCE_PIXELS", "ROUTE", "register_routes",
-    "thumbnail",
+    "DEFAULT_EDGE", "EXTENSIONS", "MAX_EDGE", "MAX_SOURCE_PIXELS", "PREVIEW_EDGE", "ROUTE", "provide",
+    "register_routes", "thumbnail",
 ]
 
 logger = log.get_logger("interface.file_thumbnail")
@@ -47,11 +47,16 @@ DECODE_EDGE = 2048
 #: Pictures drawn at once, each on a worker thread.
 DECODERS = 4
 
+#: Pixels a side of a preview a saver provides, and how many provided previews are held.
+PREVIEW_EDGE = 1024
+MAX_PROVIDED = 64
+
 #: Headers for a picture, which changes URL whenever the file does.
 CACHED = {"Cache-Control": "private, max-age=86400"}
 
 _lock = threading.Lock()
 _cache: OrderedDict[tuple, tuple[bytes, str]] = OrderedDict()
+_provided: OrderedDict[tuple, bytes] = OrderedDict()
 _held = 0
 _registered = False
 
@@ -102,6 +107,65 @@ def _first_frame(path: str, edge: int):
     return picture
 
 
+def _file_key(path: str) -> tuple:
+    """A file's identity on disk: its resolved path, modification time and size."""
+    stat = os.stat(path)
+    return (os.path.normcase(os.path.realpath(path)), int(stat.st_mtime_ns), int(stat.st_size))
+
+
+def provide(path: str, image) -> bool:
+    """Hold a preview of a picture just written, drawn for it where its file is too large to decode.
+
+    Never raises.
+
+    Args:
+        path: The file the picture was written to.
+        image: The picture, ``(H, W, C)`` floats in ``[0, 1]``.
+
+    Returns:
+        True when a preview is held.
+    """
+    try:
+        import numpy as np
+        import torch
+        from PIL import Image
+
+        frame = image[..., :4].detach().float()
+        height, width = int(frame.shape[0]), int(frame.shape[1])
+        scale = min(1.0, PREVIEW_EDGE / max(height, width))
+        size = (max(1, round(height * scale)), max(1, round(width * scale)))
+        small = torch.nn.functional.interpolate(frame.movedim(-1, 0)[None], size=size, mode="area")[0]
+        codes = small.movedim(0, -1).clamp(0.0, 1.0).mul(255.0).round().byte().cpu().numpy()
+        mode = {1: "L", 3: "RGB", 4: "RGBA"}.get(codes.shape[-1], "RGB")
+        picture = Image.fromarray(np.ascontiguousarray(codes.squeeze(-1) if mode == "L" else codes), mode)
+        body, _ = _encoded(picture)
+        key = _file_key(path)
+        with _lock:
+            _provided[key] = body
+            _provided.move_to_end(key)
+            while len(_provided) > MAX_PROVIDED:
+                _provided.popitem(last=False)
+        return True
+    except Exception as error:
+        logger.debug("%s could not hold a preview of %s (%s: %s)", ROUTE, os.path.basename(str(path)),
+                     type(error).__name__, error)
+        return False
+
+
+def _provided_picture(path: str, edge: int):
+    """The preview a saver provided for this file as it is now, fitted inside ``edge``, or None."""
+    from PIL import Image
+
+    with _lock:
+        body = _provided.get(_file_key(path))
+    if body is None:
+        return None
+    with Image.open(io.BytesIO(body)) as opened:
+        picture = opened.copy()
+    picture.thumbnail((edge, edge))
+    return picture
+
+
 def _remember(key: tuple, body: bytes, kind: str) -> None:
     """Hold one picture, dropping the oldest past the bounds."""
     global _held
@@ -141,9 +205,10 @@ def thumbnail(label: str, edge: int = DEFAULT_EDGE) -> tuple[bytes, str, str] | 
                 _cache.move_to_end(key)
                 return held[0], held[1], etag
         suffix = os.path.splitext(path)[1].lower()
-        if suffix in VIDEO_EXTENSIONS and suffix not in ALLOWED_EXT:
+        picture = _provided_picture(path, edge)
+        if picture is None and suffix in VIDEO_EXTENSIONS and suffix not in ALLOWED_EXT:
             picture = _first_frame(path, edge)
-        else:
+        elif picture is None:
             picture = _image(path, edge)
         body, kind = _encoded(picture)
         _remember(key, body, kind)

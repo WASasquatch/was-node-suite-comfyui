@@ -34,7 +34,7 @@ class PointCloudFromDepth(io.ComfyNode):
             ],
             category="WAS Suite/3D/Point Cloud",
             description=(
-                "Lift a picture, or a video's frames placed by DA3 Inference in multi-view mode, into a "
+                "Lift a picture, or a video's frames placed by Run Depth Anything 3 in multi-view mode, into a "
                 "coloured point cloud to fly a camera through. Each later picture, and each picture added to "
                 "a wired point cloud, is scaled to meet it and fills only what it lacked. A video's moving "
                 "people can be held frame by frame."
@@ -42,8 +42,8 @@ class PointCloudFromDepth(io.ComfyNode):
             inputs=[
                 io.MultiType.Input(
                     "geometry", types=[MOGE_GEOMETRY, DA3_GEOMETRY],
-                    tooltip="Depth for each picture, from MoGe Inference or DA3 Inference. DA3 in multi-view mode "
-                            "also places each picture's camera.",
+                    tooltip="Depth for each picture, from Run MoGe Inference or Run Depth Anything 3. Depth "
+                            "Anything 3 in multi-view mode also places each picture's camera.",
                 ),
                 io.Image.Input(
                     "image", optional=True,
@@ -111,7 +111,8 @@ class PointCloudFromDepth(io.ComfyNode):
             ValueError: The geometry carries no depth or the cloud would be too large.
         """
         if not isinstance(geometry, dict):
-            raise ValueError("geometry must come from MoGe Inference or DA3 Inference")
+            raise ValueError("Point Cloud From Depth's geometry is not a depth estimate. Wire it from Run MoGe "
+                             "Inference for one picture, or Run Depth Anything 3 for a video's frames.")
         device = compute_device()
         grow = clouds.from_splat(point_cloud) if point_cloud is not None else None
         poses = cameras.as_list(camera_info)

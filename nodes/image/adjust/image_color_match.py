@@ -23,8 +23,10 @@ class ImageColorMatch(io.ComfyNode):
             ],
             category="WAS Suite/Image/Adjustment",
             description=(
-                "Match a batch's colour to one reference, in one fixed transform applied "
-                "to every frame, so the result cannot flicker."
+                "Match a batch's colour and tone to one reference with one fixed transform "
+                "applied to every frame, so the result cannot flicker. The `tonal` method "
+                "keeps black and white points and colours shadows, midtones and highlights "
+                "each to the reference's own."
             ),
             inputs=[
                 io.Image.Input(
@@ -41,12 +43,13 @@ class ImageColorMatch(io.ComfyNode):
                 io.Combo.Input(
                     "method",
                     options=METHODS,
-                    default="mkl",
+                    default="tonal",
                     tooltip=(
-                        "`mkl`: matches full covariance, keeps hue accurate. `reinhard`: "
-                        "matches mean/std per channel, cheap, can shift hue. `histogram`: "
-                        "matches the whole tonal curve, fixes contrast/gamma too, can "
-                        "blotch without regrain_strength."
+                        "`tonal`: tone curve with black and white kept, then colour per "
+                        "shadow, midtone and highlight band, in Lab. `mkl`: full covariance, "
+                        "accurate hue. `reinhard`: mean/std per channel, can shift hue. "
+                        "`histogram`: whole curve per channel, can blotch without "
+                        "regrain_strength."
                     ),
                 ),
                 io.Combo.Input(
@@ -56,7 +59,7 @@ class ImageColorMatch(io.ComfyNode):
                     tooltip=(
                         "`Lab` separates brightness from colour, so `mkl` and `histogram` "
                         "hold hue steadier. `RGB` is cheaper and skips a colour-space "
-                        "round trip."
+                        "round trip. `tonal` always uses Lab."
                     ),
                 ),
                 io.Float.Input(
@@ -71,8 +74,8 @@ class ImageColorMatch(io.ComfyNode):
                     "luminance_only",
                     default=False,
                     tooltip=(
-                        "`reinhard` only: match brightness, leave the batch's own colour "
-                        "cast alone. No effect on `mkl` or `histogram`."
+                        "`tonal` and `reinhard`: match brightness, leave the batch's own "
+                        "colour cast alone. No effect on `mkl` or `histogram`."
                     ),
                 ),
                 io.Float.Input(
@@ -99,7 +102,7 @@ class ImageColorMatch(io.ComfyNode):
         cls,
         images,
         reference,
-        method="mkl",
+        method="tonal",
         color_space="Lab",
         strength=1.0,
         luminance_only=False,

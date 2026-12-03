@@ -20,15 +20,15 @@ class TextConcatenate(io.ComfyNode):
             category="WAS Suite/Text",
             description=(
                 "Join up to 24 text inputs with a delimiter, in socket order. Empty "
-                "inputs are skipped. Type \\n as the delimiter to join with newlines."
+                "inputs are skipped. Type \\n in the delimiter for a new line."
             ),
             inputs=[
                 io.String.Input(
                     "delimiter",
                     default=", ",
                     tooltip=(
-                        "Put between the joined pieces; STRING. Eg: ', ' for a prompt, \n for "
-                        "one per line, empty to run them together."
+                        "Put between the joined pieces: `, ` = a prompt; `\\n` = one per line; "
+                        "`\\n\\n` = a blank line between; empty = run together. `\\t` is a tab."
                     ),
                 ),
                 io.Boolean.Input(
@@ -274,8 +274,7 @@ class TextConcatenate(io.ComfyNode):
         clean_whitespace,
         **extra,
     ) -> io.NodeOutput:
-        if delimiter in ("\n", "\\n"):
-            delimiter = "\n"
+        delimiter = str(delimiter or "").replace("\\n", "\n").replace("\\t", "\t")
 
         text_inputs: list[str] = []
         for name in SLOTS:

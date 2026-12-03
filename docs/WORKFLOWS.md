@@ -1,23 +1,23 @@
 # Workflow index
 
-All 151 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
+All 155 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
 
 | Section | Workflows |
 |---|--:|
-| [Image generation and sampling](#image-generation-and-sampling) | 18 |
+| [Image generation and sampling](#image-generation-and-sampling) | 19 |
 | [Image editing](#image-editing) | 10 |
 | [Photo and film looks](#photo-and-film-looks) | 4 |
 | [Colour, HDR and scopes](#colour-hdr-and-scopes) | 6 |
 | [Masks, regions and subjects](#masks-regions-and-subjects) | 7 |
 | [Filters, layers and preprocessors](#filters-layers-and-preprocessors) | 10 |
-| [MiniMax H3 video](#minimax-h3-video) | 26 |
+| [MiniMax H3 video](#minimax-h3-video) | 27 |
 | [Kandinsky 6 video](#kandinsky-6-video) | 3 |
-| [Video editing and restoration](#video-editing-and-restoration) | 8 |
+| [Video editing and restoration](#video-editing-and-restoration) | 9 |
 | [3D and Three.js](#3d-and-threejs) | 24 |
 | [Prompts and text](#prompts-and-text) | 9 |
 | [Language models and Llama-Index](#language-models-and-llama-index) | 11 |
 | [Files, datasets and documents](#files-datasets-and-documents) | 7 |
-| [Logic, loops and apps](#logic-loops-and-apps) | 8 |
+| [Logic, loops and apps](#logic-loops-and-apps) | 9 |
 
 ---
 
@@ -28,6 +28,7 @@ All 151 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **MiniMax H3 Image at 16 megapixels** | Text to image with MiniMax H3 Image through H3 Image Sampler, at 16 megapixels on a 24 GB card with H3 Low VRAM and Free Memory. | [open](workflows/minimax-h3-image-sampler.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-image-sampler.json) |
 | <a href="workflows/images/h3-image-blank-guidance.webp"><img src="workflows/images/h3-image-blank-guidance.webp" width="240" alt="MiniMax H3 Image with blank guidance"></a> | **MiniMax H3 Image with blank guidance** | One prompt at 16 MP three ways: plain, H3 Image Blank Guidance in blank mode for clean, photographic skin, and in subtraction mode for more detail, each compared with plain. | [open](workflows/h3-image-blank-guidance.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/h3-image-blank-guidance.json) |
 |  | **MiniMax H3 Image with VisRow conditioning** | One prompt at 16 MP with MiniMax H3 Image Conditioning and with H3 Image VisRow Conditioning at strength 1, compared, then the VisRow picture edited as Picture 1 through a second VisRow node. | [open](workflows/h3-image-visrow.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/h3-image-visrow.json) |
+|  | **MiniMax H3 Image at 256 megapixels** | MiniMax H3 Image renders a background at 64 megapixels and places a reference picture's subject into it, then Tiled Captioned Custom Sampler doubles it in four 68 megapixel tiles, and the 256 megapixel master is sized down for devices. | [open](workflows/minimax-h3-image-256-megapixels.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-image-256-megapixels.json) |
 |  | **MiniMax H3 Image with a prompt enhancer** | MiniMax H3 Image text to image with a switchable prompt enhancer that expands a few words into a full caption and picks the aspect ratio, starting at 4 megapixels. | [open](workflows/image_minimax_h3_image_t2i.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/image_minimax_h3_image_t2i.json) |
 |  | **Fibo 2.0 generate and edit** | Generate Fibo 2 Prompt writes a structured caption, Fibo 2.0 Dev renders it, and Fibo 2.0 Edit Turbo changes a loaded picture from an instruction. | [open](workflows/fibo2-generate-edit.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/fibo2-generate-edit.json) |
 |  | **BluePixel text to image** | BluePixel-Turbo renders a picture from a prompt with its own loaders and scheduler. | [open](workflows/bluepixel-text-to-image.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/bluepixel-text-to-image.json) |
@@ -137,6 +138,7 @@ All 151 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **H3 scene attention** | A three-shot MiniMax H3 clip sampled with full attention and with H3 Scene Attention, each shot reading its own text, compared side by side. | [open](workflows/minimax-h3-scene-attention.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-scene-attention.json) |
 |  | **H3 World actions** | A first frame driven like a game with H3 World: walking forward, then strafing left, with a pan to the right, set on H3 World Actions' timeline. | [open](workflows/minimax-h3-world.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-world.json) |
 |  | **Structure video rendered with H3** | A grey-box square turning around a standing figure, rendered in Three, then turned into finished MiniMax H3 footage in four steps with H3 Structure Video and H3 Structure Renderer. | [open](workflows/minimax-h3-solar-renderer.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-solar-renderer.json) |
+|  | **Long structure video rendered in context windows** | An 18 second grey-box square filmed in Three and rendered as finished MiniMax H3 footage in three context windows with H3 Structure Context Windows, each window reading its own stretch of the structure video. | [open](workflows/minimax-h3-solar-renderer-context-windows.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-solar-renderer-context-windows.json) |
 |  | **H3 in four steps with PTD** | H3 PTD Patch on an fl2va model for text to video with sound, and on a ref2va model from one reference picture, each in four steps. | [open](workflows/minimax-h3-ptd.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-ptd.json) |
 |  | **Prompts built from conditioning stems** | A scene with its reference picture is saved as a stem, and Conditioning Stem Builder joins it to a sound block that it keeps as a second stem, sampled in four steps. | [open](workflows/conditioning-stems.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/conditioning-stems.json) |
 |  | **Character stems from a reference picture** | A character is saved as a stem with its reference picture two ways, with Encode Conditioning Stem and with a builder block that names a picture file, and the stem is then used in a prompt sampled in four steps. | [open](workflows/conditioning-stem-references.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/conditioning-stem-references.json) |
@@ -173,6 +175,7 @@ All 151 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 | <a href="workflows/images/restore-footage.webp"><img src="workflows/images/restore-footage.webp" width="240" alt="Restore grainy, dusty footage"></a> | **Restore grainy, dusty footage** | Video Remove Dust repairs one-frame specks from the neighbouring frames, then Video Denoise averages along the motion, each node showing the clip before and after. | [open](workflows/restore-footage.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/restore-footage.json) |
 | <a href="workflows/images/remove-object.webp"><img src="workflows/images/remove-object.webp" width="240" alt="Remove a person from a clip"></a> | **Remove a person from a clip** | Image Track Subject follows a clicked person with SAM 3, and Video Remove Object fills them in with background the other frames show, answering what no frame shows as a mask. | [open](workflows/remove-object.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/remove-object.json) |
 | <a href="workflows/images/h3-video-face-restore.webp"><img src="workflows/images/h3-video-face-restore.webp" width="240" alt="Restore a far-away face with MiniMax H3"></a> | **Restore a far-away face with MiniMax H3** | Image Track Subject follows a face up a walk-up shot, Video Track Crop holds it centred, MiniMax H3 ref2va redraws it with the clearest frame as reference, and Video Track Paste lays it back at 1x and 2x. | [open](workflows/h3-video-face-restore.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/h3-video-face-restore.json) |
+|  | **A line of dialogue overdubbed** | Audio Overdub places a new voice take under a clip's own sound, stretched to fit the line, with the original kept low beneath it, and saves the video with its new soundtrack. | [open](workflows/audio-overdub.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/audio-overdub.json) |
 
 ---
 
@@ -267,3 +270,4 @@ All 151 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **Execution Gate** | One branch passed by Execution Gate and one stopped, so everything after the closed gate is skipped. | [open](workflows/execution-gate.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/execution-gate.json) |
 |  | **Execution Gate Controlboard** | Execution Gates and an Any Gate switched on and off from one Execution Gate Controlboard. | [open](workflows/execution-gate-controlboard.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/execution-gate-controlboard.json) |
 |  | **For Loop** | A For Loop of five passes carrying a running total. | [open](workflows/loops-for-loop.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/loops-for-loop.json) |
+|  | **A picture's shape into a resolution picker** | Image Aspect Ratio picks the closest shape for two pictures and wires it into Resolution Selector (Advanced) and core Resolution Selector, each picking from its own dropdown's entries. | [open](workflows/image-aspect-ratio.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/image-aspect-ratio.json) |

@@ -31,7 +31,8 @@ class H3ImageVisRowConditioning(io.ComfyNode):
             description=(
                 "Encode a MiniMax H3 Image prompt, with up to nine reference pictures, and add picture "
                 "rows that make skin, fur and stone more photographic. Strength 1 matches reading the "
-                "prompt beside a blank picture, while Picture 1 stays free for a real reference."
+                "prompt beside a blank picture. Reference pictures count toward it, so an edit keeps "
+                "following its prompt."
             ),
             inputs=[
                 io.Clip.Input("clip", tooltip="The MiniMax H3 Image text encoder, from Load CLIP with type minimax."),
@@ -54,8 +55,9 @@ class H3ImageVisRowConditioning(io.ComfyNode):
                 io.Float.Input(
                     "strength", default=1.0, min=0.0, max=4.0, step=0.05,
                     tooltip=(
-                        "Picture rows added, in pictures' worth: `1` = 1026 rows, as a blank picture adds; "
-                        "`2` = crisper still; `0` = MiniMax H3 Image Conditioning unchanged."
+                        "Picture rows in the prompt, in pictures' worth, reference pictures counted: `1` = "
+                        "1026 rows, which one reference already holds, so an edit is left as it is; `2` = "
+                        "crisper still; `0` = none added."
                     ),
                 ),
                 io.Combo.Input(
@@ -102,7 +104,8 @@ class H3ImageVisRowConditioning(io.ComfyNode):
             clip=clip, prompt=str(prompt), width=width, height=height, vae=vae, images=images or None
         )
         positive, latent = core.args[0], core.args[1]
-        count = h3_visrow.row_count(strength)
+        held = h3_visrow.held_rows(positive)
+        count = h3_visrow.row_count(strength, held)
         if count:
             positive = h3_visrow.add_rows(positive, h3_visrow.picture_row(clip), count, placement)
 
@@ -113,6 +116,8 @@ class H3ImageVisRowConditioning(io.ComfyNode):
         facts = {"mode": "edit" if images else "generate", "size": size}
         if count:
             facts["picture rows"] = f"{count}, {placement}"
+        elif held and float(strength) > 0:
+            facts["picture rows"] = f"none added, the references hold {held}"
         if images:
             facts["references"] = ", ".join(name for name in IMAGE_SLOTS if name in images)
         run_result.publish(

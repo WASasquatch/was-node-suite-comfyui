@@ -12,6 +12,9 @@ const CLIP_LEAD = 5;
 const CLIP_TOKENS = 5;
 const TOKEN_LEAD = 2;
 
+// Frames each latent of a chunk covers after its first, which covers one.
+const LATENT_FRAMES = 4;
+
 /**
  * The clip length on the model's grid closest to a frame count.
  *
@@ -33,14 +36,15 @@ function latentsFor(frames) {
 }
 
 /**
- * Frames a count of video latents covers.
+ * Frames a count of video latents covers, counted from the start of a chunk.
  *
  * @param {number} latents - A latent count.
  * @returns {number} The frame count.
  */
 function framesIn(latents) {
-  if (latents <= TOKEN_LEAD) return Math.round((latents * CLIP_LEAD) / TOKEN_LEAD);
-  return CLIP_LEAD + Math.round(((latents - TOKEN_LEAD) * CLIP_FRAMES) / CLIP_TOKENS);
+  const whole = Math.floor(latents / CLIP_TOKENS);
+  const rest = latents - whole * CLIP_TOKENS;
+  return whole * CLIP_FRAMES + (rest ? 1 + (rest - 1) * LATENT_FRAMES : 0);
 }
 
 /**

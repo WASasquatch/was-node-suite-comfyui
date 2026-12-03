@@ -10,7 +10,9 @@ import weakref
 
 import torch
 
-__all__ = ["AFTER", "BEFORE", "PLACEMENTS", "ROWS_PER_PICTURE", "add_rows", "picture_row", "row_count"]
+__all__ = [
+    "AFTER", "BEFORE", "PLACEMENTS", "ROWS_PER_PICTURE", "add_rows", "held_rows", "picture_row", "row_count",
+]
 
 #: Vision rows a 1024 px picture adds to the text span, its start and end marks included.
 ROWS_PER_PICTURE = 1026
@@ -32,9 +34,22 @@ PLACEMENTS = (AFTER, BEFORE)
 _ROWS: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
 
 
-def row_count(strength: float) -> int:
-    """Rows for ``strength``, where ``1`` is one picture's worth."""
-    return max(0, int(round(float(strength) * ROWS_PER_PICTURE)))
+def row_count(strength: float, held: int = 0) -> int:
+    """Rows to add for ``strength``, where ``1`` is one picture's worth.
+
+    Args:
+        strength: Picture rows wanted in the text span, in pictures' worth.
+        held: Vision rows the span already holds, from reference pictures.
+    """
+    return max(0, int(round(float(strength) * ROWS_PER_PICTURE)) - max(0, int(held)))
+
+
+def held_rows(conditioning: list) -> int:
+    """Vision rows the first entry's text span holds, ``0`` with no reference pictures."""
+    if not conditioning:
+        return 0
+    tags = conditioning[0][1].get("minimax_token_tags")
+    return 0 if tags is None else int((tags.reshape(-1) == 0).sum())
 
 
 def picture_row(clip) -> torch.Tensor:

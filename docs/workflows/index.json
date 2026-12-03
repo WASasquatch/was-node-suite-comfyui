@@ -35,6 +35,12 @@
       "description": "One prompt at 16 MP with MiniMax H3 Image Conditioning and with H3 Image VisRow Conditioning at strength 1, compared, then the VisRow picture edited as Picture 1 through a second VisRow node."
     },
     {
+      "file": "minimax-h3-image-256-megapixels.json",
+      "section": "Image generation and sampling",
+      "title": "MiniMax H3 Image at 256 megapixels",
+      "description": "MiniMax H3 Image renders a background at 64 megapixels and places a reference picture's subject into it, then Tiled Captioned Custom Sampler doubles it in four 68 megapixel tiles, and the 256 megapixel master is sized down for devices."
+    },
+    {
       "file": "image_minimax_h3_image_t2i.json",
       "section": "Image generation and sampling",
       "title": "MiniMax H3 Image with a prompt enhancer",
@@ -417,6 +423,12 @@
       "section": "MiniMax H3 video",
       "title": "Structure video rendered with H3",
       "description": "A grey-box square turning around a standing figure, rendered in Three, then turned into finished MiniMax H3 footage in four steps with H3 Structure Video and H3 Structure Renderer."
+    },
+    {
+      "file": "minimax-h3-solar-renderer-context-windows.json",
+      "section": "MiniMax H3 video",
+      "title": "Long structure video rendered in context windows",
+      "description": "An 18 second grey-box square filmed in Three and rendered as finished MiniMax H3 footage in three context windows with H3 Structure Context Windows, each window reading its own stretch of the structure video."
     },
     {
       "file": "minimax-h3-ptd.json",
@@ -887,6 +899,12 @@
       "description": "A For Loop of five passes carrying a running total."
     },
     {
+      "file": "image-aspect-ratio.json",
+      "section": "Logic, loops and apps",
+      "title": "A picture's shape into a resolution picker",
+      "description": "Image Aspect Ratio picks the closest shape for two pictures and wires it into Resolution Selector (Advanced) and core Resolution Selector, each picking from its own dropdown's entries."
+    },
+    {
       "file": "color-management.json",
       "section": "Colour, HDR and scopes",
       "title": "Camera log to SDR and HDR10",
@@ -915,6 +933,12 @@
       "section": "Video editing and restoration",
       "title": "Restore a far-away face with MiniMax H3",
       "description": "Image Track Subject follows a face up a walk-up shot, Video Track Crop holds it centred, MiniMax H3 ref2va redraws it with the clearest frame as reference, and Video Track Paste lays it back at 1x and 2x."
+    },
+    {
+      "file": "audio-overdub.json",
+      "section": "Video editing and restoration",
+      "title": "A line of dialogue overdubbed",
+      "description": "Audio Overdub places a new voice take under a clip's own sound, stretched to fit the line, with the original kept low beneath it, and saves the video with its new soundtrack."
     },
     {
       "file": "portrait-retouch.json",

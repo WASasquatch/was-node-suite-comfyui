@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **790** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **795** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-703 of them load in a fresh install. The other 87 wait behind a switch that starts off.
+708 of them load in a fresh install. The other 87 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,14 +12,14 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 542 |
+| [Always loaded](#always-loaded) | always on | 546 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`legacy.cache`](#legacycache) | off | 2 |
 | [`legacy.debug`](#legacydebug) | off | 2 |
 | [`legacy.dupes`](#legacydupes) | off | 1 |
 | [`legacy.superseded`](#legacysuperseded) | off | 1 |
-| [`features.audio`](#featuresaudio) | on | 39 |
+| [`features.audio`](#featuresaudio) | on | 40 |
 | [`features.blip`](#featuresblip) | on | 2 |
 | [`features.clipseg`](#featuresclipseg) | on | 3 |
 | [`features.diffusers`](#featuresdiffusers) | on | 2 |
@@ -41,13 +41,13 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-542 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+546 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
 - [WAS Suite/3D/Model](#was-suite3dmodel) (6)
 - [WAS Suite/3D/Point Cloud](#was-suite3dpoint-cloud) (6)
-- [WAS Suite/Animation](#was-suiteanimation) (34)
+- [WAS Suite/Animation](#was-suiteanimation) (35)
 - [WAS Suite/Archive](#was-suitearchive) (9)
 - [WAS Suite/Conditioning](#was-suiteconditioning) (6)
 - [WAS Suite/Conditioning/Stems](#was-suiteconditioningstems) (5)
@@ -75,9 +75,9 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Latent](#was-suitelatent) (4)
 - [WAS Suite/Latent/Generate](#was-suitelatentgenerate) (1)
 - [WAS Suite/Latent/Transform](#was-suitelatenttransform) (3)
-- [WAS Suite/Latent/Video](#was-suitelatentvideo) (29)
+- [WAS Suite/Latent/Video](#was-suitelatentvideo) (30)
 - [WAS Suite/LoRA](#was-suitelora) (1)
-- [WAS Suite/Loaders](#was-suiteloaders) (8)
+- [WAS Suite/Loaders](#was-suiteloaders) (9)
 - [WAS Suite/Logic](#was-suitelogic) (6)
 - [WAS Suite/Logic/Boolean](#was-suitelogicboolean) (16)
 - [WAS Suite/Logic/Loop](#was-suitelogicloop) (6)
@@ -85,7 +85,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Number](#was-suitenumber) (5)
 - [WAS Suite/Number/Operations](#was-suitenumberoperations) (19)
 - [WAS Suite/Sampling](#was-suitesampling) (41)
-- [WAS Suite/Text](#was-suitetext) (13)
+- [WAS Suite/Text](#was-suitetext) (14)
 - [WAS Suite/Text/Dictionary](#was-suitetextdictionary) (7)
 - [WAS Suite/Text/List](#was-suitetextlist) (12)
 - [WAS Suite/Text/Operations](#was-suitetextoperations) (7)
@@ -952,7 +952,7 @@ Make a camera move, such as a push in, truck, crane, pan or orbit, as one camera
 <details>
 <summary><b>Point Cloud From Depth</b></summary>
 
-Lift a picture, or a video's frames placed by DA3 Inference in multi-view mode, into a coloured point cloud to fly a camera through. Each later picture, and each picture added to a wired point cloud, is scaled to meet it and fills only what it lacked. A video's moving people can be held frame by frame.
+Lift a picture, or a video's frames placed by Run Depth Anything 3 in multi-view mode, into a coloured point cloud to fly a camera through. Each later picture, and each picture added to a wired point cloud, is scaled to meet it and fills only what it lacked. A video's moving people can be held frame by frame.
 
 | | |
 |---|---|
@@ -962,7 +962,7 @@ Lift a picture, or a video's frames placed by DA3 Inference in multi-view mode, 
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `geometry` | `MOGE_GEOMETRY,DA3_GEOMETRY` | Yes |  |  | Depth for each picture, from MoGe Inference or DA3 Inference. DA3 in multi-view mode also places each picture's camera. |
+| `geometry` | `MOGE_GEOMETRY,DA3_GEOMETRY` | Yes |  |  | Depth for each picture, from Run MoGe Inference or Run Depth Anything 3. Depth Anything 3 in multi-view mode also places each picture's camera. |
 | `stride` | `INT` | Yes | 1 |  | 1 = a point per pixel; 2 = every second pixel each way, a quarter of the points. Raise it for large or many pictures. Holes filled in a wired point_cloud take every pixel. |
 | `edge_cut` | `FLOAT` | Yes | 0.04 |  | Drops pixels whose depth jumps by more than this share to a neighbour, the smeared points between a subject and what is behind it. 0 = keep all; 0.04 = typical. |
 | `add` | `COMBO` | Yes | holes | `holes`, `everything` | With point_cloud wired: `holes` = add points only where the cloud showed nothing from that camera; `everything` = add every point. |
@@ -1335,6 +1335,50 @@ Keep a smaller set of frames from an image batch: evenly spaced, the first, midd
 | Name | Type | What it is |
 |---|---|---|
 | `images` | `IMAGE` | The frames that were kept, in order. |
+
+</details>
+
+<a id="node-wasvideobrandcard"></a>
+<details>
+<summary><b>Video Brand Card</b></summary>
+
+Draw a brand card of a logo, a headline and a smaller line on a clip: over its closing or opening frames with the picture still showing, or as a full-frame bumper added before or after it. The card fades or cuts in, and wired audio gains matching silence.
+
+| | |
+|---|---|
+| Node id | `WASVideoBrandCard` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `images` | `IMAGE` | Yes |  |  | The frames to draw on, in playback order, frame 0 at 0 seconds. |
+| `fps` | `FLOAT` | Yes | 0.0 |  | The clip's frame rate: 23.976, 24, 25. Sets how many frames duration and transition last. Wire Video Metadata's fps; 0 = not set, refused. |
+| `headline` | `STRING` | Yes |  |  | The bold line under the logo: `Taste the sun.` Empty leaves it out. |
+| `subline` | `STRING` | Yes |  |  | The smaller line under the headline: `In stores now.` Empty leaves it out. |
+| `placement` | `COMBO` | Yes | lower third | `lower third`, `upper third`, `centre`, `full frame` | `lower third`, `upper third`, `centre` = a rounded panel fitted to its content, the picture showing around it; `full frame` = the panel covers the frame, a bumper. |
+| `timing` | `COMBO` | Yes | over the ending | `over the ending`, `over the opening`, `after the clip`, `before the clip` | `over the ending`, `over the opening` = drawn on the clip's own last or first frames; `after the clip`, `before the clip` = frames added, holding the last or first frame under the card. |
+| `duration` | `FLOAT` | Yes | 2.0 |  | Seconds the card holds: 2 = 48 frames at 24 fps. `before the clip` and `after the clip` add this many seconds to the clip; 0 = no card. |
+| `transition` | `FLOAT` | Yes | 0.5 |  | Seconds the card takes to fade in or out against the moving picture: 0.5 = a brisk dissolve; 0 = a cut. |
+| `font` | `COMBO,STRING` | Yes | DejaVu Sans |  | Typeface, from the same menu as Image Draw Text. The headline uses the face's Bold file where one exists. A wired path, such as `E:\images\cat.png`, works too. |
+| `size` | `FLOAT` | Yes | 4.0 |  | Headline size as percent of the frame height: 4 = 43 px at 1080p. The smaller line is 62% of it. |
+| `logo_size` | `FLOAT` | Yes | 40.0 |  | Logo width as percent of the frame width, its empty border trimmed first: 40 = a clear mark in a panel; 70 = fills a bumper. Held to half the frame height. |
+| `logo_key` | `COMBO` | Yes | white background | `white background`, `black background`, `none` | How a logo with no mask is cut out: `white background` = white drops away; `black background` = black drops away; `none` = the whole picture is laid down. |
+| `text_color` | `STRING` | Yes | #111111 |  | Headline colour; the smaller line is drawn in it at 82%: #111111, #14532D, #FFFFFF. |
+| `panel_color` | `STRING` | Yes | #FFFFFFEB |  | Panel colour, #RRGGBBAA for its strength: #FFFFFFEB = white at 92%; #FFFFFFFF = solid white; #101318E0 = near black; #00000000 = no panel. |
+| `offset` | `FLOAT` | Yes | 8.0 |  | Distance from the top or bottom frame edge to the panel, as percent of the frame height: 8 = above a phone's controls. Read by `lower third` and `upper third`. |
+| `safe_margin` | `FLOAT` | Yes | 5.0 |  | Space kept clear at every edge, as percent of the frame: 5 = EBU R95 graphics safe; 10 = title safe. |
+| `logo` | `IMAGE` | No |  |  | The logo picture, drawn above the lines. Leave empty for text alone. |
+| `logo_mask` | `MASK` | No |  |  | The logo's own coverage, white where it shows. Used in place of logo_key. |
+| `audio` | `AUDIO` | No |  |  | The clip's sound. `before the clip` and `after the clip` add silence to match the frames added. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `images` | `IMAGE` | The frames with the card drawn on. `before the clip` and `after the clip` add duration's frames. |
+| `audio` | `AUDIO` | The sound, silent where frames were added. Empty when no audio is wired. |
+| `still` | `IMAGE` | One frame with the card fully shown. |
 
 </details>
 
@@ -2589,7 +2633,7 @@ Encode a prompt with CLIP after substituting Noodle Soup Prompts terminology or 
 <details>
 <summary><b>H3 Image VisRow Conditioning</b></summary>
 
-Encode a MiniMax H3 Image prompt, with up to nine reference pictures, and add picture rows that make skin, fur and stone more photographic. Strength 1 matches reading the prompt beside a blank picture, while Picture 1 stays free for a real reference.
+Encode a MiniMax H3 Image prompt, with up to nine reference pictures, and add picture rows that make skin, fur and stone more photographic. Strength 1 matches reading the prompt beside a blank picture. Reference pictures count toward it, so an edit keeps following its prompt.
 
 | | |
 |---|---|
@@ -2603,7 +2647,7 @@ Encode a MiniMax H3 Image prompt, with up to nine reference pictures, and add pi
 | `prompt` | `STRING` | Yes |  |  | What to make, or the edit, naming references as <Picture 1>, <Picture 2>: `Put the hat from <Picture 2> on the man in <Picture 1>`. |
 | `width` | `INT` | Yes | 0 |  | Width of the picture: `0` = image_1's width after its reference scaling, or 2048 without references. |
 | `height` | `INT` | Yes | 0 |  | Height of the picture: `0` = image_1's height after its reference scaling, or 2048 without references. |
-| `strength` | `FLOAT` | Yes | 1.0 |  | Picture rows added, in pictures' worth: `1` = 1026 rows, as a blank picture adds; `2` = crisper still; `0` = MiniMax H3 Image Conditioning unchanged. |
+| `strength` | `FLOAT` | Yes | 1.0 |  | Picture rows in the prompt, in pictures' worth, reference pictures counted: `1` = 1026 rows, which one reference already holds, so an edit is left as it is; `2` = crisper still; `0` = none added. |
 | `placement` | `COMBO` | Yes | after prompt | `after prompt`, `before prompt` | `after prompt` = the rows follow the prompt; `before prompt` = between the reference pictures and the prompt. |
 | `vae` | `VAE` | No |  |  | The MiniMax H3 Image VAE. With it the reference pictures are also anchored as latents. |
 | `image_1` | `IMAGE` | No |  |  | Picture 1 in the prompt, and the picture an edit changes. |
@@ -4573,7 +4617,7 @@ Move colour in the shadows, midtones and highlights of a frame separately, the w
 <details>
 <summary><b>Image Color Match</b></summary>
 
-Match a batch's colour to one reference, in one fixed transform applied to every frame, so the result cannot flicker.
+Match a batch's colour and tone to one reference with one fixed transform applied to every frame, so the result cannot flicker. The `tonal` method keeps black and white points and colours shadows, midtones and highlights each to the reference's own.
 
 | | |
 |---|---|
@@ -4585,10 +4629,10 @@ Match a batch's colour to one reference, in one fixed transform applied to every
 |---|---|---|---|---|---|
 | `images` | `IMAGE` | Yes |  |  | Batch to correct; IMAGE. Every frame gets the same transform. |
 | `reference` | `IMAGE` | Yes |  |  | Target colour; IMAGE. A batch is pooled into one distribution, not just its first frame. |
-| `method` | `COMBO` | Yes | mkl | `mkl`, `reinhard`, `histogram` | `mkl`: matches full covariance, keeps hue accurate. `reinhard`: matches mean/std per channel, cheap, can shift hue. `histogram`: matches the whole tonal curve, fixes contrast/gamma too, can blotch without regrain_strength. |
-| `color_space` | `COMBO` | Yes | Lab | `RGB`, `Lab` | `Lab` separates brightness from colour, so `mkl` and `histogram` hold hue steadier. `RGB` is cheaper and skips a colour-space round trip. |
+| `method` | `COMBO` | Yes | tonal | `tonal`, `mkl`, `reinhard`, `histogram` | `tonal`: tone curve with black and white kept, then colour per shadow, midtone and highlight band, in Lab. `mkl`: full covariance, accurate hue. `reinhard`: mean/std per channel, can shift hue. `histogram`: whole curve per channel, can blotch without regrain_strength. |
+| `color_space` | `COMBO` | Yes | Lab | `RGB`, `Lab` | `Lab` separates brightness from colour, so `mkl` and `histogram` hold hue steadier. `RGB` is cheaper and skips a colour-space round trip. `tonal` always uses Lab. |
 | `strength` | `FLOAT` | Yes | 1.0 |  | How much of the match applies; FLOAT. 0 = unchanged, 1 = full match. |
-| `luminance_only` | `BOOLEAN` | Yes | False |  | `reinhard` only: match brightness, leave the batch's own colour cast alone. No effect on `mkl` or `histogram`. |
+| `luminance_only` | `BOOLEAN` | Yes | False |  | `tonal` and `reinhard`: match brightness, leave the batch's own colour cast alone. No effect on `mkl` or `histogram`. |
 | `regrain_strength` | `FLOAT` | Yes | 0.0 |  | `histogram` only: blend back this much of each pixel's original local value, to fix banding. No effect on `mkl` or `reinhard`. |
 
 **Outputs**
@@ -7265,7 +7309,7 @@ Work out the colour grade that takes one image to another and bake it into a LUT
 |---|---|---|---|---|---|
 | `source` | `IMAGE` | Yes |  |  | The ungraded look, usually a frame straight out of your pipeline. The LUT maps colours from here to the reference. |
 | `reference` | `IMAGE` | Yes |  |  | The look to capture. A batch is pooled into one distribution, so several frames describe a target grade rather than one shot. |
-| `method` | `COMBO` | Yes | mkl | `mkl`, `reinhard`, `histogram` | How the grade is measured. `mkl` matches the full colour covariance and suits most looks. `reinhard` matches mean and spread per channel, which is gentler. `histogram` matches the whole distribution and is the strongest and the most likely to posterise. |
+| `method` | `COMBO` | Yes | mkl | `tonal`, `mkl`, `reinhard`, `histogram` | How the grade is measured. `tonal`: tone curve with black and white kept, then colour per tonal band, in Lab. `mkl`: full colour covariance, suits most looks. `reinhard`: mean and spread per channel, gentler. `histogram`: whole distribution, strongest, most likely to posterise. |
 | `color_space` | `COMBO` | Yes | RGB | `RGB`, `Lab` | Where the match is measured. `RGB` is direct. `Lab` separates lightness from colour, which usually holds skin tones better. |
 | `size` | `COMBO` | Yes | 33 | `17`, `33`, `65` | Edge length of the cube. 33 is the usual choice and what most grading software writes. 65 is finer and eight times the data; 17 is coarser and can band on a smooth sky. |
 | `strength` | `FLOAT` | Yes | 1.0 |  | How much of the measured grade to bake in. 1.0 is the full match, 0.5 bakes it at half power, and 0.0 writes the identity LUT. |
@@ -10720,6 +10764,54 @@ Lay one long soundtrack, a music bed or a recorded dialogue, under a MiniMax H3 
 
 </details>
 
+<a id="node-wash3structurecontextwindows"></a>
+<details>
+<summary><b>H3 Structure Context Windows</b></summary>
+
+Render a structure video longer than one pass with H3 Structure Renderer, as overlapping windows sampled one after another, each reading its own stretch of the structure video. Sample its outputs with KSampler: lcm, simple, 4 steps, cfg 1.
+
+| | |
+|---|---|
+| Node id | `WASH3StructureContextWindows` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | MiniMax H3 from H3 Structure Renderer, with both LoRAs and the held soundtrack. |
+| `clip` | `CLIP` | Yes |  |  | MiniMax H3's text encoder, as Load CLIP with qwen3vl_32b_minimax_h3_int8_convrot. |
+| `vae` | `VAE` | Yes |  |  | The H3 video VAE, as Load VAE with minimax_h3_video_vae_fp16. |
+| `structure` | `IMAGE` | Yes |  |  | The structure video: a grey box, a segmentation, skeletons, depth or a sketch, as Three Render's images or Load Video. Cropped to 16:9 or 9:16 at the centre. |
+| `structure_type` | `COMBO` | Yes | grey box |  | What the structure video shows; picks the trained sentences naming it. `described below` = looks_like and not_shown; `prompt as written` = description is the whole prompt. |
+| `summary` | `STRING` | Yes |  |  | One paragraph: who does what and how the camera moves, as 'A courier cycles down a rainy street at night; the camera tracks beside her.' |
+| `description` | `STRING` | Yes |  |  | 350 to 500 words: the look first (style, light, weather), then [Shot 1] and what is seen, in order. Later shots open '[Shot 2] At 00:03.500, ...'. |
+| `soundscape` | `STRING` | Yes | N/A |  | The ambience in a sentence, as 'rain on tarmac and distant traffic'; N/A = none. |
+| `length` | `INT` | Yes | 600 |  | Frames to render at 24 fps, at most the structure video's; snapped down to 17n + 5. `600` = 25 s; `1450` = 60 s. |
+| `context_length` | `INT` | Yes | 158 |  | Frames one window covers, on 17n + 5: `158` = 6.6 s, as trained; `362` = 15 s, fewer joins and more memory. A clip no longer than this renders in one pass. |
+| `context_overlap` | `INT` | Yes | 22 |  | Frames a window keeps from the one before, on 17n + 5: `22` = default; `39` = a longer run-in, for fast motion. |
+| `anchor_frame` | `BOOLEAN` | Yes | False |  | `false` = default, a window sees only the frames it keeps from the one before; `true` = each window also opens on the clip's first frame, held, which keeps the look steady over a long clip. |
+| `fps` | `FLOAT` | Yes | 24.0 |  | Rate the structure video was made at; frames are dropped or held onto 24 fps. 24 = as is. |
+| `width` | `INT` | Yes | 0 |  | 0 = 1344 for a wide structure video, 768 for a tall one, as trained; else a multiple of 32. |
+| `height` | `INT` | Yes | 0 |  | 0 = 768 for a wide structure video, 1344 for a tall one, as trained; else a multiple of 32. |
+| `looks_like` | `STRING` | Yes |  |  | For `described below`: what the structure video looks like, as 'a black pencil line sketch of the scene on white paper'. |
+| `not_shown` | `STRING` | Yes |  |  | For `described below`: what of its look must not appear, as 'the pencil lines and white paper'. |
+| `encoding` | `COMBO` | Yes | as trained | `as trained`, `posterior mean` | `as trained` = latents drawn from the VAE's posterior at seed 42, as the LoRAs saw them; `posterior mean` = the VAE's mean, as core's encode gives. |
+| `first_frame` | `IMAGE` | No |  |  | The shot's first frame, already in the finished look; its first picture is used. Unwired = the prompt alone sets the look. |
+| `structure_vae` | `VAE` | No |  |  | A VAE that encodes the structure video in place of vae, as taeh3: much faster, a little less exact. The first frame keeps vae. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model set to sample in these windows, for KSampler. |
+| `positive` | `CONDITIONING` | Each window's prompt and stretch of the structure video, in the order the windows take them. |
+| `negative` | `CONDITIONING` | The same with the prompts zeroed, for KSampler's negative; at cfg 1 it is never sampled. |
+| `latent` | `LATENT` | An empty video and sound latent as long as the whole render, for KSampler. |
+| `prompt` | `STRING` | The six-part prompt of the first window as the text encoder read it. |
+| `report` | `STRING` | Each window's frames and time, one a line. |
+
+</details>
+
 <a id="node-wash3structurevideo"></a>
 <details>
 <summary><b>H3 Structure Video</b></summary>
@@ -11741,6 +11833,36 @@ Build an EMA-VFI network for EMA-VFI Frame Interpolation. The network is kept fo
 | Name | Type | What it is |
 |---|---|---|
 | `ema_vfi_model` | `EMA_VFI_MODEL` | The built network, for the ema_vfi_model input of EMA-VFI Frame Interpolation. |
+
+</details>
+
+<a id="node-wash3steppevae"></a>
+<details>
+<summary><b>H3 Steppe VAE</b></summary>
+
+A MiniMax H3 Image VAE that encodes as usual and decodes through a Steppe translator and a FLUX.2 VAE for finer detail, keeping the H3 decode's colour, in tiles on large pictures. Wire it wherever an H3 Image VAE decodes, the tiled samplers included.
+
+| | |
+|---|---|
+| Node id | `WASH3SteppeVAE` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `vae` | `VAE` | Yes |  |  | The MiniMax H3 Image VAE, which still encodes. |
+| `translator_name` | `COMBO,STRING` | Yes |  |  | The H3 Image to FLUX.2 translator, from ComfyUI/models/latent_upscale_models: `steppe_h3_to_flux_2_200M_1step.safetensors` = default, one step; fetched on first use with features.network on. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
+| `flux_vae` | `VAE` | Yes |  |  | The FLUX.2 VAE the translated latent decodes with, such as flux2-vae_small. |
+| `tile` | `INT` | Yes | 128 |  | Latent cells one translated tile spans, grown by up to a tenth to need fewer: `128` = 2048 pixels; larger = fewer seams, more memory. |
+| `overlap` | `INT` | Yes | 16 |  | Latent cells neighbouring tiles share and blend over: `16` = 256 pixels; `0` = hard joins. |
+| `seed` | `INT` | Yes | 0 |  | Seed of the translator's noise: `0` = the first; the same seed gives the same decode. |
+| `colour_from` | `COMBO` | Yes | H3 | `H3`, `FLUX.2` | Where colour and tone come from: `H3` = the H3 decode, with FLUX.2's detail finer than 16 pixels; `FLUX.2` = FLUX.2 alone, which can drift between tiles on large pictures. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `vae` | `VAE` | The H3 Image VAE, decoding through FLUX.2. |
 
 </details>
 
@@ -12800,7 +12922,7 @@ Pass one of two values on, chosen by a boolean, whatever type they are. The unse
 <details>
 <summary><b>Any Switch (First Connected)</b></summary>
 
-Pass the first connected input on, whatever type it is. Slots are tried in order, input_a to input_z, and the earliest one still connected is the one that leaves, so muting a branch falls through to the next without any rewiring. Only that branch is evaluated, so the work behind the rest is skipped.
+Pass the first connected input on, whatever type it is. Slots are tried in order, input_a to input_z, so muting a branch falls through to the next without rewiring, and only that branch is evaluated. With nothing connected or nothing arriving, nothing is passed on, for an optional input downstream.
 
 | | |
 |---|---|
@@ -12841,8 +12963,8 @@ Pass the first connected input on, whatever type it is. Slots are tried in order
 
 | Name | Type | What it is |
 |---|---|---|
-| `output` | `COMFY_MATCHTYPE_V3` | The branch that answered, typed to whatever was connected. |
-| `resolved_index` | `INT` | Which slot answered, counting the slots on the node from 0: input_a = 0, input_c = 2. With input_a and input_b muted, this reads 2. |
+| `output` | `COMFY_MATCHTYPE_V3` | The branch that answered, typed to whatever was connected. Empty when nothing is connected or nothing arrives, which an optional input reads as unset. |
+| `resolved_index` | `INT` | Which slot answered, counting the slots on the node from 0: input_a = 0, input_c = 2. With input_a and input_b muted, this reads 2; -1 = nothing answered. |
 | `count` | `INT` | How many slots are still connected. Muting the node feeding a slot drops it by one: 3 wired with 1 muted reads 2. |
 
 </details>
@@ -13244,7 +13366,7 @@ Read a hand-drawn curve as numbers, walking minimum to maximum by step, so its s
 <details>
 <summary><b>Image Aspect Ratio</b></summary>
 
-Measure an image, or a given width and height, and report the shape of it: the ratio as a number, its common form such as 16:9, and whether it is landscape, portrait or square.
+Measure an image, or a given width and height, and report its shape: the ratio as a number, its common form such as 16:9, and whether it is landscape, portrait or square. aspect_ratio hands the closest entry to an aspect ratio dropdown, such as Resolution Selector (Advanced)'s, so a new frame keeps the picture's shape.
 
 | | |
 |---|---|
@@ -13257,6 +13379,7 @@ Measure an image, or a given width and height, and report the shape of it: the r
 | `image` | `IMAGE` | No |  |  | The image to measure. Only needed when width and height are not both given; with no image and no pair of sizes the node stops with an error. A batch is measured at its first image, since each output carries one value. |
 | `width` | `NUMBER,INT,FLOAT` | No |  |  | Width in pixels, measured instead of the image. It is used only when height is given too, and a value of 0 counts as not given. |
 | `height` | `NUMBER,INT,FLOAT` | No |  |  | Height in pixels, measured instead of the image. It is used only when width is given too, and a value of 0 counts as not given. |
+| `choices` | `STRING` | No |  |  | The entries aspect_ratio picks from, one a line, as `16:9`. Filled in from the dropdown aspect_ratio is wired to; empty = Resolution Selector (Advanced)'s shapes. |
 
 **Outputs**
 
@@ -13269,6 +13392,7 @@ Measure an image, or a given width and height, and report the shape of it: the r
 | `aspect_type` | `STRING` | The orientation as a word: 'landscape', 'portrait' or 'square', ready to drop into a prompt or a file name. |
 | `is_landscape_float` | `FLOAT` | The same landscape flag as 1.0 or 0.0. |
 | `is_landscape_int` | `INT` | The same landscape flag as 1 or 0, on an INT socket. |
+| `aspect_ratio` | `COMBO` | The closest dropdown entry to the shape, as `3:2`, for a dropdown such as Resolution Selector (Advanced)'s aspect_ratio. |
 
 </details>
 
@@ -14348,7 +14472,7 @@ Put a LoRA on MiniMax H3's sound tokens alone, so the picture keeps the model's 
 <details>
 <summary><b>H3 Sparse Attention</b></summary>
 
-Run MiniMax H3's attention block-sparse with Sol-Attn, SLA or VSA, faster and lighter on VRAM, while chosen layers stay dense on the model's own attention backend. The layers H3's video suffers most for stay dense by default. Sparse layers compute in INT8, which softens detail.
+Run MiniMax H3's attention block-sparse with Spark, Sol-Attn, SLA or VSA for faster steps, while chosen layers stay dense on the model's own backend. Spark keeps the model's precision and summarises the tiles it skips; the others compute in INT8, which softens detail.
 
 | | |
 |---|---|
@@ -14359,7 +14483,7 @@ Run MiniMax H3's attention block-sparse with Sol-Attn, SLA or VSA, faster and li
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA. |
-| `method` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `sol-attn` = default, an adaptive threshold per head, for any H3 weights; `sla` = a fixed share of blocks, for SLA-distilled LoRAs; `vsa` = video cubes plus a learned coarse branch, for FastH3 weights. |
+| `method` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `sol-attn` = default, adaptive threshold per head, INT8; `sla` = fixed share of blocks, for SLA-distilled LoRAs; `vsa` = for FastH3 weights; `spark` = tiles grouped by content, skipped tiles summarised, full precision, closest to dense; compiles on first use. |
 | `layers` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `balanced` = default, layers 39-42 and 49 dense, 2.3x faster steps with sol-attn tau 1 on an RTX 4090; `careful` = 0-1, 37-43 and 49 dense, about 2x; `fastest` = every layer sparse, 2.7x, softest; `manual` = type layer_plan. |
 | `start_percent` | `FLOAT` | Yes | 0.2 |  | Point in the schedule sparse attention starts: `0.2` = default, the first fifth of the steps dense; `0` = every step sparse. |
 | `end_percent` | `FLOAT` | Yes | 1.0 |  | Point in the schedule sparse attention stops: `1.0` = the last step. |
@@ -15011,6 +15135,8 @@ Upscale and refine a picture or latent in overlapping tiles from a guider, sampl
 | `affine_options` | `DICT` | No |  |  | Pattern parameters and mask shaping from an Affine Options node. Leave it unwired and every value takes its default. A pattern set there wins over the pattern widget. |
 | `system_prompt` | `STRING` | No | You write the prompt an image model uses to repaint a crop of a larger picture. - You are shown the whole picture with its tiles ruled and numbered and the crop's tile outlined in yellow, and the crop itself at full detail. Describe only what lies inside the crop. - Name each subject and object inside the crop, largest first, including any only partly in frame. For each, say which part of it shows, where that part sits within the frame and how much of the frame it fills. For a person or animal only partly in the crop, name exactly which part of the body shows and whose it is, as the whole picture shows it. Then describe their surfaces, textures, colours and lighting, and any legible text in double quotes. - Use the whole picture and the overview only to recognise and name what the crop shows. Most of what they show lies outside the crop. Never name anything that is not inside it. - Keep the medium and style of the whole picture. - Where the crop holds only empty background, sky, water or a plain surface, name that surface and its colour in a few words. - Describe what is there directly. Write one plain paragraph of at most 60 words, with no preamble and no list. Never write the words tile, crop, overview, outlined, numbered, attached or image, and never say where the crop sits in the whole picture. |  | The rules each tile's caption is written under. A line such as `Name every plant species you can identify.` adds a rule. |
 | `stages` | `INT` | No | 1 |  | Passes that reach upscale_by, each enlarging by the same factor and re-captioning before it refines: `1` = one pass; `2` at upscale_by `4.0` = two 2x passes. At upscale_by `1.0` each stage refines the last one again at the same size. |
+| `renoise` | `FLOAT` | No | 0.0 |  | Starts sampling this share of the way higher toward pure noise, one step added, so the model redraws detail an upscale left smooth: `0` = off; `0.3` = a firm push; `1` = from noise. |
+| `renoise_band` | `COMBO` | No | fine detail | `fine detail`, `everything` | What renoise redraws: `fine detail` = detail only, the picture's shapes and colour held at every step; `everything` = the whole picture, which can move them. |
 
 **Outputs**
 
@@ -15059,6 +15185,8 @@ Upscale and refine a picture or latent in overlapping tiles sampled together, so
 | `affine_options` | `DICT` | No |  |  | Pattern parameters and mask shaping from an Affine Options node. Leave it unwired and every value takes its default. A pattern set there wins over the pattern widget. |
 | `system_prompt` | `STRING` | No | You write the prompt an image model uses to repaint a crop of a larger picture. - You are shown the whole picture with its tiles ruled and numbered and the crop's tile outlined in yellow, and the crop itself at full detail. Describe only what lies inside the crop. - Name each subject and object inside the crop, largest first, including any only partly in frame. For each, say which part of it shows, where that part sits within the frame and how much of the frame it fills. For a person or animal only partly in the crop, name exactly which part of the body shows and whose it is, as the whole picture shows it. Then describe their surfaces, textures, colours and lighting, and any legible text in double quotes. - Use the whole picture and the overview only to recognise and name what the crop shows. Most of what they show lies outside the crop. Never name anything that is not inside it. - Keep the medium and style of the whole picture. - Where the crop holds only empty background, sky, water or a plain surface, name that surface and its colour in a few words. - Describe what is there directly. Write one plain paragraph of at most 60 words, with no preamble and no list. Never write the words tile, crop, overview, outlined, numbered, attached or image, and never say where the crop sits in the whole picture. |  | The rules each tile's caption is written under. A line such as `Name every plant species you can identify.` adds a rule. |
 | `stages` | `INT` | No | 1 |  | Passes that reach upscale_by, each enlarging by the same factor and re-captioning before it refines: `1` = one pass; `2` at upscale_by `4.0` = two 2x passes. At upscale_by `1.0` each stage refines the last one again at the same size. |
+| `renoise` | `FLOAT` | No | 0.0 |  | Starts sampling this share of the way higher toward pure noise, one step added, so the model redraws detail an upscale left smooth: `0` = off; `0.3` = a firm push; `1` = from noise. |
+| `renoise_band` | `COMBO` | No | fine detail | `fine detail`, `everything` | What renoise redraws: `fine detail` = detail only, the picture's shapes and colour held at every step; `everything` = the whole picture, which can move them. |
 
 **Outputs**
 
@@ -15201,6 +15329,40 @@ Write the JSON caption Fibo 2.0 reads, with the language model inside a CLIP: fr
 
 </details>
 
+<a id="node-wash3adspotprompt"></a>
+<details>
+<summary><b>MiniMax H3 Ad Spot Prompt</b></summary>
+
+Assemble a MiniMax H3 prompt for a short ad from a JSON shot plan, as the MiniMax H3 Ad Spot Planner system prompt has a vision model write: the right alignment line for one frame or two, the three fields H3 reads, each beat on its seconds, and the spoken line tagged and timed to its words.
+
+| | |
+|---|---|
+| Node id | `WASH3AdSpotPrompt` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `plan` | `STRING` | Yes |  |  | The shot as JSON, as `{"opening": ..., "beats": [...], "speech": {...}}`, from JSON Validate. |
+| `seconds` | `FLOAT` | Yes | 5.0 |  | The spot's length in seconds: `8` = beats and the spoken line are kept inside 8.00, and the two-frame alignment line names it. |
+| `two_frames` | `BOOLEAN` | Yes | False |  | Whether a last frame is wired: `true` = the first-and-last-frame alignment line; `false` = the first-frame line. |
+| `spoken_line` | `STRING` | No |  |  | The words to speak, used in place of the plan's: empty = the plan's line, or none. |
+| `voice` | `STRING` | No |  |  | The voice, used in place of the plan's: `a calm, warm female narrator`; empty = the plan's. |
+| `language` | `STRING` | No |  |  | The spoken line's language in English, used in place of the plan's: `English`, `Mandarin`; empty = the plan's. |
+| `plan_line` | `BOOLEAN` | No | True |  | With spoken_line empty: `true` = the plan's own line is spoken; `false` = nobody speaks, whatever the plan wrote. |
+| `end_hold` | `FLOAT` | No | 0.0 |  | Seconds at the end kept for an end card laid over the picture: `2` = beats and the spoken line finish 2 seconds early and the ending is held to the last frame; `0` = none. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `prompt` | `STRING` | The finished MiniMax H3 prompt. |
+| `motion` | `STRING` | The plan's beats, one a line with its seconds. |
+| `captions` | `STRING` | The spoken line as SubRip text on the seconds the prompt gives it, for Video Subtitles' subtitle_text. Empty when no one speaks. |
+
+</details>
+
 <a id="node-wasmossimagecompileprompt"></a>
 <details>
 <summary><b>MOSS-Image Compile Prompt</b></summary>
@@ -15317,7 +15479,7 @@ Write a document in a rich text editor drawn on the node, saved with the workflo
 <details>
 <summary><b>Text Concatenate</b></summary>
 
-Join up to 24 text inputs with a delimiter, in socket order. Empty inputs are skipped. Type \n as the delimiter to join with newlines.
+Join up to 24 text inputs with a delimiter, in socket order. Empty inputs are skipped. Type \n in the delimiter for a new line.
 
 | | |
 |---|---|
@@ -15327,7 +15489,7 @@ Join up to 24 text inputs with a delimiter, in socket order. Empty inputs are sk
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `delimiter` | `STRING` | Yes | , |  | Put between the joined pieces; STRING. Eg: ', ' for a prompt,   for one per line, empty to run them together. |
+| `delimiter` | `STRING` | Yes | , |  | Put between the joined pieces: `, ` = a prompt; `\n` = one per line; `\n\n` = a blank line between; empty = run together. `\t` is a tab. |
 | `clean_whitespace` | `BOOLEAN` | Yes | True |  | Trim whitespace off each piece before joining. `on` also drops a piece holding only spaces. |
 | `text_a` | `STRING` | No |  |  | First piece to join; STRING. Joined with delimiter; empty pieces are skipped. Eg: masterpiece |
 | `text_b` | `STRING` | No |  |  | Piece 2; STRING. Empty is skipped. |
@@ -20291,7 +20453,7 @@ Deprecated: use Image Remove Background, CLIPSeg Masking or SAM Image Mask for c
 
 ## `features.audio`
 
-39 nodes. On in a fresh install: set `features.audio: false` in `config.yaml` and restart ComfyUI to leave these out.
+40 nodes. On in a fresh install: set `features.audio: false` in `config.yaml` and restart ComfyUI to leave these out.
 
 ### WAS Suite/Audio
 
@@ -20573,6 +20735,46 @@ Bring a clip to a target loudness in LUFS, a peak or an RMS level, never past a 
 | `audio` | `AUDIO` | The levelled clip. |
 | `gain_db` | `FLOAT` | dB of gain applied to the first clip. |
 | `measured` | `FLOAT` | The first clip's level before, in LUFS or dB. |
+
+</details>
+
+<a id="node-wasaudiooverdub"></a>
+<details>
+<summary><b>Audio Overdub</b></summary>
+
+Swap a new take of a line into a video's soundtrack. Drag the take under the original sound's waveform, with the picture above, to match the mouth; trim and stretch it by its edges. Chain one node per line.
+
+| | |
+|---|---|
+| Node id | `WASAudioOverdub` |
+| Turn off with | `features.audio: false` in `config.yaml` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `overdub` | `AUDIO` | Yes |  |  | The new take to place under the picture. |
+| `offset` | `FLOAT` | Yes | 0.0 |  | Seconds into the soundtrack the take starts: `0` = the start; `2.5` = two and a half seconds in. Set by dragging the take; the arrow keys move it one frame. |
+| `trim_start` | `FLOAT` | Yes | 0.0 |  | Seconds into the take its kept part starts. 0 = the beginning. Set by dragging the take's left edge. |
+| `trim_end` | `FLOAT` | Yes | 0.0 |  | Seconds into the take its kept part ends. 0 = the end. Set by dragging the take's right edge. |
+| `speed` | `FLOAT` | Yes | 1.0 |  | How fast the take plays, its pitch kept: `1` = as recorded; `1.1` = 10% shorter. Set by dragging a top corner handle of the take. |
+| `original_level` | `FLOAT` | Yes | 0.0 |  | Level of the original sound while the take plays: `0` = replaced; `0.3` = kept low underneath; `1` = unchanged. |
+| `overdub_db` | `FLOAT` | Yes | 0.0 |  | Gain on the take in decibels: `0` = as recorded; `6` = about twice as loud. |
+| `fade` | `FLOAT` | Yes | 0.05 |  | Seconds the take fades in and out over, the original falling and rising with it: `0.05` = a soft join; `0` = a hard cut. |
+| `fps` | `FLOAT` | Yes | 24.0 |  | Frames per second given to IMAGE frames: `24` = film. A VIDEO keeps its own. |
+| `video` | `VIDEO,IMAGE` | No |  |  | The picture, drawn above the tracks: a VIDEO, whose own sound is the original when original is not wired, or IMAGE frames at fps. |
+| `original` | `AUDIO` | No |  |  | The soundtrack the take goes into. Empty = the video's own sound. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `video` | `VIDEO` | The video with the new soundtrack. Needs video wired. |
+| `soundtrack` | `AUDIO` | The original sound with the take swapped in. |
+| `take` | `AUDIO` | The placed take alone, silent elsewhere, as long as the soundtrack. |
+| `start` | `FLOAT` | Seconds into the soundtrack the take starts. |
+| `end` | `FLOAT` | Seconds into the soundtrack the take ends. |
 
 </details>
 

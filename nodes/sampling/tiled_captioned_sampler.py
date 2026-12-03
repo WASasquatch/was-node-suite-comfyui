@@ -159,6 +159,21 @@ CAPTION_INPUTS = [
             "upscale_by `1.0` each stage refines the last one again at the same size."
         ),
     ),
+    io.Float.Input(
+        "renoise", default=0.0, min=0.0, max=1.0, step=0.05, optional=True,
+        tooltip=(
+            "Starts sampling this share of the way higher toward pure noise, one step added, so the "
+            "model redraws detail an upscale left smooth: `0` = off; `0.3` = a firm push; `1` = from noise."
+        ),
+    ),
+    io.Combo.Input(
+        "renoise_band", options=list(tile_refine.RENOISE_BANDS), default=tile_refine.RENOISE_BANDS[0],
+        optional=True, advanced=True,
+        tooltip=(
+            "What renoise redraws: `fine detail` = detail only, the picture's shapes and colour held "
+            "at every step; `everything` = the whole picture, which can move them."
+        ),
+    ),
 ]
 
 #: What both samplers answer.
@@ -322,7 +337,8 @@ class TiledCaptionedKSampler(io.ComfyNode):
     def execute(cls, model, positive, negative, vae, image, upscale_by, seed, steps, cfg,
                 sampler_name, scheduler, denoise, tiling, affine, clip=None, captioner=None,
                 prompt="", style="", upscale_model=None, affine_schedule=None, affine_options=None,
-                system_prompt=tile_captions.DEFAULT_SYSTEM_PROMPT, stages=1) -> io.NodeOutput:
+                system_prompt=tile_captions.DEFAULT_SYSTEM_PROMPT, stages=1, renoise=0.0,
+                renoise_band=tile_refine.RENOISE_BANDS[0]) -> io.NodeOutput:
         import comfy.model_management
         import comfy.sample
         import comfy.samplers
@@ -356,13 +372,18 @@ class TiledCaptionedKSampler(io.ComfyNode):
                     tile_positive = tiles.tiled_conditioning(positive, frame.grid, frame.masks, frame.texts, controls)
                     tile_negative = tiles.tiled_conditioning(negative, frame.grid, frame.masks, None, controls)
                     noise = comfy.sample.prepare_noise(samples, int(seed), [index])
+                    mask = _mask_of(image, index)
+                    run_sigmas, hold = (sigmas, None) if mask is not None else tile_refine.renoised(
+                        model, samples, sigmas, renoise, renoise_band, float(upscale_by) ** (1.0 / len(sizes)))
+                    if hold is not None:
+                        tiled.set_model_sampler_post_cfg_function(hold)
                     tile_refine.release(model)
-                    callback = tile_refine.tracked(preview.prepare_callback(tiled, int(sigmas.shape[-1]) - 1),
-                                                   frame.announce, int(sigmas.shape[-1]) - 1)
+                    callback = tile_refine.tracked(preview.prepare_callback(tiled, int(run_sigmas.shape[-1]) - 1),
+                                                   frame.announce, int(run_sigmas.shape[-1]) - 1)
                     result = comfy.samplers.sample(
                         tiled, noise, tile_positive, tile_negative, float(cfg), tiled.load_device, sampler,
-                        sigmas, model_options=tiled.model_options, latent_image=samples,
-                        denoise_mask=_mask_of(image, index), callback=callback,
+                        run_sigmas, model_options=tiled.model_options, latent_image=samples,
+                        denoise_mask=mask, callback=callback,
                         disable_pbar=not comfy.utils.PROGRESS_BAR_ENABLED, seed=int(seed),
                     )
                     samples = result.to(comfy.model_management.intermediate_device())
@@ -434,7 +455,7 @@ class TiledCaptionedCustomSampler(io.ComfyNode):
     def execute(cls, noise, guider, sampler, sigmas, vae, image, upscale_by, tiling, affine,
                 clip=None, captioner=None, prompt="", style="", upscale_model=None, affine_schedule=None,
                 affine_options=None, system_prompt=tile_captions.DEFAULT_SYSTEM_PROMPT,
-                stages=1) -> io.NodeOutput:
+                stages=1, renoise=0.0, renoise_band=tile_refine.RENOISE_BANDS[0]) -> io.NodeOutput:
         import comfy.model_management
         import comfy.sample
         import comfy.utils
@@ -480,13 +501,19 @@ class TiledCaptionedCustomSampler(io.ComfyNode):
                         tiled_guider.inner_set_conds(
                             {key: tiles.tiled_conditioning(conditioning, frame.grid, frame.masks, texts, controls)})
                     latent = {"samples": samples, "batch_index": [index]}
+                    mask = _mask_of(image, index)
+                    run_sigmas, hold = (sigmas, None) if mask is not None else tile_refine.renoised(
+                        model, samples, sigmas, renoise, renoise_band, float(upscale_by) ** (1.0 / len(sizes)))
+                    if hold is not None:
+                        tiled_guider.model_patcher.set_model_sampler_post_cfg_function(hold)
+                        tiled_guider.model_options = tiled_guider.model_patcher.model_options
                     tile_refine.release(model)
                     callback = tile_refine.tracked(
-                        preview.prepare_callback(tiled_guider.model_patcher, int(sigmas.shape[-1]) - 1),
-                        frame.announce, int(sigmas.shape[-1]) - 1)
+                        preview.prepare_callback(tiled_guider.model_patcher, int(run_sigmas.shape[-1]) - 1),
+                        frame.announce, int(run_sigmas.shape[-1]) - 1)
                     result = tiled_guider.sample(
-                        noise.generate_noise(latent), samples, sampler, sigmas,
-                        denoise_mask=_mask_of(image, index), callback=callback,
+                        noise.generate_noise(latent), samples, sampler, run_sigmas,
+                        denoise_mask=mask, callback=callback,
                         disable_pbar=not comfy.utils.PROGRESS_BAR_ENABLED, seed=noise.seed,
                     )
                     samples = result.to(comfy.model_management.intermediate_device())

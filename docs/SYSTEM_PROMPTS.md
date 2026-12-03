@@ -134,6 +134,8 @@ Most take the idea as it is typed. These want something more:
 | MiniMax H3 Image to Video, First and Last Frame, Last Frame | The clip length in seconds in the request, such as `8 seconds` |
 | MiniMax H3 Reference to Video | Each reference by its label, such as `Picture 1: my dog. Audio 1: my voice.`, then what happens |
 | MiniMax H3 Image Prompt Enhancer | The idea as typed, on a model that reasons with `thinking` on. On LLM Query Engine, the skill's `documents` go into an LLM index and `Built-in/MiniMax H3/MiniMax H3 Image Caption Brief.md` into `qa_prompt` |
+| MiniMax H3 Image Source Survey | `Describe this picture.`, then any notes from the person who supplied it, with the picture on the generating node's `image` input |
+| MiniMax H3 Image Edit Prompt Writer | `Built-in/MiniMax H3/MiniMax H3 Image Edit Brief.md` through LLM Prompt Template: `value_a` the skill's documents found by LLM Retrieve for the goal plus the Source Survey's description, `value_b` that description, `value_c` the edit goal naming `<Picture 1>`, `value_d` the supplier's notes. `thinking` off, 1536 tokens |
 | MAGI-2 Prompt Writer | What happens, with any spoken lines and on-screen text quoted, the length in seconds and the aspect ratio, such as `12 seconds, 9:16`. A first frame or reference pictures go on the generating node's `image` input, named in the request as `Image 1`, `Image 2`. `thinking` on, 8000 tokens |
 | MAGI-2 Chinese Translation | The English prompt from MAGI-2 Prompt Writer, alone. `thinking` off, 8000 tokens |
 
@@ -142,6 +144,7 @@ Most take the idea as it is typed. These want something more:
 | Fibo 2 | Text Encode Fibo 2 |
 | MOSS-Image Prompt Enhancer | MOSS-Image Compile Prompt, which turns a layout into the prompt MOSS-Image reads |
 | MiniMax H3 Image Prompt Enhancer | JSON Extract String with the key `expanded_caption`, then the H3 Image text encoder. `aspect_ratio` names one of 1:1, 5:4, 4:3, 3:2, 16:9, 21:9, 4:5, 3:4, 2:3 and 9:16 |
+| MiniMax H3 Image Edit Prompt Writer | The prompt of MiniMax H3 Image Conditioning or H3 Image VisRow Conditioning, with the source picture as `<Picture 1>` |
 | MiniMax H3 | MiniMax H3 Conditioning |
 | MAGI-2 Prompt Writer | MAGI-2 Chinese Translation on a second generating node, then MAGI-2 Check Prompt, then MAGI-2 with its prompt enhancer off |
 | Any other | The model's text encoder |
@@ -274,6 +277,9 @@ Most take the idea as it is typed. These want something more:
 | MiniMax H3 First and Last Frame | Writes one MiniMax H3 prompt that moves from a first frame to a last frame, with the alignment line and the three fields H3 reads | the pack |
 | MiniMax H3 Image Caption Brief | The request side of the MiniMax H3 Image Prompt Enhancer skill, for LLM Query Engine's `qa_prompt` | the pack |
 | MiniMax H3 Image Prompt Enhancer (skill) | Turns a short idea into the long, literal caption MiniMax H3 Image renders best and picks its aspect ratio, as one JSON object. Its documents cover people, light, motion, hands, lettering and designed pages | the pack |
+| MiniMax H3 Image Edit Prompt Writer (skill) | Writes the one-paragraph edit prompt MiniMax H3 Image follows with reference pictures: `<Picture N>` and `<Subject N>` definitions, the target and what each Subject keeps, then the changed detail. Its documents cover artwork to photograph, restoration, people, creatures, animals, clothing, places, landscape, vehicles, objects, light, lettering, local changes, combining pictures and crops | the pack |
+| MiniMax H3 Image Edit Brief | The request side of the MiniMax H3 Image Edit Prompt Writer skill, for LLM Prompt Template | the pack |
+| MiniMax H3 Image Source Survey | Describes a picture as the real things it depicts, in one paragraph, for the Edit Prompt Writer's search and brief | the pack |
 | MiniMax H3 Image to Video | Writes one MiniMax H3 prompt that starts from a first frame and develops it forward, with the alignment line and the three fields H3 reads | the pack |
 | MiniMax H3 Last Frame | Writes one MiniMax H3 prompt that builds up to a given last frame, with the alignment line and the three fields H3 reads | the pack |
 | MiniMax H3 Reference to Video | Writes one MiniMax H3 full-reference prompt, the six sections H3 reads when pictures, videos or audio define the people, places and sound | the pack |

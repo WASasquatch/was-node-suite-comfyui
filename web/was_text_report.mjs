@@ -37,6 +37,8 @@ const PANELS = {
   WASH3ImageVisRowConditioning: [200, "run to see what was encoded", { unit: "" }],
   WASTextEncoderBridge: [280, "run to see the bridge", {}],
   WASTextEncoderBridgeCalibrate: [320, "run to calibrate a bridge", {}],
+  "Image Aspect Ratio": [300, "run to match the picture's shape", { unit: "%" }],
+  WASH3AdSpotPrompt: [360, "run to assemble the prompt", {}],
 };
 
 /**

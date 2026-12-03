@@ -12,8 +12,9 @@ from .. import log
 
 __all__ = [
     "AS_TRAINED", "CUSTOM", "DESCRIPTION_WORDS", "ENCODINGS", "FPS", "KINDS", "LANDSCAPE",
-    "LEAST_FRAMES", "MEAN", "MOST_FRAMES", "PORTRAIT", "STILL_FRAMES", "TRAINED_FRAMES", "WRITTEN", "build", "canvas", "fit", "frames_for", "negative",
-    "on_grid", "prompt", "words_in",
+    "LEAST_FRAMES", "MEAN", "MOST_FRAMES", "MOST_WINDOWED", "PORTRAIT", "STILL_FRAMES", "TRAINED_FRAMES",
+    "WINDOW_OVERLAP", "WRITTEN", "build", "build_windows", "canvas", "fit", "frames_for", "negative", "on_grid",
+    "prompt", "words_in",
 ]
 
 logger = log.get_logger("latent.h3_structure")
@@ -23,6 +24,12 @@ FPS = 24
 
 #: Frames the LoRAs were trained on, 6.6 seconds.
 TRAINED_FRAMES = 158
+
+#: Most frames a render sampled in context windows takes, two minutes.
+MOST_WINDOWED = 2895
+
+#: Frames neighbouring context windows share unless set.
+WINDOW_OVERLAP = 22
 
 #: The two canvases the LoRAs were trained on, as ``(width, height)``.
 LANDSCAPE = (1344, 768)
@@ -142,12 +149,13 @@ def fit(frames, width: int, height: int):
     return torch.from_numpy(np.ascontiguousarray(codes)).float().div(255.0)
 
 
-def frames_for(length: int, available: int) -> int:
+def frames_for(length: int, available: int, most: int = MOST_FRAMES) -> int:
     """Frames one render covers: the asked length cut to the structure video and snapped down onto H3's grid.
 
     Args:
         length: Frames asked for.
         available: Frames the structure video holds at 24 fps.
+        most: Most frames the render takes.
 
     Returns:
         A ``17k + 5`` count.
@@ -155,7 +163,7 @@ def frames_for(length: int, available: int) -> int:
     Raises:
         ValueError: Fewer than :data:`LEAST_FRAMES` frames are left.
     """
-    frames = min(int(length), int(available), MOST_FRAMES)
+    frames = min(int(length), int(available), int(most))
     if frames < LEAST_FRAMES:
         raise ValueError(
             f"H3 Structure Video needs at least {LEAST_FRAMES} frames of structure video at 24 fps, "
@@ -334,3 +342,85 @@ def build(clip, vae, structure, text: str, width: int, height: int, length: int,
         "encoding": "posterior drawn at seed 42, fp16" if drawn else "posterior mean",
     }
     return positive, latent, facts
+
+
+def build_windows(clip, vae, structure, first_text: str, later_text: str, width: int, height: int,
+                  length: int, fps: float, context_length: int, context_overlap: int, first_frame=None,
+                  structure_vae=None, encoding: str = AS_TRAINED) -> tuple:
+    """Conditioning and an empty latent rendering a long structure video in context windows, each a clip of its own.
+
+    Args:
+        clip: MiniMax H3's text encoder.
+        vae: MiniMax H3's video VAE.
+        structure: ``[T, H, W, C]`` structure video at ``fps``.
+        first_text: The six-part prompt of the first window.
+        later_text: The six-part prompt of every later window, naming no first frame.
+        width: Canvas width, 0 to take the trained canvas of the structure video's shape.
+        height: Canvas height, 0 likewise.
+        length: Frames to render at 24 fps.
+        fps: The structure video's rate.
+        context_length: Frames in a window.
+        context_overlap: Frames neighbouring windows share.
+        first_frame: ``[B, H, W, C]``, its first picture taken, or None.
+        structure_vae: A VAE that encodes the structure video in place of ``vae``, or None.
+        encoding: One of :data:`ENCODINGS`.
+
+    Returns:
+        ``(positive, latent, layout, facts)``: one conditioning a place in the order the windows
+        take them, the empty joint latent, the :class:`~.h3_windows.Plan`, and what was used.
+
+    Raises:
+        ValueError: The structure video is too short, a side is not a multiple of 32, the
+            encoding is unknown, or the windows overlap too closely to take a prompt each.
+    """
+    import comfy.model_management
+
+    from . import h3_conditioning, h3_windows
+
+    if encoding not in ENCODINGS:
+        raise ValueError(f"H3 Structure Context Windows has no encoding {encoding!r}. Choose one of: "
+                         f"{', '.join(ENCODINGS)}.")
+    if not width or not height:
+        width, height = canvas(int(structure.shape[2]), int(structure.shape[1]))
+    video = on_grid(structure, fps)
+    frames = frames_for(length, int(video.shape[0]), MOST_WINDOWED)
+    layout = h3_windows.plan([frames], int(context_length), int(context_overlap))
+    order = h3_windows.own_slots(layout.windows, layout.latents)
+    sampled = encoding == AS_TRAINED
+    still = fit(first_frame[:1], int(width), int(height)) if first_frame is not None else None
+
+    texts = []
+    for index, window in enumerate(layout.windows):
+        comfy.model_management.throw_exception_if_processing_interrupted()
+        shown = fit(video[window.start:window.end:SHOWN_EVERY], int(width), int(height))
+        items = [{"type": "video", "data": shown, "timestamps": [i / 2.0 for i in range(int(shown.shape[0]))]}]
+        if index == 0 and still is not None:
+            items.append(_shown(still.repeat(STILL_FRAMES, 1, 1, 1)))
+        text = first_text if index == 0 else later_text
+        texts.append(clip.encode_from_tokens_scheduled(clip.tokenize(text, minimax_ref_items=items))[0])
+
+    entries, drawn = [], False
+    for index, window in enumerate(layout.windows):
+        comfy.model_management.throw_exception_if_processing_interrupted()
+        stretch = fit(video[window.start:window.end], int(width), int(height))
+        latents, drawn = _latents(structure_vae or vae, stretch, sampled)
+        keyframes = [{"resolved_frame_index": int(window.start), "latent": latents}]
+        if index == 0 and still is not None:
+            held, _ = _latents(vae, still.repeat(STILL_FRAMES, 1, 1, 1) if sampled else still, sampled)
+            keyframes.append({"resolved_frame_index": 0, "latent": held[:, :, :1]})
+        entries.append([texts[index][0], {**texts[index][1], "minimax_keyframes": keyframes}])
+        del stretch
+    positive = [entries[index] for index in order]
+    latent, frames = h3_conditioning.empty_latent(int(width), int(height), frames)
+    comfy.model_management.soft_empty_cache()
+    facts = {
+        "canvas": f"{int(width)}x{int(height)}",
+        "frames": frames,
+        "seconds": round(frames / FPS, 2),
+        "windows": len(layout.windows),
+        "window frames": h3_windows.frames_in(layout.length),
+        "shared frames": h3_windows.frames_in(layout.overlap),
+        "first frame": "given" if still is not None else "none",
+        "encoding": "posterior drawn at seed 42, fp16" if drawn else "posterior mean",
+    }
+    return positive, latent, layout, facts

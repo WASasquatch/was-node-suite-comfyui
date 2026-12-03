@@ -295,6 +295,14 @@ export function createCaptionGallery(node) {
     box.style.cssText = "position:relative;aspect-ratio:1;border-radius:4px;overflow:hidden;"
       + `background:${CARD_LOOK.inset};cursor:zoom-in;outline-offset:-2px`;
     box.title = "Open at full size";
+    const nameTile = () => {
+      const name = document.createElement("div");
+      name.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;"
+        + `justify-content:center;padding:4px;text-align:center;color:${themeVar("fgMuted")};`
+        + "font-size:9px;overflow-wrap:anywhere";
+      name.textContent = item.name ?? "";
+      return name;
+    };
     const url = thumbnailUrl(item, edgeFor(tile, grid));
     if (url) {
       const picture = document.createElement("img");
@@ -302,16 +310,13 @@ export function createCaptionGallery(node) {
       picture.decoding = "async";
       picture.draggable = false;
       picture.alt = item.name ?? "";
+      // A picture the server cannot draw shows its name, never a broken image.
+      picture.addEventListener("error", () => picture.replaceWith(nameTile()), { once: true });
       picture.src = url;
       picture.style.cssText = "display:block;width:100%;height:100%;object-fit:cover";
       box.appendChild(picture);
     } else {
-      const name = document.createElement("div");
-      name.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;"
-        + `justify-content:center;padding:4px;text-align:center;color:${themeVar("fgMuted")};`
-        + "font-size:9px;overflow-wrap:anywhere";
-      name.textContent = item.name ?? "";
-      box.appendChild(name);
+      box.appendChild(nameTile());
     }
     const overlay = document.createElement("div");
     overlay.style.cssText = "position:absolute;inset:0;padding:5px 6px;opacity:0;"

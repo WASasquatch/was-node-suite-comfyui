@@ -17,6 +17,7 @@ const NODES = {
   WASVideoSubtitles: { label: "a frame with its cue in full", empty: "run the node once to see its cues", height: 420 },
   WASVideoTimecode: { label: "the first stamped frame", empty: "run the node once to see the timecode", height: 340 },
   WASVideoLowerThird: { label: "the lower third settled", empty: "run the node once to see the lower third", height: 340 },
+  WASVideoBrandCard: { label: "the card fully shown", empty: "run the node once to see the card", height: 340 },
 };
 
 // Height of the frame in CSS pixels when the panel opens.

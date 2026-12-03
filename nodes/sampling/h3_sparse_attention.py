@@ -39,6 +39,29 @@ METHOD_OPTIONS = [
     io.DynamicCombo.Option(key="vsa", inputs=[
         io.Float.Input("keep_percent", default=10.0, min=0.5, max=95.0, step=0.5, tooltip=KEEP_TIP),
     ]),
+    io.DynamicCombo.Option(key="spark", inputs=[
+        io.Float.Input(
+            "keep_percent",
+            default=20.0,
+            min=0.5,
+            max=95.0,
+            step=0.5,
+            tooltip=(
+                "Share of video tiles each sparse layer reads exactly; the rest are read through "
+                "one summary each: `20` = default, closest to dense; `10` = faster and softer."
+            ),
+        ),
+        io.Int.Input(
+            "replan_every",
+            default=2,
+            min=1,
+            max=50,
+            tooltip=(
+                "Sparse steps one grouping of the video tiles serves before it is rebuilt: `2` = "
+                "default; `1` = rebuilt every step, closest to dense and slowest."
+            ),
+        ),
+    ]),
 ]
 
 #: The layer choices: the presets, then the typed plan.
@@ -75,16 +98,18 @@ class H3SparseAttention(io.ComfyNode):
                 "sol attn",
                 "sla",
                 "vsa",
+                "spark",
+                "spark-attn",
                 "block sparse attention",
                 "minimax h3",
                 "low vram",
             ],
             category="WAS Suite/Sampling",
             description=(
-                "Run MiniMax H3's attention block-sparse with Sol-Attn, SLA or VSA, faster and "
-                "lighter on VRAM, while chosen layers stay dense on the model's own attention "
-                "backend. The layers H3's video suffers most for stay dense by default. Sparse "
-                "layers compute in INT8, which softens detail."
+                "Run MiniMax H3's attention block-sparse with Spark, Sol-Attn, SLA or VSA for "
+                "faster steps, while chosen layers stay dense on the model's own backend. Spark "
+                "keeps the model's precision and summarises the tiles it skips; the others "
+                "compute in INT8, which softens detail."
             ),
             inputs=[
                 io.Model.Input("model", tooltip="The MiniMax H3 model, after any LoRA."),
@@ -93,9 +118,10 @@ class H3SparseAttention(io.ComfyNode):
                     options=METHOD_OPTIONS,
                     display_name="method",
                     tooltip=(
-                        "`sol-attn` = default, an adaptive threshold per head, for any H3 "
-                        "weights; `sla` = a fixed share of blocks, for SLA-distilled LoRAs; "
-                        "`vsa` = video cubes plus a learned coarse branch, for FastH3 weights."
+                        "`sol-attn` = default, adaptive threshold per head, INT8; `sla` = fixed "
+                        "share of blocks, for SLA-distilled LoRAs; `vsa` = for FastH3 weights; "
+                        "`spark` = tiles grouped by content, skipped tiles summarised, full "
+                        "precision, closest to dense; compiles on first use."
                     ),
                 ),
                 io.DynamicCombo.Input(
@@ -196,9 +222,10 @@ class H3SparseAttention(io.ComfyNode):
             text = h3_sparse.PRESETS.get(choice, h3_sparse.SENSITIVE)
         plan = h3_sparse.parse_plan(text, value, len(h3_sparse.blocks_of(model)), chosen)
         patched = h3_sparse.sparse(model, plan, chosen, start_percent, end_percent,
-                                   sink_conditioning, extra_tokens, min_tokens)
+                                   sink_conditioning, extra_tokens, min_tokens,
+                                   int(method.get("replan_every", 2)))
         report = f"{choice}, {h3_sparse.describe(plan, chosen)}"
-        problem = h3_sparse.kernel_problem()
+        problem = h3_sparse.kernel_problem(method=chosen)
         if problem is not None:
             report = f"{report}. Every layer runs dense here: {problem}."
             logger.warning("%s: %s; every layer runs dense", NODE_NAME, problem)

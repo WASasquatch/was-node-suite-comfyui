@@ -216,7 +216,9 @@ For tiled work and for fitting an image to a target without leaving the canvas.
 
 16 nodes. **Image Levels Adjustment**, **Image Curves**, **Image Auto Levels**, **Image Color
 Balance**, **Image White Balance**, **Image Shadows and Highlights** and **Image Rotate Hue**
-grade. **Image Color Match** matches one image to another and **Image Temporal Equalize**
+grade. **Image Color Match** matches one image to another, its `tonal` method keeping black
+and white points and colouring shadows, midtones and highlights each to the reference's own,
+which also pulls a sampler's colour drift back to its source. **Image Temporal Equalize**
 matches across a batch. **Load LUT**, **Apply LUT**, **LUT Blender**, **LUT from Reference**
 and **Save LUT (.cube)** carry a look as a file. **Image Delight** takes the lighting out of a
 full-size picture, dividing out the shading an albedo estimate of it reveals and keeping the
@@ -380,7 +382,9 @@ Easing** shape a value, **Number Counter** and **Number Range** step one per run
 end or from typed values, shaped by a curve, repeated as a sawtooth, a wave or a staircase, and
 drawn on the node with its points dragged into place. **Number List Plot** draws up to four
 lists on the node. **Image Size to Number**, **Latent Size to
-Number** and **Image Aspect Ratio** read a size. **Resolution Selector (Advanced)** picks one
+Number** and **Image Aspect Ratio** read a size, and Image Aspect Ratio hands the closest entry
+of any aspect ratio dropdown it is wired to, so a new frame keeps a picture's shape.
+**Resolution Selector (Advanced)** picks one
 from a shape and an area in megapixels, counted as ComfyUI counts them or as a round million, or
 from one edge in pixels, with every shape listed portrait and landscape and set by dragging the
 corner of the frame it draws.
@@ -746,6 +750,21 @@ For cutting and titling a clip without leaving ComfyUI.
 
 ---
 
+## Dialogue replaced in a video
+
+**Audio Overdub** swaps a new take of a line into a video's soundtrack. The node shows the picture
+above the original sound's waveform, with the take as a clip beneath it that is dragged into place
+against the mouth, trimmed by its edges and stretched by its corners with its pitch kept. The
+original falls away under the take, and the node answers the video with its new soundtrack. One
+node per line, chained.
+
+For ADR and dubbing without leaving ComfyUI.
+
+[`NODES.md`](NODES.md) under **WAS Suite/Audio**. Graph:
+[`audio-overdub.json`](docs/workflows/audio-overdub.json).
+
+---
+
 ## Restored footage
 
 **Video Denoise** averages each frame with its neighbours along their motion, keeping detail that
@@ -1052,14 +1071,21 @@ modes change the composition.
 **H3 Image VisRow Conditioning** takes the place of MiniMax H3 Image Conditioning and gives the
 same photographic skin, fur and stone as a blank picture without spending `Picture 1` on it, so
 its nine reference sockets stay free for an edit. `strength` 1 matches a blank picture, 2 is
-crisper still, and 0 is the core node exactly.
+crisper still, and 0 is the core node exactly. Reference pictures count toward `strength`, so an
+edit with one reference at `strength` 1 is the core node exactly too.
 
 The system prompt library's built-in **MiniMax H3 Image Prompt Enhancer** skill turns a few words
-into the long, literal caption H3 Image follows best, and picks the aspect ratio to render at.
+into the long, literal caption H3 Image follows best, and picks the aspect ratio to render at. Its
+**MiniMax H3 Image Edit Prompt Writer** skill writes the edit prompt for reference pictures, with
+notes on what each picture shows looked up from its documents.
+
+**H3 Steppe VAE** is the H3 Image VAE decoding through Steppe's H3 to FLUX.2 latent translator and
+a FLUX.2 VAE: small faces, lettering and fabric come out finer, the H3 decode's colour is kept, and
+large pictures decode in tiles. It goes wherever an H3 Image VAE decodes.
 
 For finished H3 Image pictures at the sizes the model is released for.
 
-[`NODES.md`](NODES.md) under **WAS Suite/Sampling**. Graphs:
+[`NODES.md`](NODES.md) under **WAS Suite/Sampling** and **WAS Suite/Loaders**. Graphs:
 [`minimax-h3-image-sampler.json`](docs/workflows/minimax-h3-image-sampler.json),
 [`h3-image-blank-guidance.json`](docs/workflows/h3-image-blank-guidance.json).
 
@@ -1534,7 +1560,8 @@ repainted views back into a sharp splat, so the world grows with every shot.
 | [`point-cloud-picture-tour.json`](docs/workflows/point-cloud-picture-tour.json) | An H3 Image scene toured by H3, rebuilt as a splat and finished by Kandinsky 6 Upscale Video |
 | [`h3-source-clips-for-worlds.json`](docs/workflows/h3-source-clips-for-worlds.json) | H3 clips made to be grown into worlds |
 
-[`NODES.md`](NODES.md) under **WAS Suite/3D/Point Cloud**.
+[`NODES.md`](NODES.md) under **WAS Suite/3D/Point Cloud**. Core splat nodes, camera rigs, limits and
+troubleshooting: [`docs/POINT_CLOUDS.md`](docs/POINT_CLOUDS.md).
 
 ---
 

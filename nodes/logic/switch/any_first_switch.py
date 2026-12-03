@@ -35,10 +35,9 @@ class AnyFirstSwitch(io.ComfyNode):
             category="WAS Suite/Logic/Switch",
             description=(
                 "Pass the first connected input on, whatever type it is. Slots are tried in "
-                "order, input_a to input_z, and the earliest one still connected is the one "
-                "that leaves, so muting a branch falls through to the next without any "
-                "rewiring. Only that branch is evaluated, so the work behind the rest is "
-                "skipped."
+                "order, input_a to input_z, so muting a branch falls through to the next "
+                "without rewiring, and only that branch is evaluated. With nothing connected "
+                "or nothing arriving, nothing is passed on, for an optional input downstream."
             ),
             inputs=[
                 io.MatchType.Input(
@@ -150,14 +149,15 @@ class AnyFirstSwitch(io.ComfyNode):
                 io.MatchType.Output(
                     template=match,
                     display_name="output",
-                    tooltip="The branch that answered, typed to whatever was connected.",
+                    tooltip="The branch that answered, typed to whatever was connected. Empty when "
+                    "nothing is connected or nothing arrives, which an optional input reads as unset.",
                 ),
                 io.Int.Output(
                     display_name="resolved_index",
                     tooltip=(
                         "Which slot answered, counting the slots on the node from 0: "
                         "input_a = 0, input_c = 2. With input_a and input_b muted, this "
-                        "reads 2."
+                        "reads 2; -1 = nothing answered."
                     ),
                 ),
                 io.Int.Output(
@@ -204,31 +204,18 @@ class AnyFirstSwitch(io.ComfyNode):
 
     @classmethod
     def execute(cls, **slots) -> io.NodeOutput:
-        """Answer the earliest connected slot.
+        """Answer the earliest connected slot, or nothing.
 
         Args:
             slots: The connected slots.
 
         Returns:
-            The value found, the slot it came from, and how many slots are connected.
-
-        Raises:
-            ValueError: Nothing is connected, or the earliest slot carried no value.
+            The value found, the slot it came from, and how many slots are connected. With
+            nothing connected, or the earliest slot carrying nothing, the output is None and
+            the slot is -1, for the next node to take as an empty optional input.
         """
         names = cls.wired(slots)
-        if not names:
-            raise ValueError(
-                "Any Switch (First Connected) has nothing connected. Connect at least one "
-                "input, and check that the node feeding it is not muted, since muting a "
-                "node disconnects the slot it fed"
-            )
-        # The earliest slot is the one check_lazy_status had evaluated, so it is the only
-        # one whose None means the branch answered nothing rather than never having run.
+        if not names or slots[names[0]] is None:
+            return io.NodeOutput(None, -1, len(names))
         first = names[0]
-        if slots[first] is None:
-            raise ValueError(
-                f"Any Switch (First Connected) read {first} and it answered nothing. Wire "
-                f"{first} to something that carries a value, or mute the node feeding it so "
-                f"the switch falls through to the next slot"
-            )
         return io.NodeOutput(slots[first], SLOT_NAMES.index(first), len(names))

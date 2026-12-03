@@ -4,12 +4,12 @@
 
 # WAS Node Suite v3
 
-**790 nodes for ComfyUI. Image, video, 3D, language models and the plumbing between them.**<br>
+**795 nodes for ComfyUI. Image, video, 3D, language models and the plumbing between them.**<br>
 MIT since 2023 · over a million downloads · nothing installed, nothing fetched unless you ask
 
 ![ComfyUI](https://img.shields.io/badge/ComfyUI-Custom_Node-blue) [![Open Manager](https://img.shields.io/badge/Open_Manager-Compatible-yellow)](https://github.com/WASasquatch/open-manager-comfyui) ![License](https://img.shields.io/badge/License-MIT-green) [![Discord](https://img.shields.io/badge/Discord-Open_Nodes-5865F2?logo=discord&logoColor=white)](https://discord.gg/y7FRDaNNun) [![Donate](https://img.shields.io/badge/Donate-PayPal-blue.svg)](https://paypal.me/ThompsonJordan?country.x=US&locale.x=en_US)
 
-**[Install](#install)** · **[What's inside](#highlights-of-what-youll-find)** · **[Hosted services](#hosted-services)** · **[Node reference](NODES.md)** · **[Features](FEATURES.md)** · **[151 example workflows](docs/WORKFLOWS.md)** · **[Models](docs/MODELS.md)** · **[Configuration](docs/CONFIG.md)** · **[Upgrading from v2](#upgrading-from-v2)**
+**[Install](#install)** · **[What's inside](#highlights-of-what-youll-find)** · **[Hosted services](#hosted-services)** · **[Node reference](NODES.md)** · **[Features](FEATURES.md)** · **[155 example workflows](docs/WORKFLOWS.md)** · **[Models](docs/MODELS.md)** · **[Configuration](docs/CONFIG.md)** · **[Upgrading from v2](#upgrading-from-v2)**
 
 </div>
 
@@ -42,7 +42,7 @@ MIT since 2023 · over a million downloads · nothing installed, nothing fetched
 
 **Image generation and sampling**<br>
 Tiled and affine samplers, noise shaping, shift and schedule control, model quantizing, LoRA stacks.<br>
-<sub>[18 example workflows](docs/WORKFLOWS.md#image-generation-and-sampling)</sub>
+<sub>[19 example workflows](docs/WORKFLOWS.md#image-generation-and-sampling)</sub>
 
 </td>
 <td width="50%" valign="top">
@@ -102,7 +102,7 @@ Filters and optics, layer stacks, layered PSD and TIFF, ControlNet preprocessors
 
 **MiniMax H3 video**<br>
 The Prompt Timeline, long videos built a segment at a time, upscaling, sparse attention, Pika H3 Flex.<br>
-<sub>[26 example workflows](docs/WORKFLOWS.md#minimax-h3-video)</sub>
+<sub>[27 example workflows](docs/WORKFLOWS.md#minimax-h3-video)</sub>
 
 </td>
 <td valign="top">
@@ -121,8 +121,8 @@ Video with sound, and video super-resolution of any length.<br>
 <img src="docs/images/readme/icons/video-card.png" width="74" align="left">
 
 **Video editing and restoration**<br>
-Edits, transitions and titles, restored footage, faces restored through a shot, audio mixing and beats.<br>
-<sub>[8 example workflows](docs/WORKFLOWS.md#video-editing-and-restoration)</sub>
+Edits, transitions and titles, restored footage, faces restored through a shot, dialogue overdubs, audio mixing and beats.<br>
+<sub>[9 example workflows](docs/WORKFLOWS.md#video-editing-and-restoration)</sub>
 
 </td>
 <td valign="top">
@@ -171,7 +171,7 @@ Archives, folders, captioned training sets checked and fixed, a pose library, do
 
 **Logic, loops and apps**<br>
 Comparisons, switches, For and While loops, gates, numbers, apps built from a graph.<br>
-<sub>[8 example workflows](docs/WORKFLOWS.md#logic-loops-and-apps)</sub>
+<sub>[9 example workflows](docs/WORKFLOWS.md#logic-loops-and-apps)</sub>
 
 </td>
 </tr>
@@ -201,7 +201,7 @@ Since 2023, over a million downloads on Comfy Registry alone, and in daily use b
 
 ### 🎬 The whole pipeline in one pack
 Write it with a language model, generate it, edit it, grade it, film it, upscale it, cut it to
-music and save it, without leaving ComfyUI. 790 nodes, 151 example workflows ready to open.
+music and save it, without leaving ComfyUI. 795 nodes, 155 example workflows ready to open.
 
 </td>
 <td width="50%" valign="top">

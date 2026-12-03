@@ -41,6 +41,7 @@ LITERAL_INPUTS = {
     "WASVideoSubtitles": ("subtitle_text", "text_color", "outline_color", "shadow_color", "box_color"),
     "WASVideoTimecode": ("start", "text_color", "box_color"),
     "WASVideoLowerThird": ("accent_color", "text_color", "bar_color"),
+    "WASVideoBrandCard": ("text_color", "panel_color"),
     "WASCurveToNumbers": ("curve_points",),
     "WASPointCloudNavigator": ("path",),
     "Mask Rect Area": ("drawn_mask",),

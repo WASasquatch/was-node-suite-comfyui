@@ -60,10 +60,11 @@ class LUTFromReference(io.ComfyNode):
                     options=list(color_match.METHODS),
                     default="mkl",
                     tooltip=(
-                        "How the grade is measured. `mkl` matches the full colour covariance "
-                        "and suits most looks. `reinhard` matches mean and spread per channel, "
-                        "which is gentler. `histogram` matches the whole distribution and is "
-                        "the strongest and the most likely to posterise."
+                        "How the grade is measured. `tonal`: tone curve with black and white "
+                        "kept, then colour per tonal band, in Lab. `mkl`: full colour "
+                        "covariance, suits most looks. `reinhard`: mean and spread per "
+                        "channel, gentler. `histogram`: whole distribution, strongest, most "
+                        "likely to posterise."
                     ),
                 ),
                 io.Combo.Input(
@@ -137,6 +138,7 @@ class LUTFromReference(io.ComfyNode):
         rgb_source = source[..., :3]
         rgb_reference = reference[..., :3]
 
+        color_space = color_match.space_for(method, color_space)
         working_source = color_match.to_space(rgb_source, color_space)
         working_reference = color_match.to_space(rgb_reference, color_space)
         channels = working_source.shape[-1]

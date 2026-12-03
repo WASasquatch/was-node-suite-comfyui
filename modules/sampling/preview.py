@@ -43,19 +43,21 @@ def previewer_for(model):
     return previewer
 
 
-def shrunk(x0: torch.Tensor, edge: int) -> torch.Tensor:
-    """The first latent of a batch, scaled down so its decode is no larger than the preview.
+def shrunk(x0: torch.Tensor, edge: int, scale: int = LATENT_SCALE) -> torch.Tensor:
+    """The first latent of a batch, scaled down so its preview is no larger than the one shown.
 
     Args:
         x0: ``(batch, channels, height, width)`` or ``(batch, channels, frames, height, width)``.
         edge: Longest side of the shown preview, in pixels.
+        scale: Preview pixels one latent cell becomes: the decoder's, or 1 for a preview drawn
+            a pixel a cell.
 
     Returns:
-        A batch of one, spatially no larger than ``edge`` pixels once decoded.
+        A batch of one, spatially no larger than ``edge`` pixels once previewed.
     """
     first = x0[:1]
     height, width = int(first.shape[-2]), int(first.shape[-1])
-    limit = max(1, math.ceil(edge / LATENT_SCALE))
+    limit = max(1, math.ceil(edge / max(1, int(scale))))
     if max(height, width) <= limit:
         return first
     scale = limit / max(height, width)
@@ -93,7 +95,8 @@ def prepare_callback(model, steps: int, x0_output_dict=None, every: int = 1, edg
         if previewer is not None and (step % every == 0 or step + 1 >= total_steps):
             if x0.is_nested:
                 x0 = x0.tensors[0]
-            latent = shrunk(x0, edge) if decodes else x0
+            # A preview drawn a pixel a cell is sized to the one shown and read on the processor.
+            latent = shrunk(x0, edge) if decodes else shrunk(x0, edge, 1).to("cpu", torch.float32)
             picture = previewer.decode_latent_to_preview_image("JPEG", latent)
         pbar.update_absolute(step + 1, total_steps, picture)
 

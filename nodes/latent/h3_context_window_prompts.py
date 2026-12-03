@@ -52,29 +52,7 @@ def patched(model, context_length: int, context_overlap: int, fuse_method: str, 
     Raises:
         ValueError: This ComfyUI has no MiniMax H3 context windows.
     """
-    try:
-        from comfy_extras import nodes_context_windows as core
-    except Exception:
-        core = None
-    node = getattr(core, "MiniMaxH3ContextWindowsNode", None)
-    if node is None:
-        raise ValueError(
-            f"{NODE_NAME} needs ComfyUI's MiniMax H3 Context Windows node, which this ComfyUI "
-            "does not have. Update ComfyUI.")
-    own = fuse_method == h3_windows.HANDOVER
-    windowed = node.execute(model, int(context_length), int(context_overlap), "flat" if own else fuse_method,
-                            bool(freenoise), split_conds_to_windows=True).args[0]
-    if own or moving:
-        import comfy.context_windows
-
-        handler = windowed.model_options["context_handler"]
-        if own:
-            handler.fuse_method = comfy.context_windows.ContextFuseMethod(
-                h3_windows.HANDOVER, h3_windows.handover_weights)
-        if moving:
-            handler.context_schedule = comfy.context_windows.ContextSchedule(
-                "was_h3_moving_joins", h3_windows.moving_joins)
-    return windowed
+    return h3_windows.windowed(model, context_length, context_overlap, fuse_method, freenoise, moving, NODE_NAME)
 
 
 class MiniMaxH3ContextWindowPrompts(io.ComfyNode):

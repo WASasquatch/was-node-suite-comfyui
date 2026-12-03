@@ -5,8 +5,10 @@
  */
 
 import { app } from "../../scripts/app.js";
+import { api } from "../../scripts/api.js";
 import { megapixelUnit, mirrored, parseRatio, resolve } from "./interface/image_resolution.mjs";
 import { foldedOnPlacing } from "./interface/node_preview.mjs";
+import { executionId, nodeLocator } from "./interface/preview.mjs";
 import { captureWheel, elementPoint } from "./interface/pointer.mjs";
 import { withGraphChange } from "./interface/region.mjs";
 import { foldedByRelevance, refreshRelevantWidgets, watchRelevantWidgets } from "./interface/relevant_widgets.mjs";
@@ -20,6 +22,8 @@ const SETTING_ID = "WAS.ResolutionSelector.ShowInterface";
 const CONTROL_WIDGET = "size_by";
 
 const UI_WIDGET_NAME = "was_resolution_ui";
+// The run output key the node reports the shape it used under.
+const RAN_KEY = "was_resolution";
 const UI_WIDGET_TYPE = "was_resolution_frame";
 
 /** size_by -> the measurement widget it reads, under the name drawn for it. */
@@ -91,6 +95,19 @@ function optionsOf(widget) {
 function linked(node, name) {
   const input = (node?.inputs ?? []).find((socket) => socket?.name === name);
   return input?.link !== null && input?.link !== undefined;
+}
+
+/**
+ * The shape the node's last run used, as it reported it.
+ *
+ * @param {object} node - The node.
+ * @returns {string|null} A ratio entry, or null before a run.
+ */
+function ranRatio(node) {
+  const store = app?.nodeOutputs ?? {};
+  const output = store[nodeLocator(node)] ?? store[executionId(node)];
+  const value = output?.[RAN_KEY]?.[0]?.aspect_ratio;
+  return typeof value === "string" && value ? value : null;
 }
 
 /**
@@ -175,7 +192,9 @@ function createFramePanel(node) {
    * @returns {string} A ratio entry.
    */
   function shownRatio() {
-    return state.dragging ?? String(widgetOf(node, "aspect_ratio")?.value ?? "1:1");
+    if (state.dragging) return state.dragging;
+    const ran = linked(node, "aspect_ratio") ? ranRatio(node) : null;
+    return ran ?? String(widgetOf(node, "aspect_ratio")?.value ?? "1:1");
   }
 
   /**
@@ -198,7 +217,8 @@ function createFramePanel(node) {
     const rest = document.createElement("span");
     rest.style.cssText = `color:${themeVar("fgMuted")}`;
     const area = (width * height) / unit;
-    const note = linked(node, "aspect_ratio") ? "  ·  aspect_ratio is wired in" : "";
+    const wired = linked(node, "aspect_ratio");
+    const note = wired ? (ranRatio(node) ? "  ·  wired in, last run" : "  ·  aspect_ratio is wired in") : "";
     rest.textContent = `  ·  ${ratio}  ·  ${area.toFixed(2)} MP${note}`;
     readout.append(size, rest);
     const [wide, high] = parseRatio(ratio);
@@ -431,9 +451,16 @@ function attachPanel(node) {
     if (!graphLoading()) panel.schedulePaint();
     return result;
   };
+  // A run reports the shape a wired aspect_ratio brought in.
+  const onExecuted = (event) => {
+    const shown = String(event?.detail?.display_node ?? event?.detail?.node ?? "");
+    if (shown && shown === executionId(node)) panel.schedulePaint();
+  };
+  api.addEventListener("executed", onExecuted);
   const originalOnRemoved = node.onRemoved;
   node.onRemoved = function (...args) {
     const result = originalOnRemoved?.apply(this, args);
+    api.removeEventListener?.("executed", onExecuted);
     try {
       panel.dispose();
     } catch (error) {

@@ -19,6 +19,7 @@ runs.
 | [SEA-RAFT](https://github.com/princeton-vl/SEA-RAFT) | BSD-3-Clause, Princeton Vision & Learning Lab | The optical flow network **Video Motion Model Loader** builds, vendored in [`modules/vendor/sea_raft/`](../modules/vendor/sea_raft/). No weights are bundled | [`LICENSE`](../modules/vendor/sea_raft/LICENSE), [`NOTICE.md`](../modules/vendor/sea_raft/NOTICE.md) |
 | [FlowSeek](https://github.com/mattpoggi/flowseek) | Apache-2.0, Poggi and Tosi | The depth-aware optical flow network the same loader builds, vendored in [`modules/vendor/flowseek/`](../modules/vendor/flowseek/), with the Depth Anything V2 and DINOv2 parts it runs (Apache-2.0). No weights are bundled | [`LICENSE`](../modules/vendor/flowseek/LICENSE), [`NOTICE.md`](../modules/vendor/flowseek/NOTICE.md) |
 | [MiniMax H3 latent upscaler](https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler) | MIT, LBH-123-AI | The network **H3 Upscale Video** enlarges the latent with, vendored in [`modules/vendor/h3_latent_upscaler/`](../modules/vendor/h3_latent_upscaler/). No weights are bundled | [`LICENSE`](../modules/vendor/h3_latent_upscaler/LICENSE), [`NOTICE.md`](../modules/vendor/h3_latent_upscaler/NOTICE.md) |
+| [Steppe](https://github.com/TensorForger/ComfyUI-Steppe) 1.2.0 | MIT, TensorForger | The MiniMax H3 Image to FLUX.2 latent translator **H3 Steppe VAE** decodes through, vendored in [`modules/vendor/steppe/`](../modules/vendor/steppe/). No weights are bundled; the translator weights are under the MiniMax-H3-Image Community License | [`LICENSE`](../modules/vendor/steppe/LICENSE), [`NOTICE.md`](../modules/vendor/steppe/NOTICE.md) |
 | [Kandinsky 6](https://github.com/kandinskylab/kandinsky-6) | MIT, Kandinsky Lab | The video and audio transformer and the PiFlow policy the Kandinsky 6 nodes run, vendored in [`modules/vendor/kandinsky6/`](../modules/vendor/kandinsky6/). No weights are bundled | [`LICENSE`](../modules/vendor/kandinsky6/LICENSE), [`NOTICE.md`](../modules/vendor/kandinsky6/NOTICE.md) |
 | ⤷ [MMAudio](https://github.com/hkchengrex/MMAudio) | MIT, Sony Research Inc. | The audio autoencoder **Kandinsky 6 Audio VAE Loader** builds, taken with Kandinsky 6 | [`LICENSE.mmaudio`](../modules/vendor/kandinsky6/licenses/LICENSE.mmaudio) |
 | ⤷ [BigVGAN](https://github.com/NVIDIA/BigVGAN) | MIT, NVIDIA Corporation, with the MIT, Apache-2.0 and BSD-3-Clause notices of the projects it carries | The vocoder that loader builds, taken with Kandinsky 6 | [`LICENSE.bigvgan`](../modules/vendor/kandinsky6/licenses/LICENSE.bigvgan), `LICENSE.bigvgan_1` to `_8` beside it |
@@ -41,7 +42,7 @@ runs.
 | [ACES Output Transforms](https://github.com/aces-aswf/aces-output) 2.0 | Apache-2.0, Contributors to the ACES Project | The ACES 2.0 Output Transform **Image ACES Output** renders with, ported from the Academy's reference into [`modules/image/aces_output.py`](../modules/image/aces_output.py) | [`LICENSE.aces`](../modules/image/LICENSE.aces) |
 | [OpenColorIO](https://github.com/AcademySoftwareFoundation/OpenColorIO) 2.6.0 | BSD-3-Clause, Contributors to the OpenColorIO Project | Its ACES 2.0 building blocks, which the same port follows where they match the reference | [`LICENSE.opencolorio`](../modules/image/LICENSE.opencolorio) |
 
-Fifteen of the components are MIT in their own code, and two of those compile in a copy of
+Sixteen of the components are MIT in their own code, and two of those compile in a copy of
 DOMPurify, which is dual licensed `MPL-2.0 OR Apache-2.0`. Of the rest, five are Apache-2.0, two
 are BSD-3-Clause, one is zlib, two are under the SIL Open Font License, two are Bitstream Vera with Arev, one
 is public domain under CC0, and one is Open RAIL++-M.
@@ -53,11 +54,23 @@ restrictions. The two font licences ask that the licence and copyright travel wi
 which is what the `LICENSE` and `AUTHORS` beside each family are, and the OFL reserves the
 Liberation names against modified copies. These are unmodified.
 
-Counting every file rather than every component, the pack carries 176 third-party files, 27.8 MB
-of the repository: browser libraries, fonts, the eight face cascades, three sets of weights, five
+Counting every file rather than every component, the pack carries 182 third-party files, 27.8 MB
+of the repository: browser libraries, fonts, the eight face cascades, three sets of weights, six
 networks and one prompt. ZenTrainer, the meshoptimizer decoders, MikkTSpace and the three-vrm conversions
 are not among them: they are ported into the pack's own modules, and their licences ship beside
 them.
+
+## Ideas from other projects
+
+These nodes follow methods other people published. No code is taken from them, so no licence
+travels with the pack.
+
+| Idea | From | Where it is here |
+|---|---|---|
+| A window's first frame held at the start of every later window, its "keystone" | [roycho87](https://github.com/roycho87), [Geiru Context Suite](https://github.com/roycho87/geiru_context_suite) | `anchor_frame` on **MiniMax H3 Context Window Prompts** and **H3 Structure Context Windows** |
+| Video tiles regrouped by content, the top tiles each query tile picks read exactly and every other tile through one weighted key carrying its log-mass, in one softmax: Spark-Attn | Tang, Fu et al., [arXiv 2611.24256](https://arxiv.org/abs/2611.24256), [Spark-H3](https://github.com/zechengtang/Spark-H3) | `spark` method of **H3 Sparse Attention** |
+| Edit prompts that name each reference picture `<Picture N>` and each thing in it `<Subject N>`, state the target and what each Subject keeps, then the changed detail | [MiniMax-H3-Image](https://github.com/MiniMax-AI/MiniMax-H3-Image), its `h3-image-prompt-writing` skill | The built-in **MiniMax H3 Image Edit Prompt Writer** skill in the system prompt library |
+| Attention shifted toward that frame in the lighting blocks `31-33, 36-44, 47`, its Keystone Attention | [roycho87](https://github.com/roycho87), [Geiru Context Suite](https://github.com/roycho87/geiru_context_suite) | `anchor_attention` and `anchor_blocks` on **MiniMax H3 Context Window Prompts** |
 
 ## Verifying a copy
 

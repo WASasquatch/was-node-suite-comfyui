@@ -184,6 +184,26 @@ class _Silence:
             logger.warning(message, *values)
 
 
+def _window_start(options: dict, length: int) -> int:
+    """The audio latent a model call's soundtrack starts at: its context window's, or 0.
+
+    Args:
+        options: The call's ``transformer_options``.
+        length: Audio latents the call was handed.
+    """
+    from ..sampling import h3_window_chain
+
+    spans = (options or {}).get(h3_window_chain.SPANS)
+    if spans and len(spans) > 1 and int(spans[1][1]) - int(spans[1][0]) == length:
+        return int(spans[1][0])
+    window = (options or {}).get("context_window")
+    try:
+        rows = sorted(window.get_window_for_modality(1).index_list)
+    except Exception:
+        return 0
+    return int(rows[0]) if len(rows) == length and rows == list(range(rows[0], rows[0] + length)) else 0
+
+
 def hold_silence(model, audio_vae):
     """A clone of a MiniMax H3 model whose soundtrack is held at encoded silence on every evaluation.
 
@@ -225,10 +245,13 @@ def hold_silence(model, audio_vae):
             return executor(x, timestep, context, transformer_options, **kwargs)
         video, audio = x[0], x[1]
         clean, noise = silence.current
-        if audio.shape[-1] != clean.shape[-1]:
+        start = _window_start(transformer_options, int(audio.shape[-1]))
+        if start + audio.shape[-1] > clean.shape[-1]:
             silence.warn("length", "H3 Structure Renderer: the model was handed %d audio frames of a %d-frame "
                                    "soundtrack, so this call keeps its own sound.", audio.shape[-1], clean.shape[-1])
             return executor(x, timestep, context, transformer_options, **kwargs)
+        clean = clean.narrow(-1, start, int(audio.shape[-1]))
+        noise = noise.narrow(-1, start, int(audio.shape[-1]))
         owner = getattr(executor, "class_obj", None)
         shift_v = float(transformer_options.get("minimax_h3_sigma_shift_video",
                                                 getattr(owner, "sigma_shift_video", VIDEO_SHIFT)))

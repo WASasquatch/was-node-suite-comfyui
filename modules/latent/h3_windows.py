@@ -11,7 +11,7 @@ from . import h3_extend
 
 __all__ = [
     "HANDOVER", "Plan", "Window", "frames_in", "handover_weights", "join_shift", "moved_starts",
-    "moving_joins", "plan", "region", "spans_of",
+    "moving_joins", "own_slots", "plan", "region", "spans_of", "windowed",
 ]
 
 #: The fuse that gives every shared frame to the earlier window alone.
@@ -19,6 +19,9 @@ HANDOVER = "handover"
 
 #: Latents in one block of the video latent. A window starts on a block.
 BLOCK = 5
+
+#: Frames each latent of a block covers after its first, which covers one.
+LATENT_FRAMES = 4
 
 #: The weight a window's output takes on frames an earlier window owns.
 YIELDED = 1e-6
@@ -87,12 +90,9 @@ class Plan(NamedTuple):
 
 
 def frames_in(latents: int) -> int:
-    """Frames a count of video latents covers, exact at every 17-frame chunk."""
-    latents = max(0, int(latents))
-    if latents <= h3_extend.TOKEN_LEAD:
-        return round(latents * h3_extend.CLIP_LEAD / h3_extend.TOKEN_LEAD)
-    return h3_extend.CLIP_LEAD + round(
-        (latents - h3_extend.TOKEN_LEAD) * h3_extend.CLIP_FRAMES / h3_extend.CLIP_TOKENS)
+    """Frames a count of video latents covers, counted from the start of a block."""
+    whole, rest = divmod(max(0, int(latents)), BLOCK)
+    return whole * h3_extend.CLIP_FRAMES + (1 + (rest - 1) * LATENT_FRAMES if rest else 0)
 
 
 def region(first: int, last: int, total: int, count: int) -> int:
@@ -225,6 +225,65 @@ def _slots(windows: list[Window], latents: int) -> list[tuple]:
     raise ValueError(
         "these windows overlap too closely for each to take its own prompt. Lower "
         "context_overlap, or raise context_length.")
+
+
+def own_slots(windows: list[Window], latents: int) -> list[int]:
+    """A conditioning order that gives every window a conditioning of its own.
+
+    Args:
+        windows: The windows, in order.
+        latents: Video latents in the whole clip.
+
+    Returns:
+        The window, from 0, whose conditioning sits at each place of the list.
+
+    Raises:
+        ValueError: No order gives each window its own place.
+    """
+    numbered = [window._replace(row=index, second=-1, mix=0.0, cut=0) for index, window in enumerate(windows)]
+    return [key[0] for key in _slots(numbered, latents)]
+
+
+def windowed(model, context_length: int, context_overlap: int, fuse_method: str, freenoise: bool,
+             moving: bool = False, node: str = ""):
+    """A model with ComfyUI's MiniMax H3 context windows set, its conditioning split across them.
+
+    Args:
+        model: The ``ModelPatcher``.
+        context_length: Frames in a window.
+        context_overlap: Frames neighbouring windows share.
+        fuse_method: :data:`HANDOVER` or one of ComfyUI's fuse methods.
+        freenoise: Repeat the starting noise across windows.
+        moving: The joins fall on different latents each step sampled together.
+        node: The display name of the node asking, for the message.
+
+    Returns:
+        The patched clone.
+
+    Raises:
+        ValueError: This ComfyUI has no MiniMax H3 context windows.
+    """
+    try:
+        from comfy_extras import nodes_context_windows as core
+    except Exception:
+        core = None
+    maker = getattr(core, "MiniMaxH3ContextWindowsNode", None)
+    if maker is None:
+        raise ValueError(
+            f"{node} needs ComfyUI's MiniMax H3 Context Windows node, which this ComfyUI "
+            "does not have. Update ComfyUI.")
+    own = fuse_method == HANDOVER
+    patched = maker.execute(model, int(context_length), int(context_overlap), "flat" if own else fuse_method,
+                            bool(freenoise), split_conds_to_windows=True).args[0]
+    if own or moving:
+        import comfy.context_windows
+
+        handler = patched.model_options["context_handler"]
+        if own:
+            handler.fuse_method = comfy.context_windows.ContextFuseMethod(HANDOVER, handover_weights)
+        if moving:
+            handler.context_schedule = comfy.context_windows.ContextSchedule("was_h3_moving_joins", moving_joins)
+    return patched
 
 
 def plan(durations: list[int], context_length: int, context_overlap: int, blend: bool = False,

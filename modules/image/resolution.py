@@ -7,6 +7,7 @@ in megapixels.
 from __future__ import annotations
 
 import math
+import re
 
 __all__ = [
     "DRIVERS",
@@ -15,7 +16,9 @@ __all__ = [
     "REALWORLD_MEGAPIXEL",
     "SCALE_MODES",
     "megapixel_unit",
+    "nearest_ratios",
     "parse_ratio",
+    "ratio_in",
     "resolve",
     "scale_to_total",
 ]
@@ -83,6 +86,45 @@ def parse_ratio(text: str) -> tuple[float, float]:
     if not (wide > 0 and high > 0) or math.isinf(wide) or math.isinf(high):
         return 1.0, 1.0
     return wide, high
+
+
+#: Two numbers written as a shape inside a menu entry, as ``16:9`` in ``16:9 (Widescreen)``.
+_SHAPE = re.compile(r"(\d+(?:\.\d+)?)\s*[:x\u00d7/]\s*(\d+(?:\.\d+)?)")
+
+
+def ratio_in(entry: str) -> float | None:
+    """Width over height of the first shape written in a menu entry, or None where it names none.
+
+    Args:
+        entry: A menu entry, as ``16:9``, ``1.85:1`` or ``3:4 (Portrait Standard)``.
+    """
+    found = _SHAPE.search(str(entry or ""))
+    if found is None:
+        return None
+    wide, high = float(found.group(1)), float(found.group(2))
+    return wide / high if wide > 0 and high > 0 else None
+
+
+def nearest_ratios(width: int, height: int, choices) -> list[tuple[str, float]]:
+    """Menu entries ordered from the closest shape to a frame's to the farthest.
+
+    Args:
+        width: The frame's width in pixels.
+        height: The frame's height in pixels.
+        choices: Menu entries; one naming no shape is left out.
+
+    Returns:
+        ``(entry, off)`` pairs, ``off`` the share by which the entry's shape is wider or
+        narrower than the frame's, ``0.0`` for an exact match. Ties keep menu order.
+    """
+    frame = max(1, int(width)) / max(1, int(height))
+    ranked = []
+    for order, entry in enumerate(choices):
+        shape = ratio_in(entry)
+        if shape is not None:
+            ranked.append((abs(math.log(shape / frame)), order, str(entry)))
+    ranked.sort()
+    return [(entry, math.exp(distance) - 1.0) for distance, _, entry in ranked]
 
 
 def _snap(value: float, multiple: int) -> int:

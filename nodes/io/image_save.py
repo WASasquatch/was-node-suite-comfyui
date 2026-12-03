@@ -12,7 +12,7 @@ from comfy_api.latest import io, ui
 from ...modules import log
 from ...modules.compat.types import LIST, WAS_COLOUR_PROFILE
 from ...modules.image import colour_profile, depths, exr, png
-from ...modules.interface import file_report
+from ...modules.interface import file_report, file_thumbnail
 from ...modules.interface.channel import executing_workflow_id
 from ...modules.io import naming, rooted
 from ...modules.state import history
@@ -875,6 +875,8 @@ class ImageSave(io.ComfyNode):
                     img.save(output_file, quality=quality, optimize=optimize, **tag)
                 else:
                     img.save(output_file, optimize=optimize, **tag)
+            if int(image.shape[0]) * int(image.shape[1]) > file_thumbnail.MAX_SOURCE_PIXELS:
+                file_thumbnail.provide(output_file, image)
             return output_file
         except OSError as error:
             logger.error("unable to save file to: %s\n%s", output_file, error)

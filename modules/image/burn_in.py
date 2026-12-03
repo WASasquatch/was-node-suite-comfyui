@@ -18,10 +18,13 @@ from . import draw, rtl_text
 
 __all__ = [
     "BOX_MODES",
+    "CARD_KEYS",
+    "KEY_FLOOR",
     "Fonts",
     "Look",
     "Tile",
     "Typesetter",
+    "brand_card",
     "cells",
     "lay",
     "GRAPHIC_STYLES",
@@ -30,6 +33,7 @@ __all__ = [
     "paint",
     "set_cue",
     "timecode_tile",
+    "unmatte",
 ]
 
 #: How a caption's background box is drawn: none, one box per line, or one box round the block.
@@ -905,3 +909,152 @@ def _stacked(under: Tile, over: Tile) -> Tile:
         over.cover + under.cover * keep,
         under.left, under.top, under.right, under.bottom,
     )
+
+
+#: How a logo with no mask is cut from its backing.
+CARD_KEYS = ("white background", "black background", "none")
+
+
+#: Coverage a keyed backing may still read as, taken off before the picture is laid down.
+KEY_FLOOR = 0.1
+
+
+def _backing(art: torch.Tensor) -> torch.Tensor:
+    """The colour of a picture's backing, read as the median of its outer ring of pixels."""
+    ring = max(1, min(art.shape[0], art.shape[1]) // 50)
+    edge = torch.cat([
+        art[:ring].reshape(-1, 3), art[-ring:].reshape(-1, 3), art[:, :ring].reshape(-1, 3), art[:, -ring:].reshape(-1, 3),
+    ])
+    return edge.median(dim=0).values
+
+
+def _off_the_edge(cover: torch.Tensor) -> torch.Tensor:
+    """``cover`` without the patches that reach the picture's edge; unchanged when those hold most of the coverage."""
+    solid = (cover > 0.04)[None, None].float()
+    reached = torch.zeros_like(solid)
+    reached[..., 0, :], reached[..., -1, :] = solid[..., 0, :], solid[..., -1, :]
+    reached[..., :, 0], reached[..., :, -1] = solid[..., :, 0], solid[..., :, -1]
+    for _step in range(max(cover.shape)):
+        grown = torch.nn.functional.max_pool2d(reached, 3, stride=1, padding=1) * solid
+        if torch.equal(grown, reached):
+            break
+        reached = grown
+    edge = reached[0, 0] > 0
+    if float(cover[edge].sum()) > 0.5 * float(cover.sum()):
+        return cover
+    return cover * (~edge)
+
+
+def unmatte(image: torch.Tensor, key: str, mask: torch.Tensor | None = None) -> tuple:
+    """A picture on a flat backing as premultiplied colour and coverage.
+
+    Args:
+        image: ``(height, width, 3)`` in 0 to 1.
+        key: One of :data:`CARD_KEYS`; ``none`` keeps every pixel.
+        mask: The picture's coverage, ``(height, width)``, used in place of ``key``.
+
+    Returns:
+        ``(color, cover)``, the backing at zero coverage, both trimmed to the picture's own box. A backing
+        that is near white or near black, unevenly lit, is still keyed out.
+    """
+    art = image[..., :3].detach().float().cpu().clamp(0.0, 1.0)
+    if mask is not None:
+        cover = mask.detach().float().cpu().clamp(0.0, 1.0)
+        color = art * cover.unsqueeze(-1)
+    elif key == "white background":
+        level = (art / _backing(art).clamp(min=0.5)).clamp(0.0, 1.0)
+        raw = 1.0 - level.amin(dim=-1)
+        cover = ((raw - KEY_FLOOR) / (1.0 - KEY_FLOOR)).clamp(0.0, 1.0)
+        color = (level - (1.0 - raw).unsqueeze(-1)) * (cover / raw.clamp(min=1e-6)).unsqueeze(-1)
+    elif key == "black background":
+        level = ((art - _backing(art).clamp(max=0.5)) / (1.0 - _backing(art).clamp(max=0.5))).clamp(0.0, 1.0)
+        raw = level.amax(dim=-1)
+        cover = ((raw - KEY_FLOOR) / (1.0 - KEY_FLOOR)).clamp(0.0, 1.0)
+        color = level * (cover / raw.clamp(min=1e-6)).unsqueeze(-1)
+    else:
+        return art, torch.ones(art.shape[:2], dtype=torch.float32)
+    if mask is None:
+        kept = _off_the_edge(cover)
+        color = color * (kept / cover.clamp(min=1e-6)).unsqueeze(-1)
+        cover = kept
+    across, down = cover.sum(dim=1), cover.sum(dim=0)
+    rows = torch.nonzero(across > max(1.0, 0.01 * float(across.max()))).flatten()
+    cols = torch.nonzero(down > max(1.0, 0.01 * float(down.max()))).flatten()
+    if rows.numel() == 0 or cols.numel() == 0:
+        return color.clamp(0.0, 1.0), cover
+    top, bottom, left, right = int(rows[0]), int(rows[-1]) + 1, int(cols[0]), int(cols[-1]) + 1
+    return color[top:bottom, left:right].clamp(0.0, 1.0), cover[top:bottom, left:right]
+
+
+def brand_card(
+    logo: tuple | None,
+    headline: str,
+    line: str,
+    headline_set: Typesetter,
+    line_set: Typesetter,
+    fill: tuple,
+    line_fill: tuple,
+    back: tuple,
+    frame: tuple = (0, 0),
+) -> Tile:
+    """A logo over a bold line and a smaller line, centred on a panel, as one tile.
+
+    Args:
+        logo: ``(color, cover)`` at the size drawn, premultiplied, or None.
+        headline: The bold line; empty leaves it out.
+        line: The smaller line; empty leaves it out.
+        headline_set: Typesetter for the headline.
+        line_set: Typesetter for the smaller line.
+        fill: Headline colour.
+        line_fill: Smaller line's colour.
+        back: Panel colour.
+        frame: ``(width, height)`` of a panel that fills the frame; ``(0, 0)`` fits it to its content.
+
+    Returns:
+        The card, its placing box the panel.
+    """
+    size = headline_set.size
+    head_runs = headline_set.runs([(character, (True, False, False, None)) for character in headline]) if headline else []
+    line_runs = line_set.runs([(character, (False, False, False, None)) for character in line]) if line else []
+    head_width = sum(run.width for run in head_runs)
+    line_width = sum(run.width for run in line_runs)
+    logo_height, logo_width = (int(side) for side in logo[1].shape) if logo is not None else (0, 0)
+    rows = []
+    if logo is not None:
+        rows.append(("logo", logo_height, round(0.55 * size)))
+    if head_runs:
+        rows.append(("head", headline_set.ascent + headline_set.descent, round(0.3 * size)))
+    if line_runs:
+        rows.append(("line", line_set.ascent + line_set.descent, 0))
+    content = sum(height for _kind, height, _gap in rows) + sum(gap for _kind, _height, gap in rows[:-1])
+    pad_x, pad_y = round(0.9 * size), round(0.7 * size)
+    fitted = not (frame[0] and frame[1])
+    width = math.ceil(max(logo_width, head_width, line_width)) + 2 * pad_x if fitted else int(frame[0])
+    height = content + 2 * pad_y if fitted else int(frame[1])
+    panel = Image.new("L", (width, height), 0)
+    radius = min(round(0.45 * size), height // 2) if fitted else 0
+    ImageDraw.Draw(panel).rounded_rectangle((0, 0, width - 1, height - 1), radius=radius, fill=255)
+    color, cover = _over([(back, panel)], height, width)
+    layers = []
+    y = pad_y if fitted else max(0, (height - content) // 2)
+    for index, (kind, tall, gap) in enumerate(rows):
+        if kind == "logo":
+            x0, y0 = (width - logo_width) // 2, y
+            left, top = max(0, x0), max(0, y0)
+            right, bottom = min(width, x0 + logo_width), min(height, y0 + logo_height)
+            if right > left and bottom > top:
+                art = logo[0][top - y0:bottom - y0, left - x0:right - x0]
+                held = logo[1][top - y0:bottom - y0, left - x0:right - x0]
+                keep = 1.0 - held
+                color[top:bottom, left:right] = art + color[top:bottom, left:right] * keep.unsqueeze(-1)
+                cover[top:bottom, left:right] = held + cover[top:bottom, left:right] * keep
+        else:
+            runs, setter, wide, tint = (
+                (head_runs, headline_set, head_width, fill) if kind == "head" else (line_runs, line_set, line_width, line_fill)
+            )
+            mask = Image.new("L", (width, height), 0)
+            _write(mask, runs, (width - wide) / 2.0, y + setter.ascent)
+            layers.append((tint, mask))
+        y += tall + (gap if index < len(rows) - 1 else 0)
+    text_color, text_cover = _over(layers, height, width)
+    return _stacked(Tile(color, cover, 0, 0, width, height), Tile(text_color, text_cover, 0, 0, width, height))

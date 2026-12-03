@@ -1,0 +1,836 @@
+{
+  "id": "56b9f2ec-fe5b-44e6-bb82-f0640a38a9c4",
+  "revision": 0,
+  "last_node_id": 9,
+  "last_link_id": 7,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadImage",
+      "pos": [
+        40,
+        120
+      ],
+      "size": [
+        346,
+        444
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "choose file to upload",
+          "name": "upload",
+          "type": "IMAGEUPLOAD",
+          "widget": {
+            "name": "upload"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            1
+          ]
+        },
+        {
+          "localized_name": "MASK",
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "image": true,
+            "upload": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "wevisone-busy-street.jpg",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "wevisone-busy-street.jpg",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 2,
+      "type": "Image Aspect Ratio",
+      "pos": [
+        466,
+        120
+      ],
+      "size": [
+        320,
+        520
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 1
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "shape": 7,
+          "type": "NUMBER,INT,FLOAT",
+          "link": null
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "shape": 7,
+          "type": "NUMBER,INT,FLOAT",
+          "link": null
+        },
+        {
+          "localized_name": "choices",
+          "name": "choices",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "choices"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "aspect_number",
+          "name": "aspect_number",
+          "type": "NUMBER",
+          "links": null
+        },
+        {
+          "localized_name": "aspect_float",
+          "name": "aspect_float",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "localized_name": "is_landscape_bool",
+          "name": "is_landscape_bool",
+          "type": "NUMBER",
+          "links": null
+        },
+        {
+          "localized_name": "aspect_ratio_common",
+          "name": "aspect_ratio_common",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "aspect_type",
+          "name": "aspect_type",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "is_landscape_float",
+          "name": "is_landscape_float",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "localized_name": "is_landscape_int",
+          "name": "is_landscape_int",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "localized_name": "aspect_ratio",
+          "name": "aspect_ratio",
+          "type": "COMBO",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "Image Aspect Ratio",
+        "was_show_advanced": false,
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "choices": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "1:1\n1:1.43\n1:1.66\n1:1.85\n1:2\n1:2.2\n1:2.39\n1:3\n1.43:1\n1.66:1\n1.85:1\n2:1\n2:3\n2.2:1\n2.39:1\n3:1\n3:2\n3:4\n4:3\n4:5\n5:4\n9:16\n9:21\n10:16\n16:9\n16:10\n21:9"
+      ],
+      "widgets_values_named": {
+        "choices": "1:1\n1:1.43\n1:1.66\n1:1.85\n1:2\n1:2.2\n1:2.39\n1:3\n1.43:1\n1.66:1\n1.85:1\n2:1\n2:3\n2.2:1\n2.39:1\n3:1\n3:2\n3:4\n4:3\n4:5\n5:4\n9:16\n9:21\n10:16\n16:9\n16:10\n21:9"
+      }
+    },
+    {
+      "id": 3,
+      "type": "WASResolutionSelector",
+      "pos": [
+        866,
+        120
+      ],
+      "size": [
+        315,
+        412
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "aspect_ratio",
+          "name": "aspect_ratio",
+          "type": "COMBO",
+          "widget": {
+            "name": "aspect_ratio"
+          },
+          "link": 2
+        },
+        {
+          "localized_name": "size_by",
+          "name": "size_by",
+          "type": "COMBO",
+          "widget": {
+            "name": "size_by"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "size",
+          "name": "size",
+          "type": "INT",
+          "widget": {
+            "name": "size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "megapixels",
+          "name": "megapixels",
+          "type": "FLOAT",
+          "widget": {
+            "name": "megapixels"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "multiple_of",
+          "name": "multiple_of",
+          "type": "INT",
+          "widget": {
+            "name": "multiple_of"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "realworld_mp",
+          "name": "realworld_mp",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "realworld_mp"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "links": [
+            3
+          ]
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "localized_name": "ratio",
+          "name": "ratio",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "localized_name": "megapixels",
+          "name": "megapixels",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "localized_name": "label",
+          "name": "label",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WASResolutionSelector",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "aspect_ratio": true,
+            "size_by": true,
+            "size": true,
+            "megapixels": true,
+            "multiple_of": true,
+            "realworld_mp": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "1:1",
+        "megapixels",
+        1024,
+        16,
+        64,
+        false
+      ],
+      "widgets_values_named": {
+        "aspect_ratio": "1:1",
+        "size_by": "megapixels",
+        "size": 1024,
+        "megapixels": 16,
+        "multiple_of": 64,
+        "realworld_mp": false
+      }
+    },
+    {
+      "id": 4,
+      "type": "LoadImage",
+      "pos": [
+        40,
+        950
+      ],
+      "size": [
+        346,
+        444
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "choose file to upload",
+          "name": "upload",
+          "type": "IMAGEUPLOAD",
+          "widget": {
+            "name": "upload"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            4
+          ]
+        },
+        {
+          "localized_name": "MASK",
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "image": true,
+            "upload": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "portrait_model_denim.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "portrait_model_denim.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 5,
+      "type": "Image Aspect Ratio",
+      "pos": [
+        466,
+        950
+      ],
+      "size": [
+        320,
+        520
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 4
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "shape": 7,
+          "type": "NUMBER,INT,FLOAT",
+          "link": null
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "shape": 7,
+          "type": "NUMBER,INT,FLOAT",
+          "link": null
+        },
+        {
+          "localized_name": "choices",
+          "name": "choices",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "choices"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "aspect_number",
+          "name": "aspect_number",
+          "type": "NUMBER",
+          "links": null
+        },
+        {
+          "localized_name": "aspect_float",
+          "name": "aspect_float",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "localized_name": "is_landscape_bool",
+          "name": "is_landscape_bool",
+          "type": "NUMBER",
+          "links": null
+        },
+        {
+          "localized_name": "aspect_ratio_common",
+          "name": "aspect_ratio_common",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "aspect_type",
+          "name": "aspect_type",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "is_landscape_float",
+          "name": "is_landscape_float",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "localized_name": "is_landscape_int",
+          "name": "is_landscape_int",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "localized_name": "aspect_ratio",
+          "name": "aspect_ratio",
+          "type": "COMBO",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "Image Aspect Ratio",
+        "was_show_advanced": false,
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "choices": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "1:1 (Square)\n2:3 (Portrait Photo)\n3:2 (Photo)\n3:4 (Portrait Standard)\n4:3 (Standard)\n9:16 (Portrait Widescreen)\n16:9 (Widescreen)\n21:9 (Ultrawide)"
+      ],
+      "widgets_values_named": {
+        "choices": "1:1 (Square)\n2:3 (Portrait Photo)\n3:2 (Photo)\n3:4 (Portrait Standard)\n4:3 (Standard)\n9:16 (Portrait Widescreen)\n16:9 (Widescreen)\n21:9 (Ultrawide)"
+      }
+    },
+    {
+      "id": 6,
+      "type": "ResolutionSelector",
+      "pos": [
+        866,
+        950
+      ],
+      "size": [
+        276,
+        158
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "aspect_ratio",
+          "name": "aspect_ratio",
+          "type": "COMBO",
+          "widget": {
+            "name": "aspect_ratio"
+          },
+          "link": 5
+        },
+        {
+          "localized_name": "megapixels",
+          "name": "megapixels",
+          "type": "FLOAT",
+          "widget": {
+            "name": "megapixels"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "multiple",
+          "name": "multiple",
+          "type": "INT",
+          "widget": {
+            "name": "multiple"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "preview",
+          "name": "preview",
+          "shape": 7,
+          "type": "RESOLUTION_PREVIEW",
+          "widget": {
+            "name": "preview"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "links": [
+            6
+          ]
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "links": [
+            7
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ResolutionSelector",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "aspect_ratio": true,
+            "megapixels": true,
+            "multiple": true,
+            "preview": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "1:1 (Square)",
+        1,
+        8
+      ],
+      "widgets_values_named": {
+        "aspect_ratio": "1:1 (Square)",
+        "megapixels": 1,
+        "multiple": 8
+      }
+    },
+    {
+      "id": 7,
+      "type": "WASDisplayAny",
+      "pos": [
+        1261,
+        120
+      ],
+      "size": [
+        396,
+        224
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "value",
+          "name": "value",
+          "type": "*",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "value",
+          "name": "value",
+          "shape": 6,
+          "type": "INT",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WASDisplayAny",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 8,
+      "type": "WASDisplayAny",
+      "pos": [
+        1261,
+        950
+      ],
+      "size": [
+        396,
+        224
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "value",
+          "name": "value",
+          "type": "*",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "value",
+          "name": "value",
+          "shape": 6,
+          "type": "INT",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WASDisplayAny",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 9,
+      "type": "WASDisplayAny",
+      "pos": [
+        1261,
+        1264
+      ],
+      "size": [
+        396,
+        224
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "value",
+          "name": "value",
+          "type": "*",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "value",
+          "name": "value",
+          "shape": 6,
+          "type": "INT",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WASDisplayAny",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [],
+      "widgets_values_named": {}
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "IMAGE"
+    ],
+    [
+      2,
+      2,
+      7,
+      3,
+      0,
+      "COMBO"
+    ],
+    [
+      3,
+      3,
+      0,
+      7,
+      0,
+      "INT"
+    ],
+    [
+      4,
+      4,
+      0,
+      5,
+      0,
+      "IMAGE"
+    ],
+    [
+      5,
+      5,
+      7,
+      6,
+      0,
+      "COMBO"
+    ],
+    [
+      6,
+      6,
+      0,
+      8,
+      0,
+      "INT"
+    ],
+    [
+      7,
+      6,
+      1,
+      9,
+      0,
+      "INT"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "A picture's shape into Resolution Selector (Advanced)",
+      "bounding": [
+        0,
+        0,
+        1697,
+        710
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "A picture's shape into core Resolution Selector",
+      "bounding": [
+        0,
+        830,
+        1697,
+        728
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ue_links": [],
+    "links_added_by_ue": [],
+    "ds": {
+      "scale": 0.7205005959475567,
+      "offset": [
+        1191.7481389578163,
+        157.15467328370545
+      ]
+    }
+  },
+  "version": 0.4
+}
