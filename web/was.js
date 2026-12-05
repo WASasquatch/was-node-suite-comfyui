@@ -119,6 +119,7 @@ const EXTENSIONS = [
   "was_search_and_replace.mjs",
   "was_spectrum_forecast.mjs",
   "was_stale_outputs.mjs",
+  "was_steppe_report.mjs",
   "was_system_prompt_library.mjs",
   "was_temporal_noise_hold.mjs",
   "was_text_report.mjs",

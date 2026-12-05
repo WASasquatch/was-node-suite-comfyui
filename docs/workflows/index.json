@@ -23,6 +23,12 @@
       "description": "Text to image with MiniMax H3 Image through H3 Image Sampler, at 16 megapixels on a 24 GB card with H3 Low VRAM and Free Memory."
     },
     {
+      "file": "h3-image-upscale.json",
+      "section": "Image generation and sampling",
+      "title": "MiniMax H3 Image upscale",
+      "description": "A portrait with chalk lettering upscaled 2x by H3 Image Upscale, supersampled at 64 megapixels, decoded by the H3 VAE and through Steppe and FLUX.2, beside the same pass built by hand with H3 Skip Blocks."
+    },
+    {
       "file": "h3-image-blank-guidance.json",
       "section": "Image generation and sampling",
       "title": "MiniMax H3 Image with blank guidance",
@@ -129,6 +135,12 @@
       "section": "Image generation and sampling",
       "title": "Power LoRA stack and merge",
       "description": "Power LoRA Loader stacks two slider LoRAs, and Power LoRA Merger writes them into one new LoRA file, once from the stack and once from the model link."
+    },
+    {
+      "file": "steppe-latents.json",
+      "section": "Image generation and sampling",
+      "title": "Steppe latent upscale and translate",
+      "description": "A FLUX.2 latent doubled by a Steppe upscaler, a MiniMax H3 Image latent translated to FLUX.2 and doubled, H3 Steppe VAE sharing the translator, and a Wan 2.1 clip at twice the size and frame rate."
     },
     {
       "file": "image-edit-regions.json",
@@ -347,6 +359,12 @@
       "description": "A one minute MiniMax H3 dialogue scene in one pass with no loop: a distilled LoRA draws all eight context windows fast, then the base model finishes them over the same windows, with the opening frame and the voices held."
     },
     {
+      "file": "minimax-h3-haunted-hall.json",
+      "section": "MiniMax H3 video",
+      "title": "Haunted hall: a long take from one picture",
+      "description": "A 72 second MiniMax H3 take in one pass with context windows: a porcelain doll runs down an endless haunted hall reciting a new rhyme in each window, opening on a picture every window keeps as its reference."
+    },
+    {
       "file": "minimax-h3-extend-loop.json",
       "section": "MiniMax H3 video",
       "title": "H3 extend loop",
@@ -549,6 +567,12 @@
       "section": "Video editing and restoration",
       "title": "Video temporal upscale",
       "description": "A clip upscaled 4x by Video Temporal Upscale with detail held steady along its motion, then scaled by half and saved with its sound."
+    },
+    {
+      "file": "video-smooth-motion.json",
+      "section": "Video editing and restoration",
+      "title": "Video smooth motion",
+      "description": "A clip given a duplicated frame, a skipped frame and an inverted glitch frame, then repaired by Video Smooth Motion with EMA-VFI in-betweens, its length and sound kept."
     },
     {
       "file": "three-scene.json",

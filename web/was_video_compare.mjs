@@ -27,6 +27,7 @@ const NODES = [
   "WASVideoDatamosh",
   "WASVideoCameraShake",
   "WASVideoRetime",
+  "WASVideoSmoothMotion",
   "WASVideoSeamlessLoop",
   "WASVideoReframe",
   "WASVideoTrackCrop",

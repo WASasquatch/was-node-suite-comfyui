@@ -33,7 +33,7 @@ const PRESET_WIDGETS = ["context_length", "context_overlap", "fuse_method", "cha
 // Settings that act only in chained steps, and only in the steps sampled together.
 const CHAINED_WIDGETS = [
   "anchor_frame", "back_anchor", "voice_anchor", "anchor_attention", "carry_noise", "carry_spread", "finished_handoff",
-  "anchor_blocks",
+  "anchor_attention_blocks", "tone_hold", "clip_in_ram",
 ];
 const JOINT_WIDGETS = ["fuse_method", "moving_joins"];
 const PRESETS = {

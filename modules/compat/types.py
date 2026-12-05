@@ -68,6 +68,8 @@ __all__ = [
     "SAM_PARAMETERS",
     "SEED",
     "SPLAT",
+    "STEPPE_TRANSLATOR",
+    "STEPPE_UPSCALER",
     "THREE_APP",
     "THREE_CAMERA",
     "THREE_EFFECT",
@@ -193,6 +195,16 @@ FILE_3D_PLY = io.Custom("FILE_3D_PLY")
 #: Core's gaussian splat batch, which the point cloud nodes read and write as round, opaque
 #: splats. Carries core's ``SPLAT`` geometry object.
 SPLAT = io.Custom("SPLAT")
+
+#: `Load Steppe Upscaler` -> `Steppe Upscale Latent`. Carries a
+#: `modules.model.steppe_models.LoadedUpscaler`, the network and its model patcher. The type
+#: string is the one ComfyUI-Steppe's loader writes.
+STEPPE_UPSCALER = io.Custom("STEPPE_UPSCALER")
+
+#: `Load Steppe Translator` -> `Steppe Translate Latent` and `H3 Steppe VAE`. Carries a
+#: `modules.model.steppe_models.LoadedTranslator`, the network and its model patcher. The type
+#: string is the one ComfyUI-Steppe's loader writes.
+STEPPE_TRANSLATOR = io.Custom("STEPPE_TRANSLATOR")
 
 #: Core's camera socket: one ``camera_info`` dictionary or a list of them, one per frame.
 LOAD3D_CAMERA = io.Custom("LOAD3D_CAMERA")

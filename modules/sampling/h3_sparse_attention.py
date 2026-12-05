@@ -59,6 +59,9 @@ MANUAL = "manual"
 #: How the packed conditioning rows are treated, in the order the widget offers them.
 SINKS = ["exact_kv_and_rows", "exact_kv", "off"]
 
+#: A call runs dense once it is at least this share of the shortest call that ran out of memory.
+REFUSED_BAND = 0.98
+
 
 def _leave_allocation_record() -> None:
     """End ComfyUI's allocation record for the forward pass under way, where one is kept."""
@@ -76,11 +79,40 @@ def _record_wrapper(state):
 
     def wrapper(executor, *args, **kwargs):
         options = args[3] if len(args) > 3 else kwargs.get("transformer_options")
-        if state.in_window(options):
+        sparse_step = state.in_window(options)
+        if sparse_step:
             _leave_allocation_record()
-        return executor(*args, **kwargs)
+        try:
+            return executor(*args, **kwargs)
+        except Exception as error:
+            if sparse_step:
+                _report_failure(state.method, error)
+            raise
 
     return wrapper
+
+
+def _report_failure(method: str, error: BaseException) -> None:
+    """Writes a failed sparse step's error and the device's memory straight to stderr."""
+    import gc
+    import sys
+    import traceback
+
+    gc.disable()
+    try:
+        lines = traceback.format_exception(type(error), error, error.__traceback__)
+        memory = ""
+        try:
+            import torch
+
+            memory = (f"allocated {torch.cuda.memory_allocated() / 1024 ** 3:.2f} GB, "
+                      f"reserved {torch.cuda.memory_reserved() / 1024 ** 3:.2f} GB\n")
+        except Exception:
+            pass
+        sys.stderr.write(f"H3 Sparse Attention: a {method} step failed: {error}\n{memory}{''.join(lines[-12:])}")
+        sys.stderr.flush()
+    finally:
+        gc.enable()
 
 
 def _outside_graph():
@@ -91,6 +123,29 @@ def _outside_graph():
         return contextlib.nullcontext()
     pause = getattr(prefetch, "pause_malloc_graph", None)
     return pause() if pause is not None else contextlib.nullcontext()
+
+
+def _peak_start(device) -> int | None:
+    """Bytes allocated on ``device`` with its peak counter reset, or None where the allocator keeps no peak."""
+    import torch
+
+    try:
+        torch.cuda.reset_peak_memory_stats(device)
+        return int(torch.cuda.memory_allocated(device))
+    except Exception:
+        return None
+
+
+def _peak_since(device, base: int | None) -> int:
+    """Bytes allocated above ``base`` at the fullest point since :func:`_peak_start`, or 0."""
+    import torch
+
+    if base is None:
+        return 0
+    try:
+        return max(0, int(torch.cuda.max_memory_allocated(device)) - base)
+    except Exception:
+        return 0
 
 
 def parse_plan(text: str, value: float, layers: int, method: str = "sol-attn") -> list[float | None]:
@@ -301,6 +356,23 @@ class _State:
         self.rope = None
         self.plans.clear()
 
+    def refuses(self, tokens: int) -> bool:
+        """Whether a call this long runs dense, being within :data:`REFUSED_BAND` of a size that ran out of memory."""
+        return bool(self.refused) and tokens >= min(self.refused) * REFUSED_BAND
+
+    def release(self):
+        """Drop the buffers and tile orders kept between calls and hand cached device memory back."""
+        import gc
+
+        import comfy.model_management
+
+        self.plans.clear()
+        self.rope = None
+        self.tilings = {}
+        h3_spark.release()
+        gc.collect()
+        comfy.model_management.soft_empty_cache(True)
+
     def report(self, key, level: str, message: str, *values):
         """Log a message once per run."""
         if key not in self.reported:
@@ -318,7 +390,7 @@ class _State:
     def wanted(self, x, rope_freqs, options, attn, layout) -> bool:
         """Whether one block call runs sparse."""
         tokens = int(x.shape[0])
-        if tokens < self.min_tokens or tokens in self.refused or rope_freqs is None:
+        if tokens < self.min_tokens or self.refuses(tokens) or rope_freqs is None:
             return False
         if not self.in_window(options):
             return False
@@ -417,6 +489,11 @@ class _SparseBlock:
             def attention(h, rope_freqs=None, transformer_options={}):
                 return self.attention(h, rope_freqs, transformer_options, layout)
 
+            if self.state.method == "spark":
+                from ..model import h3_low_vram
+
+                setattr(attention, h3_low_vram.SPLITS_HEADS, len(h3_low_vram.head_groups(
+                    args.get("transformer_options") or {}, int(self.attn.heads))))
             args = {**args, "attention": attention}
         if self.previous is None:
             return extra_args["original_block"](args)
@@ -426,15 +503,18 @@ class _SparseBlock:
         """The block's attention through Sol-Attn, or dense where the kernel ran out of memory."""
         import torch
 
-        try:
-            return self.sparse(h, rope_freqs, options, layout)
-        except torch.OutOfMemoryError:
-            tokens = int(h.shape[0])
-            self.state.refused.add(tokens)
-            self.state.report(("memory", tokens), "warning",
-                              "H3 Sparse Attention ran out of memory at %d tokens and runs those "
-                              "calls dense from here on. Lower the resolution or the frame count "
-                              "to keep them sparse.", tokens)
+        for attempt in range(2):
+            try:
+                return self.sparse(h, rope_freqs, options, layout)
+            except torch.OutOfMemoryError:
+                pass
+            self.state.release()
+        tokens = int(h.shape[0])
+        self.state.refused.add(tokens)
+        self.state.report(("memory", tokens), "warning",
+                          "H3 Sparse Attention ran out of memory at %d tokens and runs calls that "
+                          "long dense from here on. Lower the resolution or the frame count to keep "
+                          "them sparse.", tokens)
         return self.attn(h, rope_freqs=rope_freqs, transformer_options=options)
 
     def spark(self, h, rope_freqs, options, layout):
@@ -451,13 +531,29 @@ class _SparseBlock:
         k_weight = comfy.model_management.cast_to(attn.k_norm.weight, device=h.device)
         comfy.quant_ops.ck.rms_rope_split_half_(
             q, k, rope_freqs, q_weight, k_weight, epsilon=attn.q_norm.eps, rot_dim=rope_freqs.shape[-3] * 2)
+        import torch
+
+        from ..model import h3_low_vram
+
         start = video_start(layout, tokens)
-        out = h3_spark.attend(q[0], k[0], v.view(tokens, heads, HEAD_DIM), start, self.setting / 100.0,
-                              persistent=_outside_graph, plans=self.state.plans,
-                              plan_key=(self.layer, tuple((options or {}).get("uuids", ()))))
+        v = v.view(tokens, heads, HEAD_DIM)
+        groups = h3_low_vram.head_groups(options or {}, heads)
+        uuids = tuple((options or {}).get("uuids", ()))
+        out = torch.empty(tokens, heads, HEAD_DIM, dtype=v.dtype, device=v.device)
+        peak = 0
+        for first, last in groups:
+            base = _peak_start(h.device)
+            out[:, first:last] = h3_spark.attend(
+                q[0][:, first:last].contiguous(), k[0][:, first:last].contiguous(),
+                v[:, first:last].contiguous(), start, self.setting / 100.0, persistent=_outside_graph,
+                plans=self.state.plans, plan_key=(self.layer, first, uuids))
+            peak = max(peak, _peak_since(h.device, base))
+        h3_low_vram.measure(options or {}, peak)
+        del q, k, v
         self.state.report(("sparse", tokens), "info",
-                          "H3 Sparse Attention: %d tokens under spark, %d conditioning rows exact "
-                          "and dense, %g%% of video tiles exact", tokens, start, self.setting)
+                          "H3 Sparse Attention: %d tokens under spark in %d head group(s), %d "
+                          "conditioning rows exact and dense, %g%% of video tiles exact",
+                          tokens, len(groups), start, self.setting)
         return attn.out_proj(out.reshape(tokens, heads * HEAD_DIM))
 
     def sparse(self, h, rope_freqs, options, layout):
@@ -553,11 +649,15 @@ def blocks_of(model) -> list:
     Raises:
         ValueError: The model is not MiniMax H3.
     """
+    if not hasattr(model, "get_model_object"):
+        raise ValueError(
+            f"This node works on a MiniMax H3 model and was given {type(model).__name__}. Connect "
+            f"the MODEL output of a loader holding MiniMax H3 or H3 Image.")
     diffusion = model.get_model_object("diffusion_model")
     blocks = getattr(diffusion, "blocks", None)
-    if type(diffusion).__name__ != "MiniMaxH3Model" or blocks is None:
+    if not any(kind.__name__ == "MiniMaxH3Model" for kind in type(diffusion).__mro__) or blocks is None:
         raise ValueError(
-            f"H3 Sparse Attention patches MiniMax H3 models, and this one is "
+            f"This node works on MiniMax H3 models, and this one is "
             f"{type(diffusion).__name__}. Use ComfyUI's Model Sparse Attention for other models.")
     return list(blocks)
 

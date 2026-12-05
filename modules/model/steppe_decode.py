@@ -65,7 +65,7 @@ def translate_tiled(translator_model, latent: torch.Tensor, seed: int = 0, tile:
     """An H3 Image latent translated to FLUX.2, a tile at a time, the tiles blended.
 
     Args:
-        translator_model: A translator from ``steppe_translator.load``.
+        translator_model: A translator from ``steppe_models.load_translator``.
         latent: ``[B, 24, h, w]`` or ``[B, 24, 1, h, w]``.
         seed: Seed of the translator's noise, the same for every tile.
         tile: Latent cells a tile spans.

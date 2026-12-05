@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **795** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **805** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-708 of them load in a fresh install. The other 87 wait behind a switch that starts off.
+718 of them load in a fresh install. The other 87 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 546 |
+| [Always loaded](#always-loaded) | always on | 556 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`legacy.cache`](#legacycache) | off | 2 |
@@ -41,13 +41,13 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-546 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+556 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
 - [WAS Suite/3D/Model](#was-suite3dmodel) (6)
 - [WAS Suite/3D/Point Cloud](#was-suite3dpoint-cloud) (6)
-- [WAS Suite/Animation](#was-suiteanimation) (35)
+- [WAS Suite/Animation](#was-suiteanimation) (36)
 - [WAS Suite/Archive](#was-suitearchive) (9)
 - [WAS Suite/Conditioning](#was-suiteconditioning) (6)
 - [WAS Suite/Conditioning/Stems](#was-suiteconditioningstems) (5)
@@ -58,7 +58,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/IO](#was-suiteio) (19)
 - [WAS Suite/Image](#was-suiteimage) (12)
 - [WAS Suite/Image/Adjustment](#was-suiteimageadjustment) (11)
-- [WAS Suite/Image/Analyze](#was-suiteimageanalyze) (8)
+- [WAS Suite/Image/Analyze](#was-suiteimageanalyze) (9)
 - [WAS Suite/Image/Bound](#was-suiteimagebound) (17)
 - [WAS Suite/Image/Color Management](#was-suiteimagecolor-management) (2)
 - [WAS Suite/Image/Develop](#was-suiteimagedevelop) (6)
@@ -74,17 +74,17 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Image/Transform](#was-suiteimagetransform) (10)
 - [WAS Suite/Latent](#was-suitelatent) (4)
 - [WAS Suite/Latent/Generate](#was-suitelatentgenerate) (1)
-- [WAS Suite/Latent/Transform](#was-suitelatenttransform) (3)
-- [WAS Suite/Latent/Video](#was-suitelatentvideo) (30)
+- [WAS Suite/Latent/Transform](#was-suitelatenttransform) (5)
+- [WAS Suite/Latent/Video](#was-suitelatentvideo) (31)
 - [WAS Suite/LoRA](#was-suitelora) (1)
-- [WAS Suite/Loaders](#was-suiteloaders) (9)
+- [WAS Suite/Loaders](#was-suiteloaders) (11)
 - [WAS Suite/Logic](#was-suitelogic) (6)
 - [WAS Suite/Logic/Boolean](#was-suitelogicboolean) (16)
 - [WAS Suite/Logic/Loop](#was-suitelogicloop) (6)
 - [WAS Suite/Logic/Switch](#was-suitelogicswitch) (9)
 - [WAS Suite/Number](#was-suitenumber) (5)
-- [WAS Suite/Number/Operations](#was-suitenumberoperations) (19)
-- [WAS Suite/Sampling](#was-suitesampling) (41)
+- [WAS Suite/Number/Operations](#was-suitenumberoperations) (20)
+- [WAS Suite/Sampling](#was-suitesampling) (43)
 - [WAS Suite/Text](#was-suitetext) (14)
 - [WAS Suite/Text/Dictionary](#was-suitetextdictionary) (7)
 - [WAS Suite/Text/List](#was-suitetextlist) (12)
@@ -1937,6 +1937,36 @@ Find the stretch of a clip whose end runs back into its start most closely, pict
 | `length` | `INT` | Frames in the loop. |
 | `join_difference` | `FLOAT` | Mean difference between the two ends before blending, in levels of 255: under 3 is clean, over 8 shows. |
 | `report` | `STRING` | The loop and how clean its join is, in words. |
+
+</details>
+
+<a id="node-wasvideosmoothmotion"></a>
+<details>
+<summary><b>Video Smooth Motion</b></summary>
+
+Remove stutter from a clip: frames that repeat, skip ahead or flash out of place are found from the motion between frames and redrawn, or every frame is re-spaced to an even pace. Length, frame rate and audio are kept, and nothing is drawn across a cut.
+
+| | |
+|---|---|
+| Node id | `WASVideoSmoothMotion` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `video` | `VIDEO` | Yes |  |  | The clip to smooth, at least three frames. Frame rate and audio pass through. |
+| `mode` | `COMBO` | Yes | repair | `repair`, `even pace`, `steady` | 'repair' = redraws only duplicated, skipped and glitch frames; 'even pace' = also re-spaces frames that move too far or too little, such as uneven cadence or holds on twos; 'steady' = keeps the timing and moves each pixel onto a straight path, for jitter. |
+| `new_frames` | `COMBO` | Yes | interpolate | `interpolate`, `motion`, `blend` | How a redrawn frame is made from the two either side: 'interpolate' = EMA-VFI, cleanest, needs ema_vfi_model; 'motion' = pulls both along the measured motion, no model, can tear where a limb crosses something; 'blend' = mixes the two. Unused on 'steady'. |
+| `ema_vfi_model` | `EMA_VFI_MODEL` | No |  |  | The interpolation network from EMA-VFI Video Model Loader, for 'interpolate'. An 'ours_t' checkpoint draws at any point between two frames. |
+| `motion` | `WAS_MOTION` | No |  |  | Motion from Video Motion, measured from this same clip at any size. Left empty, it is measured here at 768 px on the long side. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `video` | `VIDEO` | The smoothed clip: same size, frame count, frame rate and audio. |
+| `report` | `STRING` | Which frames were found duplicated, after a skip or glitched, and how many were redrawn. |
 
 </details>
 
@@ -5078,6 +5108,30 @@ Score each picture in a batch, as several seeds of one prompt make, from 0 to 10
 | `passed` | `BOOLEAN` | True when the kept picture reaches every least score. |
 | `scores` | `STRING` | Every picture's scores and notes as a JSON list, in batch order. |
 | `notes` | `STRING` | The flaws found in the kept picture, for Generate Edit Instruction's feedback. |
+
+</details>
+
+<a id="node-wassteppemeasurehff"></a>
+<details>
+<summary><b>Steppe Measure HFF</b></summary>
+
+Measures how much fine detail a picture or a batch of frames holds, as the 0 to 1 hff value Steppe Upscale Latent and Steppe Translate Latent take. Measure a reference at the size the result will have, to match its sharpness.
+
+| | |
+|---|---|
+| Node id | `WASSteppeMeasureHFF` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `image` | `IMAGE` | Yes |  |  | The reference picture or frames, at the target size. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `hff` | `FLOAT` | The batch's hff, 0 to 1: higher = more fine detail. Wire it into hff. |
 
 </details>
 
@@ -10306,6 +10360,74 @@ A latent resized by a multiplier, with a choice of how the values in between are
 
 </details>
 
+<a id="node-wassteppetranslatelatent"></a>
+<details>
+<summary><b>Steppe Translate Latent</b></summary>
+
+Turns a MiniMax H3 Image latent into the FLUX.2 latent of the same picture with a Steppe translator, at the same size. Decode the result with a FLUX.2 VAE, or upscale it with a FLUX.2 Steppe upscaler first.
+
+| | |
+|---|---|
+| Node id | `WASSteppeTranslateLatent` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `translator` | `STEPPE_TRANSLATOR` | Yes |  |  | A translator from Load Steppe Translator. |
+| `latent` | `LATENT` | Yes |  |  | A MiniMax H3 Image latent: one picture, or a batch of them. |
+| `hff` | `FLOAT` | Yes | -1.0 |  | Target sharpness, 0 to 1: `-1` = default, the latent decides the detail. |
+| `guidance` | `FLOAT` | Yes | 1.0 |  | `1` = off, default. One-step files: distilled guidance, acting only with hff 0 or more. Multi-step files: guidance between hff and negative_hff, twice as slow. |
+| `steps` | `INT` | Yes | 0 |  | Multi-step files only: `0` = recommended, 30. |
+| `seed` | `INT` | Yes | 0 |  | Seed of the translator's noise: `0` = the first; the same seed gives the same result. |
+| `negative_hff` | `FLOAT` | Yes | -1.0 |  | Multi-step files: hff of the guidance's negative side; `-1` = none. |
+| `shift` | `FLOAT` | Yes | 0.0 |  | Multi-step files: sigma shift of the schedule; `0` = recommended, 2. |
+| `noise_scale` | `FLOAT` | Yes | -1.0 |  | Starting noise strength; `-1` = trained default, 1.0. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `LATENT` | `LATENT` | The FLUX.2 latent of the same picture. |
+
+</details>
+
+<a id="node-wassteppeupscalelatent"></a>
+<details>
+<summary><b>Steppe Upscale Latent</b></summary>
+
+Doubles a Wan 2.1 or FLUX.2 latent's width and height, and a Wan 2.1 video's frame rate, with a Steppe upscaler. The result decodes straight away with the same VAE, with no sampling pass after it.
+
+| | |
+|---|---|
+| Node id | `WASSteppeUpscaleLatent` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `upscaler` | `STEPPE_UPSCALER` | Yes |  |  | An upscaler from Load Steppe Upscaler, for this latent's VAE. |
+| `latent` | `LATENT` | Yes |  |  | A Wan 2.1 or FLUX.2 latent, a picture or a video. |
+| `spatial` | `BOOLEAN` | Yes | True |  | On = 2x width and height. |
+| `temporal` | `BOOLEAN` | Yes | False |  | On = 2x frame rate of a video: T latent frames become 2T - 1. Wan 2.1 upscalers only; pictures and FLUX.2 ignore it. |
+| `hff` | `FLOAT` | Yes | 0.9 |  | Target sharpness, 0 to 1: `0.9` = default, crisp; lower = softer; `-1` = the model decides. Steppe Measure HFF reads it off a reference picture. |
+| `guidance` | `FLOAT` | Yes | 1.0 |  | `1` = off, default. One-step files: distilled guidance, `2` also works. Multi-step files: guidance between hff and negative_hff, twice as slow; Wan 2.1 needs 4 to 8 to show. |
+| `steps` | `INT` | Yes | 0 |  | Multi-step files only: `0` = recommended, 20 for Wan 2.1 and 30 for FLUX.2. |
+| `seed` | `INT` | Yes | 0 |  | Seed of the upscaler's noise: `0` = the first; the same seed gives the same result. |
+| `negative_hff` | `FLOAT` | Yes | -1.0 |  | Multi-step files: hff of the guidance's negative side; `-1` = none. |
+| `shift` | `FLOAT` | Yes | 0.0 |  | Multi-step files: sigma shift of the schedule; `0` = recommended, 4 for Wan 2.1 and 2 for FLUX.2. |
+| `noise_scale` | `FLOAT` | Yes | -1.0 |  | Starting noise strength; `-1` = trained default, 1.0 with spatial on and 0.8 for frame rate alone. |
+| `temporal_window` | `INT` | Yes | 0 |  | Source latent frames per window on long videos; `0` = the whole clip at once. Up to 17 stays nearest the training length. |
+| `temporal_context` | `INT` | Yes | 2 |  | Frames each window after the first shares with the one before it: `2` = default. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `LATENT` | `LATENT` | The upscaled latent, for the same VAE. |
+
+</details>
+
 ### WAS Suite/Latent/Video
 
 <a id="node-wasemptykandinsky6latent"></a>
@@ -11336,6 +11458,32 @@ Prompt every segment of a MiniMax H3 video on one node, each row with its own pr
 
 </details>
 
+<a id="node-wasminimaxh3conditioningupscale"></a>
+<details>
+<summary><b>MiniMax H3 Conditioning Upscale</b></summary>
+
+Resize the first frame and other keyframe pictures a MiniMax H3 conditioning carries to the size of a latent, so the conditioning can sample a latent that was upscaled or resized after it was encoded. Reference pictures keep their own size.
+
+| | |
+|---|---|
+| Node id | `WASMiniMaxH3ConditioningUpscale` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `conditioning` | `CONDITIONING` | Yes |  |  | The MiniMax H3 conditioning, such as the positive from Context Window Prompts. |
+| `latent` | `LATENT` | Yes |  |  | The latent the sampler will sample, whose size the pictures are fitted to. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `conditioning` | `CONDITIONING` | The same conditioning with its keyframe pictures at the latent's size. |
+| `report` | `STRING` | Each picture's size before and after, as `1280x736 to 1952x1120`. |
+
+</details>
+
 <a id="node-wasminimaxh3contextwindowprompts"></a>
 <details>
 <summary><b>MiniMax H3 Context Window Prompts</b></summary>
@@ -11362,13 +11510,15 @@ Make one long MiniMax H3 clip in a single sampling pass with context windows. Ta
 | `anchor_frame` | `BOOLEAN` | Yes | False |  | `false` = default, a window sees only the frames it shares with the one before; `true` = each window also opens on its scene's first frame, held. Acts in the chained steps. |
 | `back_anchor` | `BOOLEAN` | Yes | False |  | `false` = default; `true` = each window is also shown the last frame of its scene's first window after its own end, held and then dropped. Acts in the chained steps. |
 | `voice_anchor` | `BOOLEAN` | Yes | False |  | `false` = default; `true` = each window also hears the sound of its scene's first window after its own end, held and then dropped, so voices stay the same. Acts in the chained steps. |
-| `anchor_attention` | `FLOAT` | Yes | 1.0 |  | How many times the anchor frames outweigh the frames shared with the window before when attention is split between them: `1` = default, off; `20` = strong. Needs anchor_frame or back_anchor. |
+| `anchor_attention` | `FLOAT` | Yes | 1.0 |  | How many times the anchor frames outweigh the frames shared with the window before when attention is split between them: `1` = default, off; `4` = gentle; `10` = strong. Fewer shared frames give anchors more; the log states the share. Needs anchor_frame or back_anchor. |
 | `carry_noise` | `FLOAT` | Yes | 0.0 |  | Share of each chained step's noise put back on the frames a window keeps from the one before, so they guide and are not copied: `0` = default, off; `1` = the farthest kept frame is drawn afresh. |
 | `carry_spread` | `COMBO` | Yes | fade to the join | `fade to the join`, `even` | Where carry_noise goes: `fade to the join` = default, most on the farthest kept frame and none beside the new frames; `even` = the same on every kept frame. |
 | `blend_prompts` | `BOOLEAN` | Yes | False |  | `false` = default, each window takes one prompt; `true` = a window spanning two prompts takes a blend of them, by how much of it each covers. Prompts with references are not blended. |
 | `finished_handoff` | `BOOLEAN` | Yes | True |  | `true` = default, a window continues from the finished frames of the one before, sampled to the end for the purpose; `false` = from its last unfinished estimate, which saves those steps and softens every later window. |
-| `anchor_blocks` | `STRING` | Yes | 31-33, 36-44, 47 |  | The model blocks anchor_attention acts in, as numbers and ranges: `31-33, 36-44, 47` = default. |
+| `anchor_attention_blocks` | `STRING` | Yes | 31-33, 36-44, 47 |  | The model blocks anchor_attention acts in, as numbers and ranges: `31-33, 36-44, 47` = default. |
 | `freenoise` | `BOOLEAN` | Yes | True |  | With chain_until at 1: `true` = default, the starting noise repeats across windows so they blend; `false` = fresh noise throughout. Not used when steps are chained. |
+| `tone_hold` | `FLOAT` | Yes | 0.0 |  | How far each window's closing frames are drawn back to the brightness of its scene's first window, eased in across its new frames; colours are left alone: `0` = default, off; `1` = matched to it. Acts in the chained steps. |
+| `clip_in_ram` | `BOOLEAN` | Yes | False |  | `false` = default, the whole clip's latents stay on the GPU; `true` = they wait in system RAM and only the window being sampled is on the GPU. Acts in the chained steps. |
 
 **Outputs**
 
@@ -11851,12 +12001,13 @@ A MiniMax H3 Image VAE that encodes as usual and decodes through a Steppe transl
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `vae` | `VAE` | Yes |  |  | The MiniMax H3 Image VAE, which still encodes. |
-| `translator_name` | `COMBO,STRING` | Yes |  |  | The H3 Image to FLUX.2 translator, from ComfyUI/models/latent_upscale_models: `steppe_h3_to_flux_2_200M_1step.safetensors` = default, one step; fetched on first use with features.network on. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
+| `translator_name` | `COMBO,STRING` | Yes |  |  | The H3 Image to FLUX.2 translator, from ComfyUI/models/latent_upscale_models: `steppe_h3_to_flux_2_200M_1step.safetensors` = default, one step; fetched on first use with features.network on. A wired translator replaces it. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
 | `flux_vae` | `VAE` | Yes |  |  | The FLUX.2 VAE the translated latent decodes with, such as flux2-vae_small. |
 | `tile` | `INT` | Yes | 128 |  | Latent cells one translated tile spans, grown by up to a tenth to need fewer: `128` = 2048 pixels; larger = fewer seams, more memory. |
 | `overlap` | `INT` | Yes | 16 |  | Latent cells neighbouring tiles share and blend over: `16` = 256 pixels; `0` = hard joins. |
 | `seed` | `INT` | Yes | 0 |  | Seed of the translator's noise: `0` = the first; the same seed gives the same decode. |
 | `colour_from` | `COMBO` | Yes | H3 | `H3`, `FLUX.2` | Where colour and tone come from: `H3` = the H3 decode, with FLUX.2's detail finer than 16 pixels; `FLUX.2` = FLUX.2 alone, which can drift between tiles on large pictures. |
+| `translator` | `STEPPE_TRANSLATOR` | No |  |  | A translator from Load Steppe Translator, used instead of translator_name. |
 
 **Outputs**
 
@@ -11960,6 +12111,56 @@ Load a language model from models/text_encoders as a CLIP that writes text, for 
 | Name | Type | What it is |
 |---|---|---|
 | `<output0>` | `CLIP` | The model, for Generate Text, Fast Generate Text or LLM From CLIP. A Qwen3 answers in its chat format, thinking only when asked. |
+
+</details>
+
+<a id="node-wasloadsteppetranslator"></a>
+<details>
+<summary><b>Load Steppe Translator</b></summary>
+
+Loads a Steppe latent translator for Steppe Translate Latent and H3 Steppe VAE. steppe_h3_to_flux_2 files turn MiniMax H3 Image latents into the FLUX.2 latents of the same picture. Released files download on first use.
+
+| | |
+|---|---|
+| Node id | `WASLoadSteppeTranslator` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_name` | `COMBO,STRING` | Yes |  |  | The translator, from ComfyUI/models/latent_upscale_models: `200M_1step` = default, one step; `200M_base` = multi step, best quality, slower. Fetched on first use with features.network on. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
+| `dtype` | `COMBO` | Yes | auto | `auto`, `bfloat16`, `float32` | Weight type: `auto` = bfloat16 where the GPU supports it, float32 otherwise. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `translator` | `STEPPE_TRANSLATOR` | The loaded translator. |
+
+</details>
+
+<a id="node-wasloadsteppeupscaler"></a>
+<details>
+<summary><b>Load Steppe Upscaler</b></summary>
+
+Loads a Steppe latent upscaler for Steppe Upscale Latent. steppe_wan_2_1 files suit the Wan 2.1 VAE (Wan 2.1, Wan 2.2 14B, Qwen-Image, Krea 2); steppe_flux_2 files suit the FLUX.2 VAE (FLUX.2, MOSS Image). Released files download on first use.
+
+| | |
+|---|---|
+| Node id | `WASLoadSteppeUpscaler` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_name` | `COMBO,STRING` | Yes |  |  | From ComfyUI/models/latent_upscale_models: `200M_1step` = default, one step; `200M_base` = multi step; `20M_1step` = a tenth the size, for huge outputs. Fetched with features.network on. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
+| `dtype` | `COMBO` | Yes | auto | `auto`, `bfloat16`, `float32` | Weight type: `auto` = bfloat16 where the GPU supports it, float32 otherwise. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `upscaler` | `STEPPE_UPSCALER` | The loaded upscaler. |
 
 </details>
 
@@ -13647,6 +13848,32 @@ Measure a whole list of numbers at once: sum, mean, min, max, median, range, cou
 
 </details>
 
+<a id="node-wasnumberlisttotext"></a>
+<details>
+<summary><b>Number List to Text</b></summary>
+
+Write a list of numbers out as one line of text, separated by commas and without brackets, ready to type into a widget that takes a list. Takes whole numbers, decimals, NUMBER, sigmas, a LIST or a list wire.
+
+| | |
+|---|---|
+| Node id | `WASNumberListToText` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `values` | `FLOAT,INT,NUMBER,ARRAY,SIGMAS,BOOLEAN` | Yes |  |  | The numbers to write out, in order: one value, a list of them, or sigmas. A switch is written as 1 or 0. |
+| `decimals` | `INT` | Yes | -1 |  | Decimal places each value is written to: `-1` = default, as it arrives; `0` = whole numbers; `4` = 0.9730. |
+| `separator` | `STRING` | Yes | , |  | The text between values: `, ` = default; `,` = no space; `\n` = one to a line. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `text` | `STRING` | The values on one line, such as `1.0, 0.973, 0.923, 0.8`. |
+
+</details>
+
 <a id="node-number-multiple-of"></a>
 <details>
 <summary><b>Number Multiple Of</b></summary>
@@ -14299,6 +14526,44 @@ Sample MiniMax H3 Image at 4 to 16 megapixels with cleaner fine texture. By defa
 
 </details>
 
+<a id="node-wash3imageupscale"></a>
+<details>
+<summary><b>H3 Image Upscale</b></summary>
+
+Upscales photographs and photoreal renders with MiniMax H3 Image's last two steps, which redraw fine detail such as skin, grain and lettering, in 2x passes with large renders tiled. Flat art and anime come out blocky; upscale those with an anime upscale model.
+
+| | |
+|---|---|
+| Node id | `WASH3ImageUpscale` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 Image model. |
+| `vae` | `VAE` | Yes |  |  | The MiniMax H3 Image VAE. |
+| `image` | `IMAGE` | Yes |  |  | The pictures to upscale. |
+| `positive` | `CONDITIONING` | Yes |  |  | A description of the picture, encoded for H3 Image. |
+| `scale_by` | `FLOAT` | Yes | 2.0 |  | Output size over input size: `2` = default; `4` = four times as wide. |
+| `supersample` | `BOOLEAN` | Yes | False |  | Off = default, one 2x pass at a time. On = render at twice the output size and shrink back; shows 32 pixel token blocks on outside pictures. |
+| `skip_blocks` | `COMBO` | Yes | none | `14 blocks`, `22 blocks`, `none` | Blocks left out of the two steps: `none` = default, the whole model; `14 blocks` = faster, fine on H3 renders, blotches grainy photos; `22 blocks` = faster still. |
+| `attention` | `COMBO` | Yes | dense | `sol-attn`, `dense` | `dense` = default, exact; `sol-attn` = sparse, about twice as fast at 64 megapixels, fine on H3 renders, blotches grainy photos. |
+| `seed` | `INT` | Yes | 0 |  | Seed of the fresh noise: `0` = the first; the same seed gives the same result. |
+| `noise_scale` | `FLOAT` | Yes | 1.0 |  | Strength of the fresh noise before the last step: `1.0` = default; `0.9` softer; `1.1` crisper. |
+| `tile_megapixels` | `FLOAT` | Yes | 80.0 |  | Largest render done in one piece, in megapixels: `80` = default; larger renders run in even tiles sharing 512 pixels. |
+| `low_vram` | `BOOLEAN` | Yes | True |  | On = default, blocks run in slices so 64 megapixels fits 24 GB; off = faster where memory allows. |
+| `enlarge` | `COMBO` | Yes | bilinear | `bilinear`, `lanczos` | How each pass enlarges before H3 redraws: `bilinear` = default, calm grain and no halos; `lanczos` = sharper, carries grain and JPEG blocks into the pass. |
+| `flux_vae` | `VAE` | No |  |  | A FLUX.2 VAE; wired = decode through the Steppe translator and FLUX.2, as H3 Steppe VAE does, for finer edges without the 16 pixel grid. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `IMAGE` | `IMAGE` | The upscaled pictures. |
+| `LATENT` | `LATENT` | The sampled latent, at the rendered size. |
+
+</details>
+
 <a id="node-wash3lowvram"></a>
 <details>
 <summary><b>H3 Low VRAM</b></summary>
@@ -14314,7 +14579,7 @@ Set a MiniMax H3 model up to sample long clips in less VRAM, with the same resul
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA. |
-| `head_chunks` | `INT` | Yes | 0 |  | 0 = off; 4 = attention runs over 14 of the 56 heads at a time; 8 = 7 at a time. Same result; frees roughly a third of the memory attention holds on a long clip. |
+| `head_chunks` | `INT` | Yes | 0 |  | 0 = off; 4 = attention runs 14 of the 56 heads at a time; 8 = 7 at a time. Same result; frees about a third of attention's memory on a long clip. H3 Sparse Attention's spark uses the same groups. |
 | `query_chunks` | `INT` | Yes | 0 |  | 0 = off; 4 = attention runs the clip's tokens in 4 chunks. Same result; frees about half the memory attention holds, for one extra attention projection per block. Combines with head_chunks. |
 | `token_slice` | `INT` | Yes | 8192 |  | 8192 = norms, projections and feed-forward run 8192 tokens at a time; 4096 holds about half the working memory there. The result matches up to float rounding. Lower it when memory is still short after head_chunks and query_chunks. |
 
@@ -14437,6 +14702,32 @@ Make each shot of a multi-shot MiniMax H3 clip follow its own part of the prompt
 | Name | Type | What it is |
 |---|---|---|
 | `model` | `MODEL` | The model attending scene by scene, for a guider or sampler. |
+
+</details>
+
+<a id="node-wash3skipblocks"></a>
+<details>
+<summary><b>H3 Skip Blocks</b></summary>
+
+Skips chosen MiniMax H3 or H3 Image transformer blocks in the low-noise steps, where they barely change the picture, so an upscale or refine pass computes less. Steps above below_sigma run every block.
+
+| | |
+|---|---|
+| Node id | `WASH3SkipBlocks` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | A MiniMax H3 or H3 Image model. |
+| `blocks` | `STRING` | Yes |  |  | Blocks to skip, counting from 0: `2-18` = a range; `3, 7, 9` = a list; empty = none. |
+| `below_sigma` | `FLOAT` | Yes | 0.55 |  | Highest sigma the blocks are skipped at: `0.55` = default, the last two H3 Image steps (0.53 and 0.23); `1.0` = every step. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `<output0>` | `MODEL` | The model, skipping those blocks below below_sigma. |
 
 </details>
 
@@ -15068,7 +15359,7 @@ Sample the early steps at a reduced resolution and grow the latent partway throu
 | `amplitude` | `FLOAT` | Yes | 203.615097 |  | The A of the model's power spectrum, eg 203.6 for FLUX.1-dev. Only meaningful alongside delta: a measured A runs larger than a published one, so take both from the same place. |
 | `beta` | `FLOAT` | Yes | 1.915461 |  | How fast the model's spectrum falls away with frequency, as `1.915461` for FLUX.1-dev. Unlike the amplitude it does not depend on latent scale, so measured and published values compare directly. |
 | `seed` | `INT` | Yes | 0 |  | Seeds the noise that fills the frequencies each transition adds. Changing it varies the fine detail without moving the composition. Any whole number; `0` is as good a seed as any. |
-| `manual_sigmas` | `STRING` | No |  |  | Sigmas to grow at, one per transition, decreasing. Leave this empty to have them worked out from the amplitude and beta instead, which is the usual way round. Setting them ignores delta, amplitude and beta. |
+| `grow_at_step` | `INT` | Yes | 0 |  | The step after which the latent is full size, earlier scales spread evenly before it: `0` = default, worked out from amplitude and beta; any other step ignores them; `2` with scales `0.5,1.0` = steps 1-2 at half size. |
 
 **Outputs**
 

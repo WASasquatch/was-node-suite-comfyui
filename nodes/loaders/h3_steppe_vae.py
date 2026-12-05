@@ -4,16 +4,17 @@ from __future__ import annotations
 
 from comfy_api.latest import io
 
+from ...modules.compat.types import STEPPE_TRANSLATOR
 from ...modules.io import picker
-from ...modules.model import model_directories, steppe_decode, steppe_translator
+from ...modules.model import model_directories, steppe_decode, steppe_models
 
 NODE_NAME = "H3 Steppe VAE"
 
 
 def _translators() -> list[str]:
     """The translator menu: files on disk, then fetchable ones, or the released name alone."""
-    model_directories(steppe_translator.FOLDER)
-    return steppe_translator.offered() or [next(iter(steppe_translator.CHECKPOINTS))]
+    model_directories(steppe_models.FOLDER)
+    return steppe_models.offered(steppe_models.TRANSLATOR) or [next(iter(steppe_models.TRANSLATORS))]
 
 
 class H3SteppeVAE(io.ComfyNode):
@@ -39,7 +40,7 @@ class H3SteppeVAE(io.ComfyNode):
                     tooltip=(
                         "The H3 Image to FLUX.2 translator, from ComfyUI/models/latent_upscale_models: "
                         "`steppe_h3_to_flux_2_200M_1step.safetensors` = default, one step; fetched on "
-                        "first use with features.network on."
+                        "first use with features.network on. A wired translator replaces it."
                     ),
                 ), model=True),
                 io.Vae.Input("flux_vae", tooltip="The FLUX.2 VAE the translated latent decodes with, such as flux2-vae_small."),
@@ -52,20 +53,29 @@ class H3SteppeVAE(io.ComfyNode):
                 io.Combo.Input("colour_from", options=list(steppe_decode.COLOUR_SOURCES), default=steppe_decode.COLOUR_SOURCES[0],
                                tooltip="Where colour and tone come from: `H3` = the H3 decode, with FLUX.2's detail finer "
                                "than 16 pixels; `FLUX.2` = FLUX.2 alone, which can drift between tiles on large pictures."),
+                STEPPE_TRANSLATOR.Input("translator", optional=True,
+                                        tooltip="A translator from Load Steppe Translator, used instead of translator_name."),
             ],
             outputs=[io.Vae.Output(display_name="vae", tooltip="The H3 Image VAE, decoding through FLUX.2.")],
         )
 
     @classmethod
     def execute(cls, vae, translator_name, flux_vae, tile=steppe_decode.TILE, overlap=steppe_decode.OVERLAP,
-                seed=0, colour_from=steppe_decode.COLOUR_SOURCES[0]) -> io.NodeOutput:
-        """Load the translator and wrap the H3 VAE.
+                seed=0, colour_from=steppe_decode.COLOUR_SOURCES[0], translator=None) -> io.NodeOutput:
+        """Load the translator, or take the wired one, and wrap the H3 VAE.
 
         Raises:
             ModelUnavailable: The translator is not on disk and could not be fetched.
-            ValueError: The file is not an H3 Image to FLUX.2 translator.
+            ValueError: The translator does not turn H3 Image latents into FLUX.2 latents.
         """
-        model_directories(steppe_translator.FOLDER)
-        name = picker.model_name(translator_name, (steppe_translator.FOLDER,))
-        translator = steppe_translator.load(name)
+        if translator is None:
+            model_directories(steppe_models.FOLDER)
+            name = picker.model_name(translator_name, (steppe_models.FOLDER,))
+            translator = steppe_models.load_translator(name)
+        info = translator.translator.info
+        if info.source_latent_space != "h3_image" or info.latent_space != "flux_2":
+            raise ValueError(
+                f"{info.name} does not translate MiniMax H3 Image latents to FLUX.2. Pick "
+                "steppe_h3_to_flux_2_200M_1step.safetensors."
+            )
         return io.NodeOutput(steppe_decode.SteppeDecodedVAE(vae, translator, flux_vae, seed, tile, overlap, colour_from))

@@ -108,14 +108,16 @@ class SpeedSampler(io.ComfyNode):
                         "Any whole number; `0` is as good a seed as any."
                     ),
                 ),
-                io.String.Input(
-                    "manual_sigmas",
-                    default="",
-                    optional=True,
+                io.Int.Input(
+                    "grow_at_step",
+                    default=0,
+                    min=0,
+                    max=10000,
                     tooltip=(
-                        "Sigmas to grow at, one per transition, decreasing. Leave this empty "
-                        "to have them worked out from the amplitude and beta instead, which is "
-                        "the usual way round. Setting them ignores delta, amplitude and beta."
+                        "The step after which the latent is full size, earlier scales spread "
+                        "evenly before it: `0` = default, worked out from amplitude and beta; any "
+                        "other step ignores them; `2` with scales `0.5,1.0` = steps 1-2 at half "
+                        "size."
                     ),
                 ),
             ],
@@ -137,24 +139,16 @@ class SpeedSampler(io.ComfyNode):
         amplitude: float,
         beta: float,
         seed: int,
-        manual_sigmas: str = "",
+        grow_at_step: int = 0,
     ) -> io.NodeOutput:
         """Bind the settings into a sampler ComfyUI can call.
 
         Raises:
-            ValueError: The scales or sigmas do not parse, or there are not as many sigmas as
-                there are transitions between scales.
+            ValueError: The scales do not parse.
         """
         import comfy.samplers
 
         parsed_scales = speed.parse_scales(scales)
-        parsed_sigmas = speed.parse_sigmas(manual_sigmas) if manual_sigmas.strip() else []
-        if parsed_sigmas and len(parsed_sigmas) != len(parsed_scales) - 1:
-            raise ValueError(
-                f"SPEED Sampler was given {len(parsed_scales)} scales, which means "
-                f"{len(parsed_scales) - 1} transition(s), but {len(parsed_sigmas)} manual "
-                f"sigma(s). Give one sigma per transition, or leave manual_sigmas empty."
-            )
 
         sampler = comfy.samplers.KSAMPLER(
             speed.sample_speed,
@@ -162,7 +156,7 @@ class SpeedSampler(io.ComfyNode):
                 "transform": transform,
                 "base_sampler": base_sampler,
                 "scales": parsed_scales,
-                "manual_sigmas": parsed_sigmas,
+                "grow_step": max(0, int(grow_at_step)),
                 "delta": float(delta),
                 "amplitude": float(amplitude),
                 "beta": float(beta),

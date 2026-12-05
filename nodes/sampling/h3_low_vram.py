@@ -37,9 +37,9 @@ class H3LowVRAM(io.ComfyNode):
                     "head_chunks",
                     default=0, min=0, max=56,
                     tooltip=(
-                        "0 = off; 4 = attention runs over 14 of the 56 heads at a time; 8 = 7 at "
-                        "a time. Same result; frees roughly a third of the memory attention "
-                        "holds on a long clip."
+                        "0 = off; 4 = attention runs 14 of the 56 heads at a time; 8 = 7 at a "
+                        "time. Same result; frees about a third of attention's memory on a long "
+                        "clip. H3 Sparse Attention's spark uses the same groups."
                     ),
                 ),
                 io.Int.Input(

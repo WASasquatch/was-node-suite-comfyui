@@ -376,9 +376,10 @@ For graphs that vary per iteration, or that skip work a condition rules out.
 
 ## Numbers
 
-25 nodes. **Number Expression** evaluates a formula, **Number Operation** and **Number
+26 nodes. **Number Expression** evaluates a formula, **Number Operation** and **Number
 Easing** shape a value, **Number Counter** and **Number Range** step one per run, and
-**Number List Statistics** summarises many. **Number Sequence** builds a list from a start and
+**Number List Statistics** summarises many. **Number List to Text** writes a list of numbers,
+sigmas included, as one comma-separated line to type into a widget. **Number Sequence** builds a list from a start and
 end or from typed values, shaped by a curve, repeated as a sawtooth, a wave or a staircase, and
 drawn on the node with its points dragged into place. **Number List Plot** draws up to four
 lists on the node. **Image Size to Number**, **Latent Size to
@@ -926,13 +927,21 @@ For laying out a whole video by eye, and for drafting it from a few sentences.
 overlapping context windows, and gives each window the Prompt Timeline scene playing under it. Each
 window continues from the finished frames of the one before. `anchor_frame` shows every window the
 scene's first frame and `voice_anchor` lets it hear the scene's first window, so people, places and
-voices stay the same across the minute. The chart on the node, and the marks on the Prompt Timeline,
-show where every window falls.
+voices stay the same across the minute. `anchor_attention` makes that first frame outweigh the
+carried frames, so the last window keeps the light and look of the first, and `clip_in_ram` keeps the windows waiting their turn in system RAM. The chart on the node, and the
+marks on the Prompt Timeline, show where every window falls.
+
+**MiniMax H3 Conditioning Upscale** resizes the first frame a conditioning carries to a latent that
+was upscaled after it was encoded, so a second pass samples the bigger latent with the same prompts.
 
 For a minute or more of one continuous scene, such as a dialogue, without stitching clips.
 
-[`NODES.md`](NODES.md) under **WAS Suite/Latent/Video**. Graph:
-[`minimax-h3-context-window-prompts.json`](docs/workflows/minimax-h3-context-window-prompts.json).
+[`NODES.md`](NODES.md) under **WAS Suite/Latent/Video**. Graphs:
+[`minimax-h3-context-window-prompts.json`](docs/workflows/minimax-h3-context-window-prompts.json), a
+dialogue from text alone;
+[`minimax-h3-haunted-hall.json`](docs/workflows/minimax-h3-haunted-hall.json), a long take that opens
+on [`haunted-hall-first-frame.jpg`](docs/workflows/haunted-hall-first-frame.jpg) and keeps it as every
+window's reference.
 
 ---
 
@@ -1097,11 +1106,20 @@ notes on what each picture shows looked up from its documents.
 a FLUX.2 VAE: small faces, lettering and fabric come out finer, the H3 decode's colour is kept, and
 large pictures decode in tiles. It goes wherever an H3 Image VAE decodes.
 
-For finished H3 Image pictures at the sizes the model is released for.
+**H3 Image Upscale** upscales photographs and photoreal renders with H3 Image's last two steps, which
+redraw skin, grain, lettering and fabric at the new size. It enlarges in 2x passes, splits renders past 80
+megapixels into tiles, and decodes through Steppe and
+FLUX.2 when a FLUX.2 VAE is wired. Skipping 14 or 22 blocks and Sol sparse attention make it faster on H3's
+own renders and blotch grainy photographs. Flat art and anime come out blocky. **H3 Skip Blocks** is the
+block skip as a model patch for hand-built graphs.
+
+For finished H3 Image pictures at the sizes the model is released for, and for enlarging photographs with
+new detail rather than blur.
 
 [`NODES.md`](NODES.md) under **WAS Suite/Sampling** and **WAS Suite/Loaders**. Graphs:
 [`minimax-h3-image-sampler.json`](docs/workflows/minimax-h3-image-sampler.json),
-[`h3-image-blank-guidance.json`](docs/workflows/h3-image-blank-guidance.json).
+[`h3-image-blank-guidance.json`](docs/workflows/h3-image-blank-guidance.json),
+[`h3-image-upscale.json`](docs/workflows/h3-image-upscale.json).
 
 ---
 
@@ -1343,6 +1361,25 @@ repeated subjects.
 [`moss-image-high-res.json`](docs/workflows/moss-image-high-res.json). Files:
 [`docs/MODELS.md`](docs/MODELS.md#flux-3-image-klein),
 [`docs/MODELS.md`](docs/MODELS.md#moss-image).
+
+---
+
+## Latents doubled, and carried between VAEs, by Steppe
+
+**Steppe Upscale Latent** doubles a Wan 2.1 or FLUX.2 latent's width and height, and a Wan 2.1
+video's frame rate, with an upscaler from **Load Steppe Upscaler**; the result decodes straight
+away with the same VAE. **Steppe Translate Latent** turns a MiniMax H3 Image latent into the FLUX.2
+latent of the same picture, with a translator from **Load Steppe Translator**, which also feeds
+**H3 Steppe VAE**. **Steppe Measure HFF** reads a reference picture's fine detail as the `hff` both
+take.
+
+For a larger picture or a smoother video without a second sampling pass, and for decoding or
+upscaling an H3 Image picture in FLUX.2's latent space.
+
+[`NODES.md`](NODES.md) under **WAS Suite/Loaders**, **WAS Suite/Latent/Transform** and **WAS
+Suite/Image/Analyze**. Graph: [`steppe-latents.json`](docs/workflows/steppe-latents.json). Files:
+[`docs/MODELS.md`](docs/MODELS.md#steppe-latent-upscalers),
+[`docs/MODELS.md`](docs/MODELS.md#minimax-h3).
 
 ---
 

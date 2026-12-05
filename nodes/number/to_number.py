@@ -68,6 +68,12 @@ class ToNumber(io.ComfyNode):
             return io.NodeOutput(int(value))
         if isinstance(value, (int, float)):
             return io.NodeOutput(value)
+        if isinstance(value, (list, tuple)) or hasattr(value, "tolist"):
+            raise ValueError(
+                f"To Number was given a list of {len(value)} values, and NUMBER carries one. "
+                f"Use Number List to Text to write a list out, or Number List Statistics to "
+                f"measure it."
+            )
         try:
             text = str(value).strip()
             return io.NodeOutput(int(text) if text.lstrip("+-").isdigit() else float(text))

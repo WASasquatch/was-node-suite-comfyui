@@ -48,7 +48,7 @@ and FlowSeek's `flowseek_*.pth` from [mattpoggi/flowseek](https://github.com/mat
 | File | Goes in | Size | Read by | Download |
 |---|---|--:|---|---|
 | `minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors` | `ComfyUI/models/latent_upscale_models` | 691 MB | **H3 Upscale Video**, `upscale_model` | `minimax_h3_latent_upscaler_3d_conv_v1/` in [LBH-123-AI/Minimax_h3_latent_Upscaler](https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler) |
-| `steppe_h3_to_flux_2_200M_1step.safetensors` | `ComfyUI/models/latent_upscale_models` | 385 MB | **H3 Steppe VAE**, `translator_name` | [TensorForger/Steppe-H3-to-Flux.2](https://huggingface.co/TensorForger/Steppe-H3-to-Flux.2) |
+| `steppe_h3_to_flux_2_200M_1step.safetensors` | `ComfyUI/models/latent_upscale_models` | 385 MB | **H3 Steppe VAE**, `translator_name`; **Load Steppe Translator**, `model_name` | [TensorForger/Steppe-H3-to-Flux.2](https://huggingface.co/TensorForger/Steppe-H3-to-Flux.2) |
 | `flux2-vae_small.safetensors` | `ComfyUI/models/vae` | 250 MB | **Load VAE**, into H3 Steppe VAE's `flux_vae` | `vae/` in [Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image/tree/main/vae) |
 | `taeh3.safetensors` | `ComfyUI/models/vae_approx` | 22,709,752 bytes | **H3 Extend Window**, `live_preview`, drawn in the Prompt Timeline | `safetensors/taeh3.safetensors` in [madebyollin/taehv](https://github.com/madebyollin/taehv) |
 | `ptd_h3_ref2va_4step_int8.safetensors` | `ComfyUI/models/ptd` or `ComfyUI/models/model_patches` | 2.9 GB | **Load Model Patch**, then **H3 PTD Patch** on a ref2va transformer | `ptd/` in [nynxz/MiniMax-H3-PTD-LoRAs](https://huggingface.co/nynxz/MiniMax-H3-PTD-LoRAs/tree/main/ptd), from [taobao-content-ai/MiniMax-H3-PTD-LoRAs](https://huggingface.co/taobao-content-ai/MiniMax-H3-PTD-LoRAs) |
@@ -73,7 +73,8 @@ second LoRA for the sound tokens:
 
 The upscaler and the Steppe translator are fetched by the first run that picks them with
 `features.network: true`, and the upscaler's `_bf16` file beside it loads too. H3 Steppe VAE also
-lists `steppe_h3_to_flux_2_200M_base.safetensors` from the same repository. `taeh3.safetensors` is never fetched. Another file named
+lists `steppe_h3_to_flux_2_200M_base.safetensors` from the same repository, and so does Load Steppe
+Translator. `taeh3.safetensors` is never fetched. Another file named
 `taeh3`, the older per-frame decoder, is a different size and does not load. Both folders are
 read through `extra_model_paths.yaml` only where a root carries an entry under the key
 `latent_upscale_models` or `vae_approx`.
@@ -84,6 +85,25 @@ read through `extra_model_paths.yaml` only where a root carries an entry under t
 | `taeh3.safetensors` | MIT, Ollin Boer Bohan |
 | The Steppe translators | MiniMax-H3-Image Community License, TensorForger |
 | The PTD and PikaTD files | MiniMax H3 Community License |
+
+## Steppe latent upscalers
+
+| File | Goes in | Size | Read by | Download |
+|---|---|--:|---|---|
+| `steppe_wan_2_1_200M_1step.safetensors` | `ComfyUI/models/latent_upscale_models` | 424 MB | **Load Steppe Upscaler**, `model_name` | [TensorForger/Steppe-Wan2.1](https://huggingface.co/TensorForger/Steppe-Wan2.1) |
+| `steppe_wan_2_1_200M_base.safetensors` | `ComfyUI/models/latent_upscale_models` | 423 MB | **Load Steppe Upscaler**, `model_name` | [TensorForger/Steppe-Wan2.1](https://huggingface.co/TensorForger/Steppe-Wan2.1) |
+| `steppe_wan_2_1_20M_1step.safetensors` | `ComfyUI/models/latent_upscale_models` | 37 MB | **Load Steppe Upscaler**, `model_name` | [TensorForger/Steppe-Wan2.1](https://huggingface.co/TensorForger/Steppe-Wan2.1) |
+| `steppe_flux_2_200M_1step.safetensors` | `ComfyUI/models/latent_upscale_models` | 367 MB | **Load Steppe Upscaler**, `model_name` | [TensorForger/Steppe-Flux.2](https://huggingface.co/TensorForger/Steppe-Flux.2) |
+| `steppe_flux_2_200M_base.safetensors` | `ComfyUI/models/latent_upscale_models` | 367 MB | **Load Steppe Upscaler**, `model_name` | [TensorForger/Steppe-Flux.2](https://huggingface.co/TensorForger/Steppe-Flux.2) |
+| `steppe_flux_2_20M_1step.safetensors` | `ComfyUI/models/latent_upscale_models` | 38 MB | **Load Steppe Upscaler**, `model_name` | [TensorForger/Steppe-Flux.2](https://huggingface.co/TensorForger/Steppe-Flux.2) |
+
+| Files | Latent they upscale |
+|---|---|
+| `steppe_wan_2_1_*` | The Wan 2.1 VAE: Wan 2.1, Wan 2.2 14B, Qwen-Image, Krea 2 |
+| `steppe_flux_2_*` | The FLUX.2 VAE: FLUX.2 [dev] and [klein], MOSS Image, and Steppe Translate Latent's output |
+
+Each file is fetched by the first run that picks it with `features.network: true`. The upscaler
+weights are MIT, TensorForger.
 
 ## Image Library Search
 

@@ -9,9 +9,10 @@ from __future__ import annotations
 from typing import NamedTuple
 
 from .. import log
+from ..latent import h3_keyframes
 from ..lora.schedule import RUN_SIGMAS
 
-__all__ = ["BLOCKS", "KEY", "SPANS", "SPREADS", "Settings", "block_list", "install"]
+__all__ = ["BLOCKS", "KEY", "SPANS", "SPREADS", "Settings", "block_list", "check_grid", "install"]
 
 logger = log.get_logger("sampling.h3_window_chain")
 
@@ -62,6 +63,11 @@ class Settings(NamedTuple):
         balance: How many times the anchor frames outweigh the held frames in attention; 1
             leaves attention alone.
         blocks: The blocks attention is moved in, as :data:`BLOCKS`.
+        voice: Hold the sound of the scene's first window after the end of its later windows.
+        tone: How far each later window's closing frames are drawn back to the brightness of
+            its scene's first window, 0 to 1.
+        in_ram: Keep the whole clip's latents in system RAM, the window being sampled on the
+            device.
     """
 
     latents: int
@@ -75,6 +81,36 @@ class Settings(NamedTuple):
     balance: float = 1.0
     blocks: str = BLOCKS
     voice: bool = False
+    tone: float = 0.0
+    in_ram: bool = False
+
+
+def _channel_means(video):
+    """The mean of every channel of a video latent, shaped to add back onto it."""
+    return video.float().mean(dim=(0, 2, 3, 4), keepdim=True)
+
+
+def _light(model, channels: int):
+    """How to read and lift a video latent's brightness, or None.
+
+    Args:
+        model: The model being sampled, whose latent format maps latents to colours.
+        channels: Channels in the video latent.
+
+    Returns:
+        ``(measure, lift)``, each shaped like :func:`_channel_means`: per-channel weights giving
+        brightness, and the smallest channel shift that raises red, green and blue by one each.
+    """
+    import torch
+
+    factors = getattr(getattr(model, "latent_format", None), "latent_rgb_factors", None)
+    if not factors or len(factors) != channels:
+        return None
+    rgb = torch.tensor(factors, dtype=torch.float64)
+    measure = rgb @ torch.tensor([0.299, 0.587, 0.114], dtype=torch.float64)
+    lift = rgb @ torch.linalg.solve(rgb.T @ rgb, torch.ones(3, dtype=torch.float64))
+    shape = (1, channels, 1, 1, 1)
+    return measure.float().view(shape), lift.float().view(shape)
 
 
 def block_list(text: str, count: int) -> list[int]:
@@ -117,6 +153,24 @@ def _attend(attn, q, k, v, options):
         int(attn.heads), preferred_attention=getattr(attn, "comfy_attention", None), mask=None,
         skip_reshape=True, transformer_options=options)
     return out.reshape(q.shape[0], q.shape[1], -1)
+
+
+#: Window sizes whose anchor attention shares were logged, so each is logged once.
+_SHARES_LOGGED: set = set()
+
+
+def _report_shares(tokens: int, anchors: int, context: int, balance: float, before, after) -> None:
+    """Logs, once per window size, the share of attention the anchor frames take before and after balancing."""
+    key = (tokens, anchors, context, balance)
+    if key in _SHARES_LOGGED:
+        return
+    if len(_SHARES_LOGGED) > 64:
+        _SHARES_LOGGED.clear()
+    _SHARES_LOGGED.add(key)
+    logger.info(
+        "H3 window chain: anchor attention x%g over %d anchor and %d held rows of %d tokens: the anchor "
+        "frames take %.1f%% of attention, %.1f%% after balancing", balance, anchors, context, tokens,
+        100.0 * float(before.mean()), 100.0 * float(after.mean()))
 
 
 def anchor_attention(attn, x, rope_freqs, options, anchors, context, balance: float):
@@ -176,6 +230,7 @@ def anchor_attention(attn, x, rope_freqs, options, anchors, context, balance: fl
     wanted = torch.where(weighed > 1e-12,
                          (on_anchor + on_context) * float(balance) * on_anchor / weighed.clamp_min(1e-12),
                          on_anchor)
+    _report_shares(count, len(anchors), len(context), float(balance), on_anchor, wanted)
     moved = (wanted - on_anchor).to(out.dtype)
     del on_anchor, on_context, weighed, wanted
     drawn = _attend(attn, q, k.index_select(0, anchors), v.index_select(0, anchors), options)
@@ -252,6 +307,7 @@ class _Run:
         self.executor, self.guider, self.sigmas = executor, guider, sigmas
         self.extra_args, self.callback, self.disable_pbar = extra_args, callback, disable_pbar
         self.noise, self.latent_image, self.denoise_mask = noise, latent_image, denoise_mask
+        self.device = latent_image.device
         self.handler = handler
         self.inner = guider.inner_model
         self.sampling = self.inner.model_sampling
@@ -316,8 +372,8 @@ class _Run:
         held_video = 0
         for index, (start, end) in enumerate(spans):
             dim = self.dims[index]
-            piece = self.clean[index].narrow(dim, start, end - start).clone()
-            mask = self.base[index].narrow(dim, start, end - start).clone()
+            piece = self.clean[index].narrow(dim, start, end - start).to(self.device, copy=True)
+            mask = self.base[index].narrow(dim, start, end - start).to(self.device, copy=True)
             held = max(0, min(end, self.owned[index]) - start)
             if held:
                 piece.narrow(dim, 0, held).copy_(self.pins[index].narrow(dim, start, held))
@@ -326,7 +382,7 @@ class _Run:
                 held_video = held
             clean.append(piece)
             hold.append(mask)
-            noisy.append(source[index].narrow(dim, start, end - start).clone())
+            noisy.append(source[index].narrow(dim, start, end - start).to(self.device, copy=True))
 
         anchors, redrawn = [], []
         first_held = 0
@@ -425,7 +481,7 @@ class _Run:
         whole = [pin.clone() for pin in self.pins]
         for index, (start, end) in enumerate(spans):
             whole[index].narrow(self.dims[index], start, end - start).copy_(parts[index].to(whole[index]))
-        return self.utils.pack_latents(whole)[0]
+        return self.utils.pack_latents(whole)[0].to(self.device)
 
     def _placed(self, number: int, parts):
         """The noisy state with a window's streams written over it."""
@@ -449,6 +505,47 @@ class _Run:
             closing = [float(table[round(position * (count - step) / count)]) for step in range(1, count)]
         return levels.new_tensor([ending] + [level for level in closing if 0.0 < level < ending] + [0.0])
 
+    def _new_span(self, number: int):
+        """``(first, count)`` of the video latents a window makes that no window before it made."""
+        start, end = self.spans[number][0]
+        first = max(0, self.owned[0] - start)
+        return first, end - start - first
+
+    def _new_means(self, number: int, video, closing: bool):
+        """Channel means over a window's new video latents, or its last block of them, or None."""
+        first, count = self._new_span(number)
+        if count <= 0:
+            return None
+        part = video.narrow(TIME, first, count)
+        if closing:
+            part = part.narrow(TIME, max(0, count - BLOCK), min(BLOCK, count))
+        return _channel_means(part)
+
+    def _hold_tone(self, number: int, noisy, handed, reference, level: float):
+        """Shift a window's new video latents along brightness alone, from none at the first to ``reference``'s at the last."""
+        torch = self.torch
+        closing = self._new_means(number, handed[0], closing=True)
+        if closing is None:
+            return
+        first, count = self._new_span(number)
+        light = _light(self.inner, int(closing.shape[1]))
+        if light is None:
+            logger.info("H3 window chain: this model's latent has no brightness map, so tone is not held")
+            return
+        measure, lift = (part.to(closing) for part in light)
+        wanted = float(((reference.to(closing) - closing) * measure).sum())
+        shift = lift * (wanted * float(self.settings.tone))
+        ramp = torch.linspace(0.0, 1.0, count, device=closing.device).view(1, 1, count, 1, 1)
+        targets = [(handed[0], 1.0)]
+        if noisy[0] is not handed[0]:
+            targets.append((noisy[0], 1.0 - level))
+        for video, share in targets:
+            if share > 0.0:
+                part = video.narrow(TIME, first, count)
+                part.add_((shift * ramp * share).to(part))
+        logger.info("H3 window chain: window %d tone held, brightness moved %+.4f", number + 1,
+                    wanted * float(self.settings.tone))
+
     def _keep(self, number: int, noisy, handed):
         """Give a window the positions no window before it made."""
         for index, (start, end) in enumerate(self.spans[number]):
@@ -468,12 +565,15 @@ class _Run:
         torch, settings = self.torch, self.settings
         sigmas, steps = self.sigmas, len(self.sigmas) - 1
         mask = self.denoise_mask if self.denoise_mask is not None else torch.ones_like(self.latent_image)
-        self.base = self.unpack(mask)
-        self.clean = self.unpack(self.latent_image)
-        self.state = [part.clone() for part in
+        home = torch.device("cpu") if settings.in_ram else self.device
+        self.base = [part.to(home, copy=True) for part in self.unpack(mask)]
+        del mask
+        self.clean = [part.to(home, copy=True) for part in self.unpack(self.latent_image)]
+        self.state = [part.to(home, copy=True) for part in
                       self.unpack(self.sampling.noise_scaling(sigmas[0], self.noise.clone(), self.latent_image))]
         self.pins = [part.clone() for part in self.clean]
         self.owned = [0] * len(self.shapes)
+        tone_reference = None
         tail = steps - chained
         anchored = settings.front or settings.back or settings.voice
         early, late = sigmas[:chained + 1], sigmas[chained:]
@@ -511,10 +611,15 @@ class _Run:
                 front = source.narrow(TIME, row, 1).clone()
                 back = source.narrow(TIME, single, 1).clone()
             handed = finished if settings.finish and finished is not None else estimate
+            if settings.tone > 0.0:
+                if opens:
+                    tone_reference = self._new_means(number, handed[0], closing=False)
+                elif tone_reference is not None:
+                    self._hold_tone(number, noisy, handed, tone_reference, float(early[-1]))
             self._keep(number, noisy, handed)
             del noisy, estimate, finished, handed
 
-        packed = self.utils.pack_latents(self.state)[0]
+        packed = self.utils.pack_latents(self.state)[0].to(self.device)
         if not tail:
             return self.sampling.inverse_noise_scaling(sigmas[-1], packed)
         level = float(sigmas[chained])
@@ -529,6 +634,25 @@ class _Run:
         self.state = self.pins = self.clean = self.base = None
         return self.executor(self.guider, late, self._args(False), report, packed, self.latent_image,
                              self.denoise_mask, self.disable_pbar)
+
+
+def _check_grid(executor, noise, latent_image, sampler, sigmas, denoise_mask=None, callback=None,
+                disable_pbar=False, seed=None, latent_shapes=None):
+    """Outer sampling wrapper refusing keyframes encoded for a latent of another size."""
+    video = (latent_shapes or [tuple(latent_image.shape)])[0]
+    if len(video) == 5:
+        height, width = int(video[-2]), int(video[-1])
+        for entries in (getattr(executor.class_obj, "conds", None) or {}).values():
+            for entry in entries or ():
+                found = h3_keyframes.stale(entry.get("minimax_keyframes") if isinstance(entry, dict) else None,
+                                           height, width)
+                if found:
+                    raise ValueError(
+                        f"the conditioning holds a picture encoded at {found[0][1] * 16}x{found[0][0] * 16}, and "
+                        f"the latent being sampled is {width * 16}x{height * 16}. Put MiniMax H3 Conditioning "
+                        f"Upscale between the conditioning and the guider, with this latent wired into it.")
+    return executor(noise, latent_image, sampler, sigmas, denoise_mask, callback, disable_pbar, seed,
+                    latent_shapes=latent_shapes)
 
 
 def install(model, settings: Settings):
@@ -582,4 +706,19 @@ def install(model, settings: Settings):
         return run.sample(chained)
 
     model.add_wrapper_with_key(comfy.patcher_extension.WrappersMP.SAMPLER_SAMPLE, KEY, wrapper)
+    return model
+
+
+def check_grid(model):
+    """Refuse a run whose MiniMax H3 keyframes were encoded for a latent of another size.
+
+    Args:
+        model: The model patcher to wrap.
+
+    Returns:
+        The model, patched in place.
+    """
+    import comfy.patcher_extension
+
+    model.add_wrapper_with_key(comfy.patcher_extension.WrappersMP.OUTER_SAMPLE, KEY, _check_grid)
     return model

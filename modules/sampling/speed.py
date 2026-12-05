@@ -22,7 +22,7 @@ __all__ = [
     "delta_optimal_transitions",
     "fit_power_spectrum",
     "parse_scales",
-    "parse_sigmas",
+    "stepped_transitions",
     "spatial_axes_or_refuse",
     "validate_scales",
 ]
@@ -112,29 +112,25 @@ def parse_scales(text: str) -> list[float]:
     return scales
 
 
-def parse_sigmas(text: str) -> list[float]:
-    """Read a comma-separated list of manual transition sigmas.
+def stepped_transitions(scales: Sequence[float], step: int, steps: int) -> list[tuple[int, float, float]]:
+    """Transitions that reach full size at ``step``, the earlier ones spread evenly before it.
 
     Args:
-        text: Something like ``0.85`` or ``0.95,0.85``.
+        scales: The scale list, as :func:`validate_scales` accepts.
+        step: The step full size is reached at, from 1. Past the schedule, the last step.
+        steps: Steps in the schedule.
 
     Returns:
-        The sigmas.
-
-    Raises:
-        ValueError: A value is not a number, sits outside ``(0, 1)``, or the list does not
-            decrease strictly.
+        ``(step, scale before, scale after)`` per transition, empty below step 1.
     """
-    try:
-        sigmas = [float(part) for part in text.split(",") if part.strip()]
-    except ValueError as bad:
-        raise ValueError(f"the sigmas must be comma-separated numbers; got {text!r}.") from bad
-    if any(not 0.0 < value < 1.0 for value in sigmas):
-        raise ValueError(f"every sigma has to be between 0 and 1; got {sigmas}.")
-    for earlier, later in zip(sigmas[:-1], sigmas[1:]):
-        if earlier <= later:
-            raise ValueError(f"the sigmas have to decrease strictly; got {sigmas}.")
-    return sigmas
+    last = min(int(step), int(steps) - 1)
+    count = len(scales) - 1
+    if last < 1 or count < 1:
+        return []
+    return [
+        (max(1, round(last * number / count)), before, after)
+        for number, (before, after) in enumerate(zip(scales[:-1], scales[1:]), start=1)
+    ]
 
 
 def delta_optimal_transitions(
@@ -426,8 +422,8 @@ def _transition_steps(
         scales: The scale list, as :func:`validate_scales` accepts.
         times: One transition time per step up through ``scales``.
         shift: The model's flow shift. A threshold in flow time is compared against the flow
-            time behind each sigma rather than against the sigma itself. Pass 1.0 for a
-            threshold that is already a sigma, which is what manual thresholds are.
+            time behind each sigma rather than against the sigma itself. 1.0 reads the
+            thresholds as sigmas.
 
     Returns:
         ``(step, scale before, scale after)`` per transition. Where one would land past the end
@@ -720,7 +716,7 @@ def sample_speed(
     transform: str = "dct",
     base_sampler: str = "euler",
     scales: Sequence[float] = (),
-    manual_sigmas: Sequence[float] = (),
+    grow_step: int = 0,
     delta: float = 0.01,
     amplitude: float = 203.615097,
     beta: float = 1.915461,
@@ -741,8 +737,8 @@ def sample_speed(
         base_sampler: Which solver to run inside each segment.
         scales: Fractions of full resolution to sample at, increasing, ending at 1.0. Fewer than
             two means there is nothing to grow, and the solver is called once, unchanged.
-        manual_sigmas: Sigma thresholds to transition at. When empty the thresholds are computed
-            from ``delta``, ``amplitude`` and ``beta`` instead.
+        grow_step: The step full size is reached at, as :func:`stepped_transitions` reads it.
+            At 0 the transitions are computed from ``delta``, ``amplitude`` and ``beta``.
         delta: How much residual noise counts as burying a frequency.
         amplitude: The ``A`` of the model's power spectrum.
         beta: The decay exponent of the model's power spectrum.
@@ -754,9 +750,9 @@ def sample_speed(
         The sampled latent, at full resolution.
 
     Raises:
-        ValueError: The solver is unknown, the latent has no spatial grid, ``manual_sigmas``
-            does not carry one threshold per transition, the model takes a picture as an extra
-            input, or a masked run's held picture or conditioning cannot be reached.
+        ValueError: The solver is unknown, the latent has no spatial grid, the model takes a
+            picture as an extra input, or a masked run's held picture or conditioning cannot be
+            reached.
     """
     import comfy.k_diffusion.sampling as k_diffusion
 
@@ -787,15 +783,8 @@ def sample_speed(
     height, width = parts[0].shape[-2], parts[0].shape[-1]
 
     shift = flow_shift(model)
-    if manual_sigmas:
-        times = list(manual_sigmas)
-        if len(times) != len(scales) - 1:
-            raise ValueError(
-                f"{len(scales)} scales need {len(scales) - 1} transition sigmas, but "
-                f"{len(times)} were given."
-            )
-        # A manual threshold is given as a sigma, so it is already in the schedule's own terms.
-        transitions = _transition_steps(sigmas, scales, times, shift=1.0)
+    if int(grow_step) > 0:
+        transitions = stepped_transitions(scales, grow_step, len(sigmas) - 1)
     else:
         times = delta_optimal_transitions(scales, delta, amplitude, beta, height, width)
         transitions = _transition_steps(sigmas, scales, times, shift=shift)

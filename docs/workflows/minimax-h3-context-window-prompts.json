@@ -3869,7 +3869,7 @@
         "auto",
         0,
         true,
-        "max",
+        "match",
         false
       ],
       "widgets_values_named": {
@@ -4144,7 +4144,7 @@
         "sound_24": "auto",
         "seed_24": 0,
         "enabled_24": true,
-        "ref_image_size": "max",
+        "ref_image_size": "match",
         "loop": false
       }
     },
@@ -4302,11 +4302,11 @@
           "link": null
         },
         {
-          "localized_name": "anchor_blocks",
-          "name": "anchor_blocks",
+          "localized_name": "anchor_attention_blocks",
+          "name": "anchor_attention_blocks",
           "type": "STRING",
           "widget": {
-            "name": "anchor_blocks"
+            "name": "anchor_attention_blocks"
           },
           "link": null
         },
@@ -4380,7 +4380,7 @@
             "carry_spread": true,
             "blend_prompts": true,
             "finished_handoff": true,
-            "anchor_blocks": true,
+            "anchor_attention_blocks": true,
             "freenoise": true
           },
           "version": "8.0",
@@ -4420,7 +4420,7 @@
         "carry_spread": "fade to the join",
         "blend_prompts": false,
         "finished_handoff": true,
-        "anchor_blocks": "31-33, 36-44, 47",
+        "anchor_attention_blocks": "31-33, 36-44, 47",
         "freenoise": true
       }
     },
@@ -4620,11 +4620,11 @@
           "link": null
         },
         {
-          "localized_name": "anchor_blocks",
-          "name": "anchor_blocks",
+          "localized_name": "anchor_attention_blocks",
+          "name": "anchor_attention_blocks",
           "type": "STRING",
           "widget": {
-            "name": "anchor_blocks"
+            "name": "anchor_attention_blocks"
           },
           "link": null
         },
@@ -4694,7 +4694,7 @@
             "carry_spread": true,
             "blend_prompts": true,
             "finished_handoff": true,
-            "anchor_blocks": true,
+            "anchor_attention_blocks": true,
             "freenoise": true
           },
           "version": "8.0",
@@ -4734,7 +4734,7 @@
         "carry_spread": "fade to the join",
         "blend_prompts": false,
         "finished_handoff": true,
-        "anchor_blocks": "31-33, 36-44, 47",
+        "anchor_attention_blocks": "31-33, 36-44, 47",
         "freenoise": true
       }
     },

@@ -10,7 +10,7 @@ import math
 
 from .. import log
 
-__all__ = ["TILE", "Plans", "attend", "problem", "partition", "reweight", "route"]
+__all__ = ["TILE", "Plans", "attend", "problem", "partition", "release", "reweight", "route"]
 
 logger = log.get_logger("sampling.h3_spark")
 
@@ -315,6 +315,11 @@ class _Shape:
 _shapes: dict = {}
 
 
+def release() -> None:
+    """Drop the buffers kept for every sequence shape."""
+    _shapes.clear()
+
+
 def _shape(heads: int, cond: int, main: int, rest: int, device) -> _Shape:
     """The reused buffers for one sequence shape."""
     key = (heads, cond, main, rest, str(device))
@@ -331,7 +336,8 @@ class Plans:
 
     Attributes:
         replan: Calls a kept order serves before it is rebuilt; 1 rebuilds every call.
-        orders: ``{key: (order, calls)}``, ``order`` ``(heads, tokens)`` int64.
+        orders: ``{plan_key: [shape, order, calls]}``, one per call site, ``order``
+            ``(heads, tokens)`` int64 for the sequence ``shape`` it was built on.
     """
 
     def __init__(self, replan: int = 1):
@@ -374,14 +380,16 @@ def attend(q, k, v, video_start: int, keep: float, persistent=None, plans: Plans
         if key not in _shapes:
             _attend(q, k, v, video_start, keep, _shape(*key[:4], q.device), _order(q, k, video_start, main))
         if plans is not None:
-            held = plans.orders.get((plan_key, key))
-            if held is None:
-                held = plans.orders[(plan_key, key)] = [_order(q, k, video_start, main), 0]
-            elif held[1] >= plans.replan:
-                held[0].copy_(_order(q, k, video_start, main))
-                held[1] = 0
-            held[1] += 1
-    order = _order(q, k, video_start, main) if held is None else held[0]
+            held = plans.orders.get(plan_key)
+            if held is None or held[0] != key:
+                # A new sequence shape replaces the order the call site kept.
+                plans.orders.pop(plan_key, None)
+                held = plans.orders[plan_key] = [key, _order(q, k, video_start, main), 0]
+            elif held[2] >= plans.replan:
+                held[1].copy_(_order(q, k, video_start, main))
+                held[2] = 0
+            held[2] += 1
+    order = _order(q, k, video_start, main) if held is None else held[1]
     return _attend(q, k, v, video_start, keep, _shapes[key], order)
 
 
