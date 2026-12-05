@@ -534,6 +534,13 @@ carries reference pictures as well as text.
 For MiniMax H3 on a graphics card its 32B encoder does not fit, and for any model whose encoder is
 the slow part of a run.
 
+**Load Packed Text Encoder** loads one file holding a small encoder and the bridge or Plato's Key
+that makes it answer as a large one, adapters included, so MiniMax H3 gets its encoder from a single
+pick. The same file is a plain text encoder everywhere else, Load CLIP and text generation included.
+**Save Packed Text Encoder** packs a pair into one file, and Text Encoder Bridge reads Plato's Key
+files made by other packs. A one-file encoder for MiniMax H3 on smaller cards. See
+[NODES.md](NODES.md) and [`platos-key-text-encoder.json`](docs/workflows/platos-key-text-encoder.json).
+
 [`NODES.md`](NODES.md) under **WAS Suite/Conditioning**. Files:
 [`docs/MODELS.md`](docs/MODELS.md#text-encoder-bridges). Graph:
 [`text-encoder-bridge.json`](docs/workflows/text-encoder-bridge.json).

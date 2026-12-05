@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+from pathlib import Path
 
 from comfy_api.latest import io
 
@@ -17,6 +18,8 @@ logger = log.get_logger("nodes.text_encoder_bridge")
 
 BRIDGE_NAME = "Text Encoder Bridge"
 CALIBRATE_NAME = "Text Encoder Bridge Calibrate"
+LOADER_NAME = "Load Packed Text Encoder"
+PACK_NAME = "Save Packed Text Encoder"
 ALIASES = ["Plato's Key", "Platos Key", "PlatoKeys", "encoder swap", "text encoder swap", "small text encoder"]
 
 #: Prompts calibrated with a picture: an eighth of the prompts, within these bounds.
@@ -74,6 +77,62 @@ def _report(header: dict, name: str, notes=None) -> None:
     run_result.publish(status=run_result.WARNING if notes else run_result.OK, summary=summary, counts=counts, facts=facts)
 
 
+def _key_report(key, missed: dict, sink: str) -> None:
+    """Publish what a Plato's Key joins, what it carries and how closely its maker measured it."""
+    meta = key.metadata
+    counts = {}
+    for label, names in (("match", ("val_cosine_mean", "val_cosine")), ("R2", ("val_h3_r2", "val_r2")),
+                         ("pictures R2", ("val_vision_r2",))):
+        value = next((meta[name] for name in names if meta.get(name)), None)
+        if value is not None:
+            try:
+                counts[label] = round(float(value), 3)
+            except ValueError:
+                pass
+    tokens = {"forced_qwen_seg": "one target token at a time", "char_overlap_qwen": "lined up by text"}
+    adapters = []
+    for label, (pairs, _) in (("text", key.text_lora), ("pictures", key.vision_lora)):
+        if pairs:
+            left = missed.get("text" if label == "text" else "vision", 0)
+            adapters.append(f"{label} {len(pairs) - left} of {len(pairs)} modules")
+    target = str(meta.get("target_model") or ("MiniMax H3" if key.d_target == 5120 else ""))
+    facts = {
+        "donor": key.donor,
+        "target": f"{target.split(' (')[0]}, {key.d_target} wide".lstrip(", "),
+        "layers": ", ".join(str(layer) for layer in key.layers),
+        "tokens": tokens.get(key.alignment, "the donor's own"),
+        "adapters": ", ".join(adapters) or "none",
+        "pictures": "own map" if key.vision is not None else "not carried",
+        "first row": sink,
+    }
+    warn = any(missed.values()) or sink.startswith("left")
+    run_result.publish(
+        status=run_result.WARNING if warn else run_result.OK,
+        summary=f"{os.path.splitext(key.name)[0]}: {facts['target']} from {key.donor}",
+        counts=counts, facts=facts,
+    )
+
+
+
+
+def _apply(clip, loaded, strength=1.0, text_lora_strength=1.0, vision_lora_strength=1.0, first_row_sink=True):
+    """The CLIP a bridge or key hands on, its panel published."""
+    from ...modules.model.encoder_bridge import encoders, keys
+
+    if isinstance(loaded, keys.Key):
+        sink, note = None, "left as mapped"
+        if first_row_sink:
+            sink = loaded.sink if loaded.sink is not None else files.sink_row(loaded.d_target)
+            note = ("replaced by the target's own" if sink is not None else
+                    "left as mapped: no H3 bridge with a first row is installed")
+        out, missed = keys.keyed_clip(clip, loaded, strength, text_lora_strength, vision_lora_strength, sink)
+        _key_report(loaded, missed, note)
+        return out
+    out = encoders.bridged_clip(clip, loaded, strength)
+    _report(loaded.header, loaded.name)
+    return out
+
+
 class TextEncoderBridge(io.ComfyNode):
     """Run a small text encoder in place of the large one a bridge was calibrated for."""
 
@@ -85,15 +144,15 @@ class TextEncoderBridge(io.ComfyNode):
             search_aliases=["WASTextEncoderBridge", BRIDGE_NAME, *ALIASES],
             category="WAS Suite/Conditioning",
             description=(
-                "Run a small text encoder in place of a large one. The bridge maps the small "
-                "encoder's output into the large encoder's space, so the CLIP it hands on works "
+                "Run a small text encoder in place of a large one. A bridge or a Plato's Key maps the "
+                "small encoder's output into the large encoder's space, so the CLIP it hands on works "
                 "wherever the large one does, such as the MiniMax H3 encode nodes."
             ),
             inputs=[
                 io.Clip.Input(
                     "clip",
                     tooltip=(
-                        "The encoder the bridge was calibrated from, loaded alone with Load CLIP, as "
+                        "The encoder the bridge or key was made from, loaded alone with Load CLIP, as "
                         "qwen3vl_8b_fp8_scaled.safetensors for an H3 bridge from Qwen3-VL-8B. Any "
                         "precision of that model works."
                     ),
@@ -101,10 +160,29 @@ class TextEncoderBridge(io.ComfyNode):
                 picker.path_input(io.Combo.Input(
                     "bridge", options=files.names(),
                     tooltip=(
-                        "Which bridge to apply, from models/text_encoder_bridges. The panel shows "
-                        "the pair it joins and how closely it matched prompts it was not fitted on."
+                        "Which bridge or Plato's Key to apply, from models/text_encoder_bridges or "
+                        "models/clip_projections. The panel shows the pair it joins and how closely it matched."
                     ),
                 ), model=True),
+                io.Float.Input(
+                    "strength", default=1.0, min=0.0, max=2.0, step=0.05, advanced=True,
+                    tooltip="`1` = default, the map as calibrated; lower draws every row toward the target's average, higher away.",
+                ),
+                io.Float.Input(
+                    "text_lora_strength", default=1.0, min=0.0, max=2.0, step=0.05, advanced=True,
+                    tooltip="Strength of a Plato's Key's adapter on the encoder's language layers: `1` = default; `0` = off. Bridges carry none.",
+                ),
+                io.Float.Input(
+                    "vision_lora_strength", default=1.0, min=0.0, max=2.0, step=0.05, advanced=True,
+                    tooltip="Strength of a Plato's Key's adapter on the encoder's picture tower: `1` = default; `0` = off. Used when a prompt carries pictures.",
+                ),
+                io.Boolean.Input(
+                    "first_row_sink", default=True, advanced=True,
+                    tooltip=(
+                        "For a Plato's Key into MiniMax H3: `true` = default, a quiet first row is replaced by H3's own, "
+                        "read from an installed H3 bridge or the packed file; `false` = left as mapped."
+                    ),
+                ),
             ],
             outputs=[
                 io.Clip.Output(
@@ -117,7 +195,7 @@ class TextEncoderBridge(io.ComfyNode):
         )
 
     @classmethod
-    def fingerprint_inputs(cls, clip=None, bridge=""):
+    def fingerprint_inputs(cls, clip=None, bridge="", **_):
         """Read the bridge again once its file has changed on disk."""
         try:
             return picks.fingerprint(files.located(bridge)[1])
@@ -125,13 +203,231 @@ class TextEncoderBridge(io.ComfyNode):
             return float("nan")
 
     @classmethod
-    def execute(cls, clip, bridge) -> io.NodeOutput:
-        from ...modules.model.encoder_bridge import encoders
+    def execute(cls, clip, bridge, strength=1.0, text_lora_strength=1.0, vision_lora_strength=1.0,
+                first_row_sink=True) -> io.NodeOutput:
+        """Apply the bridge or key to the CLIP.
 
+        Raises:
+            ValueError: The file is neither a bridge nor a key, or the CLIP is not its encoder.
+        """
         loaded = files.load(bridge)
-        out = encoders.bridged_clip(clip, loaded)
-        _report(loaded.header, loaded.name)
-        return io.NodeOutput(out)
+        return io.NodeOutput(_apply(clip, loaded, strength, text_lora_strength, vision_lora_strength, first_row_sink))
+
+
+def _encoders() -> list[str]:
+    """The text encoder menu, as Load CLIP lists it."""
+    try:
+        import folder_paths
+
+        return folder_paths.get_filename_list("text_encoders")
+    except Exception:
+        return []
+
+
+def _encoder_path(value) -> str:
+    """The full path of a text encoder picked from the menu or wired in.
+
+    Raises:
+        FileNotFoundError: No text encoder folder holds it.
+    """
+    import folder_paths
+
+    name = picker.model_name(value, ("text_encoders",))
+    found = folder_paths.get_full_path("text_encoders", name) if name else None
+    if not found:
+        raise FileNotFoundError(
+            f"No text encoder named `{name}` is in models/text_encoders. Pick one from the menu."
+        )
+    return found
+
+
+def _packed() -> list[str]:
+    """The packed text encoders the text_encoders folders hold."""
+    try:
+        from ...modules.model.encoder_bridge import packed
+
+        return packed.packed_files()
+    except Exception:
+        return []
+
+
+class LoadPackedTextEncoder(io.ComfyNode):
+    """Load a packed text encoder: one file holding a small encoder and the bridge or key it runs through."""
+
+    @classmethod
+    def define_schema(cls) -> io.Schema:
+        return io.Schema(
+            node_id="WASLoadPackedTextEncoder",
+            display_name=LOADER_NAME,
+            search_aliases=["WASLoadPackedTextEncoder", LOADER_NAME, *ALIASES, "packed clip", "load packed clip"],
+            category="WAS Suite/Loaders",
+            description=(
+                "Load a packed text encoder: one file holding a small encoder and the bridge or Plato's Key "
+                "that makes it answer as a large one, such as MiniMax H3's. ComfyUI manages its memory as for "
+                "Load CLIP, so it runs on smaller cards."
+            ),
+            inputs=[
+                picker.path_input(io.Combo.Input(
+                    "text_encoder", options=_packed(),
+                    tooltip=(
+                        "A packed text encoder from models/text_encoders: one downloaded packed, or made with "
+                        "Save Packed Text Encoder. Only packed files are listed."
+                    ),
+                ), model=True),
+                io.Combo.Input(
+                    "device", options=["default", "cpu"], default="default",
+                    tooltip="`default` = ComfyUI moves layers to the GPU as they run; `cpu` = held and run in system memory.",
+                ),
+                io.Float.Input(
+                    "strength", default=1.0, min=0.0, max=2.0, step=0.05, advanced=True,
+                    tooltip="`1` = default, the map as calibrated; lower draws every row toward the target's average, higher away.",
+                ),
+                io.Float.Input(
+                    "text_lora_strength", default=1.0, min=0.0, max=2.0, step=0.05, advanced=True,
+                    tooltip="Strength of a Plato's Key's adapter on the encoder's language layers: `1` = default; `0` = off. Bridges carry none.",
+                ),
+                io.Float.Input(
+                    "vision_lora_strength", default=1.0, min=0.0, max=2.0, step=0.05, advanced=True,
+                    tooltip="Strength of a Plato's Key's adapter on the encoder's picture tower: `1` = default; `0` = off. Used when a prompt carries pictures.",
+                ),
+                io.Boolean.Input(
+                    "first_row_sink", default=True, advanced=True,
+                    tooltip=(
+                        "For a Plato's Key into MiniMax H3: `true` = default, a quiet first row is replaced by H3's own, "
+                        "read from an installed H3 bridge or the packed file; `false` = left as mapped."
+                    ),
+                ),
+            ],
+            outputs=[
+                io.Clip.Output(
+                    tooltip="Tokenizes and encodes as the target encoder. Wire it wherever that encoder's CLIP goes.",
+                ),
+            ],
+        )
+
+    @classmethod
+    def fingerprint_inputs(cls, text_encoder="", **_):
+        """Load again once the file has changed on disk."""
+        try:
+            return picks.fingerprint(_encoder_path(text_encoder))
+        except Exception:
+            return float("nan")
+
+    @classmethod
+    def execute(cls, text_encoder, device="default", strength=1.0, text_lora_strength=1.0,
+                vision_lora_strength=1.0, first_row_sink=True) -> io.NodeOutput:
+        """Load the packed encoder and apply the bridge or key it carries.
+
+        Raises:
+            FileNotFoundError: The file is not on disk.
+            ValueError: The file carries no bridge or key.
+        """
+        from ...modules.model.encoder_bridge import packed
+
+        path = _encoder_path(text_encoder)
+        if not packed.is_packed(path):
+            raise ValueError(
+                f"`{os.path.basename(path)}` is a plain text encoder with nothing packed in it. Load it with "
+                "Load CLIP, or pack it with its bridge or key using Save Packed Text Encoder."
+            )
+        loaded = packed.read(path)
+        clip = packed.load_encoder(path, device)
+        return io.NodeOutput(_apply(clip, loaded, strength, text_lora_strength, vision_lora_strength, first_row_sink))
+
+
+class SavePackedTextEncoder(io.ComfyNode):
+    """Pack a text encoder and a bridge or Plato's Key into one file."""
+
+    @classmethod
+    def define_schema(cls) -> io.Schema:
+        return io.Schema(
+            node_id="WASSavePackedTextEncoder",
+            display_name=PACK_NAME,
+            search_aliases=["WASSavePackedTextEncoder", PACK_NAME, *ALIASES, "pack text encoder", "save bridged text encoder"],
+            category="WAS Suite/Conditioning",
+            description=(
+                "Save a text encoder and a bridge or Plato's Key as one file in models/text_encoders. "
+                "Load Packed Text Encoder opens it with the map applied; everywhere else, such as Load CLIP or "
+                "text generation, it is the plain encoder."
+            ),
+            is_output_node=True,
+            inputs=[
+                picker.path_input(io.Combo.Input(
+                    "text_encoder", options=_encoders(),
+                    tooltip="The encoder file the bridge or key was made from, from models/text_encoders. Copied byte for byte.",
+                ), model=True),
+                picker.path_input(io.Combo.Input(
+                    "bridge", options=files.names(),
+                    tooltip="The bridge or Plato's Key to pack, from models/text_encoder_bridges or models/clip_projections.",
+                ), model=True),
+                io.String.Input(
+                    "name", default="",
+                    tooltip=(
+                        "File name in models/text_encoders, as qwen3.5_9b_h3. Empty = the encoder's and the "
+                        "bridge's names joined. A file this node saved before is replaced."
+                    ),
+                ),
+            ],
+            outputs=[
+                io.String.Output(
+                    display_name="text_encoder",
+                    tooltip="The packed file's name in models/text_encoders, for Load Packed Text Encoder.",
+                ),
+            ],
+        )
+
+    @classmethod
+    def execute(cls, text_encoder, bridge, name="") -> io.NodeOutput:
+        """Write the packed file.
+
+        Raises:
+            ValueError: The name leaves the folder, the file there was not packed here, or the pair do not fit.
+            OSError: The disk has too little room.
+        """
+        import comfy.utils
+        import folder_paths
+
+        from ...modules.model.encoder_bridge import keys, packed
+        from ...modules.util import sandbox
+
+        source = _encoder_path(text_encoder)
+        menu, bridge_path = files.located(bridge)
+        loaded = files.load(bridge)
+        stem = str(name or "").strip().replace("\\", "/").lstrip("/")
+        if not stem:
+            stem = f"{os.path.splitext(os.path.basename(source))[0]}_{os.path.splitext(os.path.basename(menu))[0]}"
+        stem = re.sub(r"[^A-Za-z0-9_.\-/]+", "_", stem)
+        if not stem.lower().endswith(files.SUFFIX):
+            stem += files.SUFFIX
+        reason = sandbox.leaves_folder(stem)
+        if reason is not None:
+            raise sandbox.PathNotAllowed(f"`{sandbox._shown(stem)}` is a file name that {reason}. Type a plain name")
+        folder = folder_paths.get_folder_paths("text_encoders")[0]
+        out = os.path.realpath(os.path.join(folder, *stem.split("/")))
+        if not sandbox.contains(Path(os.path.realpath(folder)), Path(out)):
+            raise sandbox.PathNotAllowed(f"`{sandbox._shown(stem)}` leaves models/text_encoders through a link")
+        if os.path.realpath(out) == os.path.realpath(source):
+            raise ValueError("The packed file would replace the encoder it is made from. Type another name.")
+        if os.path.exists(out) and not packed.is_packed(out):
+            raise ValueError(f"`{stem}` is already in models/text_encoders and was not packed here. Type another name.")
+        extra = {}
+        if isinstance(loaded, keys.Key) and loaded.sink is None:
+            row = files.sink_row(loaded.d_target)
+            if row is not None:
+                extra["token0_sink"] = row
+        bar = comfy.utils.ProgressBar(1000)
+        written = packed.write(source, bridge_path, out, extra,
+                               lambda done, total: bar.update_absolute(int(1000 * done / max(total, 1)), 1000))
+        logger.info("packed %s with %s into %s", os.path.basename(source), menu, stem)
+        run_result.publish(
+            summary=f"{stem}: {os.path.basename(source)} with {os.path.basename(menu)}",
+            facts={
+                "size": f"{written / 2**30:.2f} GB",
+                "carries": "a Plato's Key" if isinstance(loaded, keys.Key) else "a bridge",
+                "first row": "packed" if extra or getattr(loaded, "sink", None) is not None else "not carried",
+            },
+        )
+        return io.NodeOutput(stem)
 
 
 def _default_name(source_clip, target_clip) -> str:
@@ -305,4 +601,4 @@ class TextEncoderBridgeCalibrate(io.ComfyNode):
         return io.NodeOutput(encoders.bridged_clip(source_clip, loaded))
 
 
-NODES = [TextEncoderBridge, TextEncoderBridgeCalibrate]
+NODES = [TextEncoderBridge, TextEncoderBridgeCalibrate, LoadPackedTextEncoder, SavePackedTextEncoder]

@@ -521,6 +521,12 @@
       "description": "MiniMax H3 text to video with its prompt encoded by Qwen3-VL-8B through Text Encoder Bridge, and the muted row that calibrates the bridge once from H3's own 32B encoder."
     },
     {
+      "file": "platos-key-text-encoder.json",
+      "section": "MiniMax H3 video",
+      "title": "Packed Plato's Key text encoder",
+      "description": "MiniMax H3 text to video encoded by Qwen 3.5-9B from one packed file holding the encoder and a Plato's Key with its adapters, and the muted row that packs the file once."
+    },
+    {
       "file": "kandinsky6-lite-distill.json",
       "section": "Kandinsky 6 video",
       "title": "Kandinsky 6 Lite distilled",

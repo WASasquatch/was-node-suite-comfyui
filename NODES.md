@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **805** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **807** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-718 of them load in a fresh install. The other 87 wait behind a switch that starts off.
+720 of them load in a fresh install. The other 87 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 556 |
+| [Always loaded](#always-loaded) | always on | 558 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`legacy.cache`](#legacycache) | off | 2 |
@@ -41,7 +41,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-556 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+558 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
@@ -49,7 +49,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/3D/Point Cloud](#was-suite3dpoint-cloud) (6)
 - [WAS Suite/Animation](#was-suiteanimation) (36)
 - [WAS Suite/Archive](#was-suitearchive) (9)
-- [WAS Suite/Conditioning](#was-suiteconditioning) (6)
+- [WAS Suite/Conditioning](#was-suiteconditioning) (7)
 - [WAS Suite/Conditioning/Stems](#was-suiteconditioningstems) (5)
 - [WAS Suite/Dataset](#was-suitedataset) (8)
 - [WAS Suite/Debug](#was-suitedebug) (4)
@@ -77,7 +77,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Latent/Transform](#was-suitelatenttransform) (5)
 - [WAS Suite/Latent/Video](#was-suitelatentvideo) (31)
 - [WAS Suite/LoRA](#was-suitelora) (1)
-- [WAS Suite/Loaders](#was-suiteloaders) (11)
+- [WAS Suite/Loaders](#was-suiteloaders) (12)
 - [WAS Suite/Logic](#was-suitelogic) (6)
 - [WAS Suite/Logic/Boolean](#was-suitelogicboolean) (16)
 - [WAS Suite/Logic/Loop](#was-suitelogicloop) (6)
@@ -2699,6 +2699,33 @@ Encode a MiniMax H3 Image prompt, with up to nine reference pictures, and add pi
 
 </details>
 
+<a id="node-wassavepackedtextencoder"></a>
+<details>
+<summary><b>Save Packed Text Encoder</b></summary>
+
+Save a text encoder and a bridge or Plato's Key as one file in models/text_encoders. Load Packed Text Encoder opens it with the map applied; everywhere else, such as Load CLIP or text generation, it is the plain encoder.
+
+| | |
+|---|---|
+| Node id | `WASSavePackedTextEncoder` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `text_encoder` | `COMBO,STRING` | Yes |  |  | The encoder file the bridge or key was made from, from models/text_encoders. Copied byte for byte. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
+| `bridge` | `COMBO,STRING` | Yes |  |  | The bridge or Plato's Key to pack, from models/text_encoder_bridges or models/clip_projections. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
+| `name` | `STRING` | Yes |  |  | File name in models/text_encoders, as qwen3.5_9b_h3. Empty = the encoder's and the bridge's names joined. A file this node saved before is replaced. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `text_encoder` | `STRING` | The packed file's name in models/text_encoders, for Load Packed Text Encoder. |
+
+</details>
+
 <a id="node-wastextencodebluepixel"></a>
 <details>
 <summary><b>Text Encode BluePixel</b></summary>
@@ -2774,7 +2801,7 @@ Turn a Fibo 2.0 caption into conditioning, with up to five images to edit. Hands
 <details>
 <summary><b>Text Encoder Bridge</b></summary>
 
-Run a small text encoder in place of a large one. The bridge maps the small encoder's output into the large encoder's space, so the CLIP it hands on works wherever the large one does, such as the MiniMax H3 encode nodes.
+Run a small text encoder in place of a large one. A bridge or a Plato's Key maps the small encoder's output into the large encoder's space, so the CLIP it hands on works wherever the large one does, such as the MiniMax H3 encode nodes.
 
 | | |
 |---|---|
@@ -2784,8 +2811,12 @@ Run a small text encoder in place of a large one. The bridge maps the small enco
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `clip` | `CLIP` | Yes |  |  | The encoder the bridge was calibrated from, loaded alone with Load CLIP, as qwen3vl_8b_fp8_scaled.safetensors for an H3 bridge from Qwen3-VL-8B. Any precision of that model works. |
-| `bridge` | `COMBO,STRING` | Yes |  |  | Which bridge to apply, from models/text_encoder_bridges. The panel shows the pair it joins and how closely it matched prompts it was not fitted on. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
+| `clip` | `CLIP` | Yes |  |  | The encoder the bridge or key was made from, loaded alone with Load CLIP, as qwen3vl_8b_fp8_scaled.safetensors for an H3 bridge from Qwen3-VL-8B. Any precision of that model works. |
+| `bridge` | `COMBO,STRING` | Yes |  |  | Which bridge or Plato's Key to apply, from models/text_encoder_bridges or models/clip_projections. The panel shows the pair it joins and how closely it matched. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
+| `strength` | `FLOAT` | Yes | 1.0 |  | `1` = default, the map as calibrated; lower draws every row toward the target's average, higher away. |
+| `text_lora_strength` | `FLOAT` | Yes | 1.0 |  | Strength of a Plato's Key's adapter on the encoder's language layers: `1` = default; `0` = off. Bridges carry none. |
+| `vision_lora_strength` | `FLOAT` | Yes | 1.0 |  | Strength of a Plato's Key's adapter on the encoder's picture tower: `1` = default; `0` = off. Used when a prompt carries pictures. |
+| `first_row_sink` | `BOOLEAN` | Yes | True |  | For a Plato's Key into MiniMax H3: `true` = default, a quiet first row is replaced by H3's own, read from an installed H3 bridge or the packed file; `false` = left as mapped. |
 
 **Outputs**
 
@@ -12111,6 +12142,35 @@ Load a language model from models/text_encoders as a CLIP that writes text, for 
 | Name | Type | What it is |
 |---|---|---|
 | `<output0>` | `CLIP` | The model, for Generate Text, Fast Generate Text or LLM From CLIP. A Qwen3 answers in its chat format, thinking only when asked. |
+
+</details>
+
+<a id="node-wasloadpackedtextencoder"></a>
+<details>
+<summary><b>Load Packed Text Encoder</b></summary>
+
+Load a packed text encoder: one file holding a small encoder and the bridge or Plato's Key that makes it answer as a large one, such as MiniMax H3's. ComfyUI manages its memory as for Load CLIP, so it runs on smaller cards.
+
+| | |
+|---|---|
+| Node id | `WASLoadPackedTextEncoder` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `text_encoder` | `COMBO,STRING` | Yes |  |  | A packed text encoder from models/text_encoders: one downloaded packed, or made with Save Packed Text Encoder. Only packed files are listed. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
+| `device` | `COMBO` | Yes | default | `default`, `cpu` | `default` = ComfyUI moves layers to the GPU as they run; `cpu` = held and run in system memory. |
+| `strength` | `FLOAT` | Yes | 1.0 |  | `1` = default, the map as calibrated; lower draws every row toward the target's average, higher away. |
+| `text_lora_strength` | `FLOAT` | Yes | 1.0 |  | Strength of a Plato's Key's adapter on the encoder's language layers: `1` = default; `0` = off. Bridges carry none. |
+| `vision_lora_strength` | `FLOAT` | Yes | 1.0 |  | Strength of a Plato's Key's adapter on the encoder's picture tower: `1` = default; `0` = off. Used when a prompt carries pictures. |
+| `first_row_sink` | `BOOLEAN` | Yes | True |  | For a Plato's Key into MiniMax H3: `true` = default, a quiet first row is replaced by H3's own, read from an installed H3 bridge or the packed file; `false` = left as mapped. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `<output0>` | `CLIP` | Tokenizes and encodes as the target encoder. Wire it wherever that encoder's CLIP goes. |
 
 </details>
 

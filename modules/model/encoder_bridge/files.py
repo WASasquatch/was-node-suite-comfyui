@@ -35,6 +35,7 @@ __all__ = [
 logger = log.get_logger("model.encoder_bridge")
 
 SUFFIX = ".safetensors"
+KEY_FOLDER = "clip_projections"
 META_KEY = "was_text_encoder_bridge"
 TOOL_KEY = "tool"
 TOOL_NAME = "WAS Text Encoder Bridge"
@@ -52,11 +53,30 @@ _cache: "OrderedDict[tuple, object]" = OrderedDict()
 _lock = threading.Lock()
 
 
-def directories() -> list[Path]:
-    """The folders bridges are read from, registering ``models/text_encoder_bridges``."""
+def _own() -> list[Path]:
+    """The ``models/text_encoder_bridges`` folders, registering them."""
     from .. import model_directories
 
     return model_directories(FOLDER)
+
+
+def directories() -> list[Path]:
+    """The folders bridges are read from: ``text_encoder_bridges``, then ``clip_projections`` for keys."""
+    from .. import model_directories
+
+    own = _own()
+    extra = [path for path in model_directories(KEY_FOLDER) if path not in own]
+    if extra:
+        try:
+            import folder_paths
+
+            listed = {os.path.normcase(os.path.realpath(p)) for p in folder_paths.get_folder_paths(FOLDER)}
+            for path in extra:
+                if os.path.normcase(os.path.realpath(str(path))) not in listed:
+                    folder_paths.add_model_folder_path(FOLDER, str(path), is_default=False)
+        except Exception as error:
+            logger.debug("the key folders could not be listed with the bridges: %s", error)
+    return own + extra
 
 
 def names() -> list[str]:
@@ -127,7 +147,7 @@ def places() -> list[tuple[str, Path, bool]]:
     from ...io import rooted
 
     found = []
-    for folder in directories():
+    for folder in _own():
         parts = [part for part in Path(folder).parts if part not in ("\\", "/")]
         found.append(("models: " + "/".join(parts[-3:]), Path(folder), True))
     try:
@@ -157,7 +177,7 @@ def target(name: str, place: str = "") -> tuple[str, str]:
     """
     from ...util import sandbox
 
-    folders = directories()
+    folders = _own()
     if not folders:
         raise RuntimeError("This ComfyUI lists no folder for bridges. Add models/text_encoder_bridges")
     text = str(name or "").strip().replace("\\", "/").lstrip("/")
@@ -262,17 +282,55 @@ def _checked(header: dict, tensors: dict) -> None:
                 raise ValueError(f"the bridge's {key} does not match its header")
 
 
+def _key(name: str, path: str, metadata: dict):
+    """The :class:`~.keys.Key` a Plato's Key file holds.
+
+    Raises:
+        ValueError: The file is neither a bridge nor a key.
+    """
+    from safetensors import safe_open
+    from safetensors.torch import load_file
+
+    from .keys import is_key
+
+    with safe_open(path, framework="pt", device="cpu") as handle:
+        found = set(handle.keys())
+    if not is_key(found):
+        raise ValueError(
+            f"`{name}` is neither a Text Encoder Bridge nor a Plato's Key file. Make a bridge with "
+            "Text Encoder Bridge Calibrate, or download one from the links in MODELS.md."
+        )
+    return built(name, metadata, load_file(path, device="cpu"))
+
+
+def sink_row(width: int):
+    """The quiet-first-row replacement for a ``width``-wide target, from a bridge that holds one, or ``None``."""
+    from safetensors import safe_open
+
+    for name in names():
+        try:
+            _, path = located(name)
+            with safe_open(path, framework="pt", device="cpu") as handle:
+                if handle.metadata() is None or META_KEY not in handle.metadata():
+                    continue
+                if "sink.row" not in set(handle.keys()):
+                    continue
+                row = handle.get_tensor("sink.row").float().reshape(-1)
+        except Exception:
+            continue
+        if row.numel() == int(width):
+            return row
+    return None
+
+
 def load(value):
-    """The :class:`~.encoders.Bridge` one menu entry names, kept while its file is unchanged.
+    """The :class:`~.encoders.Bridge` or :class:`~.keys.Key` one menu entry names, kept while its file is unchanged.
 
     Raises:
         PathNotAllowed, FileNotFoundError: From :func:`located`.
         ValueError: The file is not a bridge this pack reads.
     """
     from safetensors.torch import load_file
-
-    from .encoders import Bridge
-    from .tokens import build_tokenizer
 
     name, path = located(value)
     stat = os.stat(path)
@@ -286,26 +344,42 @@ def load(value):
         metadata = _metadata(path)
     except Exception as error:
         raise ValueError(f"`{name}` is not a safetensors file: {type(error).__name__}") from None
+    if metadata.get(META_KEY):
+        held = built(name, metadata, load_file(path, device="cpu"))
+    else:
+        held = _key(name, path, metadata)
+    with _lock:
+        _cache[key] = held
+        while len(_cache) > _CACHE_SIZE:
+            _cache.popitem(last=False)
+    return held
+
+
+def built(name: str, metadata: dict, tensors: dict):
+    """The :class:`~.encoders.Bridge` or :class:`~.keys.Key` that file metadata and tensors make.
+
+    Raises:
+        ValueError: They are neither a bridge this pack reads nor a key.
+    """
+    from .encoders import Bridge
+    from .keys import Key, is_key
+    from .tokens import build_tokenizer
+
     text = metadata.get(META_KEY)
     if not text:
-        raise ValueError(
-            f"`{name}` is not a Text Encoder Bridge file. A Plato's Key file made for another pack "
-            "is a different format and is not read here. Make a bridge with Text Encoder Bridge "
-            "Calibrate, or download one from the links in MODELS.md."
-        )
+        if not is_key(tensors):
+            raise ValueError(f"`{name}` is neither a Text Encoder Bridge nor a Plato's Key")
+        key = Key(tensors, metadata, name)
+        if key.d_target > MAX_CHANNELS or key.d_donor > MAX_FEATURES:
+            raise ValueError(f"`{name}` states widths outside what a key holds")
+        return key
     if len(text) > MAX_HEADER_CHARS:
         raise ValueError(f"`{name}` carries a header too large for a bridge")
     header = json.loads(text)
     if int(header.get("format", 0)) != FORMAT:
         raise ValueError(f"`{name}` is bridge format {header.get('format')}, and this pack reads format {FORMAT}")
-    tensors = load_file(path, device="cpu")
     _checked(header, tensors)
     state = {key[len("tokenizer."):]: value for key, value in tensors.items() if key.startswith("tokenizer.")}
-    tokenizer = build_tokenizer(header["target"]["tokenizer"], state)
-    bridge = Bridge(header, tensors, tokenizer)
+    bridge = Bridge(header, tensors, build_tokenizer(header["target"]["tokenizer"], state))
     bridge.name = name
-    with _lock:
-        _cache[key] = bridge
-        while len(_cache) > _CACHE_SIZE:
-            _cache.popitem(last=False)
     return bridge

@@ -253,16 +253,19 @@ class Bridge:
             self._placed[key] = placed
         return placed
 
-    def project(self, group: str, rows):
-        """Source rows ``[n, D]`` mapped into the target's space, ``[n, C]`` float32.
+    def project(self, group: str, rows, strength: float = 1.0):
+        """Source rows ``[n, D]`` mapped into the target's space, ``[n, C]`` float32, from its last taps.
 
-        A map fitted on fewer features than ``D`` reads the last taps only.
+        Args:
+            group: ``text`` or ``vision``.
+            rows: Source rows.
+            strength: Scales each row's distance from the target's mean.
         """
         mean_x, inv_std, weight_t, mean_y = self._map(group, rows.device)
         rows = rows[:, -mean_x.shape[0]:]
-        return torch.addmm(mean_y, (rows - mean_x) * inv_std, weight_t)
+        return torch.addmm(mean_y, (rows - mean_x) * inv_std, weight_t, alpha=float(strength))
 
-    def encode(self, model, stream, device, source_text=None):
+    def encode(self, model, stream, device, source_text=None, strength: float = 1.0):
         """Target rows for one target token stream.
 
         Args:
@@ -270,6 +273,7 @@ class Bridge:
             stream: The target tokenizer's entries: ids, and picture entries for a shared bridge.
             device: Where the source runs.
             source_text: The source tokenizer, for a bridge whose encoders differ in tokens.
+            strength: ``1`` = the maps as fitted; lower draws rows toward the target's mean.
 
         Returns:
             ``(rows, tags)``: rows ``[T, C]`` float32 and MiniMax H3 row tags ``[T]``.
@@ -297,10 +301,10 @@ class Bridge:
             rows, info = hidden_states(model, [source_ids], self.taps, device)
             rows = rows[0][torch.tensor(index, device=rows.device, dtype=torch.long)]
             vision = torch.zeros(rows.shape[0], dtype=torch.bool)
-        out = self.project(TEXT, rows)
+        out = self.project(TEXT, rows, strength)
         if bool(vision.any()):
             vision = vision.to(out.device)
-            out[vision] = self.project(VISION if VISION in self.maps else TEXT, rows[vision])
+            out[vision] = self.project(VISION if VISION in self.maps else TEXT, rows[vision], strength)
         self._fixed(ids, out)
         if TAGS in self.extras and self.shared:
             from comfy.text_encoders.minimax import token_tags_from_embeds_info
@@ -332,12 +336,13 @@ class Bridge:
 class BridgedEncoder:
     """The text model of a bridged CLIP: runs the source and answers in the target's space."""
 
-    def __init__(self, source, bridge: Bridge, model, source_name: str, source_text=None) -> None:
+    def __init__(self, source, bridge: Bridge, model, source_name: str, source_text=None, strength: float = 1.0) -> None:
         self.source = source
         self.bridge = bridge
         self.model = model
         self.source_name = source_name
         self.source_text = source_text
+        self.strength = float(strength)
         self.execution_device = None
 
     def __getattr__(self, name):
@@ -377,11 +382,12 @@ class BridgedEncoder:
         rows, tags = [], []
         for chunk in chunks:
             stream = [entry[0] for entry in chunk]
-            out, tag = self.bridge.encode(self.model, stream, device, self.source_text)
+            out, tag = self.bridge.encode(self.model, stream, device, self.source_text, self.strength)
             weights = [float(entry[1]) for entry in chunk][self.bridge.drop_head:]
             plain = all(isinstance(entry, numbers.Integral) for entry in stream)
             if plain and len(weights) == out.shape[0] and any(weight != 1.0 for weight in weights):
-                empty, _ = self.bridge.encode(self.model, [self.bridge.pad] * len(stream), device, self.source_text)
+                empty, _ = self.bridge.encode(self.model, [self.bridge.pad] * len(stream), device, self.source_text,
+                                              self.strength)
                 scale = torch.tensor(weights, device=out.device, dtype=out.dtype)[:, None]
                 out = (out - empty) * scale + empty
             rows.append(out)
@@ -398,8 +404,13 @@ class BridgedEncoder:
         return (cond, None, extras) if extras else (cond, None)
 
 
-def bridged_clip(clip, bridge: Bridge):
+def bridged_clip(clip, bridge: Bridge, strength: float = 1.0):
     """A CLIP that tokenizes as the bridge's target and encodes through ``clip``.
+
+    Args:
+        clip: The source encoder, loaded alone.
+        bridge: The bridge.
+        strength: ``1`` = the maps as fitted; lower draws rows toward the target's mean.
 
     Raises:
         ValueError: ``clip`` is not the encoder the bridge was calibrated from.
@@ -421,7 +432,7 @@ def bridged_clip(clip, bridge: Bridge):
         pad = model.special_tokens.get("pad", 0) if isinstance(model.special_tokens, dict) else 0
         source_text = SourceText(Vocabulary(hf), expected.get("start"), int(pad if pad is not None else 0))
     out = clip.clone()
-    out.cond_stage_model = BridgedEncoder(clip.cond_stage_model, bridge, model, name, source_text)
+    out.cond_stage_model = BridgedEncoder(clip.cond_stage_model, bridge, model, name, source_text, strength)
     out.tokenizer = bridge.tokenizer
     out.layer_idx = None
     out.tokenizer_options = {}

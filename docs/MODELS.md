@@ -582,6 +582,46 @@ only; the picture itself still reaches MiniMax H3 through its VAE as a first fra
 | `is not a single language-model text encoder` | The CLIP holds several encoders, such as FLUX.1's CLIP-L and T5, or is not a language model |
 | The bridge is missing from the menu | It was saved after the page loaded. Refresh the node definitions |
 
+### Plato's Key files
+
+**Text Encoder Bridge** and **Save Packed Text Encoder** also list the Plato's Key files in
+`ComfyUI/models/clip_projections`, and any folder `extra_model_paths.yaml` lists under the key
+`clip_projections`, beside the bridges. A key works with any precision of the encoder it names.
+
+| Key | Encoder | Carries |
+|---|---|---|
+| [`minimax_h3_32b_pk_lora_vision_qwen3.5_9b.safetensors`](https://huggingface.co/Alissonerdx/TE-PK-Minimax-H3/blob/main/qwen3.5/minimax_h3_32b_pk_lora_vision_qwen3.5_9b.safetensors) and the rest of [Alissonerdx/TE-PK-Minimax-H3](https://huggingface.co/Alissonerdx/TE-PK-Minimax-H3) | Qwen 3.5 0.8B to 9B, Qwen 3.8 27B, Gemma 4 E2B to 31B, as Load CLIP loads them | Text; reference pictures for `lora_vision` keys; adapters on the encoder's layers for `lora` keys |
+
+| In a key file | Holds |
+|---|---|
+| `R`, `donor_mean`, `target_mean`, `scale` | The map for text rows |
+| `te_lora.*`, `vis_lora.*` | Adapters on the encoder's language layers and picture tower |
+| `vision_R`, `vision_donor_mean`, `vision_target_mean` | The map for picture rows |
+| `donor_layers`, `alignment` metadata | The layers read, and how the encoder's tokens line up with MiniMax H3's |
+
+### Packed text encoders
+
+**Load Packed Text Encoder** lists the files in `ComfyUI/models/text_encoders` that carry a bridge or
+key; **Save Packed Text Encoder** writes them there. Load CLIP and text generation load a packed file
+as its plain encoder.
+
+| File | Encoder | Carries | Licence |
+|---|---|---|---|
+| [`qwen3.5_9b_w4a8_h3_platos_key_vision.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/encoder_bridges/text_encoders/qwen3.5_9b_w4a8_h3_platos_key_vision.safetensors), 8.0 GB | Qwen 3.5-9B, W4A8 | MiniMax H3 text and reference pictures through Alissonerdx's `lora_vision` key, and H3's first row | MiniMax H3 Community License; the encoder and the key Apache-2.0 |
+
+| In a packed file | Holds |
+|---|---|
+| The encoder's own tensors | Unchanged, under their own names |
+| `was_bridge.*` | The bridge's or key's tensors, and `was_bridge.token0_sink` for a key into MiniMax H3 |
+| `was_bridge` metadata | JSON naming the packed file and its own metadata |
+
+| Trouble | Cause |
+|---|---|
+| The loader's menu is empty | No file in `ComfyUI/models/text_encoders` carries a bridge or key. Download one above or pack one with Save Packed Text Encoder |
+| `is a plain text encoder with nothing packed in it` | A plain encoder reached the loader through a wired path. Load it with Load CLIP |
+| `first row: left as mapped` on the panel | A key outside a packed file found no installed H3 bridge to read H3's first row from. Install `h3_from_qwen3vl_8b.safetensors` or load a packed file |
+| `already has a bridge packed in it` | Save Packed Text Encoder was given a packed file. Pick the plain encoder |
+
 ## Conditioning stems
 
 The stem nodes and the `<stem:>` tag read the `.safetensors` stems in `ComfyUI/models/conditioning_stems`,
