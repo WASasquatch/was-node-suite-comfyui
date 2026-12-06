@@ -595,7 +595,6 @@ dynamic VRAM.
 | Trouble | Cause |
 |---|---|
 | `Pictures reached Qwen4's text encoder, which reads text only` | The prompt carried a picture. Qwen 4 reads text only |
-| `Prompts over 2048 tokens need Qwen4's token indexer` | The prompt is longer than 2048 tokens. Shorten it |
 
 ### Plato's Key files
 

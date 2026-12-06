@@ -62,6 +62,9 @@ class Qwen4Config:
     seed: int = 1234
     eos_token_id: int = 248044
     indexer_budget: int = 2048
+    indexer_n_heads: int = 4
+    indexer_head_dim: int = 128
+    indexer_compress_ratio: int = 4
     layer_types: list = field(default_factory=list)
     ple_layers: list = field(default_factory=lambda: [1])
 
@@ -90,6 +93,12 @@ def config_from_state_dict(sd: dict, prefix: str = "model.") -> Qwen4Config:
     types = ["full_attention" if f"{prefix}layers.{i}.self_attn.o_proj.weight" in sd else "linear_attention"
              for i in range(count)]
     kw["layer_types"] = types
+    full = next((i for i, kind in enumerate(types) if kind == "full_attention"), None)
+    index = sd.get(f"{prefix}layers.{full}.self_attn.indexer.index_qk_proj.weight") if full is not None else None
+    norm = sd.get(f"{prefix}layers.{full}.self_attn.indexer.q_layernorm.weight") if full is not None else None
+    if index is not None and norm is not None:
+        kw["indexer_head_dim"] = int(norm.shape[0])
+        kw["indexer_n_heads"] = int(index.shape[0]) // int(norm.shape[0]) - 1
     kw["ple_layers"] = sorted({i for i in range(count) if f"{prefix}layers.{i}.ple.key_proj.weight" in sd})
     return Qwen4Config(**kw)
 
@@ -219,6 +228,55 @@ def _rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor
     return torch.cat((head * cos + turned * sin, rest), dim=-1)
 
 
+#: Query rows whose attention mask is built at once on a prompt past the indexer budget.
+INDEXED_ROWS = 1024
+
+
+class Indexer(nn.Module):
+    """Qwen4's QSA token indexer: the earlier tokens each query attends to, past the budget."""
+
+    def __init__(self, c: Qwen4Config, device=None, dtype=None, ops=None) -> None:
+        super().__init__()
+        kw = {"device": device, "dtype": dtype}
+        self.heads, self.dim = c.indexer_n_heads, c.indexer_head_dim
+        self.ratio = c.indexer_compress_ratio
+        self.blocks = c.indexer_budget // c.indexer_compress_ratio
+        self.index_qk_proj = ops.Linear(c.hidden_size, (self.heads + 1) * self.dim, bias=False, **kw)
+        self.q_layernorm = RMSNorm(self.dim, eps=c.rms_norm_eps, **kw)
+        self.k_layernorm = RMSNorm(self.dim, eps=c.rms_norm_eps, **kw)
+
+    def forward(self, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor):
+        """Yields ``(rows, mask)`` per chunk of query rows, ``mask`` bool ``(b, 1, rows, t)`` with causality applied.
+
+        Args:
+            x: ``(b, t, hidden)`` layer input.
+            cos: ``(1, 1, t, rotary)`` rotary cosines.
+            sin: ``(1, 1, t, rotary)`` rotary sines.
+        """
+        b, t, _ = x.shape
+        q, keys = self.index_qk_proj(x).split([self.heads * self.dim, self.dim], dim=-1)
+        q = _rope(self.q_layernorm(q.reshape(b, t, self.heads, self.dim)).transpose(1, 2), cos, sin)
+        count = t // self.ratio
+        starts = torch.arange(count, device=x.device) * self.ratio
+        pooled = keys[:, :count * self.ratio].reshape(b, count, self.ratio, self.dim).float().mean(2).to(keys.dtype)
+        pooled = _rope(self.k_layernorm(pooled)[:, None], cos[:, :, starts], sin[:, :, starts])[:, 0]
+        positions = torch.arange(t, device=x.device)
+        block_of = positions // self.ratio
+        for first in range(0, t, INDEXED_ROWS):
+            rows = positions[first:first + INDEXED_ROWS]
+            scores = F.relu(torch.einsum("bhrd,bnd->bhrn", q[:, :, rows].float(), pooled.float()))
+            scores = scores.sum(1) / math.sqrt(self.dim)
+            complete = (rows + 1) // self.ratio
+            visible = torch.arange(count, device=x.device)[None] < complete[:, None]
+            scores = scores.masked_fill(~visible[None], float("-inf"))
+            picked = scores.topk(min(self.blocks, count), dim=-1).indices
+            chosen = torch.zeros(b, rows.numel(), count, dtype=torch.bool, device=x.device)
+            chosen.scatter_(-1, picked, visible[None].expand(b, -1, -1).gather(-1, picked))
+            mask = chosen[..., block_of.clamp(max=count - 1)] & (block_of < count)[None, None]
+            tail = (positions[None] >= (complete * self.ratio)[:, None]) & (positions[None] <= rows[:, None])
+            yield rows, (mask | tail[None]).unsqueeze(1)
+
+
 class Attention(nn.Module):
     """Gated grouped-query attention with partial rotary positions and a token indexer."""
 
@@ -227,6 +285,7 @@ class Attention(nn.Module):
         kw = {"device": device, "dtype": dtype}
         self.heads, self.kv_heads, self.head_dim = c.num_attention_heads, c.num_key_value_heads, c.head_dim
         self.budget = c.indexer_budget
+        self.indexer = Indexer(c, device=device, dtype=dtype, ops=ops)
         self.q_proj = ops.Linear(c.hidden_size, self.heads * self.head_dim * 2, bias=False, **kw)
         self.k_proj = ops.Linear(c.hidden_size, self.kv_heads * self.head_dim, bias=False, **kw)
         self.v_proj = ops.Linear(c.hidden_size, self.kv_heads * self.head_dim, bias=False, **kw)
@@ -241,13 +300,14 @@ class Attention(nn.Module):
         q = _rope(self.q_norm(q).transpose(1, 2), cos, sin)
         k = _rope(self.k_norm(self.k_proj(x).view(b, t, self.kv_heads, self.head_dim)).transpose(1, 2), cos, sin)
         v = self.v_proj(x).view(b, t, self.kv_heads, self.head_dim).transpose(1, 2)
-        if t > self.budget:
-            raise ValueError(
-                f"Prompts over {self.budget} tokens need Qwen4's token indexer, which this encoder does not run. "
-                "Shorten the prompt.")
         repeat = self.heads // self.kv_heads
         k, v = k.repeat_interleave(repeat, dim=1), v.repeat_interleave(repeat, dim=1)
-        out = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+        if t > self.budget:
+            out = torch.empty_like(q)
+            for rows, mask in self.indexer(x, cos, sin):
+                out[:, :, rows] = F.scaled_dot_product_attention(q[:, :, rows], k, v, attn_mask=mask)
+        else:
+            out = F.scaled_dot_product_attention(q, k, v, is_causal=True)
         out = out.transpose(1, 2).reshape(b, t, -1) * torch.sigmoid(gate)
         return self.o_proj(out)
 

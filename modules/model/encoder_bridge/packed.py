@@ -95,16 +95,51 @@ def read(path: str):
     Raises:
         ValueError: The file carries none.
     """
-    from safetensors import safe_open
-
     from . import files
 
     found = packed_name(path)
     if found is None:
         raise ValueError(f"`{os.path.basename(path)}` has no bridge or key packed in it")
-    with safe_open(path, framework="pt", device="cpu") as handle:
-        tensors = {name[len(PREFIX):]: handle.get_tensor(name) for name in handle.keys() if name.startswith(PREFIX)}
-    return files.built(str(found.get("name") or os.path.basename(path)), dict(found.get("metadata") or {}), tensors)
+    return files.built(str(found.get("name") or os.path.basename(path)), dict(found.get("metadata") or {}),
+                       _packed_tensors(path))
+
+
+#: Safetensors dtype names and the torch dtypes they read as.
+DTYPES = {
+    "F64": torch.float64, "F32": torch.float32, "F16": torch.float16, "BF16": torch.bfloat16,
+    "I64": torch.int64, "I32": torch.int32, "I16": torch.int16, "I8": torch.int8, "U8": torch.uint8,
+    "BOOL": torch.bool, "F8_E4M3": torch.float8_e4m3fn, "F8_E5M2": torch.float8_e5m2,
+}
+
+
+def _packed_tensors(path: str) -> dict:
+    """The tensors under :data:`PREFIX`, read by byte range with the file left unmapped.
+
+    Raises:
+        ValueError: A packed tensor's entry names an unknown dtype or lies outside the file.
+    """
+    length, header = _header(path)
+    base = 8 + length
+    size = os.path.getsize(path)
+    tensors = {}
+    with open(path, "rb") as handle:
+        for name, entry in header.items():
+            if not name.startswith(PREFIX) or not isinstance(entry, dict):
+                continue
+            dtype = DTYPES.get(entry.get("dtype"))
+            shape = [int(dim) for dim in entry.get("shape") or []]
+            start, end = (int(value) for value in entry.get("data_offsets") or (0, -1))
+            count = 1
+            for dim in shape:
+                count *= dim
+            if (dtype is None or min(shape, default=0) < 0 or not 0 <= start <= end
+                    or base + end > size or (end - start) != count * torch.empty((), dtype=dtype).element_size()):
+                raise ValueError(f"`{os.path.basename(path)}` has a damaged packed tensor `{name}`")
+            handle.seek(base + start)
+            data = bytearray(handle.read(end - start))
+            tensor = torch.frombuffer(data, dtype=dtype) if data else torch.empty(0, dtype=dtype)
+            tensors[name[len(PREFIX):]] = tensor.reshape(shape)
+    return tensors
 
 
 def write(encoder: str, bridge: str, out: str, extra: dict | None = None, progress=None) -> int:

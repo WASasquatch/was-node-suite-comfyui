@@ -946,7 +946,8 @@ was upscaled after it was encoded, so a second pass samples the bigger latent wi
 
 For a minute or more of one continuous scene, such as a dialogue, without stitching clips.
 
-[`NODES.md`](NODES.md) under **WAS Suite/Latent/Video**. Graphs:
+[`docs/H3_COND_TIMELINE.md`](docs/H3_COND_TIMELINE.md#rows-for-context-windows) for row lengths and
+prompts that fit the windows. [`NODES.md`](NODES.md) under **WAS Suite/Latent/Video**. Graphs:
 [`minimax-h3-context-window-prompts.json`](docs/workflows/minimax-h3-context-window-prompts.json), a
 dialogue from text alone;
 [`minimax-h3-haunted-hall.json`](docs/workflows/minimax-h3-haunted-hall.json), a long take that opens

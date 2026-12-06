@@ -169,6 +169,45 @@ on across any cut, **Fresh** gives a carried shot new sound. A cut trims the 5 f
 renders past the last whole clip; the scene line under a scene's title gives the frames on screen,
 sampled and carried.
 
+## Rows for context windows
+
+With **MiniMax H3 Context Window Prompts**, each window takes the row playing at its centre and
+renders that whole prompt over its own length. A row long enough for four windows plays its story
+four times. One row per window gives every window its own beat.
+
+| Row length | Result |
+|---|---|
+| One window step, `context_length` less `context_overlap` | One window plays the row once |
+| Several window steps | Every window under the row plays the whole prompt again; the node's report names the row and its window count |
+| Less than one window step | No window takes the row; the report names it |
+
+At the default windows, 192 frames sharing 22, the step is 170 frames:
+
+| Row | `continuity_N` | `duration_N` | Frames it adds |
+|---|---|---|--:|
+| First | any | `8.0` | 192 |
+| Later | `carry` | `8.0` | 170 after the 22 carried |
+| Later | `cut` | `7.29` | 170 after a 5 frame lead |
+
+A clip of these rows is 192 frames plus 170 for every row after the first: 10 rows run 72 seconds,
+14 rows 100 seconds.
+
+| A row's prompt | Holds |
+|---|---|
+| Action | What happens in its own 8 seconds, opening where the row before ends |
+| Shots | Up to four, each at least 1.5 seconds, timed `At 00:00.000` from the start of the window |
+| Style, place and cast | The same sentences, word for word, in every row of a scene |
+| A scene's first shot | A wide shot of the place with the cast in full costume; with `anchor_frame` on, every later window of the scene is held to it |
+| A new place, a title card, a jump in time | A row of its own set to `cut` |
+
+| Seen | Fix |
+|---|---|
+| The same scene plays over and over | A row runs longer than one window. Split it into rows one window step long, one beat each |
+| Light, colours or costumes change from window to window | The scene opens on a close-up. Open its first row on a wide shot of the place and cast |
+| Things fade in or morph over a second or two | The row carries into a new place. Set its `continuity_N` to `cut` |
+| An action plays slowly or holds still | The row's action is shorter than the row. Add the next beat, or shorten the row and the clip |
+| The last window plays the end of the row before it again | The clip is not a whole number of window steps. Set the durations from the table above |
+
 ## Scene tab
 
 <img src="images/h3-timeline/scene-tab.jpg" alt="The Scene tab" width="900">

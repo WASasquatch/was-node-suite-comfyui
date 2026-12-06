@@ -368,6 +368,17 @@ class MiniMaxH3ContextWindowPrompts(io.ComfyNode):
             lines.append(
                 "no window is centred on prompt " + ", ".join(map(str, unused))
                 + ", so it is not used. Lengthen its row, or shorten context_length.")
+        step = plan.windows[1].start - plan.windows[0].start if len(plan.windows) > 1 else 0
+        # A last window moved back to fit the clip is not counted as a window of its own.
+        counted = (plan.windows[:-1] if len(plan.windows) > 2
+                   and plan.windows[-1].start - plan.windows[-2].start < step else plan.windows)
+        taken = [sum(window.row == index for window in counted) for index in range(len(entries))]
+        repeated = [f"{index + 1} ({count} windows)" for index, count in enumerate(taken) if count > 1]
+        if repeated:
+            lines.append(
+                "every window plays its whole prompt, so a story in one of these prompts plays once per "
+                "window: " + ", ".join(repeated) + f". Split it into rows of {step / h3_extend.FPS:.2f} "
+                "seconds, one beat each, unless it is one continuous action.")
         logger.info("%s: %s", NODE_NAME, lines[0])
         chart = {
             "frames": plan.frames,
