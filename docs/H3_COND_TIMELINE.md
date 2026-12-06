@@ -353,7 +353,8 @@ the asset reads the frame from the video as it is made, and reaches the scenes a
 
 | Seen | Fix |
 |---|---|
-| Idle Preview through a whole run | Put a `taeh3` decoder in `ComfyUI/models/vae_approx` and leave `live_preview` on H3 Extend Window |
+| Idle Preview through a whole run | Put a `taeh3` decoder in `ComfyUI/models/vae_approx`, leave `live_preview` on H3 Extend Window, and feed the guider's model from H3 Extend Window's `model` output |
+| Preview reads `No Model Through H3 Extend Window` | Wire the model into `model_fl2va` or `model_ref2va` on MiniMax H3 Conditioning, and the guider's model from H3 Extend Window's `model` output |
 | Preview reads `No MiniMax H3 Preview VAE` | No `taeh3` file is in a `vae_approx` folder ComfyUI reads. Hover **Unavailable** for the folders searched |
 | Preview reads `Invalid MiniMax H3 Preview VAE` | The file is not the video decoder listed in [`MODELS.md`](MODELS.md#minimax-h3). Replace it; the next run reads it |
 | Preview reads `MiniMax H3 Preview Failed` | Decoding a step raised. Hover **Unavailable** for the error; sampling goes on without previews |

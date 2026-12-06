@@ -70,8 +70,9 @@ REFRESH_HINT = (
 
 LIVE_PREVIEW_HINT = (
     "`true` = the Prompt Timeline draws this segment as it samples and keeps its last step, "
-    "through the preview decoder in models/vae_approx whose name starts `taeh3`, subfolders "
-    "included; `false` = no previews. Needs prompts."
+    "through the `taeh3` decoder in models/vae_approx; `false` = no previews. Needs prompts, "
+    "a model wired into MiniMax H3 Conditioning, and the guider fed from this node's model "
+    "output."
 )
 
 REFERENCE_SOUND_HINT = (

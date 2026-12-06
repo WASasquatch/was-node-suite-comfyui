@@ -8,8 +8,8 @@ from .. import log
 from ..interface import segment_preview
 
 __all__ = ["DECODER_NAME", "FAILED", "INVALID", "MIN_INTERVAL", "MISSING", "SOURCE",
-           "VIDEO_CHANNELS", "Unavailable", "decoder", "previewed", "step_of", "unwatched",
-           "watched"]
+           "UNWIRED", "VIDEO_CHANNELS", "Unavailable", "decoder", "previewed", "step_of",
+           "unwatched", "watched"]
 
 logger = log.get_logger("latent.h3_preview")
 
@@ -29,6 +29,7 @@ SOURCE = "safetensors/taeh3.safetensors from https://github.com/madebyollin/taeh
 MISSING = "No MiniMax H3 Preview VAE"
 INVALID = "Invalid MiniMax H3 Preview VAE"
 FAILED = "MiniMax H3 Preview Failed"
+UNWIRED = "No Model Through H3 Extend Window"
 
 _decoders: dict = {}
 _reported: set = set()
@@ -116,6 +117,12 @@ def previewed(model, owner, segment: int, head: int):
         The patched copy from :func:`watched`, or ``model`` where no preview decoder can be
         used, the problem then published for the Prompt Timeline in place of a sheet.
     """
+    if not hasattr(model, "set_model_sampler_post_cfg_function"):
+        segment_preview.report(owner, segment, UNWIRED, (
+            "No model is wired into model_fl2va or model_ref2va on MiniMax H3 Conditioning, so "
+            "H3 Extend Window has no model to draw this segment from. Wire the model there and "
+            "feed the guider's model from H3 Extend Window's model output."))
+        return model
     try:
         vae = decoder()
     except Unavailable as problem:

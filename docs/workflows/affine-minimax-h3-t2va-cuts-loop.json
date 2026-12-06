@@ -2,7 +2,7 @@
   "id": "f402acdf-b806-4acc-8815-a680680d054c",
   "revision": 0,
   "last_node_id": 42,
-  "last_link_id": 66,
+  "last_link_id": 67,
   "nodes": [
     {
       "id": 11,
@@ -522,7 +522,7 @@
       "type": "VAELoader",
       "pos": [
         556,
-        1409.68
+        1494.68
       ],
       "size": [
         300,
@@ -579,7 +579,7 @@
       "type": "VAELoader",
       "pos": [
         556,
-        1261.68
+        1346.68
       ],
       "size": [
         300,
@@ -638,7 +638,7 @@
       "type": "CLIPLoader",
       "pos": [
         556,
-        1065.68
+        1150.68
       ],
       "size": [
         300,
@@ -715,14 +715,14 @@
     },
     {
       "id": 4,
-      "type": "MiniMaxLowVRAMAttention",
+      "type": "WASH3LowVRAM",
       "pos": [
         556,
         917.68
       ],
       "size": [
-        300,
-        58
+        271,
+        143
       ],
       "flags": {},
       "order": 13,
@@ -742,6 +742,24 @@
             "name": "head_chunks"
           },
           "link": null
+        },
+        {
+          "localized_name": "query_chunks",
+          "name": "query_chunks",
+          "type": "INT",
+          "widget": {
+            "name": "query_chunks"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "token_slice",
+          "name": "token_slice",
+          "type": "INT",
+          "widget": {
+            "name": "token_slice"
+          },
+          "link": null
         }
       ],
       "outputs": [
@@ -751,24 +769,18 @@
           "type": "MODEL",
           "links": [
             4,
-            5
+            67
           ]
         }
       ],
       "properties": {
-        "Node name for S&R": "MiniMaxLowVRAMAttention",
-        "ue_properties": {
-          "widget_ue_connectable": {},
-          "input_ue_unconnectable": {},
-          "version": "7.8"
-        }
+        "Node name for S&R": "WASH3LowVRAM"
       },
       "widgets_values": [
-        4
-      ],
-      "widgets_values_named": {
-        "head_chunks": 4
-      }
+        4,
+        4,
+        8192
+      ]
     },
     {
       "id": 3,
@@ -1416,7 +1428,9 @@
           "localized_name": "model",
           "name": "model",
           "type": "MODEL",
-          "links": null
+          "links": [
+            5
+          ]
         },
         {
           "localized_name": "seed",
@@ -2344,8 +2358,7 @@
           "links": [
             15,
             16,
-            17,
-            18
+            17
           ]
         },
         {
@@ -2986,7 +2999,7 @@
           "name": "model_ref2va",
           "shape": 7,
           "type": "MODEL",
-          "link": null
+          "link": 67
         },
         {
           "localized_name": "audio_vae",
@@ -5505,7 +5518,6 @@
           "name": "segments",
           "type": "INT",
           "links": [
-            48,
             61
           ]
         },
@@ -6035,123 +6047,6 @@
       }
     },
     {
-      "id": 14,
-      "type": "WASNumberExpression",
-      "pos": [
-        3454.62,
-        591.59
-      ],
-      "size": [
-        300,
-        216
-      ],
-      "flags": {},
-      "order": 17,
-      "mode": 0,
-      "inputs": [
-        {
-          "localized_name": "a",
-          "name": "a",
-          "shape": 7,
-          "type": "FLOAT,NUMBER,INT,BOOLEAN",
-          "link": 18
-        },
-        {
-          "localized_name": "b",
-          "name": "b",
-          "shape": 7,
-          "type": "FLOAT,NUMBER,INT,BOOLEAN",
-          "link": 48
-        },
-        {
-          "localized_name": "c",
-          "name": "c",
-          "shape": 7,
-          "type": "FLOAT,NUMBER,INT,BOOLEAN",
-          "link": null
-        },
-        {
-          "localized_name": "expression",
-          "name": "expression",
-          "type": "STRING",
-          "widget": {
-            "name": "expression"
-          },
-          "link": null
-        },
-        {
-          "localized_name": "decimals",
-          "name": "decimals",
-          "shape": 7,
-          "type": "INT",
-          "widget": {
-            "name": "decimals"
-          },
-          "link": null
-        },
-        {
-          "localized_name": "on_error",
-          "name": "on_error",
-          "shape": 7,
-          "type": "COMBO",
-          "widget": {
-            "name": "on_error"
-          },
-          "link": null
-        }
-      ],
-      "outputs": [
-        {
-          "localized_name": "number",
-          "name": "number",
-          "type": "NUMBER",
-          "links": null
-        },
-        {
-          "localized_name": "float",
-          "name": "float",
-          "type": "FLOAT",
-          "links": null
-        },
-        {
-          "localized_name": "int",
-          "name": "int",
-          "type": "INT",
-          "links": null
-        },
-        {
-          "localized_name": "boolean",
-          "name": "boolean",
-          "type": "BOOLEAN",
-          "links": []
-        },
-        {
-          "localized_name": "text",
-          "name": "text",
-          "type": "STRING",
-          "links": null
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "WASNumberExpression",
-        "ue_properties": {
-          "widget_ue_connectable": {},
-          "input_ue_unconnectable": {},
-          "version": "7.8"
-        }
-      },
-      "widgets_values": [
-        "a + 1 < b",
-        6,
-        "error"
-      ],
-      "widgets_values_named": {
-        "expression": "a + 1 < b",
-        "decimals": 6,
-        "on_error": "error"
-      }
-    },
-    {
       "id": 13,
       "type": "WASNumberExpression",
       "pos": [
@@ -6446,14 +6341,14 @@
     },
     {
       "id": 40,
-      "type": "INTConstant",
+      "type": "PrimitiveInt",
       "pos": [
         579.58,
-        1557.68
+        1642.68
       ],
       "size": [
-        210,
-        58
+        270,
+        82
       ],
       "flags": {},
       "order": 8,
@@ -6471,29 +6366,21 @@
       ],
       "outputs": [
         {
-          "localized_name": "value",
-          "name": "value",
+          "localized_name": "INT",
+          "name": "INT",
           "type": "INT",
           "links": [
             64
           ]
         }
       ],
-      "title": "SEED",
       "properties": {
-        "Node name for S&R": "INTConstant",
-        "ue_properties": {
-          "widget_ue_connectable": {},
-          "input_ue_unconnectable": {},
-          "version": "7.8"
-        }
+        "Node name for S&R": "PrimitiveInt"
       },
       "widgets_values": [
-        4242
+        4242,
+        "fixed"
       ],
-      "widgets_values_named": {
-        "value": 4242
-      },
       "color": "#1b4669",
       "bgcolor": "#29699c"
     }
@@ -6533,8 +6420,8 @@
     ],
     [
       5,
+      15,
       4,
-      0,
       16,
       0,
       "MODEL"
@@ -6732,14 +6619,6 @@
       "WAS_H3_PROMPTS"
     ],
     [
-      48,
-      10,
-      2,
-      14,
-      1,
-      "INT"
-    ],
-    [
       64,
       40,
       0,
@@ -6844,14 +6723,6 @@
       "INT"
     ],
     [
-      18,
-      12,
-      1,
-      14,
-      0,
-      "INT"
-    ],
-    [
       19,
       12,
       3,
@@ -6898,6 +6769,14 @@
       38,
       12,
       "INT"
+    ],
+    [
+      67,
+      4,
+      0,
+      10,
+      3,
+      "MODEL"
     ]
   ],
   "groups": [
@@ -6908,7 +6787,7 @@
         516,
         93.68,
         380,
-        1592
+        1677
       ],
       "color": "#3f5159",
       "flags": {}
