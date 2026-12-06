@@ -182,7 +182,7 @@ Comparisons, switches, For and While loops, gates, numbers, apps built from a gr
 <img src="docs/images/readme/icons/minimax.png" width="48" title="MiniMax H3 and H3 Image">&nbsp;
 <img src="docs/images/readme/icons/kandinsky.png" width="48" title="Kandinsky 6 and Kandinsky 6 VSR">&nbsp;
 <img src="docs/images/readme/icons/vivo.png" width="48" title="vivo BluePixel 4K"><br>
-<sub>MiniMax H3 · Kandinsky 6 · vivo BluePixel 4K · Fibo 2.0 · MOSS-Image · FLUX 3 Image Klein</sub>
+<sub>MiniMax H3 · Kandinsky 6 · vivo BluePixel 4K · Fibo 2.0 · MOSS-Image · FLUX 3 Image Klein · Qwen 4 text encoder</sub>
 
 
 ### See **[FEATURES.md](FEATURES.md)**, and every node with its inputs, outputs and tooltips is in **[NODES.md](NODES.md)**.

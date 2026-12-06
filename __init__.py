@@ -311,6 +311,12 @@ def register_models() -> None:
     except Exception as error:
         logger.warning("Load Model Patch will not load PTD files (%s)", error)
         logger.debug("%s", traceback.format_exc())
+    try:
+        from .modules.model.qwen4 import register as register_qwen4
+        register_qwen4()
+    except Exception as error:
+        logger.warning("Qwen4 text encoders will not load (%s)", error)
+        logger.debug("%s", traceback.format_exc())
 
 
 def register_schedulers() -> None:

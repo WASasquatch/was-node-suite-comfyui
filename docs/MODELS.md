@@ -582,6 +582,21 @@ only; the picture itself still reaches MiniMax H3 through its VAE as a first fra
 | `is not a single language-model text encoder` | The CLIP holds several encoders, such as FLUX.1's CLIP-L and T5, or is not a language model |
 | The bridge is missing from the menu | It was saved after the page loaded. Refresh the node definitions |
 
+### Qwen 4 text encoders
+
+Load CLIP reads Qwen4-35B-A3B text encoders with its type left at `stable_diffusion`, through the
+pack's own Qwen 4 model. No ComfyUI branch is needed. It runs on 8 GB of VRAM through ComfyUI's
+dynamic VRAM.
+
+| File | Source |
+|---|---|
+| `qwen4_35b_a3b_w4a8_gptq.safetensors`, 45.1 GB | [Alissonerdx/TE-PK-Minimax-H3](https://huggingface.co/Alissonerdx/TE-PK-Minimax-H3/blob/main/text_encoders/qwen4_35b_a3b_w4a8_gptq.safetensors) |
+
+| Trouble | Cause |
+|---|---|
+| `Pictures reached Qwen4's text encoder, which reads text only` | The prompt carried a picture. Qwen 4 reads text only |
+| `Prompts over 2048 tokens need Qwen4's token indexer` | The prompt is longer than 2048 tokens. Shorten it |
+
 ### Plato's Key files
 
 **Text Encoder Bridge** and **Save Packed Text Encoder** also list the Plato's Key files in
@@ -591,6 +606,7 @@ only; the picture itself still reaches MiniMax H3 through its VAE as a first fra
 | Key | Encoder | Carries |
 |---|---|---|
 | [`minimax_h3_32b_pk_lora_vision_qwen3.5_9b.safetensors`](https://huggingface.co/Alissonerdx/TE-PK-Minimax-H3/blob/main/qwen3.5/minimax_h3_32b_pk_lora_vision_qwen3.5_9b.safetensors) and the rest of [Alissonerdx/TE-PK-Minimax-H3](https://huggingface.co/Alissonerdx/TE-PK-Minimax-H3) | Qwen 3.5 0.8B to 9B, Qwen 3.8 27B, Gemma 4 E2B to 31B, as Load CLIP loads them | Text; reference pictures for `lora_vision` keys; adapters on the encoder's layers for `lora` keys |
+| [`minimax_h3_32b_pk_lora_qwen4_35b_a3b_w4a8_wasns.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/encoder_bridges/clip_projections/minimax_h3_32b_pk_lora_qwen4_35b_a3b_w4a8_wasns.safetensors), 573 MB | Qwen4-35B-A3B, as `qwen4_35b_a3b_w4a8_gptq.safetensors` | Text; adapters on the encoder's layers; MiniMax H3 Community License |
 
 | In a key file | Holds |
 |---|---|
@@ -608,6 +624,7 @@ as its plain encoder.
 | File | Encoder | Carries | Licence |
 |---|---|---|---|
 | [`qwen3.5_9b_w4a8_h3_platos_key_vision.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/encoder_bridges/text_encoders/qwen3.5_9b_w4a8_h3_platos_key_vision.safetensors), 8.0 GB | Qwen 3.5-9B, W4A8 | MiniMax H3 text and reference pictures through Alissonerdx's `lora_vision` key, and H3's first row | MiniMax H3 Community License; the encoder and the key Apache-2.0 |
+| [`qwen4_35b_a3b_w4a8_h3_platos_key.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/encoder_bridges/text_encoders/qwen4_35b_a3b_w4a8_h3_platos_key.safetensors), 45.7 GB | Qwen4-35B-A3B, W4A8 | MiniMax H3 text through `minimax_h3_32b_pk_lora_qwen4_35b_a3b_w4a8_wasns.safetensors`, and H3's first row | MiniMax H3 Community License; the encoder Apache-2.0 |
 
 | In a packed file | Holds |
 |---|---|

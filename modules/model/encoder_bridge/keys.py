@@ -252,7 +252,32 @@ def _offsets(tokenizer, text: str):
                 return [(int(a), int(b)) for a, b in found["offset_mapping"]]
         except Exception:
             pass
-    return None
+    return _byte_offsets(tokenizer, text)
+
+
+def _byte_offsets(tokenizer, text: str):
+    """Character spans of the donor's tokens from the bytes each token spells, or ``None``."""
+    from .tokens import Vocabulary, hf_tokenizer
+
+    hf = hf_tokenizer(tokenizer)
+    if hf is None:
+        return None
+    try:
+        vocab = Vocabulary(hf)
+        ids = vocab.encode(text)
+    except Exception:
+        return None
+    char_at, position = [], 0
+    for char in text:
+        char_at.extend([position] * len(char.encode("utf-8")))
+        position += 1
+    char_at.append(len(text))
+    spans, start = [], 0
+    for token in ids:
+        end = start + len(vocab.piece(token))
+        spans.append((char_at[min(start, len(char_at) - 1)], char_at[min(end, len(char_at) - 1)]))
+        start = end
+    return spans if start == len(text.encode("utf-8")) else None
 
 
 def _overlap(target, donor):
