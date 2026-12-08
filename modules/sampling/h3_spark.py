@@ -1,7 +1,7 @@
 """Spark-Attn for MiniMax H3: block-sparse attention over video tiles grouped by content.
 
-Each query tile reads its top tiles exactly and the rest through one weighted key per tile, in
-one softmax. Tensors are ``(heads, tokens, head_dim)``.
+Each query tile reads its top tiles exactly and the rest through one summary key each, on flex
+attention or comfy_kitchen's Sol-Attn kernel. Tensors are ``(heads, tokens, head_dim)``.
 """
 
 from __future__ import annotations
@@ -10,8 +10,8 @@ import math
 
 from .. import log
 
-__all__ = ["LAUNCH_HEADROOM", "TILE", "Plans", "attend", "ensure_headroom", "problem", "partition",
-           "release", "reweight", "route"]
+__all__ = ["AUTO", "KERNELS", "LAUNCH_HEADROOM", "TILE", "Plans", "attend", "ensure_headroom", "kernel",
+           "problem", "partition", "release", "reweight", "route"]
 
 logger = log.get_logger("sampling.h3_spark")
 
@@ -39,14 +39,88 @@ SHAPES_KEPT = 4
 #: Bytes the driver must hold free outside PyTorch's pool before the kernel is launched.
 LAUNCH_HEADROOM = 768 * 1024 ** 2
 
+#: Spark's kernels in the order they are preferred: flex attention compiled with Triton, in the
+#: model's precision, then comfy_kitchen's Sol-Attn kernel in INT8.
+KERNELS = ("triton", "comfy_kitchen")
+
+#: The kernel choice that takes the first of :data:`KERNELS` that runs.
+AUTO = "auto"
+
 _compiled = {}
 
+_kernels: dict = {}
 
-def problem(device=None) -> str | None:
-    """Why the Spark kernel cannot run here, or ``None`` where it can.
+
+def _triton_problem(device) -> str | None:
+    """Why flex attention cannot be compiled for ``device``, or ``None`` where it can."""
+    import torch
+
+    try:
+        from torch.nn.attention.flex_attention import BlockMask, flex_attention  # noqa: F401
+    except ImportError:
+        return "this PyTorch has no flex_attention"
+    try:
+        from torch.utils._triton import has_triton
+    except ImportError:
+        return "this PyTorch cannot report Triton"
+    if not has_triton():
+        return "Triton is not installed"
+    major, _ = torch.cuda.get_device_capability(device)
+    if major < 8:
+        return "flex attention needs an RTX 30-series or newer GPU (sm_80)"
+    return None
+
+
+def _kitchen_problem(device) -> str | None:
+    """Why comfy_kitchen's Sol-Attn kernel cannot run on ``device``, or ``None`` where it can."""
+    try:
+        import comfy_kitchen as ck
+    except ImportError:
+        return "comfy_kitchen is not installed with this ComfyUI"
+    if not hasattr(ck, "sol_attn") or not hasattr(ck, "sol_attn_is_available"):
+        return "this comfy_kitchen has no Sol-Attn kernel"
+    if not ck.sol_attn_is_available(device):
+        return "comfy_kitchen's Sol-Attn kernel does not run on this GPU"
+    return None
+
+
+def _problems(device) -> dict:
+    """``{kernel: problem}`` for every one of :data:`KERNELS` on ``device``, worked out once."""
+    import torch
+
+    device = torch.device("cuda", torch.cuda.current_device()) if device is None else torch.device(device)
+    found = _kernels.get(str(device))
+    if found is None:
+        found = _kernels[str(device)] = {"triton": _triton_problem(device), "comfy_kitchen": _kitchen_problem(device)}
+    return found
+
+
+def kernel(device=None, use: str = AUTO) -> str | None:
+    """The kernel Spark runs on.
+
+    Args:
+        device: A CUDA device, or ``None`` for the current one.
+        use: One of :data:`KERNELS`, or :data:`AUTO` for the first of them that runs.
+
+    Returns:
+        A name from :data:`KERNELS`, or ``None`` where the kernel asked for cannot run.
+    """
+    import torch
+
+    if not torch.cuda.is_available():
+        return None
+    problems = _problems(device)
+    if use != AUTO:
+        return use if problems.get(use, "unknown") is None else None
+    return next((name for name in KERNELS if problems[name] is None), None)
+
+
+def problem(device=None, use: str = AUTO) -> str | None:
+    """Why Spark cannot run here, or ``None`` where it can.
 
     Args:
         device: The device to ask about, or ``None`` for the current CUDA device.
+        use: One of :data:`KERNELS`, or :data:`AUTO` for either.
 
     Returns:
         A sentence naming what is missing.
@@ -55,21 +129,12 @@ def problem(device=None) -> str | None:
 
     if not torch.cuda.is_available():
         return "Spark runs on NVIDIA GPUs only"
-    try:
-        from torch.nn.attention.flex_attention import BlockMask, flex_attention  # noqa: F401
-    except ImportError:
-        return "this PyTorch has no flex_attention; Spark needs PyTorch 2.5 or newer"
-    try:
-        from torch.utils._triton import has_triton
-    except ImportError:
-        return "this PyTorch cannot report Triton"
-    if not has_triton():
-        return "Triton is not installed, and Spark compiles its kernel with it (triton-windows on Windows)"
-    device = torch.device("cuda", torch.cuda.current_device()) if device is None else device
-    major, _ = torch.cuda.get_device_capability(device)
-    if major < 8:
-        return "Spark needs an RTX 30-series or newer GPU (sm_80)"
-    return None
+    if kernel(device, use) is not None:
+        return None
+    problems = _problems(device)
+    if use != AUTO:
+        return f"Spark on {use} cannot run: {problems.get(use, 'no such kernel')}"
+    return f"Spark has no kernel: {problems['triton']}, and {problems['comfy_kitchen']}"
 
 
 def _flex():
@@ -363,7 +428,7 @@ class Plans:
 
 
 def attend(q, k, v, video_start: int, keep: float, persistent=None, plans: Plans | None = None,
-           plan_key=None, extra=None):
+           plan_key=None, extra=None, use: str | None = None):
     """Spark attention over a packed MiniMax H3 sequence whose video rows come last.
 
     Args:
@@ -378,12 +443,17 @@ def attend(q, k, v, video_start: int, keep: float, persistent=None, plans: Plans
         plan_key: The caller's name for this call site in ``plans``, such as its layer.
         extra: ``(keys, values)`` with no query rows, each ``(rows, heads, dim)``, read exactly
             by every query, or ``None``.
+        use: One of :data:`KERNELS`, :data:`AUTO` or ``None`` for :func:`kernel`'s choice.
 
     Returns:
         ``(tokens, heads, dim)``, rows in the input order.
     """
     import contextlib
 
+    use = kernel(q.device, use or AUTO)
+    if use == "comfy_kitchen":
+        return _attend_kitchen(q, k, v, video_start, keep, _plan(q, k, video_start, persistent, plans, plan_key),
+                               extra)
     context = persistent or contextlib.nullcontext
     tokens, heads, _ = q.shape
     video = tokens - video_start
@@ -417,6 +487,70 @@ def _order(q, k, video_start: int, main: int):
     """The tile order of a call's video rows, from its keys and queries."""
     return partition(k.transpose(0, 1)[:, video_start:video_start + main],
                      q.transpose(0, 1)[:, video_start:video_start + main])
+
+
+def _plan(q, k, video_start: int, persistent, plans: Plans | None, plan_key):
+    """A call's tile order, kept in ``plans`` and rebuilt every ``plans.replan`` calls."""
+    import contextlib
+
+    tokens, heads, _ = q.shape
+    main = ((tokens - video_start) // TILE) * TILE
+    if plans is None:
+        return _order(q, k, video_start, main)
+    key = (heads, video_start, main, str(q.device))
+    with (persistent or contextlib.nullcontext)():
+        held = plans.orders.get(plan_key)
+        if held is None or held[0] != key:
+            # A new sequence shape replaces the order the call site kept.
+            plans.orders.pop(plan_key, None)
+            held = plans.orders[plan_key] = [key, _order(q, k, video_start, main), 0]
+        elif held[2] >= plans.replan:
+            held[1].copy_(_order(q, k, video_start, main))
+            held[2] = 0
+        held[2] += 1
+    return held[1]
+
+
+def _attend_kitchen(q, k, v, video_start: int, keep: float, order, extra=None):
+    """One Spark attention call on comfy_kitchen's Sol-Attn kernel, in the tile order given."""
+    import comfy_kitchen as ck
+    import torch
+
+    tokens, heads, dim = q.shape
+    dtype = q.dtype
+    computed = dtype if dtype in (torch.bfloat16, torch.float16) else torch.bfloat16
+    main = int(order.shape[1])
+    end = video_start + main
+    count = 0 if extra is None else int(extra[0].shape[0])
+    if not count:
+        extra = None
+    after = main + count
+    rows = tokens + count
+
+    # Kernel rows: the content tiles on its block boundaries, the cached reference rows, then the
+    # video rows past the last whole tile and the conditioning, read exactly and reading every key.
+    index = (order.t() + video_start)[:, :, None].expand(-1, -1, dim)
+    tail = torch.cat([torch.arange(end, tokens, device=q.device), torch.arange(0, video_start, device=q.device)])
+
+    def packed(source, more):
+        out = torch.empty(rows, heads, dim, dtype=computed, device=source.device)
+        out[:main] = source.gather(0, index)
+        if more is not None:
+            out[main:after] = more
+        out[after:] = source[tail]
+        return out
+
+    query = packed(q, None if extra is None else q.new_zeros(count, heads, dim))
+    key = packed(k, None if extra is None else extra[0])
+    value = packed(v, None if extra is None else extra[1])
+    blocks = -(-rows // TILE)
+    out = ck.sol_attn(query[None], key[None], value[None], topk_ratio=max(keep, 1e-6),
+                      sink_blocks=[main // TILE, blocks], sink_q=[after // TILE, blocks])[0]
+    del query, key, value
+    result = torch.empty(tokens, heads, dim, dtype=dtype, device=q.device)
+    result.scatter_(0, index, out[:main].to(dtype))
+    result[tail] = out[after:].to(dtype)
+    return result
 
 
 def _driver_free(device) -> int | None:

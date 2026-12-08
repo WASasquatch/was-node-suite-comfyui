@@ -890,6 +890,7 @@ const ON_DEMAND = {
     "Text to Console",
     "WASCNSModelPatch",
     "WASH3ExtendWindow",
+    "WASH3SparseAttention",
     "WASImageGradientMapNative",
     "WASMiniMaxH3Conditioning",
     "WASRembgModelLoader",

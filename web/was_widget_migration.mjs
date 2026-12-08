@@ -63,6 +63,16 @@ const V2_WIDGET_ORDER = {
     "upscale_by", "seed", "steps", "cfg", "sampler_name", "scheduler", "denoise",
   ]),
   "WASTiledCaptionedCustomSampler": tiledLayouts(["upscale_by"]),
+  // H3 Sparse Attention's `spark` method gained `kernel` after `replan_every`. A save from before
+  // opens on `auto`, its layers and percents kept, with preset layers or a typed plan.
+  "WASH3SparseAttention": [false, true].map((typed) => ({
+    names: [
+      "method", "method.keep_percent", "method.replan_every", "layers",
+      ...(typed ? ["layers.layer_plan"] : []),
+      "start_percent", "end_percent", "sink_conditioning", "extra_tokens", "min_tokens",
+    ],
+    when: (saved) => saved[0] === "spark" && !["auto", "triton", "comfy_kitchen"].includes(saved[3]),
+  })),
   // Three Custom Material took a typed body before it took a module file. The saved body is
   // dropped rather than landing on the module menu.
   "WASThreeCustomMaterial": ["javascript", "module"],

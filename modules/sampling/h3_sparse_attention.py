@@ -2,7 +2,7 @@
 
 Each DiT block runs dense, or sparse at its own setting under one of :data:`METHODS`.
 ``sol-attn``, ``sla`` and ``vsa`` run on comfy_kitchen's Sol-Attn kernel in INT8; ``spark``
-on compiled flex attention.
+on flex attention or that kernel.
 """
 
 from __future__ import annotations
@@ -258,18 +258,19 @@ def video_start(layout, tokens: int) -> int | None:
     return int(start)
 
 
-def kernel_problem(device=None, method: str = "sol-attn") -> str | None:
+def kernel_problem(device=None, method: str = "sol-attn", kernel: str = h3_spark.AUTO) -> str | None:
     """Why a method's kernel cannot run here, or ``None`` where it can.
 
     Args:
         device: The device to ask about, or ``None`` for the current CUDA device.
         method: One of :data:`METHODS`.
+        kernel: ``spark``'s kernel, one of :data:`h3_spark.KERNELS` or ``auto``.
 
     Returns:
         A sentence naming what is missing.
     """
     if method == "spark":
-        return h3_spark.problem(device)
+        return h3_spark.problem(device, kernel)
     try:
         import comfy_kitchen as ck
     except ImportError:
@@ -333,9 +334,10 @@ class _State:
     """What every sparse layer of one patched model shares: settings and the run's statistics."""
 
     def __init__(self, method: str, high: float, low: float, sinks: str, extra_tokens: int,
-                 min_tokens: int, replan: int = 1):
+                 min_tokens: int, replan: int = 1, kernel: str = h3_spark.AUTO):
         self.method = method
         self.plans = h3_spark.Plans(replan)
+        self.kernel = kernel
         self.high = high
         self.low = low
         self.sinks_mode = sinks
@@ -426,7 +428,7 @@ class _State:
                         "with the video rows last.")
             return False
         if str(x.device) not in self.kernels:
-            self.kernels[str(x.device)] = h3_spark.problem(x.device)
+            self.kernels[str(x.device)] = h3_spark.problem(x.device, self.kernel)
         problem = self.kernels[str(x.device)]
         if problem is not None:
             self.report(("kernel",), "warning", "H3 Sparse Attention runs dense: %s.", problem)
@@ -541,6 +543,7 @@ class _SparseBlock:
         groups = h3_low_vram.head_groups(options or {}, heads)
         uuids = tuple((options or {}).get("uuids", ()))
         out = torch.empty(tokens, heads, HEAD_DIM, dtype=v.dtype, device=v.device)
+        use = h3_spark.kernel(h.device, self.state.kernel)
         peak = 0
         for first, last in groups:
             base = _peak_start(h.device)
@@ -549,15 +552,15 @@ class _SparseBlock:
             out[:, first:last] = h3_spark.attend(
                 q[0][:, first:last].contiguous(), keys, values, start, self.setting / 100.0,
                 persistent=_outside_graph, plans=self.state.plans, plan_key=(self.layer, first, uuids),
-                extra=cached)
+                extra=cached, use=use)
             del keys, values, cached
             peak = max(peak, _peak_since(h.device, base))
         h3_low_vram.measure(options or {}, peak)
         del q, k, v
         self.state.report(("sparse", tokens), "info",
-                          "H3 Sparse Attention: %d tokens under spark in %d head group(s), %d "
+                          "H3 Sparse Attention: %d tokens under spark on %s in %d head group(s), %d "
                           "conditioning rows exact and dense, %g%% of video tiles exact",
-                          tokens, len(groups), start, self.setting)
+                          tokens, use, len(groups), start, self.setting)
         return attn.out_proj(out.reshape(tokens, heads * HEAD_DIM))
 
     def sparse(self, h, rope_freqs, options, layout):
@@ -668,7 +671,7 @@ def blocks_of(model) -> list:
 
 def sparse(model, plan: list[float | None], method: str = "sol-attn", start_percent: float = 0.2,
            end_percent: float = 1.0, sinks: str = SINKS[0], extra_tokens: int = 256,
-           min_tokens: int = 12288, replan: int = 1):
+           min_tokens: int = 12288, replan: int = 1, kernel: str = h3_spark.AUTO):
     """A clone of a MiniMax H3 model whose planned layers run block-sparse.
 
     Args:
@@ -682,6 +685,7 @@ def sparse(model, plan: list[float | None], method: str = "sol-attn", start_perc
             steps of 64, read by ``sol-attn`` and ``sla``.
         min_tokens: Calls with fewer tokens run dense.
         replan: Steps one ``spark`` tile order serves before it is rebuilt from the current keys.
+        kernel: ``spark``'s kernel, one of :data:`h3_spark.KERNELS` or ``auto``.
 
     Returns:
         The patched clone.
@@ -698,7 +702,7 @@ def sparse(model, plan: list[float | None], method: str = "sol-attn", start_perc
     sampling = model.get_model_object("model_sampling")
     high = math.inf if start_percent <= 0.0 else float(sampling.percent_to_sigma(start_percent))
     low = -math.inf if end_percent >= 1.0 else float(sampling.percent_to_sigma(end_percent))
-    state = _State(method, high, low, sinks, extra_tokens, min_tokens, replan)
+    state = _State(method, high, low, sinks, extra_tokens, min_tokens, replan, kernel)
     patched = model.clone()
     for layer, setting in enumerate(plan):
         if setting is None:

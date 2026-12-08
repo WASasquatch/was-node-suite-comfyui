@@ -15041,7 +15041,7 @@ Put a LoRA on MiniMax H3's sound tokens alone, so the picture keeps the model's 
 <details>
 <summary><b>H3 Sparse Attention</b></summary>
 
-Run MiniMax H3's attention block-sparse with Spark, Sol-Attn, SLA or VSA for faster steps, while chosen layers stay dense on the model's own backend. Spark keeps the model's precision and summarises the tiles it skips; the others compute in INT8, which softens detail.
+Run MiniMax H3's attention block-sparse with Spark, Sol-Attn, SLA or VSA for faster steps, while chosen layers stay dense on the model's own backend. Spark groups tiles by content and summarises the ones it skips, in the model's precision where Triton is installed; the rest compute in INT8, which softens detail.
 
 | | |
 |---|---|
@@ -15052,7 +15052,7 @@ Run MiniMax H3's attention block-sparse with Spark, Sol-Attn, SLA or VSA for fas
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA. |
-| `method` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `sol-attn` = default, adaptive threshold per head, INT8; `sla` = fixed share of blocks, for SLA-distilled LoRAs; `vsa` = for FastH3 weights; `spark` = tiles grouped by content, skipped tiles summarised, full precision, closest to dense; compiles on first use. |
+| `method` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `sol-attn` = default, adaptive threshold per head, INT8; `sla` = fixed share of blocks, for SLA-distilled LoRAs; `vsa` = for FastH3 weights; `spark` = tiles grouped by content, skipped tiles summarised, closest to dense; its kernel is chosen under it. |
 | `layers` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `balanced` = default, layers 39-42 and 49 dense, 2.3x faster steps with sol-attn tau 1 on an RTX 4090; `careful` = 0-1, 37-43 and 49 dense, about 2x; `fastest` = every layer sparse, 2.7x, softest; `manual` = type layer_plan. |
 | `start_percent` | `FLOAT` | Yes | 0.2 |  | Point in the schedule sparse attention starts: `0.2` = default, the first fifth of the steps dense; `0` = every step sparse. |
 | `end_percent` | `FLOAT` | Yes | 1.0 |  | Point in the schedule sparse attention stops: `1.0` = the last step. |
