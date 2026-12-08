@@ -13,6 +13,7 @@ import { createFrameTabs, createReportPanel } from "./interface/report_panel.mjs
 import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onThemeChange, readTheme, themeVar } from "./interface/theme.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ChannelWaveformUI";
 const LOG_NAME = "WASNodeSuite.ChannelWaveform";
@@ -487,41 +488,8 @@ export function createFrameStats(node, bands = {}) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Analyze", "Show the waveform statistics"],
-      name: "Draw the channel statistics on Image Waveform",
-      tooltip:
-        "Draw the minimum, maximum, mean, deviation and median of each colour channel on the "
-        + "node, with how much of each sits on the black and white rails, and a tab per frame "
-        + "for a batch. The parade picture has a switch of its own beside this one, and the "
-        + "four image outputs are unchanged either way. This applies to nodes added after the "
-        + "setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-    {
-      id: PARADE_SETTING_ID,
-      category: ["WAS Node Suite", "Analyze", "Show the waveform parade"],
-      name: "Draw the RGB parade on Image Waveform",
-      tooltip:
-        "Draw the parade on the node, composed for the node rather than shrunk from the "
-        + "rgb_parade output: that output is three plots as wide as the picture, which is "
-        + "about fifty pixels tall by the time it fits across a node. The one on the node "
-        + "holds each channel to 240 columns and 256 levels, and is redrawn as the node is "
-        + "resized and as the graph is zoomed. Drag the node wider or taller for a larger "
-        + "plot, and hover it for what it was resampled from. The four image outputs are "
-        + "unchanged either way, and the picture costs one PNG encode per run, only while "
-        + "the panel is open. This applies to nodes added after the setting changes, so a "
-        + "reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;
 

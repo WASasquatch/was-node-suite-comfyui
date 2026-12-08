@@ -9,6 +9,7 @@ import { app } from "../../scripts/app.js";
 import { ComfyWidgets } from "../../scripts/widgets.js";
 import { fetchExposure } from "./interface/app_exposure.mjs";
 import { COLOUR_WIDGETS, attachSwatch } from "./was_colour_swatch.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.AppWorkflow";
 const NODE = "WASAppWorkflow";
@@ -21,6 +22,8 @@ const WATCHED = "__was_app_watched";
 
 // Holds the rebuild in flight, and the wires a restored graph had on its widget sockets.
 const PENDING = "__was_app_pending";
+// Counts the rebuilds started on a node; only the latest one applies.
+const GENERATION = "__was_app_generation";
 
 // Set while a saved graph is being restored, so the rebuild waits for its wires.
 const LOADING = "__was_app_loading";
@@ -265,7 +268,8 @@ function watchChoice(node, chooser) {
   let held = chooser.value;
   const start = () => {
     const wanted = held;
-    node[PENDING] = rebuild(node, wanted).catch((error) => {
+    node[GENERATION] = (node[GENERATION] ?? 0) + 1;
+    node[PENDING] = rebuild(node, wanted, node[GENERATION]).catch((error) => {
       console.error(`[${EXT_NAME}] Failed to read what the workflow offers:`, error);
     });
   };
@@ -291,14 +295,17 @@ function watchChoice(node, chooser) {
  * Rebuild a node's exposed-input widgets for the workflow it now names.
  *
  * @param {object} node - The App Workflow node.
+ * @param {string} chosen - The workflow the `app` widget names.
+ * @param {number} generation - This rebuild's count; a later rebuild supersedes it.
  * @returns {Promise<void>} Resolved once the widgets are in place.
  */
-async function rebuild(node, chosen) {
+async function rebuild(node, chosen, generation) {
   const linked = appLinked(node);
   node[LINKED] = linked;
   // A wired workflow is named only when the node runs, so the menu's choice offers nothing.
   const answer = linked ? null : await fetchExposure(chosen);
-  // A later choice may have overtaken this one while its answer was on the way.
+  // A later choice or rebuild may have overtaken this one while its answer was on the way.
+  if (node[GENERATION] !== generation) return;
   if (widgetNamed(node, "app")?.value !== chosen || appLinked(node) !== linked) return;
   const saved = node[OWNED + "_values"] ?? {};
   delete node[OWNED + "_values"];
@@ -558,7 +565,7 @@ function overridesFor(node, typed) {
   return JSON.stringify({ ...collected, ...base });
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   /**

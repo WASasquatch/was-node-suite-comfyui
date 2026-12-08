@@ -5,7 +5,7 @@ What the pack does. Every entry names the nodes and what the area is for.
 
 | | |
 |---|---|
-| Nodes | **757** across **75** categories |
+| Nodes | **814** across **78** categories |
 | Deprecated | **28**, each naming its replacement |
 | Gated | Nine `legacy` groups and several feature groups in `config.yaml`. A workflow opened with one of their nodes turned off names the setting that loads it and any package it lacks, with the install command or a way into Open Manager: [`docs/CONFIG.md`](docs/CONFIG.md) |
 | Panels | 386 nodes draw their own readout, picture or editor on the canvas |
@@ -188,6 +188,21 @@ For feeding a ControlNet, and for relighting, defocus, parallax, masking and sty
 [`NODES.md`](NODES.md) under **WAS Suite/Image/Preprocess**. Graph:
 [`preprocessors.json`](docs/workflows/preprocessors.json),
 [`marigold-v2.json`](docs/workflows/marigold-v2.json).
+
+---
+
+## Pictures redrawn as SVG
+
+**Image to SVG** redraws a picture as editable SVG markup with Unlimited-SVG, loaded by **Image to
+SVG Model Loader**, and draws the markup back to a picture shown beside the source on the node. A
+batch gives one SVG per frame. **Save SVG** writes the markup to `.svg` files, and **Load SVG**
+reads an `.svg` back as markup and as a picture at any size.
+
+For logos, icons, diagrams, charts and illustrations that have to scale, or be edited in a vector
+editor.
+
+[`NODES.md`](NODES.md) under **WAS Suite/Image/Vector**, **WAS Suite/Loaders** and **WAS
+Suite/IO**. Files: [`docs/MODELS.md`](docs/MODELS.md#unlimited-svg).
 
 ---
 
@@ -376,7 +391,7 @@ For graphs that vary per iteration, or that skip work a condition rules out.
 
 ## Numbers
 
-26 nodes. **Number Expression** evaluates a formula, **Number Operation** and **Number
+27 nodes. **Number Expression** evaluates a formula, **Number Operation** and **Number
 Easing** shape a value, **Number Counter** and **Number Range** step one per run, and
 **Number List Statistics** summarises many. **Number List to Text** writes a list of numbers,
 sigmas included, as one comma-separated line to type into a widget. **Number Sequence** builds a list from a start and
@@ -385,6 +400,9 @@ drawn on the node with its points dragged into place. **Number List Plot** draws
 lists on the node. **Image Size to Number**, **Latent Size to
 Number** and **Image Aspect Ratio** read a size, and Image Aspect Ratio hands the closest entry
 of any aspect ratio dropdown it is wired to, so a new frame keeps a picture's shape.
+**Image Size Stats** reads every size figure of a picture or a clip at once: width, height,
+frame count, channels, longest and shortest side, megapixels, aspect ratio, orientation, alpha and
+duration at a frame rate, each on its own socket and listed on the node.
 **Resolution Selector (Advanced)** picks one
 from a shape and an area in megapixels, counted as ComfyUI counts them or as a round million, or
 from one edge in pixels, with every shape listed portrait and landscape and set by dragging the
@@ -863,8 +881,18 @@ contrast and detail carried frames gain, and `audio_release` opens a held soundt
 where it meets new frames. With a `taeh3` decoder in `models/vae_approx`, `live_preview` draws
 each segment as it samples.
 
+**H3 Pin Video** holds a source video in one area of every window the loop samples, such as the
+original clip in the top strip of a side-by-side canvas, so H3 redraws the rest of the frame
+copying its motion, timing and camera, pass after pass, for a video-to-video restyle or character
+swap of any length in one queued run.
+
+**H3 Anchor Frame** holds the clip's first frame at the start of every later window and draws
+attention toward it, so a long chain of pieces keeps the opening's cast, look and light.
+
 **H3 Decode Video** decodes the finished clip one scene at a time into a frame cache on disk, each
-scene that opens on a cut on its own, and **Save Video** writes it straight from the cache.
+scene that opens on a cut on its own, and **Save Video** writes it straight from the cache. Its
+`crop_*` inputs keep one area of each frame, such as the redrawn half of a side-by-side canvas,
+and `frame_limit` stops at a source clip's length.
 **Video Cache** keeps any long frame batch on disk the same way, and **Load Video Cache** opens a
 cache again after a restart. **H3 Save Clip** writes a finished clip with every scene boundary,
 and **H3 Load Clip** reads it back whole or as it stood after any scene, so a later scene renders
@@ -1017,7 +1045,9 @@ One MOSS-Image portrait with a look typed, as a look stem with a lighting stem, 
 tags changed.
 
 **H3 Reference Token Prune** drops the parts of a reference video or picture that repeat, such as
-a still background, so each step is faster and lighter.
+a still background, so each step is faster and lighter. The rest of each reference is worked out
+on the first step and reused on the steps after, held in system memory, alone or with H3 Sparse
+Attention's `spark`.
 
 [`NODES.md`](NODES.md) under **WAS Suite/Conditioning/Stems** and **WAS Suite/Sampling**. The
 library, tags, builder window and templates: [`docs/CONDITIONING_STEMS.md`](docs/CONDITIONING_STEMS.md).
@@ -1712,6 +1742,24 @@ height and what it changed.
 [`NODES.md`](NODES.md) under **WAS Suite/3D/Model**, **WAS Suite/3D/Mesh** and **WAS
 Suite/3D/Character**. Formats, limits and troubleshooting:
 [`docs/3D.md`](docs/3D.md#3d-models-meshes-and-characters).
+
+---
+
+## A graphics card kept cool
+
+**GPU Probe** reads a card at one point in a run: its name and index, temperature, load, power,
+clocks, memory in use and the models ComfyUI holds loaded, with their sizes. **GPU Thermal
+Wait** holds a run until the card has cooled to around its idle temperature, given as a number,
+wired from a GPU Probe taken at the start of the run, or left at `0` to be worked out from the
+coolest reading since ComfyUI started and the cooling curve. **GPU Thermal Wait Model Hook**
+pauses sampling whenever the card reaches a ceiling and resumes once it has cooled. **Sleep**
+waits a fixed number of seconds. Each draws its readings on the node, the waits as a live
+temperature trace or countdown.
+
+For long videos, loops and overnight batches on a card that runs hot.
+
+[`NODES.md`](NODES.md) under **WAS Suite/Utilities/GPU** and **WAS Suite/Utilities**. Graph:
+[`gpu-thermal-wait.json`](docs/workflows/gpu-thermal-wait.json).
 
 ---
 

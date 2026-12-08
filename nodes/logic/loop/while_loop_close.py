@@ -289,7 +289,8 @@ class WhileLoopClose(io.ComfyNode):
             10: value_8,
         }
 
-        running = f"Running iteration {completed}, limit {max_iterations}."
+        running = f"Running iteration {completed + 1}, limit {max_iterations}."
+        counts["iteration"] = completed + 1
         loop_readout.publish_iteration(readout_id, running, counts, slots)
 
         graph, end_node = loop_expand.clone_iteration(

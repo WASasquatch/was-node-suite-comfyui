@@ -5,9 +5,9 @@
  * attention the run computed, through `run_result`.
  */
 
-import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.H3SceneAttentionUI";
 const NODE_ID = "WASH3SceneAttention";
@@ -26,7 +26,7 @@ const EMPTY_LABEL = "run a sampler on this model to see its scenes";
 const UI_WIDGET_NAME = "was_h3_scene_attention_ui";
 const UI_WIDGET_TYPE = "was_h3_scene_attention";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

@@ -11,6 +11,7 @@ import { foldedOnPlacing, startingInput } from "./interface/node_preview.mjs";
 import { foldedByRelevance, refreshRelevantWidgets, watchRelevantWidgets } from "./interface/relevant_widgets.mjs";
 import { growSockets } from "./interface/grow_sockets.mjs";
 import { setWidgetHidden } from "./interface/visibility.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.PowerPreprocessorUI";
 const NODE_NAME = "WASPowerPreprocessor";
@@ -535,24 +536,8 @@ function watchMarigold(node) {
 
 foldedOnPlacing(NODE_NAME, foldedWhenPlaced);
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Power Preprocessor", "Relevant settings"],
-      name: "Show only the chosen preprocessor's settings",
-      tooltip:
-        "Draw only the settings and models the preprocessor chosen on Power Preprocessor " +
-        "can use, and hide the rest. Every setting is still saved with the workflow and " +
-        "still sent with an API prompt either way, so this changes what the node looks " +
-        "like and nothing about what it does. Turn it off to see all of them at once. " +
-        "This applies to nodes added after the setting changes, so a reload shows it " +
-        "everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_NAME) return;
 

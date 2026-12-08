@@ -5,9 +5,10 @@
  * kept ones lit.
  */
 
-import { app } from "../../scripts/app.js";
 import { createFrameTimelinePanel } from "./interface/frame_timeline.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.FrameSample";
 const SETTING_ID = "WAS.FrameSample.ShowTimeline";
@@ -33,35 +34,11 @@ const UI_WIDGET_TYPE = "was_frame_timeline";
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Frame sampling", "Show the frame strip"],
-      name: "Draw the frame strip",
-      tooltip:
-        "Draw a block per frame on Image Frame Sample, Video Frame Sample and Tensor Batch to "
-        + "Image, with the kept frames lit, plus the counts and the frame size. The strip "
-        + "follows the widgets, so a strategy or an index can be judged before running. The "
-        + "nodes run the same either way. This applies to nodes added after the setting "
-        + "changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     const id = nodeData?.name;
     if (!NODES.includes(id)) return;

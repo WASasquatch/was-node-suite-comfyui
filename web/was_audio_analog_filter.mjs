@@ -5,10 +5,10 @@
  * The curve is the small-signal response, saturation left out.
  */
 
-import { app } from "../../scripts/app.js";
 import { LOG_LOW, createGraphSection, logHz, logX } from "./interface/audio_graph.mjs";
 import { drawLabel, findWidget, mountAudioPanel, readNumber } from "./interface/audio_view.mjs";
 import { chainWidgetCallback } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.AudioAnalogFilter";
 const NODE_ID = "WASAudioAnalogFilter";
@@ -164,7 +164,7 @@ function cutoffLayer(ctx, frame, panel) {
   drawLabel(ctx, frame, "cutoff", 4, top + 9, { muted: true, swatch: frame.theme.warning });
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;

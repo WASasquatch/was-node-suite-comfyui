@@ -20,14 +20,6 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "image",
-          "localized_name": "image",
-          "name": "input_1",
-          "shape": 7,
-          "type": "IMAGE,MASK",
-          "link": 1
-        },
-        {
           "localized_name": "app",
           "name": "app",
           "type": "COMBO",
@@ -44,6 +36,14 @@
             "name": "overrides"
           },
           "link": null
+        },
+        {
+          "label": "image",
+          "localized_name": "image",
+          "name": "input_1",
+          "shape": 7,
+          "type": "IMAGE,MASK",
+          "link": 1
         },
         {
           "name": "red_offset",
@@ -574,7 +574,7 @@
       2,
       0,
       1,
-      0,
+      2,
       "IMAGE"
     ],
     [

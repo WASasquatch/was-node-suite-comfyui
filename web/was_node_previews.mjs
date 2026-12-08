@@ -4,8 +4,8 @@
  * Folded inputs and outputs keep their names and slots. Folded widgets stay listed. A widget
  * taking other wires is listed under its widget's type.
  */
-import { app } from "../../scripts/app.js";
 import { foldedNames, foldsOnPlacing } from "./interface/node_preview.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.NodePreviews";
 
@@ -94,7 +94,7 @@ function listAsPlaced(definition, folded) {
   });
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterVueAppNodeDefs(definitions) {

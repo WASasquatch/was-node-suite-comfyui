@@ -6,6 +6,7 @@
  */
 
 import { app } from "../../scripts/app.js";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.DynamicPrompts";
 
@@ -56,7 +57,7 @@ function widgetValue(node, name) {
   return (node.widgets ?? []).find((candidate) => candidate.name === name)?.value;
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   nodeCreated(node) {

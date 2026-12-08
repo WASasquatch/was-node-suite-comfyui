@@ -5,12 +5,13 @@
  * three Affine samplers draw their figures beside the mask, and Affine Schedule its curve.
  */
 
-import { app } from "../../scripts/app.js";
 import { foldedOnPlacing, startingInput } from "./interface/node_preview.mjs";
 import { createPictureBand } from "./interface/picture_band.mjs";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { setWidgetHidden } from "./interface/visibility.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.AffineUI";
 const SETTING_ID = "WAS.Affine.ShowReport";
@@ -85,15 +86,7 @@ const UI_WIDGET_TYPE = "was_affine_report";
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
 /**
@@ -224,25 +217,8 @@ foldedOnPlacing(OPTIONS_NODE, (definition) => ({
   widgets: foldedOptions((name) => startingInput(definition, name)),
 }));
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Affine", "Show what the affine did"],
-      name: "Draw the affine report",
-      tooltip:
-        "Draw the scale, the bias, the share of the latent the mask covered and the mask "
-        + "itself on Latent Affine and the Affine samplers, and the curve on Affine "
-        + "Schedule. A run where no step carried the affine is drawn in the warning colour. "
-        + "The nodes run the same either way. Affine Options folds its unused settings away "
-        + "whatever this is set to. This applies to nodes added after the setting changes, "
-        + "so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     const id = nodeData?.name;
     const isOptions = id === OPTIONS_NODE;

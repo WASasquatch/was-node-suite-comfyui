@@ -3,7 +3,6 @@
  * tracks with every transition where the tracks overlap, and the frames either side of each join.
  */
 
-import { app } from "../../scripts/app.js";
 import { CARD_LOOK } from "./interface/card.mjs";
 import { ICON, ICON_SIZE, drawIcon, hoverTitles, iconTitle } from "./interface/icons.mjs";
 import { createPictureBand } from "./interface/picture_band.mjs";
@@ -12,6 +11,7 @@ import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onThemeChange, readTheme } from "./interface/theme.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
 import { SANS, el } from "./interface/window_kit.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.VideoJoinUI";
 const NODE_ID = "WASVideoJoin";
@@ -231,7 +231,7 @@ function createJoinBand(node, held) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

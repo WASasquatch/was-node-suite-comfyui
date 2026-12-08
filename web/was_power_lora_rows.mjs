@@ -14,6 +14,7 @@ import {
   setRowColours,
   setRowNames,
 } from "./interface/row_headers.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.PowerLoraRows";
 
@@ -416,7 +417,7 @@ function headerEntries(node, row, label) {
   ];
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   getNodeMenuItems(node) {

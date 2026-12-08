@@ -16,6 +16,9 @@ TICK = 0.05
 #: Longest wait the node offers.
 MAX_SECONDS = 3600.0
 
+#: The key the node's run output carries its figures under.
+UI_KEY = "was_gpu_wait"
+
 
 def wait(seconds: float) -> float:
     """Pause for a time, stopping the moment the run is cancelled.
@@ -116,6 +119,7 @@ class Sleep(io.ComfyNode):
                     ),
                 ),
             ],
+            is_output_node=True,
         )
 
     @classmethod
@@ -132,9 +136,20 @@ class Sleep(io.ComfyNode):
             seconds: How long to wait for.
 
         Returns:
-            The value that came in, and the seconds spent waiting.
+            The value that came in, the seconds spent waiting, and the figures for the node's
+            panel.
 
         Raises:
             InterruptProcessingException: The run was cancelled during the wait.
         """
-        return io.NodeOutput(passthrough, wait(seconds))
+        from ...modules.gpu.thermal import Announcer
+        from ...modules.interface.channel import executing_workflow_id
+
+        wanted = max(0.0, min(float(seconds), MAX_SECONDS))
+        Announcer("sleep", None)("sleeping", seconds=wanted)
+        slept = wait(wanted)
+        panel = {
+            "workflow": executing_workflow_id() or "", "kind": "sleep",
+            "seconds": wanted, "elapsed": round(slept, 3),
+        }
+        return io.NodeOutput(passthrough, slept, ui={UI_KEY: [panel]})

@@ -1,8 +1,7 @@
-"""Reference token pruning for MiniMax H3.
+"""Reference token pruning and caching for MiniMax H3.
 
-A token is one 2x2 latent patch. Tokens repeating the last kept token at their place and
-frame-group slot, or all their neighbours, leave the sequence. Latents are
-``[1, C, T, H, W]``.
+A token is one 2x2 latent patch. Repeated tokens leave the sequence; cached reference rows
+leave it once a full step keeps their keys and values. Latents: ``[1, C, T, H, W]``.
 """
 
 from __future__ import annotations
@@ -14,8 +13,9 @@ import torch
 
 from .. import log
 
-__all__ = ["ANCHOR", "CHANGED", "CLASS_NAMES", "COPIED", "FLAT", "KEY", "KINDS", "MOVED", "NEW",
-           "Settings", "apply", "classify", "counts", "reference_latents", "sheet"]
+__all__ = ["ANCHOR", "CACHED_KINDS", "CHANGED", "CLASS_NAMES", "COPIED", "FLAT", "KEY", "KINDS", "MOVED",
+           "NEW", "Settings", "apply", "cache_bytes", "classify", "counts", "reference_latents",
+           "reference_rows", "sheet"]
 
 logger = log.get_logger("sampling.h3_reference_prune")
 
@@ -52,9 +52,31 @@ CELL = 14
 #: Latent frames one video shows on a sheet.
 SHEET_FRAMES = 4
 
+#: Packed segment kinds whose rows the cache holds.
+CACHED_KINDS = ("ref_img", "ref_audio")
+
+#: Transformer options key the cache's state rides under for one model call.
+CACHE_STATE = "was_h3_reference_cache"
+
+#: Transformer options key ComfyUI reads an attention override from.
+OVERRIDE_KEY = "optimized_attention_override"
+
+#: System memory left free once the cached rows of a sampling run are held, in bytes.
+MEMORY_RESERVE = 8 * 1024 ** 3
+
+#: Nodes whose patches change what a cached step attends to, by the module the patch comes from.
+CONFLICTS = {
+    "h3_sparse_attention": "H3 Sparse Attention",
+    "h3_scene_attention": "H3 Scene Attention",
+    "h3_window_chain": "MiniMax H3 Context Window Prompts",
+    "spectrum": "Spectrum Forecast",
+    "h3_control": "H3 Control",
+    "h3_world": "H3 World",
+}
+
 
 class Settings(NamedTuple):
-    """How reference tokens are pruned.
+    """How reference tokens are pruned and cached.
 
     Attributes:
         motion: Distance under which a token repeats the last kept token at its position and
@@ -63,16 +85,24 @@ class Settings(NamedTuple):
         flat: Distance under which a token repeats all its neighbours. 0 keeps every token.
         anchor: Spacing of the grid on which flat tokens are kept.
         kinds: One of :data:`KINDS`.
+        cache: Whether reference rows are computed on a full step and reused on the steps after.
+        refresh: Steps between full steps; 0 runs only the first step in full.
     """
 
     motion: float
     flat: float
     anchor: int = ANCHOR
     kinds: str = KINDS[0]
+    cache: bool = False
+    refresh: int = 0
+
+    @property
+    def prunes(self) -> bool:
+        return self.motion > 0.0 or self.flat > 0.0
 
     @property
     def active(self) -> bool:
-        return self.motion > 0.0 or self.flat > 0.0
+        return self.prunes or self.cache
 
     def covers(self, video: bool) -> bool:
         if self.kinds == KINDS[0]:
@@ -212,12 +242,19 @@ def _shape_of(x) -> tuple[int, int, int, int]:
 
 
 class _Holder:
-    """One patched model's settings and its prepared layouts."""
+    """One patched model's settings, its prepared layouts and its sampling run's caches."""
 
     def __init__(self, settings: Settings):
         self.settings = settings
         self.prepared: list = []
         self.said: set = set()
+        self.runs: dict = {}
+
+    def say(self, key, level: str, text: str, *values) -> None:
+        """Logs a line once per key."""
+        if key not in self.said:
+            self.said.add(key)
+            getattr(logger, level)(text, *values)
 
     def find(self, signature, latents):
         for entry in self.prepared:
@@ -231,13 +268,47 @@ class _Holder:
         del self.prepared[:-KEPT]
 
 
-def _prune(payload: dict, signature: tuple, settings: Settings):
-    """A payload's pruned layout and condition latents, or None where nothing is dropped."""
+def _layout(payload: dict, signature: tuple):
+    """The packed layout a payload samples with at ``signature``."""
     from comfy.ldm.minimax.model import PackedLayout
 
     layout = payload.get("layout")
     if layout is None or layout.signature != signature:
         layout = PackedLayout(*signature, keyframes=payload.get("keyframes"), refs=payload.get("refs"))
+    return layout
+
+
+def _drop(layout, kept: torch.Tensor, empty=()):
+    """A copy of a packed layout holding only the ``kept`` rows.
+
+    Args:
+        layout: The layout.
+        kept: ``[seq_len]`` bool.
+        empty: Segment kinds left out once no row of them is kept.
+    """
+    moved_to = kept.cumsum(0) - 1
+    out = copy.copy(layout)
+    out.seq_len = int(kept.sum())
+    out.position_ids = layout.position_ids[kept]
+    rows = kept[layout.img_pos]
+    out.img_pos = moved_to[layout.img_pos[rows]]
+    out.img_update = layout.img_update[rows]
+    rows = kept[layout.audio_pos]
+    out.audio_pos = moved_to[layout.audio_pos[rows]]
+    out.audio_update = layout.audio_update[rows]
+    segments, at = [], 0
+    for a, b, kind in layout.segments:
+        size = int(kept[a:b].sum())
+        if size or kind not in empty:
+            segments.append((at, at + size, kind))
+        at += size
+    out.segments = segments
+    return out
+
+
+def _prune(payload: dict, signature: tuple, settings: Settings):
+    """A payload's pruned layout and condition latents, or None where nothing is dropped."""
+    layout = _layout(payload, signature)
     latents = list(payload.get("cond_video_latents") or ())
     blocks = [block for block in payload.get("refs") or () if "latent" in block]
     spans = [(a, b) for a, b, kind in layout.segments if kind == "ref_img"]
@@ -258,45 +329,390 @@ def _prune(payload: dict, signature: tuple, settings: Settings):
         dropped += int((~keep).sum())
     if not dropped:
         return None
-    moved_to = kept.cumsum(0) - 1
-    pruned = copy.copy(layout)
-    pruned.seq_len = int(kept.sum())
-    pruned.position_ids = layout.position_ids[kept]
-    video_rows = kept[layout.img_pos]
-    pruned.img_pos = moved_to[layout.img_pos[video_rows]]
-    pruned.img_update = layout.img_update[video_rows]
-    pruned.audio_pos = moved_to[layout.audio_pos]
-    segments, at = [], 0
-    for a, b, kind in layout.segments:
-        size = int(kept[a:b].sum())
-        segments.append((at, at + size, kind))
-        at += size
-    pruned.segments = segments
-    return pruned, latents, dropped, layout.seq_len
+    return _drop(layout, kept), latents, dropped, layout.seq_len
+
+
+def cache_bytes(model, tokens: int, itemsize: int = 2) -> int:
+    """System memory the keys and values of ``tokens`` cached rows take across a model's blocks.
+
+    Args:
+        model: A MiniMax H3 diffusion model.
+        tokens: Cached rows.
+        itemsize: Bytes per value at the compute precision.
+    """
+    blocks = list(model.blocks)
+    attn = blocks[0].attn
+    return 2 * len(blocks) * int(tokens) * int(attn.heads) * int(attn.head_dim) * int(itemsize)
+
+
+class _Run:
+    """One prompt's cached reference keys and values over one sampling run.
+
+    Attributes:
+        sigmas: The run's ``sample_sigmas``.
+        rows: Positions of the cached rows in the full sequence, a long tensor.
+        full: The full step's layout.
+        live: The layout of a cached step.
+        video: The condition video latents a cached step packs.
+        audio: The condition audio latents a cached step packs.
+        heads: Attention heads per block.
+        store: Per block, ``[2, heads, rows, head_dim]`` keys and values in system memory, or None.
+        last: The step index of the latest call.
+        captured: The step index of the latest full step.
+        size: Bytes the store takes once full.
+    """
+
+    def __init__(self, sigmas, rows, full, live, video, audio, blocks: int, heads: int, size: int):
+        self.sigmas = sigmas
+        self.rows = rows
+        self.full = full
+        self.live = live
+        self.video = video
+        self.audio = audio
+        self.heads = int(heads)
+        self.store: list = [None] * blocks
+        self.last = -1
+        self.captured = -1
+        self.size = size
+
+    @property
+    def complete(self) -> bool:
+        return all(entry is not None for entry in self.store)
+
+    def keep(self, layer: int, first: int, stop: int, k, v) -> None:
+        """Copies the cached rows of one call's keys and values, each ``(heads, tokens, head_dim)``, to system memory."""
+        entry = self.store[layer]
+        if entry is None:
+            entry = torch.empty((2, self.heads, self.rows.numel(), k.shape[-1]), dtype=k.dtype)
+            try:
+                entry = entry.pin_memory()
+            except RuntimeError:
+                pass
+            self.store[layer] = entry
+        rows = self.rows.to(k.device)
+        entry[0, first:stop].copy_(k.index_select(1, rows))
+        entry[1, first:stop].copy_(v.index_select(1, rows))
+
+    def stored(self, layer: int, first: int, stop: int, device, dtype):
+        """The cached keys and values of heads ``first`` to ``stop``, each ``(heads, rows, head_dim)``."""
+        part = self.store[layer][:, first:stop].to(device, non_blocking=True).to(dtype)
+        return part[0], part[1]
+
+
+class _CallState(NamedTuple):
+    """What one model call's attention does with the cached rows.
+
+    Attributes:
+        run: The :class:`_Run`.
+        full: True on a full step, whose keys and values are kept; False on a cached step.
+        tokens: Rows of the sequence the call's blocks attend over.
+        kept: ``(layer, first, stop)`` head spans already kept on this full step.
+    """
+
+    run: _Run
+    full: bool
+    tokens: int
+    kept: set
+
+    def keep(self, layer: int, first: int, stop: int, k, v) -> None:
+        """Keeps one head span's cached rows, once per call."""
+        span = (int(layer), int(first), int(stop))
+        if span not in self.kept:
+            self.kept.add(span)
+            self.run.keep(layer, first, stop, k, v)
+
+
+class _Override:
+    """An attention override keeping or appending the cached rows' keys and values for one block call."""
+
+    was_takes_query_chunks = True
+
+    def __init__(self, state: _CallState, layer: int, attn, previous=None):
+        self.state = state
+        self.layer = int(layer)
+        self.attn = attn
+        self.previous = previous
+
+    def __call__(self, function, q, k, v, heads, *args, **kwargs):
+        options = kwargs.get("transformer_options") or {}
+        if torch.is_tensor(k) and k.ndim == 4 and k.shape[2] == self.state.tokens:
+            first, stop = 0, int(k.shape[1])
+            if stop != int(self.attn.heads):
+                from ..model import h3_low_vram
+
+                span = options.get(h3_low_vram.HEAD_RANGE)
+                if span is None or span[1] - span[0] != stop:
+                    raise RuntimeError(
+                        "H3 Reference Token Prune could not tell which attention heads a split call "
+                        "holds. Set cache_references to false, or remove the node splitting MiniMax "
+                        "H3 attention by head.")
+                first, stop = int(span[0]), int(span[1])
+            if self.state.full:
+                self.state.keep(self.layer, first, stop, k[0], v[0])
+            else:
+                more_k, more_v = self.state.run.stored(self.layer, first, stop, k.device, k.dtype)
+                k = torch.cat([k, more_k.unsqueeze(0)], dim=2)
+                v = torch.cat([v, more_v.unsqueeze(0)], dim=2)
+        from comfy.ldm.minimax import model as minimax
+
+        kwargs.pop("_inside_attn_wrapper", None)
+        passed = dict(options)
+        if self.previous is None:
+            passed.pop(OVERRIDE_KEY, None)
+        else:
+            passed[OVERRIDE_KEY] = self.previous
+        kwargs["transformer_options"] = passed
+        return minimax.optimized_attention(q, k, v, heads, *args,
+                                           preferred_attention=getattr(self.attn, "comfy_attention", None),
+                                           **kwargs)
+
+
+def reference_rows(options, layer: int, k, v, first: int, stop: int):
+    """Hands one head group's keys and values to a running reference cache, or takes the cached rows back.
+
+    Args:
+        options: The model call's transformer options.
+        layer: The block.
+        k: The call's keys for heads ``first`` to ``stop``, ``(tokens, heads, head_dim)``, rotated.
+        v: The values, likewise.
+        first: The group's first head.
+        stop: The head after the group.
+
+    Returns:
+        ``(keys, values)`` of the cached rows, each ``(rows, heads, head_dim)``, on a cached step;
+        None on a full step or with no cache running.
+
+    Raises:
+        RuntimeError: A cached step's call holds a sequence of another length.
+    """
+    state = (options or {}).get(CACHE_STATE)
+    if state is None:
+        return None
+    if int(k.shape[0]) != state.tokens:
+        if state.full:
+            return None
+        raise RuntimeError(
+            "H3 Reference Token Prune: a block attended over %d tokens where %d were expected. "
+            "Set cache_references to false and report the graph." % (int(k.shape[0]), state.tokens))
+    if state.full:
+        state.keep(layer, first, stop, k.transpose(0, 1), v.transpose(0, 1))
+        return None
+    more_k, more_v = state.run.stored(layer, first, stop, k.device, k.dtype)
+    return more_k.transpose(0, 1), more_v.transpose(0, 1)
+
+
+class _CacheBlock:
+    """A block replacement routing one H3 block's attention through :class:`_Override` on cached runs."""
+
+    def __init__(self, layer: int, attn, previous=None):
+        self.layer = int(layer)
+        self.attn = attn
+        self.previous = previous
+
+    def __call__(self, args, extra_args):
+        options = args.get("transformer_options")
+        state = options.get(CACHE_STATE) if isinstance(options, dict) else None
+        if state is None:
+            return self._next(args, extra_args)
+        had = OVERRIDE_KEY in options
+        before = options.get(OVERRIDE_KEY)
+        options[OVERRIDE_KEY] = _Override(state, self.layer, self.attn, before)
+        try:
+            return self._next(args, extra_args)
+        finally:
+            if had:
+                options[OVERRIDE_KEY] = before
+            else:
+                options.pop(OVERRIDE_KEY, None)
+
+    def _next(self, args, extra_args):
+        if self.previous is None:
+            return extra_args["original_block"](args)
+        return self.previous(args, extra_args)
+
+    def to(self, device_or_dtype):
+        """Pass a device or dtype move on to the replacement this one wraps."""
+        if hasattr(self.previous, "to"):
+            self.previous = self.previous.to(device_or_dtype)
+        return self
+
+    def models(self) -> list:
+        """Whatever the wrapped replacement loads."""
+        return self.previous.models() if hasattr(self.previous, "models") else []
+
+    def cleanup(self):
+        """Pass the end of sampling on to the wrapped replacement."""
+        if hasattr(self.previous, "cleanup"):
+            self.previous.cleanup()
+
+
+def _conflict(options: dict) -> str | None:
+    """The node whose patch keeps reference rows from being cached, or None."""
+    from . import h3_skip_blocks, h3_sparse_attention
+
+    allowed = (_CacheBlock, h3_skip_blocks._Skip)
+    for patch in (options.get("patches_replace") or {}).get("dit", {}).values():
+        while patch is not None:
+            spark = (isinstance(patch, h3_sparse_attention._SparseBlock)
+                     and getattr(patch.state, "method", None) == "spark")
+            if not spark and not isinstance(patch, allowed):
+                module = type(patch).__module__.rsplit(".", 1)[-1]
+                name = CONFLICTS.get(module, "another node that replaces MiniMax H3 blocks")
+                if isinstance(patch, h3_sparse_attention._SparseBlock):
+                    name = f"{name} with method {patch.state.method}"
+                return name
+            patch = getattr(patch, "previous", None)
+    override = options.get(OVERRIDE_KEY)
+    while override is not None:
+        module = (getattr(override, "__module__", None) or type(override).__module__).rsplit(".", 1)[-1]
+        if module in CONFLICTS:
+            return CONFLICTS[module]
+        override = getattr(override, "previous", None)
+    return None
+
+
+def _cached_payload(payload: dict, full):
+    """The rows a cached step leaves out of ``full`` and the condition latents it still packs.
+
+    Returns:
+        ``(rows, live, video, audio)``, or None where the references do not line up with the layout.
+    """
+    kept = torch.ones(full.seq_len, dtype=torch.bool)
+    for a, b, kind in full.segments:
+        if kind in CACHED_KINDS:
+            kept[a:b] = False
+    if bool(kept.all()):
+        return None
+    refs = list(payload.get("refs") or ())
+    video = list(payload.get("cond_video_latents") or ())
+    audio = list(payload.get("cond_audio_latents") or ())
+    video_refs = sum(1 for block in refs if "latent" in block)
+    audio_refs = [block["audio_latent"] for block in refs if block.get("audio_latent") is not None]
+    audio_rows = sum(b - a for a, b, kind in full.segments if kind == "ref_audio")
+    if (video_refs > len(video) or len(audio_refs) > len(audio)
+            or audio_rows != sum(2 * int(latent.shape[-1]) for latent in audio_refs)):
+        return None
+    video = video[:len(video) - video_refs]
+    audio = audio[:len(audio) - len(audio_refs)]
+    live = _drop(full, kept, CACHED_KINDS)
+    return (~kept).nonzero().flatten(), live, video, audio
+
+
+def _cache_step(holder: _Holder, model, payload: dict, signature: tuple, timestep, context, options: dict):
+    """The payload and call state of one model call of a cached run, or ``(payload, None)``.
+
+    Args:
+        holder: The patched model's holder.
+        model: The MiniMax H3 diffusion model.
+        payload: The call's payload, pruned where pruning applies.
+        signature: The call's layout signature.
+        timestep: The call's timestep.
+        context: The call's text states.
+        options: The call's transformer options.
+    """
+    import psutil
+
+    sigmas = options.get("sample_sigmas")
+    if not torch.is_tensor(sigmas) or sigmas.numel() < 2:
+        return payload, None
+    conflict = _conflict(options)
+    if conflict is not None:
+        holder.say(("conflict", conflict), "warning",
+                   "H3 Reference Token Prune: %s is on this model, so reference rows are computed on "
+                   "every step. Set cache_references to false, take it off the model, or for H3 Sparse "
+                   "Attention pick method spark, to silence this.", conflict)
+        return payload, None
+    window = options.get("context_window")
+    span = None if window is None else (window.index_list[0], window.index_list[-1])
+    latents = tuple(id(latent) for latent in payload.get("cond_video_latents") or ())
+    key = (signature, tuple(options.get("cond_or_uncond") or ()), span, latents)
+    for stale in [name for name, run in holder.runs.items() if run.sigmas is not sigmas]:
+        del holder.runs[stale]
+    sigma = float(timestep.flatten()[0]) / 1000.0
+    index = int((sigmas.float() - sigma).abs().argmin())
+    run = holder.runs.get(key)
+    if run is not None and index < run.last:
+        del holder.runs[key]
+        run = None
+    if run is None:
+        full = _layout(payload, signature)
+        found = _cached_payload(payload, full)
+        if found is None:
+            return payload, None
+        rows, live, video, audio = found
+        size = cache_bytes(model, rows.numel(), context.element_size())
+        held = sum(other.size for other in holder.runs.values())
+        free = psutil.virtual_memory().available
+        if held + size > free - MEMORY_RESERVE:
+            holder.say(("memory", signature), "warning",
+                       "H3 Reference Token Prune: caching %d reference rows needs %.1f GB of system "
+                       "memory and %.1f GB is free, with %.0f GB kept in reserve, so they are computed "
+                       "on every step. Raise motion_threshold, or shorten or shrink the reference clips.",
+                       rows.numel(), size / 1024 ** 3, free / 1024 ** 3, MEMORY_RESERVE / 1024 ** 3)
+            return payload, None
+        run = _Run(sigmas, rows, full, live, video, audio, len(model.blocks), model.blocks[0].attn.heads, size)
+        holder.runs[key] = run
+    run.last = index
+    refresh = int(holder.settings.refresh)
+    full_step = not run.complete or (refresh > 0 and index - run.captured >= refresh)
+    if full_step:
+        run.captured = index
+        return payload, _CallState(run, True, run.full.seq_len, set())
+    holder.say(("cached", signature), "info",
+               "H3 Reference Token Prune: %d reference rows reused from a full step, %d to %d tokens "
+               "in the sequence, %.1f GB held in system memory",
+               run.rows.numel(), run.full.seq_len, run.live.seq_len, run.size / 1024 ** 3)
+    payload = dict(payload)
+    payload["layout"] = run.live
+    payload["cond_video_latents"] = run.video
+    payload["cond_audio_latents"] = run.audio
+    return payload, _CallState(run, False, run.live.seq_len, set())
 
 
 def _diffusion_wrapper(executor, x, timestep, context, transformer_options=None, *args, **kwargs):
     options = transformer_options if isinstance(transformer_options, dict) else {}
     holder = options.get(KEY)
     payload = kwargs.get("minimax_payload")
+    state = None
     if isinstance(holder, _Holder) and isinstance(payload, dict) and payload.get("refs"):
         frames, high, wide, audio = _shape_of(x)
         signature = (int(context.shape[1]), frames, high, wide, audio)
-        latents = list(payload.get("cond_video_latents") or ())
-        found = holder.find(signature, latents)
-        if found is None:
-            found = _prune(payload, signature, holder.settings) or ()
-            holder.keep(signature, latents, found)
-            if found and signature not in holder.said:
-                holder.said.add(signature)
-                logger.info("H3 Reference Token Prune dropped %d reference tokens: %d to %d in the sequence",
-                            found[2], found[3], found[3] - found[2])
-        if found:
-            payload = dict(payload)
-            payload["layout"] = found[0]
-            payload["cond_video_latents"] = found[1]
-            kwargs["minimax_payload"] = payload
-    return executor(x, timestep, context, transformer_options, *args, **kwargs)
+        if holder.settings.prunes:
+            latents = list(payload.get("cond_video_latents") or ())
+            found = holder.find(signature, latents)
+            if found is None:
+                found = _prune(payload, signature, holder.settings) or ()
+                holder.keep(signature, latents, found)
+                if found:
+                    holder.say(signature, "info",
+                               "H3 Reference Token Prune dropped %d reference tokens: %d to %d in the sequence",
+                               found[2], found[3], found[3] - found[2])
+            if found:
+                payload = dict(payload)
+                payload["layout"] = found[0]
+                payload["cond_video_latents"] = found[1]
+        if holder.settings.cache:
+            payload, state = _cache_step(holder, executor.class_obj, payload, signature, timestep, context, options)
+        kwargs["minimax_payload"] = payload
+    if state is None:
+        return executor(x, timestep, context, transformer_options, *args, **kwargs)
+    options[CACHE_STATE] = state
+    try:
+        return executor(x, timestep, context, transformer_options, *args, **kwargs)
+    finally:
+        options.pop(CACHE_STATE, None)
+
+
+def _sample_wrapper(holder: _Holder):
+    """An outer sampling wrapper releasing the holder's caches when sampling ends."""
+
+    def wrapper(executor, *args, **kwargs):
+        try:
+            return executor(*args, **kwargs)
+        finally:
+            holder.runs.clear()
+
+    return wrapper
 
 
 def apply(model, settings: Settings):
@@ -304,7 +720,8 @@ def apply(model, settings: Settings):
 
     Args:
         model: The ``ModelPatcher`` to patch.
-        settings: The thresholds. With both at 0 the copy samples as the model does.
+        settings: The thresholds and cache setting. With both thresholds at 0 and the cache off
+            the copy samples as the model does.
 
     Raises:
         ValueError: The model is not MiniMax H3.
@@ -313,14 +730,22 @@ def apply(model, settings: Settings):
     from comfy.ldm.minimax.model import MiniMaxH3Model
 
     patched = model.clone()
-    if not isinstance(patched.get_model_object("diffusion_model"), MiniMaxH3Model):
+    diffusion = patched.get_model_object("diffusion_model")
+    if not isinstance(diffusion, MiniMaxH3Model):
         raise ValueError(
             "H3 Reference Token Prune takes a MiniMax H3 model. The model connected is another "
             "kind; connect the output of the loader that loads the H3 transformer.")
-    if settings.active:
-        patched.model_options.setdefault("transformer_options", {})[KEY] = _Holder(settings)
-        patched.add_wrapper_with_key(
-            comfy.patcher_extension.WrappersMP.DIFFUSION_MODEL, KEY, _diffusion_wrapper)
+    if not settings.active:
+        return patched
+    holder = _Holder(settings)
+    patched.model_options.setdefault("transformer_options", {})[KEY] = holder
+    patched.add_wrapper_with_key(comfy.patcher_extension.WrappersMP.DIFFUSION_MODEL, KEY, _diffusion_wrapper)
+    if settings.cache:
+        for layer, block in enumerate(diffusion.blocks):
+            options = patched.model_options.get("transformer_options", {})
+            previous = options.get("patches_replace", {}).get("dit", {}).get(("double_block", layer))
+            patched.set_model_patch_replace(_CacheBlock(layer, block.attn, previous), "dit", "double_block", layer)
+        patched.add_wrapper_with_key(comfy.patcher_extension.WrappersMP.OUTER_SAMPLE, KEY, _sample_wrapper(holder))
     return patched
 
 

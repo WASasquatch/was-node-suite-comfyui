@@ -5,11 +5,12 @@
  * the measurements between them.
  */
 
-import { app } from "../../scripts/app.js";
 import { createBeforeAfterPanel } from "./interface/before_after.mjs";
 import { createGradeWheels } from "./interface/grade_wheels.mjs";
 import { createHueDial } from "./interface/hue_dial.mjs";
 import { appendInterfaceWidget, chainWidgetCallback } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.PixelsBeforeAfterUI";
 const LOG_NAME = "WASNodeSuite.PixelsBeforeAfter";
@@ -129,6 +130,7 @@ const NODES = [
   "WASImageColorSpace",
   "WASImageACESOutput",
   "WASImagePortraitRetouch",
+  "WASImageToSVG",
 ];
 
 /**
@@ -137,15 +139,7 @@ const NODES = [
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
 /**
@@ -154,15 +148,7 @@ function enabled() {
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function controlsEnabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(CONTROL_SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(CONTROL_SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${CONTROL_SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(CONTROL_SETTING_ID, true, EXT_NAME);
 }
 
 /**
@@ -215,40 +201,8 @@ export function pictureSockets(node) {
     .map((socket) => String(socket.name));
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Pixels", "Show the before and after"],
-      name: "Draw the before and after comparison",
-      tooltip:
-        "Draw the picture that went in against the picture that came out, with PSNR, SSIM, "
-        + `RMSE, MAE, colour shift and both histograms, on the ${NODES.length} filters, `
-        + "adjustments and colour nodes. The node sends the browser a copy of each side for "
-        + "this, which is two PNG encodes per run for every one of these nodes with a panel "
-        + "open, plus one more for each extra picture input. Nothing is encoded while "
-        + "the setting is off, and the nodes run the same either way. This applies to nodes "
-        + "added after the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-    {
-      id: CONTROL_SETTING_ID,
-      category: ["WAS Node Suite", "Pixels", "Show the control on the band"],
-      name: "Draw the control a node's band carries",
-      tooltip:
-        "Draw the control that belongs to the node above its before and after, where the node "
-        + "has one: a hue wheel on Image Rotate Hue, and four colour grading wheels on Image "
-        + "Color Grading. The hue wheel sets hue_shift by being dragged; each grading wheel "
-        + "sets a hue and saturation by its puck and a luminance by the slider under it. The "
-        + "number widgets stay and can be typed into either way. This applies "
-        + "to nodes added after the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     const id = nodeData?.name;
     if (!NODES.includes(id)) return;

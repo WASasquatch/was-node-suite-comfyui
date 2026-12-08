@@ -5,10 +5,10 @@
  * picture with its skin tinted, which the band draws.
  */
 
-import { app } from "../../scripts/app.js";
 import { createPictureBand } from "./interface/picture_band.mjs";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ImageSkinMaskUI";
 const NODE_IDS = new Set(["WASImageSkinMask", "WASImageSimpleSkinMask"]);
@@ -30,7 +30,7 @@ const EMPTY_LABEL = "run the node to see the skin it found";
 const UI_WIDGET_NAME = "was_image_skin_mask_ui";
 const UI_WIDGET_TYPE = "was_image_skin_mask";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

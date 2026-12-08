@@ -1,12 +1,12 @@
 /**
  * Frames drawn off screen for a Three Render node that is waiting on them.
  *
- * Polls for a filed job and posts each frame back. The drawing, and three.js with it, loads with
- * the first job.
+ * Polls for a filed job while this tab has a run going, and posts each frame back. The drawing
+ * and three.js load with the first job.
  */
 
-import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
+import { registerExtension } from "../interface/loader.mjs";
 
 const ROUTE = "/was/threejs/api/render";
 
@@ -18,6 +18,7 @@ const POLL_MS = 250;
 const IDLE_MS = 1500;
 
 let running = false;
+let busy = false;
 let drawModule = null;
 
 /**
@@ -91,7 +92,7 @@ async function serveJobs() {
 }
 
 /**
- * Poll for jobs for as long as the tab is open.
+ * Poll for jobs while this tab has a run going, and once more after it ends.
  *
  * @returns {void}
  */
@@ -107,14 +108,27 @@ function startPolling() {
                 console.error("[WAS ThreeJS] Render poll failed:", error);
             }
         }
+        if (!busy && !served) {
+            running = false;
+            return;
+        }
         setTimeout(tick, served ? POLL_MS : IDLE_MS);
     };
-    setTimeout(tick, IDLE_MS);
+    setTimeout(tick, POLL_MS);
 }
 
-app.registerExtension({
+registerExtension({
     name: "WASNodeSuite.ThreeJSRender",
-    async setup() {
+    setup() {
+        api.addEventListener("execution_start", () => {
+            busy = true;
+            startPolling();
+        });
+        for (const name of ["execution_success", "execution_error", "execution_interrupted"]) {
+            api.addEventListener(name, () => {
+                busy = false;
+            });
+        }
         startPolling();
     },
 });

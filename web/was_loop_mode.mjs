@@ -4,9 +4,9 @@
  * The widgets of the mode that is not chosen are folded away.
  */
 
-import { app } from "../../scripts/app.js";
 import { foldedByMode, followMode } from "./interface/mode_widgets.mjs";
 import { foldedOnPlacing } from "./interface/node_preview.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.LoopMode";
 
@@ -22,7 +22,7 @@ const BY_MODE = {
 
 foldedOnPlacing(NODE, (definition) => foldedByMode(definition, CONTROLLER, BY_MODE));
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

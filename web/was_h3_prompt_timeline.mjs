@@ -42,6 +42,7 @@ import {
   button as kitButton, createNotice, el, field, focusRing, heading, numberField as makeNumber,
   pill, select as makeSelect, setDisabled, tabStrip, textBox,
 } from "./interface/window_kit.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.H3PromptTimelineUI";
 const LOG_NAME = EXT_NAME;
@@ -4654,24 +4655,8 @@ function windowOf(node) {
   return held;
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "MiniMax H3", "Prompt Timeline"],
-      name: "Show the Open Prompt Timeline button",
-      tooltip:
-        "Draw a button at the top of MiniMax H3 Conditioning that opens the Prompt Timeline, a "
-        + "window where scenes, transitions, pinned frames and references are laid out on tracks "
-        + "and placed by dragging. Everything it does is written to the node's own rows and to a "
-        + "chain of MiniMax H3 Asset nodes, so the graph runs the same with the window closed. "
-        + "This applies to nodes added after the setting changes.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;
     const proto = nodeType.prototype;

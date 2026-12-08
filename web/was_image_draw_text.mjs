@@ -27,6 +27,7 @@ import { onNodeDone } from "./interface/run_events.mjs";
 import { ALIGN, layoutText, strokeLineWidth } from "./interface/text_layout.mjs";
 import { onThemeChange, readTheme } from "./interface/theme.mjs";
 import { appendInterfaceWidget, boundTextBoxes } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.DrawTextUI";
 const NODE_ID = "WASImageDrawText";
@@ -2067,23 +2068,8 @@ function attachInterface(node) {
   surface.schedulePaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Image Draw Text", "Text preview"],
-      name: "Show the text preview",
-      tooltip:
-        "Draw the text over the image under the widgets of Image Draw Text, in the typeface the "
-        + "node will use, with rows for its three colours. Click a row for the colour picker, "
-        + "drag a row sideways for its transparency, and use the x at the end of a row to empty "
-        + "it. The widgets themselves are always available. This applies to nodes added after "
-        + "the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;
 

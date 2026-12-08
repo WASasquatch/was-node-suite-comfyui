@@ -3,6 +3,7 @@
  */
 
 import { app } from "../../scripts/app.js";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ImageAspectRatio";
 const NODE = "Image Aspect Ratio";
@@ -69,7 +70,7 @@ function copyChoices(node) {
   node.setDirtyCanvas?.(true, true);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

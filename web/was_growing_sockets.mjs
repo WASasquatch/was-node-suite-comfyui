@@ -5,9 +5,9 @@
  * or its visible set from `select`.
  */
 
-import { app } from "../../scripts/app.js";
 import { drawnGroups, growSockets } from "./interface/grow_sockets.mjs";
 import { foldedOnPlacing, placedStandIn } from "./interface/node_preview.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.GrowingSockets";
 
@@ -382,7 +382,7 @@ for (const [nodeId, declared] of Object.entries(GROWING)) {
   foldedOnPlacing(nodeId, (definition) => foldedSlots(entry, definition));
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

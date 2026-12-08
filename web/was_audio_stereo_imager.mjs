@@ -3,9 +3,9 @@
  * from its samples, following the playhead while it plays.
  */
 
-import { app } from "../../scripts/app.js";
 import { createGraphSection } from "./interface/audio_graph.mjs";
 import { drawLabel, mountAudioPanel } from "./interface/audio_view.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.AudioStereoImager";
 const NODE_ID = "WASAudioStereoImager";
@@ -120,7 +120,7 @@ function imagerFigures(report) {
     + `width ${facts.width_in.toFixed(2)} to ${facts.width_out.toFixed(2)}`;
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;

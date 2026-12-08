@@ -5,10 +5,10 @@
  * its entry's slot, which the band draws.
  */
 
-import { app } from "../../scripts/app.js";
 import { createPictureBand } from "./interface/picture_band.mjs";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.H3AssetUI";
 
@@ -41,7 +41,7 @@ const UI_WIDGET_TYPE = "was_h3_asset";
 const REFMOD_NODE_ID = "WASMiniMaxH3RefMod";
 const REFMOD_PROPERTY = "was_refmods";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

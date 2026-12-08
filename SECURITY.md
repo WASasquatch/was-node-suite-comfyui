@@ -105,8 +105,9 @@ No other Python code here is an HTTP client: nothing else imports `requests`, `h
 `modules/util/addresses.py` looks up the host of an address LLM Load Web Page, an agent's web
 page tool or a Three.js scene names, with `socket.getaddrinfo`, only while `features.network`
 is on, and connects to nothing. Three related names do appear, and none of them reaches the
-network. `aiohttp.web` registers
-this pack's own inbound routes in 21 modules, and its client half is never used.
+network. `aiohttp.web` serves
+this pack's own inbound routes in 22 modules, one of which only adds `Cache-Control: no-cache` to
+the pack's scripts, and its client half is never used.
 `urllib.parse` reads strings in eleven files: it decodes a `data:` URI and a picture's name in
 the document exporter, unescapes the file names a 3D model refers to, splits the address Three
 Texture URL is given and every address the public-address check reads, and splits the addresses the LLM nodes fetch or call and the servers
@@ -301,7 +302,7 @@ folder, and the temporary folder the ODT export makes for itself.
 | `modules/interface/compare_files.py` | Files it kept for the compare panels in `ComfyUI/user/was-node-suite/compare`, named by 32 hex digits and `.mp4`, `.png`, `.wav` or `.json`, least recently used first once the folder holds more than 2 GB or 2000 of them, and its own `.part` files there older than an hour. A file is kept through a `.part` file renamed over its name |
 | `modules/viewer/parsers/canvas_parser.py` | The `.part` file the Content Viewer writes a picture into, renamed to `input/was_viewer/<md5>.png` once complete |
 | `nodes/threejs/load_model.py` | The `.partial` file Three Load Model writes for `keep_as`, renamed over the model it keeps in `input/` once complete or removed when the write fails |
-| `modules/model/h3_latent_upscaler.py`, `modules/model/flow_networks.py`, `modules/model/anysplat.py`, `modules/model/steppe_models.py` | The download folder a checkpoint lands in, once the checkpoint is moved out of it |
+| `modules/model/h3_latent_upscaler.py`, `modules/model/flow_networks.py`, `modules/model/anysplat.py`, `modules/model/steppe_models.py`, `modules/model/unlimited_svg.py` | The download folder a checkpoint lands in, once the checkpoint is moved out of it |
 | `modules/llm/storage.py` | In `ComfyUI/user/was-node-suite/llm/indexes/<name>/`, the llama-index files and marker it wrote there, before a save under the same name, and only in a folder carrying its marker. In `ComfyUI/user/was-node-suite/llm/sessions/`, a session's `<name>.json` and the `<name>.<block>.vectors.json` files it lists, while LLM Clear Memory's `confirm` or LLM Chat Session's `reset` is on, or when the chat panel deletes that conversation. A rename moves the same files to the new name and refuses a name already saved. Each file is written through a `.part` file renamed over its name |
 
 Some nodes replace a file of the same name: Zip Extract, Save LUT and the save nodes'

@@ -2,9 +2,9 @@
  * The reports drawn on the Kandinsky 6 upscale loaders: what each one built.
  */
 
-import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget, boundTextBoxes } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.Kandinsky6UpscaleUI";
 
@@ -29,7 +29,7 @@ const PANELS = {
 const UI_WIDGET_NAME = "was_k6_upscale_ui";
 const UI_WIDGET_TYPE = "was_k6_upscale";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

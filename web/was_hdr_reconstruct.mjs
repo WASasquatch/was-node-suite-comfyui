@@ -5,9 +5,10 @@
  * and the size and what the network was fed as rows.
  */
 
-import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.HDRReconstructUI";
 const SETTING_ID = "WAS.HDR.ShowRecovered";
@@ -36,36 +37,11 @@ const UI_WIDGET_TYPE = "was_hdr_reconstruct";
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "HDR", "Show what was recovered"],
-      name: "Draw the reconstruction report",
-      tooltip:
-        "Draw the peak value, the share of the frame above one, the frame count, the size "
-        + "and whether the frames were dequantised on HDR Reconstruct. A frame that came "
-        + "back with nothing above one is drawn in the warning colour, which is the reading "
-        + "that says the picture held no clipped highlight. The node runs the same either "
-        + "way. This applies to nodes added after the setting changes, so a reload shows it "
-        + "everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;
 

@@ -11,6 +11,7 @@ import { nodeLocator, ownOutput } from "./interface/preview.mjs";
 import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { themeVar } from "./interface/theme.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.PointCloudNavigatorUI";
 
@@ -1264,7 +1265,7 @@ function createNavigator(node) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

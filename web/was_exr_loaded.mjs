@@ -5,9 +5,10 @@
  * channels, the compression, the depth and the file name as rows.
  */
 
-import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.EXRLoadedUI";
 const SETTING_ID = "WAS.HDR.ShowLoaded";
@@ -36,36 +37,11 @@ const UI_WIDGET_TYPE = "was_exr_loaded";
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "HDR", "Show what was read"],
-      name: "Draw the EXR reading report",
-      tooltip:
-        "Draw the peak value, the share of the frame above one, the frame size, the channel "
-        + "names, the compression, the bit depth and the file name on EXR Load. The channel "
-        + "row is the reading that says whether the file carried an alpha, and the peak is "
-        + "the one that says whether it holds light above white. The node runs the same "
-        + "either way. This applies to nodes added after the setting changes, so a reload "
-        + "shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;
 

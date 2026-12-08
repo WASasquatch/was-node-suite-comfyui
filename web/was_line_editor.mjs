@@ -29,6 +29,7 @@ import { themeVar } from "./interface/theme.mjs";
 import { setWidgetHidden } from "./interface/visibility.mjs";
 import { appendInterfaceWidget, chainWidgetCallback } from "./interface/widget.mjs";
 import { button } from "./interface/window_kit.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.LineEditorUI";
 const SETTING_ID = "WAS.LineEditor.ShowInterface";
@@ -2141,22 +2142,8 @@ function foldedLists(definition) {
 
 foldedOnPlacing("WASStringList", foldedLists);
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Line Editor", "Editor"],
-      name: "Show the line editor",
-      tooltip:
-        "Draw the lines of Multiline Text Lists and Multiline Text (Advanced) in "
-        + "colour, each with a switch and tools on hover. Off, the plain text box is drawn "
-        + "instead and reads the same way. This applies to nodes added after the setting "
-        + "changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     const setup = NODES[nodeData?.name];
     if (!setup) return;

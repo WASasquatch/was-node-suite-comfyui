@@ -5,9 +5,9 @@
  * texts it published, such as an answer, a chunk sample or an agent's trace.
  */
 
-import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget, boundTextBoxes } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.LLMReport";
 
@@ -100,7 +100,7 @@ const PANELS = {
   WASLLMEvaluateRetriever: [320, "run to see the scores"],
 };
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

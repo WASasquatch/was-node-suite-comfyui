@@ -12,6 +12,7 @@ import { roundHalfEven } from "./interface/python_arithmetic.mjs";
 import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onThemeChange, readTheme } from "./interface/theme.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ShadowsAndHighlightsUI";
 const NODE_NAME = "Image Shadows and Highlights";
@@ -1527,21 +1528,8 @@ function attachCurveEditor(node) {
   editor.schedulePaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Image Shadows and Highlights", "Transfer curve"],
-      name: "Show the transfer curve",
-      tooltip:
-        "Draw the transfer curve under the widgets of Image Shadows and Highlights. The " +
-        "widgets themselves are always available. This applies to nodes added after the " +
-        "setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_NAME) return;
 

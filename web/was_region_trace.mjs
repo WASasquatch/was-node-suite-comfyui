@@ -6,6 +6,8 @@
  */
 
 import { app } from "../../scripts/app.js";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.RegionTrace";
 const SETTING_ID = "WAS.Region.Trace";
@@ -34,15 +36,7 @@ const entries = [];
  *   on every region editor and is a diagnostic rather than a feature.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : false;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return false;
-  }
+  return settingOn(SETTING_ID, false, EXT_NAME);
 }
 
 /**
@@ -165,24 +159,8 @@ function watch(node) {
   return true;
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Diagnostics", "Trace region editor gestures"],
-      name: "Record region editor gestures",
-      tooltip:
-        "Keep the last 200 presses made on a rectangle or region editor, with where the pointer "
-        + "went and what the widgets did either side. A gesture that barely moved the pointer but "
-        + "moved a number a long way is warned about in the browser console as it happens. Read "
-        + "them with WASRegionTrace.snaps() or WASRegionTrace.all(). Nothing is written to disk "
-        + "and nothing leaves the browser.",
-      type: "boolean",
-      defaultValue: false,
-    },
-  ],
-
   async nodeCreated(node) {
     if (!enabled() || !NODES.includes(node.comfyClass ?? node.type)) return;
     // The editor is appended after the node is built, so the listener waits for it rather than

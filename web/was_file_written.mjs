@@ -5,10 +5,11 @@
  * and last names and the bytes as rows.
  */
 
-import { app } from "../../scripts/app.js";
 import { createCaptionGallery } from "./interface/caption_gallery.mjs";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.FileWritten";
 const SETTING_ID = "WAS.Files.ShowWritten";
@@ -27,6 +28,7 @@ const NODES = [
   "WASFastSaveAnimatedWEBP",
   "Create Morph Image",
   "WASH3SaveClip",
+  "WASSaveSVG",
 ];
 
 // Height of the panel in node units: the summary line, the two figures, the five fact rows the
@@ -51,38 +53,11 @@ const UI_WIDGET_TYPE = "was_file_written";
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Files", "Show what was written"],
-      name: "Draw the file report",
-      tooltip:
-        "Draw the number of files, the number of writes, the folder, the format, the first and "
-        + "last names and the bytes on Image Save, Save Text File, Save Dataset, EXR Save, Write to GIF, Write to Video, "
-        + "Fast Save Animated WEBP, Create Morph Image and H3 Save Clip. A naming scheme that replaces its own "
-        + "output on every frame, and a "
-        + "write that failed, are drawn in the warning colour. Image Save's interface gallery is "
-        + "drawn in the same panel, so it goes with it. The nodes run the same either "
-        + "way. This applies to nodes added after the setting changes, so a reload shows it "
-        + "everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (!NODES.includes(nodeData?.name)) return;
 

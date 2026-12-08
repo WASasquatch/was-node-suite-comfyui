@@ -8,6 +8,7 @@
 import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.PromptLibrary";
 const LOG_NAME = "WASNodeSuite.PromptLibrary";
@@ -54,22 +55,8 @@ function enabled() {
   return true;
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Prompt library", "Show what an edit did"],
-      name: "Show the pantry, style and system prompt report",
-      tooltip:
-        "Draw what was added, removed and stored, and list the entries themselves, on the "
-        + "Noodle Soup terminology, prompt style and Save System Prompt nodes. The nodes run the "
-        + "same either way. This applies to nodes added after the setting changes.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (!NODES.includes(nodeData?.name)) return;
 

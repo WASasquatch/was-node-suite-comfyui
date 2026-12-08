@@ -2,9 +2,9 @@
  * The report drawn on Three Blockout Scene: what it built and its shot list.
  */
 
-import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget, boundTextBoxes } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ThreeBlockoutReport";
 
@@ -19,7 +19,7 @@ const PANEL = {
 const UI_WIDGET_NAME = "was_three_blockout_ui";
 const UI_WIDGET_TYPE = "was_three_blockout";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

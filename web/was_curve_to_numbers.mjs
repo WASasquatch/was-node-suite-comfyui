@@ -7,6 +7,7 @@
 
 import { app } from "../../scripts/app.js";
 import { mountCurveEditor } from "./interface/curve_editor.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.CurveToNumbersUI";
 const LOG_NAME = "WASNodeSuite.CurveToNumbers";
@@ -32,22 +33,8 @@ function interfaceEnabled() {
   return true;
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Curve to Numbers", "Curve editor"],
-      name: "Show the curve editor",
-      tooltip:
-        "Draw the curve editor under the curve_points widget of Curve to Numbers, so the " +
-        "shape the numbers come from can be drawn rather than typed. The widget itself is " +
-        "always available. This applies to nodes added after the setting changes, so a " +
-        "reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_NAME) return;
 

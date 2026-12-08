@@ -5,9 +5,9 @@
  * The bar's state is kept in the node's properties. `widgets_values` carries every widget, drawn
  * or not.
  */
-import { app } from "../../scripts/app.js";
 import { addSectionHeader } from "./interface/decoration.mjs";
 import { isWidgetWired, setWidgetHidden } from "./interface/visibility.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.AdvancedInputs";
 
@@ -75,7 +75,7 @@ function fold(node, names) {
   node.graph?.setDirtyCanvas(true, true);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

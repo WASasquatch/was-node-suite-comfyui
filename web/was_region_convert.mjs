@@ -8,6 +8,7 @@
 import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.RegionConvert";
 const LOG_NAME = "WASNodeSuite.RegionConvert";
@@ -49,22 +50,8 @@ function enabled() {
   return true;
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Bounds", "Show the region count"],
-      name: "Show the converted region count",
-      tooltip:
-        "Draw how many regions a bounds conversion carried across, and the first rectangle " +
-        "it produced, on the node itself. The node converts either way. This applies to " +
-        "nodes added after the setting changes.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (!NODES.includes(nodeData?.name)) return;
 

@@ -175,7 +175,7 @@ class ThreeH3ExtendWindow(io.ComfyNode):
                     "pass_index",
                     default=0,
                     min=0,
-                    max=h3_conditioning.MAX_ROWS,
+                    max=h3_extend.MAX_PASSES,
                     optional=True,
                     tooltip=PASS_INDEX_HINT,
                 ),

@@ -5,7 +5,6 @@
  * `histogram(rgba, 256)`. The black and white points come from the node.
  */
 
-import { app } from "../../scripts/app.js";
 import { ICON, ICON_SIZE, drawFidelityGlyph } from "./interface/icons.mjs";
 import { histogram, readPixels } from "./interface/image_metrics.mjs";
 import { PREVIEW_STATE, fetchInputPreview, watchPreviews } from "./interface/preview.mjs";
@@ -13,6 +12,8 @@ import { createReportPanel } from "./interface/report_panel.mjs";
 import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onThemeChange, readTheme, themeVar } from "./interface/theme.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.ImageAnalyzeUI";
 const LOG_NAME = "WASNodeSuite.ImageAnalyze";
@@ -45,15 +46,7 @@ const NOTHING_COUNTED = Object.freeze({
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
 /**
@@ -310,23 +303,8 @@ export function createHistogramBand(node) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Analyze", "Show the histogram"],
-      name: "Draw the histogram on Image Histogram Chart",
-      tooltip:
-        "Draw the red, green and blue counts of the measured image on the node, with the black "
-        + "and white points marked in red. The node sends the browser a copy of the picture for "
-        + "this, which is one PNG encode per run while the panel is open. The chart output is "
-        + "unchanged either way.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;
 

@@ -109,6 +109,7 @@ FAMILY = frozenset({
     "WASImageColorSpace",
     "WASImageACESOutput",
     "WASImagePortraitRetouch",
+    "WASImageToSVG",
 })
 
 

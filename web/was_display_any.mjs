@@ -8,6 +8,7 @@
 import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.DisplayAny";
 const LOG_NAME = "WASNodeSuite.DisplayAny";
@@ -44,22 +45,8 @@ function enabled() {
   return true;
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Display Any", "Show the value"],
-      name: "Show the value readout",
-      tooltip:
-        "Draw what reached Display Any on the node itself: its type, size, range and a " +
-        "rendering of the value. The node passes the value through either way. This " +
-        "applies to nodes added after the setting changes.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (!NODES.includes(nodeData?.name)) return;
 

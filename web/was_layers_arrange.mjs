@@ -5,9 +5,10 @@
  * visibility change into the node's own arrangement widget.
  */
 
-import { app } from "../../scripts/app.js";
 import { createLayerArrangePanel } from "./interface/layer_arrange.mjs";
 import { appendInterfaceWidget, boundTextBoxes } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.LayerArrangeUI";
 const SETTING_ID = "WAS.Layers.ShowArrange";
@@ -23,34 +24,11 @@ const UI_WIDGET_TYPE = "was_layer_arrange";
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Layers", "Arrange panel"],
-      name: "Show the layer arrange panel",
-      tooltip:
-        "Draw the stack Layers Arrange last held under the node, one row per layer with its "
-        + "thumbnail, a visibility toggle and a handle to restack it. The arrangement widget "
-        + "is the whole of what the node reads either way. This applies to nodes added after "
-        + "the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (!NODES.includes(nodeData?.name)) return;
 

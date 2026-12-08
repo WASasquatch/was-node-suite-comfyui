@@ -3,10 +3,10 @@
  * pan and its peak level after both.
  */
 
-import { app } from "../../scripts/app.js";
 import { formatLevel, mountAudioPanel } from "./interface/audio_view.mjs";
 import { themeVar } from "./interface/theme.mjs";
 import { el } from "./interface/window_kit.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.AudioMixer";
 const NODE_ID = "WASAudioMixer";
@@ -64,7 +64,7 @@ function mixerFigures(report) {
     + `${master >= 0 ? "+" : ""}${master.toFixed(1)} dB · peak ${formatLevel(report?.out?.peak_db)}`;
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;

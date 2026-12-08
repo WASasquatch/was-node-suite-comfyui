@@ -2,11 +2,11 @@
  * Resume and Cancel on a node holding a run still.
  */
 
-import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 import { fetchWithin } from "./interface/request.mjs";
 import { addButton } from "./interface/decoration.mjs";
 import { executionId, nodeForExecutionId } from "./interface/preview.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.Pause";
 
@@ -118,7 +118,7 @@ function redraw(nodeId) {
   }
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   async setup() {

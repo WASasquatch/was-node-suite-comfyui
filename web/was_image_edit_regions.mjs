@@ -20,6 +20,7 @@ import { onNodeFinished } from "./interface/run_events.mjs";
 import { onThemeChange, readTheme, themeVar } from "./interface/theme.mjs";
 import { appendInterfaceWidget, chainWidgetCallback, graphLoading, keepOnNode } from "./interface/widget.mjs";
 import { SANS, el } from "./interface/window_kit.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ImageEditRegionsUI";
 const NODE_ID = "WASImageEditRegions";
@@ -1415,7 +1416,7 @@ function openWindow(node) {
   win.open();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

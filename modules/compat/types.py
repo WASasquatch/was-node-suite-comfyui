@@ -81,6 +81,7 @@ __all__ = [
     "THREE_SCENE",
     "THREE_TRACK",
     "THREE_TEXTURE",
+    "UNLIMITED_SVG_MODEL",
     "WAS_COLOUR_PROFILE",
     "WAS_LOOP",
     "WAS_LORA_MERGE_OPTIONS",
@@ -205,6 +206,10 @@ STEPPE_UPSCALER = io.Custom("STEPPE_UPSCALER")
 #: `modules.model.steppe_models.LoadedTranslator`, the network and its model patcher. The type
 #: string is the one ComfyUI-Steppe's loader writes.
 STEPPE_TRANSLATOR = io.Custom("STEPPE_TRANSLATOR")
+
+#: `Image to SVG Model Loader` -> `Image to SVG`. Carries a
+#: `modules.model.unlimited_svg.LoadedSVGModel`: the network, its model patcher and its tokenizer.
+UNLIMITED_SVG_MODEL = io.Custom("UNLIMITED_SVG_MODEL")
 
 #: Core's camera socket: one ``camera_info`` dictionary or a list of them, one per frame.
 LOAD3D_CAMERA = io.Custom("LOAD3D_CAMERA")

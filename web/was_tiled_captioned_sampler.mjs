@@ -5,12 +5,12 @@
  * afterwards, the numbered tiles, figures and captions.
  */
 
-import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 import { createPictureBand } from "./interface/picture_band.mjs";
 import { PREVIEW_STATE, executionId, fetchOutputPreview } from "./interface/preview.mjs";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.TiledCaptionedSamplerUI";
 const NODE_IDS = new Set(["WASTiledCaptionedKSampler", "WASTiledCaptionedCustomSampler"]);
@@ -141,7 +141,7 @@ function drawTiles(pen, rect, live) {
   pen.restore();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

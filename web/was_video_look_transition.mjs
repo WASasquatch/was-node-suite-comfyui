@@ -19,6 +19,7 @@ import { fetchRunResult, whenReadable } from "./interface/run_result.mjs";
 import { onThemeChange, readTheme } from "./interface/theme.mjs";
 import { appendInterfaceWidget, chainWidgetCallback, keepOnNode } from "./interface/widget.mjs";
 import { SANS, el } from "./interface/window_kit.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.VideoLookTransitionUI";
 const NODE_ID = "WASVideoLookTransition";
@@ -832,7 +833,7 @@ function createLookPanel(node) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

@@ -5,7 +5,6 @@
  * Each node adds what it changed: fades, a seam, loop seams, silence taken out or joins.
  */
 
-import { app } from "../../scripts/app.js";
 import { createGraphSection } from "./interface/audio_graph.mjs";
 import { chainWidgetCallback } from "./interface/widget.mjs";
 import {
@@ -19,6 +18,7 @@ import {
   shadeSpan,
   findWidget,
 } from "./interface/audio_view.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.AudioBeforeAfter";
 const SETTING_ID = "WAS.Audio.ShowPanels";
@@ -476,23 +476,8 @@ const FAMILY = {
   },
 };
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Audio", "Show audio panels"],
-      name: "Draw the audio panels",
-      tooltip:
-        "Draw each audio node's waveform, its playback controls and its level meter, with the "
-        + "clip before and after the node on the nodes that change one. Off, the nodes run the "
-        + "same and draw nothing. This applies to nodes added after the setting changes, so a "
-        + "reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     const family = FAMILY[nodeData?.name];
     if (!family) return;

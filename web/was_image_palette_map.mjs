@@ -22,6 +22,7 @@ import { captureWheel, elementPoint } from "./interface/pointer.mjs";
 import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onThemeChange, readTheme } from "./interface/theme.mjs";
 import { appendInterfaceWidget, boundTextBoxes } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.PaletteMapUI";
 const NODE_NAME = "WASImagePaletteMap";
@@ -1661,21 +1662,8 @@ function attachPaletteStrip(node) {
   strip.schedulePaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Image Palette Map", "Palette strip"],
-      name: "Show the palette strip",
-      tooltip:
-        "Draw the palette strip under the palette widget of Image Palette Map. The widget " +
-        "itself is always available. This applies to nodes added after the setting changes, " +
-        "so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_NAME) return;
 

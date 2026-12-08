@@ -4,9 +4,10 @@
  * Draws the frame count, the frame size, the mode and the memory on the node itself.
  */
 
-import { app } from "../../scripts/app.js";
 import { createBatchStatePanel } from "./interface/batch_state.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.BatchReadout";
 const SETTING_ID = "WAS.Batch.ShowState";
@@ -31,35 +32,11 @@ const UI_WIDGET_TYPE = "was_batch_state";
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Batching", "Show what was batched"],
-      name: "Draw the batch report",
-      tooltip:
-        "Draw the frame count, the frame size, the channel mode and the memory the batch costs "
-        + "on the image batchers, Mask Batch and Latent Batch, and name the slot when sizes "
-        + "disagree. "
-        + "The nodes run the same either way. This applies to nodes added after the setting "
-        + "changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (!NODES.includes(nodeData?.name)) return;
 

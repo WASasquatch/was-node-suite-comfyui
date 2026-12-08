@@ -10,6 +10,7 @@ import { imageBackdrop } from "./interface/backdrop.mjs";
 import { EDGE, createRegionEditor } from "./interface/region.mjs";
 import { onNodeDone } from "./interface/run_events.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.PasteCropByLocationUI";
 const NODE_NAME = "Image Paste Crop by Location";
@@ -625,21 +626,8 @@ function attachRegionEditor(node) {
   editor.schedulePaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Image Paste Crop by Location", "Region editor"],
-      name: "Show the region editor",
-      tooltip:
-        "Draw the paste rectangle over the image on Image Paste Crop by Location. The widgets " +
-        "themselves are always available. This applies to nodes added after the setting " +
-        "changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_NAME) return;
 

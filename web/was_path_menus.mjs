@@ -4,6 +4,7 @@
  */
 
 import { app } from "../../scripts/app.js";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.PathMenus";
 
@@ -72,7 +73,7 @@ function refillMenus(definitions) {
   return refilled;
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   async refreshComboInNodes(definitions) {

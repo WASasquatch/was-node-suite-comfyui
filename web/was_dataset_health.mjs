@@ -6,13 +6,13 @@
  */
 
 import { api } from "../../scripts/api.js";
-import { app } from "../../scripts/app.js";
 import { CARD_LOOK, cardChip } from "./interface/card.mjs";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { fetchRunResultPage } from "./interface/run_result.mjs";
 import { themeVar } from "./interface/theme.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
 import { LOOK, SANS } from "./interface/window_kit.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.DatasetHealthUI";
 const NODE_ID = "WASDatasetHealth";
@@ -609,7 +609,7 @@ function createHealthSketch(node) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

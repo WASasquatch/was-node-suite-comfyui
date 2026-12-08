@@ -50,7 +50,7 @@ class ThreeH3ExtendAppend(io.ComfyNode):
                     "segment_index",
                     default=0,
                     min=0,
-                    max=64,
+                    max=h3_extend.MAX_PASSES,
                     optional=True,
                     tooltip=(
                         "Which segment this is, from `0`. Wire the same While Loop Open "

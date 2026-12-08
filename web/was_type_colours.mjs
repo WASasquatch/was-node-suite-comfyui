@@ -3,6 +3,7 @@
  */
 
 import { app } from "../../scripts/app.js";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.TypeColours";
 const SETTING_ID = "WAS.TypeColours.Enabled";
@@ -126,23 +127,8 @@ function reapplyOnPaletteChange() {
   return true;
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Appearance", "Colour the pack's wires"],
-      name: "Enable custom data type colours",
-      tooltip:
-        "Draw each of this pack's own wire types in its own colour, so a crop window is told "
-        + "from a document or a lookup table at a glance. Off, they all draw in the palette's "
-        + "default. A colour palette naming one of these types keeps its own colour either "
-        + "way. Applies on the next page load.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   async setup() {
     if (!enabled()) return;
     try {

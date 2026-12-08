@@ -11,6 +11,7 @@ import { withGraphChange } from "./interface/region.mjs";
 import { createChip, createPip, joinTicking } from "./interface/switch_board.mjs";
 import { themeVar } from "./interface/theme.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.FastGroupsUI";
 const SETTING_ID = "WAS.FastGroups.ShowGroups";
@@ -540,22 +541,8 @@ function createFastGroupsPanel(node) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Fast Groups", "Show the groups"],
-      name: "List the graph's groups",
-      tooltip:
-        "Draw every group in the graph on the Fast Groups node, each with a switch that mutes "
-        + "or bypasses the nodes inside it. Turning this off leaves the node in place and empty, "
-        + "so a saved workflow still loads. It applies to every one of these nodes at once.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;
 

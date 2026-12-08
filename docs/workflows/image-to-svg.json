@@ -1,0 +1,511 @@
+{
+ "id": "83da01d6-654c-4cd3-9b86-92966c915ac0",
+ "revision": 0,
+ "last_node_id": 6,
+ "last_link_id": 5,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "LoadImage",
+   "pos": [
+    40,
+    120
+   ],
+   "size": [
+    340,
+    440
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "LoadImage",
+    "ue_properties": {
+     "widget_ue_connectable": {
+      "image": true,
+      "upload": true
+     },
+     "version": "8.0.2",
+     "input_ue_unconnectable": {}
+    }
+   },
+   "inputs": [
+    {
+     "localized_name": "image",
+     "name": "image",
+     "type": "COMBO",
+     "widget": {
+      "name": "image"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "upload",
+     "name": "upload",
+     "type": "IMAGEUPLOAD",
+     "widget": {
+      "name": "upload"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "IMAGE",
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      2
+     ]
+    },
+    {
+     "localized_name": "MASK",
+     "name": "MASK",
+     "type": "MASK",
+     "links": null
+    }
+   ],
+   "widgets_values": [
+    "sunny-peel-logo.png",
+    "image"
+   ],
+   "widgets_values_named": {
+    "image": "sunny-peel-logo.png",
+    "upload": "image"
+   }
+  },
+  {
+   "id": 2,
+   "type": "WASUnlimitedSVGLoader",
+   "pos": [
+    40,
+    650
+   ],
+   "size": [
+    300,
+    306
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "WASUnlimitedSVGLoader",
+    "ue_properties": {
+     "widget_ue_connectable": {
+      "model_name": true,
+      "dtype": true
+     },
+     "version": "8.0.2",
+     "input_ue_unconnectable": {}
+    },
+    "models": [
+     {
+      "name": "unlimited_svg_bf16.safetensors",
+      "url": "https://huggingface.co/baidu/Unlimited-SVG/resolve/main/model-00001-of-000001.safetensors",
+      "directory": "svg"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "localized_name": "model_name",
+     "name": "model_name",
+     "type": "COMBO,STRING",
+     "widget": {
+      "name": "model_name"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "dtype",
+     "name": "dtype",
+     "type": "COMBO",
+     "widget": {
+      "name": "dtype"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "model",
+     "name": "model",
+     "type": "UNLIMITED_SVG_MODEL",
+     "links": [
+      1
+     ]
+    }
+   ],
+   "widgets_values": [
+    "unlimited_svg_bf16.safetensors",
+    "auto"
+   ],
+   "widgets_values_named": {
+    "model_name": "unlimited_svg_bf16.safetensors",
+    "dtype": "auto"
+   }
+  },
+  {
+   "id": 3,
+   "type": "WASImageToSVG",
+   "pos": [
+    460,
+    120
+   ],
+   "size": [
+    300,
+    448
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "WASImageToSVG",
+    "was_show_advanced": false,
+    "ue_properties": {
+     "widget_ue_connectable": {
+      "max_tokens": true,
+      "temperature": true,
+      "top_p": true,
+      "seed": true,
+      "close_truncated": true,
+      "cuda_graphs": true
+     },
+     "version": "8.0.2",
+     "input_ue_unconnectable": {}
+    }
+   },
+   "inputs": [
+    {
+     "localized_name": "model",
+     "name": "model",
+     "type": "UNLIMITED_SVG_MODEL",
+     "link": 1
+    },
+    {
+     "localized_name": "image",
+     "name": "image",
+     "type": "IMAGE",
+     "link": 2
+    },
+    {
+     "localized_name": "max_tokens",
+     "name": "max_tokens",
+     "type": "INT",
+     "widget": {
+      "name": "max_tokens"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "temperature",
+     "name": "temperature",
+     "type": "FLOAT",
+     "widget": {
+      "name": "temperature"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "top_p",
+     "name": "top_p",
+     "type": "FLOAT",
+     "widget": {
+      "name": "top_p"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "seed",
+     "name": "seed",
+     "type": "INT",
+     "widget": {
+      "name": "seed"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "close_truncated",
+     "name": "close_truncated",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "close_truncated"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "cuda_graphs",
+     "name": "cuda_graphs",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "cuda_graphs"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "image",
+     "name": "image",
+     "type": "IMAGE",
+     "links": [
+      4
+     ]
+    },
+    {
+     "localized_name": "svg",
+     "name": "svg",
+     "shape": 6,
+     "type": "STRING",
+     "links": [
+      3
+     ]
+    },
+    {
+     "localized_name": "report",
+     "name": "report",
+     "type": "STRING",
+     "links": [
+      5
+     ]
+    }
+   ],
+   "widgets_values": [
+    16384,
+    0,
+    1,
+    0,
+    "fixed",
+    true,
+    true
+   ],
+   "widgets_values_named": {
+    "max_tokens": 16384,
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 0,
+    "control_after_generate": "fixed",
+    "close_truncated": true,
+    "cuda_graphs": true
+   }
+  },
+  {
+   "id": 4,
+   "type": "WASSaveSVG",
+   "pos": [
+    840,
+    120
+   ],
+   "size": [
+    300,
+    314
+   ],
+   "flags": {},
+   "order": 4,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "WASSaveSVG",
+    "ue_properties": {
+     "widget_ue_connectable": {
+      "root": true,
+      "filename_prefix": true
+     },
+     "version": "8.0.2",
+     "input_ue_unconnectable": {}
+    }
+   },
+   "inputs": [
+    {
+     "localized_name": "svg",
+     "name": "svg",
+     "type": "STRING",
+     "link": 3
+    },
+    {
+     "localized_name": "root",
+     "name": "root",
+     "type": "COMBO",
+     "widget": {
+      "name": "root"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "filename_prefix",
+     "name": "filename_prefix",
+     "type": "STRING",
+     "widget": {
+      "name": "filename_prefix"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [],
+   "widgets_values": [
+    "output",
+    "svg/ComfyUI"
+   ],
+   "widgets_values_named": {
+    "root": "output",
+    "filename_prefix": "svg/ComfyUI"
+   }
+  },
+  {
+   "id": 5,
+   "type": "PreviewImage",
+   "pos": [
+    840,
+    524
+   ],
+   "size": [
+    460,
+    420
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "PreviewImage",
+    "ue_properties": {
+     "widget_ue_connectable": {},
+     "version": "8.0.2",
+     "input_ue_unconnectable": {}
+    }
+   },
+   "inputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "link": 4
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "links": null
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "type": "WASDisplayAny",
+   "pos": [
+    840,
+    1034
+   ],
+   "size": [
+    390,
+    220
+   ],
+   "flags": {},
+   "order": 5,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "WASDisplayAny",
+    "ue_properties": {
+     "widget_ue_connectable": {},
+     "version": "8.0.2",
+     "input_ue_unconnectable": {}
+    }
+   },
+   "inputs": [
+    {
+     "localized_name": "value",
+     "name": "value",
+     "type": "*",
+     "link": 5
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "value",
+     "name": "value",
+     "shape": 6,
+     "type": "STRING",
+     "links": null
+    }
+   ],
+   "widgets_values": [],
+   "widgets_values_named": {}
+  }
+ ],
+ "links": [
+  [
+   1,
+   2,
+   0,
+   3,
+   0,
+   "UNLIMITED_SVG_MODEL"
+  ],
+  [
+   2,
+   1,
+   0,
+   3,
+   1,
+   "IMAGE"
+  ],
+  [
+   3,
+   3,
+   1,
+   4,
+   0,
+   "STRING"
+  ],
+  [
+   4,
+   3,
+   0,
+   5,
+   0,
+   "IMAGE"
+  ],
+  [
+   5,
+   3,
+   2,
+   6,
+   0,
+   "STRING"
+  ]
+ ],
+ "groups": [
+  {
+   "id": 1,
+   "title": "IMAGE TO SVG",
+   "bounding": [
+    0,
+    0,
+    1340,
+    1324
+   ],
+   "color": "#3f789e",
+   "flags": {}
+  }
+ ],
+ "config": {},
+ "extra": {
+  "ue_links": [],
+  "links_added_by_ue": [],
+  "ds": {
+   "scale": 1,
+   "offset": [
+    -380,
+    -40
+   ]
+  }
+ },
+ "version": 0.4,
+ "models": [
+  {
+   "name": "unlimited_svg_bf16.safetensors",
+   "url": "https://huggingface.co/baidu/Unlimited-SVG/resolve/main/model-00001-of-000001.safetensors",
+   "directory": "svg"
+  }
+ ]
+}

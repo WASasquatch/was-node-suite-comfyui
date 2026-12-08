@@ -4,10 +4,10 @@
  * Draws how many scenes were found, where the cuts fall and the first frame of every scene.
  */
 
-import { app } from "../../scripts/app.js";
 import { createPictureBand } from "./interface/picture_band.mjs";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.VideoSplitScenesUI";
 const NODE_ID = "WASVideoSplitScenes";
@@ -27,7 +27,7 @@ const EMPTY_LABEL = "run the node once to see its scenes";
 const UI_WIDGET_NAME = "was_video_split_scenes_ui";
 const UI_WIDGET_TYPE = "was_video_split_scenes";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

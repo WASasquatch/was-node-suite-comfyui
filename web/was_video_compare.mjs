@@ -5,9 +5,10 @@
  * a divider that drags across.
  */
 
-import { app } from "../../scripts/app.js";
 import { createVideoComparePanel } from "./interface/video_compare.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.VideoCompare";
 const SETTING_ID = "WAS.Animation.ShowVideoCompare";
@@ -44,35 +45,11 @@ const UI_WIDGET_TYPE = "was_video_compare";
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Animation", "Show the video comparison"],
-      name: "Draw the two-video player",
-      tooltip:
-        "Draw both videos on Compare Video, and the clip before and after on the motion nodes, "
-        + "one over the other, split by a divider that drags left and right. Both play from one "
-        + "clock, so the same frame is shown on each side. Off, the node writes both clips and "
-        + "draws nothing. This applies to nodes added after "
-        + "the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (!NODES.includes(nodeData?.name)) return;
 

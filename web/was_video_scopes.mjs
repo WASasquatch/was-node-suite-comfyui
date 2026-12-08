@@ -12,6 +12,7 @@ import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onRunEnded } from "./interface/run_events.mjs";
 import { themeVar } from "./interface/theme.mjs";
 import { appendInterfaceWidget, graphLoading, keepOnNode } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.VideoScopes";
 const NODE_ID = "WASVideoScopes";
@@ -619,7 +620,7 @@ function createScopesPanel(node) {
   return { element: root, height: PANEL_HEIGHT, maxHeight: Number.MAX_SAFE_INTEGER, minWidth: PANEL_MIN_WIDTH, dispose, refresh };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

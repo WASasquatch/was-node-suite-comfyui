@@ -6,7 +6,6 @@
  * panel shows each as a block.
  */
 
-import { app } from "../../scripts/app.js";
 import { CARD_LOOK, CHIP_TONES, cardChip, cardRule } from "./interface/card.mjs";
 import { captureWheel, wheelPixels } from "./interface/pointer.mjs";
 import { openPopupMenu } from "./interface/popup_menu.mjs";
@@ -14,6 +13,7 @@ import { withGraphChange } from "./interface/region.mjs";
 import { openStemWindow } from "./interface/stem_window.mjs";
 import { themeVar } from "./interface/theme.mjs";
 import { appendInterfaceWidget, chainWidgetCallback } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ConditioningStems";
 const NODE_ID = "WASConditioningStemBuilder";
@@ -404,7 +404,7 @@ function createPanel(node) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

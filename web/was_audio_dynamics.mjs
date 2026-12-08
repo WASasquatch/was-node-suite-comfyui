@@ -3,10 +3,10 @@
  * curve, whose threshold, ratio, depth or ceiling drags into place.
  */
 
-import { app } from "../../scripts/app.js";
 import { createGraphSection } from "./interface/audio_graph.mjs";
 import { drawLabel, findWidget, mountAudioPanel, readNumber } from "./interface/audio_view.mjs";
 import { chainWidgetCallback } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.AudioDynamics";
 
@@ -246,7 +246,7 @@ function dynamicsFigures(report) {
   return `max reduction ${facts.max_gr.toFixed(1)} dB · average ${facts.avg_gr.toFixed(1)} dB${open}`;
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
   beforeRegisterNodeDef(nodeType, nodeData) {
     const kind = KINDS[nodeData?.name];

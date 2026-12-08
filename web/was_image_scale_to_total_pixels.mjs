@@ -19,6 +19,7 @@ import { fetchRunResult, whenReadable } from "./interface/run_result.mjs";
 import { onThemeChange, readTheme } from "./interface/theme.mjs";
 import { inputValue, isWired, sourceOf } from "./interface/upstream.mjs";
 import { appendInterfaceWidget, chainWidgetCallback, graphLoading } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ScaleToTotalPixelsUI";
 const NODE_NAME = "WASImageScaleToTotalPixels";
@@ -686,22 +687,8 @@ function attachPanel(node) {
   panel.schedulePaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Scale Image to Total Pixels", "Frames"],
-      name: "Show the frame panel",
-      tooltip:
-        "Draw the source frame against the scaled frame under Scale Image to Total Pixels "
-        + "(Advanced)'s widgets, with a corner to drag that sets megapixels. The widgets work "
-        + "either way. This applies to nodes added after the setting changes, so a reload shows "
-        + "it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_NAME) return;
     const proto = nodeType.prototype;

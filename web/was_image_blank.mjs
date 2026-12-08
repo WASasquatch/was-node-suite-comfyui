@@ -8,6 +8,7 @@
 import { app } from "../../scripts/app.js";
 import { createColourWheel } from "./interface/colour_wheel.mjs";
 import { appendInterfaceWidget, chainWidgetCallback } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ImageBlankUI";
 const SETTING_ID = "WAS.ImageBlank.ShowColourWheel";
@@ -64,21 +65,8 @@ function attachWheel(node, channels) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Image Blank", "Colour wheel"],
-      name: "Show the colour wheel",
-      tooltip:
-        "Draw a colour wheel on Image Blank. The red, green and blue widgets are always "
-        + "available. This applies to nodes added after the setting changes, so a reload "
-        + "shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;
 

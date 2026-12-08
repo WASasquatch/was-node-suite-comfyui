@@ -15,6 +15,7 @@ import { foldedByRelevance, refreshRelevantWidgets, watchRelevantWidgets } from 
 import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onThemeChange, readTheme, themeVar } from "./interface/theme.mjs";
 import { appendInterfaceWidget, chainWidgetCallback, graphLoading } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ResolutionSelectorUI";
 const NODE_NAME = "WASResolutionSelector";
@@ -473,21 +474,8 @@ function attachPanel(node) {
 
 foldedOnPlacing(NODE_NAME, (definition) => foldedByRelevance(definition, CONTROL_WIDGET, MODES));
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Resolution Selector", "Frame"],
-      name: "Show the frame panel",
-      tooltip:
-        "Draw the shape Resolution Selector (Advanced) answers under its widgets, with a corner "
-        + "to drag and a flip button. The widgets work either way. This applies to nodes added "
-        + "after the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_NAME) return;
     const proto = nodeType.prototype;

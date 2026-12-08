@@ -5,6 +5,7 @@
 
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.DisabledNodes";
 const SETTING_ID = "WASNodeSuite.DisabledNodes.Warn";
@@ -266,22 +267,8 @@ function finishLoad() {
   warn(types).catch((error) => console.error(`[${EXT_NAME}] Failed to check the workflow:`, error));
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Workflows", "Warn about disabled nodes"],
-      name: "Explain WAS Node Suite nodes a workflow uses that are turned off",
-      tooltip:
-        "On: opening a workflow that uses nodes turned off in config.yaml, or nodes that failed "
-        + "to load, shows a dialog naming the setting and install command that bring them back, "
-        + "once per workflow. Off: the same text goes to the browser console only.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   async setup() {
     heldBack();
   },

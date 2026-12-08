@@ -371,6 +371,12 @@
       "description": "A long MiniMax H3 text to video built segment by segment in a While Loop, each carrying the shot on from the last, with a report per segment."
     },
     {
+      "file": "minimax-h3-side-by-side-loop.json",
+      "section": "MiniMax H3 video",
+      "title": "H3 side-by-side restyle loop",
+      "description": "A source clip held in the top strip of a tall canvas while H3 redraws the bottom as a new character and style, one piece per pass in a While Loop, decoded once with only the redrawn half kept."
+    },
+    {
       "file": "minimax-h3-scene-loop.json",
       "section": "MiniMax H3 video",
       "title": "H3 scene loop",
@@ -941,6 +947,12 @@
       "description": "Image Aspect Ratio picks the closest shape for two pictures and wires it into Resolution Selector (Advanced) and core Resolution Selector, each picking from its own dropdown's entries."
     },
     {
+      "file": "gpu-thermal-wait.json",
+      "section": "Logic, loops and apps",
+      "title": "A graphics card kept cool",
+      "description": "GPU Probe reads the card before the run, GPU Thermal Wait Model Hook pauses sampling while it runs hot, GPU Thermal Wait cools it back to that starting temperature, a second probe lists the loaded models, and Sleep waits."
+    },
+    {
       "file": "color-management.json",
       "section": "Colour, HDR and scopes",
       "title": "Camera log to SDR and HDR10",
@@ -981,6 +993,12 @@
       "section": "Image editing",
       "title": "Portrait retouch",
       "description": "Image Skin Mask finds the face, and Image Portrait Retouch evens blotchy redness and heals small red spots while keeping pores and lines, compared whole and up close."
+    },
+    {
+      "file": "image-to-svg.json",
+      "section": "Image editing",
+      "title": "Image to SVG",
+      "description": "A logo redrawn as editable SVG markup with Unlimited-SVG, the markup saved as a file and drawn back to a picture beside the source, its tokens, speed and decode path reported."
     }
   ]
 }

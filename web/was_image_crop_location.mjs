@@ -10,6 +10,7 @@ import { imageBackdrop } from "./interface/backdrop.mjs";
 import { EDGE, GESTURE, createRegionEditor } from "./interface/region.mjs";
 import { onNodeDone } from "./interface/run_events.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.CropLocationUI";
 const SETTING_ID = "WAS.CropLocation.ShowInterface";
@@ -793,21 +794,8 @@ function attachRegionEditor(node, spec) {
   editor.schedulePaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Image Crop Location", "Region editor"],
-      name: "Show the region editor",
-      tooltip:
-        "Draw the crop rectangle over the image on Image Crop Location and Image Crop " +
-        "Square Location. The widgets themselves are always available. This applies to " +
-        "nodes added after the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     const id = nodeData?.name;
     // Asked for with `hasOwn`, so a node named after something every object inherits is not

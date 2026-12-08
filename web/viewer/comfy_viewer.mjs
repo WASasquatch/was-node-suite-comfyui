@@ -27,6 +27,7 @@ import { buildIframeContent, LIST_SEPARATOR } from "./iframe/iframe_builder.mjs"
 import { appendInterfaceWidget } from "../interface/widget.mjs";
 import { foldedOnPlacing } from "../interface/node_preview.mjs";
 import { keepWidgetHidden } from "../interface/visibility.mjs";
+import { registerExtension } from "../interface/loader.mjs";
 
 const EXT_NAME = "WAS.ContentViewer";
 const NODE_NAME = "WASComfyViewer";
@@ -1021,7 +1022,7 @@ window.addEventListener("message", (event) => {
 // A new node folds every widget it declares.
 foldedOnPlacing(NODE_NAME, (definition) => ({ widgets: Object.keys(definition?.inputs ?? {}) }));
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
   
   beforeRegisterNodeDef(nodeType, nodeData) {

@@ -5,11 +5,11 @@
  * the judge shows every picture's scores and notes.
  */
 
-import { app } from "../../scripts/app.js";
 import { CARD_LOOK } from "./interface/card.mjs";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget, boundTextBoxes } from "./interface/widget.mjs";
 import { LOOK, SCROLLBARS } from "./interface/window_kit.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.VisionAgentUI";
 
@@ -172,7 +172,7 @@ function createJudgeCards() {
   return { element, update, clear, dispose: clear };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

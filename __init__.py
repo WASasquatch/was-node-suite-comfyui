@@ -150,6 +150,12 @@ def register_interface_routes() -> None:
     # Imported inside the call and guarded: load_custom_node turns anything escaping
     # comfy_entrypoint into zero registered nodes.
     try:
+        from .modules.interface.web_cache import install as check_scripts
+    except Exception as error:
+        logger.debug("the script cache header is unavailable (%s)", error)
+    else:
+        check_scripts()
+    try:
         from .modules.interface.preview import register_routes as register_previews
     except Exception as error:
         logger.debug("the interface preview channel is unavailable (%s)", error)

@@ -25,6 +25,7 @@ import { onNodeDone } from "./interface/run_events.mjs";
 import { onThemeChange, readTheme } from "./interface/theme.mjs";
 import { setWidgetHidden } from "./interface/visibility.mjs";
 import { appendInterfaceWidget, chainWidgetCallback } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.StyleFilterUI";
 const NODE_NAME = "Image Style Filter";
@@ -1768,23 +1769,8 @@ function attachStyleSheet(node) {
   showMode();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Image Style Filter", "Panel"],
-      name: "Show the panel on Image Style Filter",
-      tooltip:
-        "Draw a panel on Image Style Filter. The node's contact_sheet widget chooses which " +
-        "one: on, all 37 styles over the image, and a click on a tile picks that style; off, " +
-        "the image beside the graded result with the difference between them. The style " +
-        "widget itself is always available. This applies to nodes added after the setting " +
-        "changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_NAME) return;
 

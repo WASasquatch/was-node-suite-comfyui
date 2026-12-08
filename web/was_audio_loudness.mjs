@@ -3,12 +3,12 @@
  * momentary and short-term loudness drawn over the waveform against the target.
  */
 
-import { app } from "../../scripts/app.js";
 import { drawLabel, findWidget, mountAudioPanel, readNumber } from "./interface/audio_view.mjs";
 import { createFigureTile } from "./interface/report_panel.mjs";
 import { themeVar } from "./interface/theme.mjs";
 import { chainWidgetCallback } from "./interface/widget.mjs";
 import { el } from "./interface/window_kit.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.AudioLoudness";
 const NODE_ID = "WASAudioLoudness";
@@ -94,7 +94,7 @@ function curveLayer(ctx, frame, panel) {
   drawLabel(ctx, frame, `target ${target.toFixed(1)} LUFS`, 4, above ? y - 10 : y + 10, { swatch: frame.theme.success });
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;

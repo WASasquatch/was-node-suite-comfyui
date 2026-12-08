@@ -75,6 +75,9 @@ TOKEN_LEAD = 2
 FPS = 24
 AUDIO_LATENT_FPS = 40
 
+#: Passes one extend loop may run, its prompt rows or a shared prompt.
+MAX_PASSES = 1000
+
 
 def audio_lands_whole(frames: int) -> bool:
     """Whether an overlap covers a whole number of audio latent steps.

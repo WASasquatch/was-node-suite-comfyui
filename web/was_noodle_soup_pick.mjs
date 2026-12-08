@@ -25,6 +25,7 @@ import { fetchWithin } from "./interface/request.mjs";
 import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onThemeChange, readTheme } from "./interface/theme.mjs";
 import { appendInterfaceWidget, boundTextBoxes, chainWidgetCallback } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.NoodleSoupPickUI";
 const NODE_NAME = "WASNoodleSoupPick";
@@ -2425,22 +2426,8 @@ function attachTermPicker(node) {
   picker.schedulePaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Noodle Soup Pick", "Word picker"],
-      name: "Show the terminology word picker",
-      tooltip:
-        "Draw the stored terminology under the widgets of Noodle Soup Pick, with a tick "
-        + "against each word the run will emit. The picked box itself is always available and "
-        + "holds the same lines either way. This applies to nodes added after the setting "
-        + "changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_NAME) return;
 

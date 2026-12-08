@@ -5,9 +5,10 @@
  * each iteration finishes.
  */
 
-import { app } from "../../scripts/app.js";
 import { createLoopStatePanel } from "./interface/loop_state.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.LoopReadout";
 const SETTING_ID = "WAS.Loop.ShowState";
@@ -23,33 +24,11 @@ const UI_WIDGET_TYPE = "was_loop_state";
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Loops", "Live state"],
-      name: "Show the loop state readout",
-      tooltip:
-        "Draw the iteration, the limit and what each slot holds under For Loop Close and While "
-        + "Loop Close, updated as each iteration finishes. The loop runs the same either way. This "
-        + "applies to nodes added after the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (!NODES.includes(nodeData?.name)) return;
 

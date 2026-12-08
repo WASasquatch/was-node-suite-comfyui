@@ -5,11 +5,11 @@
  * the ones in use and the next empty one.
  */
 
-import { app } from "../../scripts/app.js";
 import { foldedGroups, growWidgets } from "./interface/grow.mjs";
 import { foldedOnPlacing } from "./interface/node_preview.mjs";
 import { sceneTint } from "./interface/h3_timeline.mjs";
 import { addLabelHeader, addRowHeaders, rowColourMenu, rowName } from "./interface/row_headers.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.GrowingInputs";
 
@@ -267,7 +267,7 @@ for (const nodeId of [...Object.keys(GROWING), ...Object.keys(GROWING_PAIRS)]) {
   foldedOnPlacing(nodeId, (definition) => foldedGroups(growth.groups, definition, growth.options));
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   getNodeMenuItems(node) {

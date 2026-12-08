@@ -10,7 +10,8 @@ import math
 
 from .. import log
 
-__all__ = ["TILE", "Plans", "attend", "problem", "partition", "release", "reweight", "route"]
+__all__ = ["LAUNCH_HEADROOM", "TILE", "Plans", "attend", "ensure_headroom", "problem", "partition",
+           "release", "reweight", "route"]
 
 logger = log.get_logger("sampling.h3_spark")
 
@@ -34,6 +35,9 @@ HEAD_CHUNK = 8
 
 #: Block masks and score buffers kept, one per sequence shape.
 SHAPES_KEPT = 4
+
+#: Bytes the driver must hold free outside PyTorch's pool before the kernel is launched.
+LAUNCH_HEADROOM = 768 * 1024 ** 2
 
 _compiled = {}
 
@@ -233,40 +237,44 @@ def reweight(keys, values, anchor, scale: float):
 class _Shape:
     """Buffers and index functions for one sequence shape, reused across calls."""
 
-    def __init__(self, heads: int, cond: int, main: int, rest: int, device):
+    def __init__(self, heads: int, cond: int, main: int, rest: int, device, extra: int = 0):
         import torch
 
-        self.heads, self.cond, self.main, self.rest = heads, cond, main, rest
+        self.heads, self.cond, self.main, self.rest, self.extra = heads, cond, main, rest, int(extra)
         self.tiles = main // TILE
         self.cond_blocks = -(-cond // TILE)
         self.rest_blocks = -(-rest // TILE)
         self.rep_blocks = -(-self.tiles // TILE)
+        self.extra_blocks = -(-self.extra // TILE)
         self.cond_pad = self.cond_blocks * TILE
         self.query_rows = self.cond_pad + main + self.rest_blocks * TILE
         self.rep_start = self.query_rows
-        self.key_rows = self.query_rows + self.rep_blocks * TILE
+        self.extra_start = self.query_rows + self.rep_blocks * TILE
+        self.key_rows = self.extra_start + self.extra_blocks * TILE
         self.chosen = torch.zeros(heads, self.tiles, self.tiles, dtype=torch.bool, device=device)
         self.bias = torch.zeros(heads, self.tiles, dtype=torch.float32, device=device)
         chosen, bias = self.chosen, self.bias
         cond_end, cond_pad, rest_end = cond, self.cond_pad, self.cond_pad + main + rest
         rep_start, tiles = self.rep_start, self.tiles
+        extra_start, extra_end = self.extra_start, self.extra_start + self.extra
 
         main_end = cond_pad + main
 
         def mask_mod(b, h, q, kv):
             q_main = (q >= cond_pad) & (q < main_end)
             kv_main = (kv >= cond_pad) & (kv < main_end)
-            is_rep = kv >= rep_start
+            is_extra = kv >= extra_start
+            is_rep = (kv >= rep_start) & ~is_extra
             q_tile = ((q - cond_pad) // TILE).clamp(0, tiles - 1)
             kv_tile = torch.where(is_rep, kv - rep_start, (kv - cond_pad) // TILE).clamp(0, tiles - 1)
             picked = chosen[h, q_tile, kv_tile]
             exact = (kv < cond_end) | (kv_main & (~q_main | picked)) | ((kv >= main_end) & (kv < rest_end))
             summary = q_main & is_rep & (kv < rep_start + tiles) & ~picked
-            return torch.where(is_rep, summary, exact)
+            return torch.where(is_extra, kv < extra_end, torch.where(is_rep, summary, exact))
 
         def score_mod(score, b, h, q, kv):
             rep = (kv - rep_start).clamp(0, tiles - 1)
-            return torch.where(kv >= rep_start, score + bias[h, rep], score)
+            return torch.where((kv >= rep_start) & (kv < extra_start), score + bias[h, rep], score)
 
         self.mask_mod = mask_mod
         self.score_mod = score_mod
@@ -297,15 +305,20 @@ class _Shape:
         dense[cb:cb + tiles] = False
         full[:, dense, cb:cb + tiles] = True
         full[:, cb:cb + tiles, cb:cb + tiles] = chosen
-        part[:, cb:cb + tiles, query_blocks:] = True
+        part[:, cb:cb + tiles, query_blocks:query_blocks + self.rep_blocks] = True
+        first_extra = self.extra_start // TILE
+        whole_extra = self.extra // TILE
+        full[:, :, first_extra:first_extra + whole_extra] = True
+        part[:, :, first_extra + whole_extra:first_extra + self.extra_blocks] = True
 
         def indices(table, width):
             counts = table.sum(-1, dtype=torch.int32)
             order = (~table).to(torch.int8).argsort(dim=-1, stable=True)[..., :width].to(torch.int32)
             return counts[None].contiguous(), order[None].contiguous()
 
-        part_count, part_index = indices(part, max(1, cb - whole_cond + rb + self.rep_blocks))
-        full_count, full_index = indices(full, max(1, whole_cond + tiles))
+        part_count, part_index = indices(
+            part, max(1, cb - whole_cond + rb + self.rep_blocks + self.extra_blocks - whole_extra))
+        full_count, full_index = indices(full, max(1, whole_cond + tiles + whole_extra))
         return BlockMask.from_kv_blocks(
             part_count, part_index, full_count, full_index, BLOCK_SIZE=TILE,
             mask_mod=self.mask_mod, seq_lengths=(self.query_rows, self.key_rows), compute_q_blocks=False,
@@ -320,14 +333,14 @@ def release() -> None:
     _shapes.clear()
 
 
-def _shape(heads: int, cond: int, main: int, rest: int, device) -> _Shape:
+def _shape(heads: int, cond: int, main: int, rest: int, device, extra: int = 0) -> _Shape:
     """The reused buffers for one sequence shape."""
-    key = (heads, cond, main, rest, str(device))
+    key = (heads, cond, main, rest, int(extra), str(device))
     found = _shapes.get(key)
     if found is None:
         while len(_shapes) >= SHAPES_KEPT:
             _shapes.pop(next(iter(_shapes)))
-        found = _shapes[key] = _Shape(heads, cond, main, rest, device)
+        found = _shapes[key] = _Shape(heads, cond, main, rest, device, extra)
     return found
 
 
@@ -350,7 +363,7 @@ class Plans:
 
 
 def attend(q, k, v, video_start: int, keep: float, persistent=None, plans: Plans | None = None,
-           plan_key=None):
+           plan_key=None, extra=None):
     """Spark attention over a packed MiniMax H3 sequence whose video rows come last.
 
     Args:
@@ -363,6 +376,8 @@ def attend(q, k, v, video_start: int, keep: float, persistent=None, plans: Plans
             tile order, are made, or ``None``. The first call for a sequence shape runs once inside it.
         plans: Where tile orders are kept between calls, or ``None`` to build one every call.
         plan_key: The caller's name for this call site in ``plans``, such as its layer.
+        extra: ``(keys, values)`` with no query rows, each ``(rows, heads, dim)``, read exactly
+            by every query, or ``None``.
 
     Returns:
         ``(tokens, heads, dim)``, rows in the input order.
@@ -373,12 +388,17 @@ def attend(q, k, v, video_start: int, keep: float, persistent=None, plans: Plans
     tokens, heads, _ = q.shape
     video = tokens - video_start
     main = (video // TILE) * TILE
-    key = (heads, video_start, main, video - main, str(q.device))
+    if extra is not None and int(extra[0].shape[0]) == 0:
+        extra = None
+    count = 0 if extra is None else int(extra[0].shape[0])
+    key = (heads, video_start, main, video - main, count, str(q.device))
     held = None
+    ensure_headroom(q.device)
     # One pause on every call, with or without work inside it.
     with context():
         if key not in _shapes:
-            _attend(q, k, v, video_start, keep, _shape(*key[:4], q.device), _order(q, k, video_start, main))
+            _attend(q, k, v, video_start, keep, _shape(*key[:4], q.device, count),
+                    _order(q, k, video_start, main), extra)
         if plans is not None:
             held = plans.orders.get(plan_key)
             if held is None or held[0] != key:
@@ -390,7 +410,7 @@ def attend(q, k, v, video_start: int, keep: float, persistent=None, plans: Plans
                 held[2] = 0
             held[2] += 1
     order = _order(q, k, video_start, main) if held is None else held[1]
-    return _attend(q, k, v, video_start, keep, _shapes[key], order)
+    return _attend(q, k, v, video_start, keep, _shapes[key], order, extra)
 
 
 def _order(q, k, video_start: int, main: int):
@@ -399,7 +419,44 @@ def _order(q, k, video_start: int, main: int):
                      q.transpose(0, 1)[:, video_start:video_start + main])
 
 
-def _attend(q, k, v, video_start: int, keep: float, shape: _Shape, order):
+def _driver_free(device) -> int | None:
+    """Bytes the driver has free on a CUDA device across every process, or None elsewhere."""
+    import torch
+
+    if getattr(device, "type", str(device)) != "cuda" or not torch.cuda.is_available():
+        return None
+    try:
+        used = int(torch.cuda.device_memory_used(device))
+        return int(torch.cuda.get_device_properties(device).total_memory) - used
+    except Exception:
+        return int(torch.cuda.mem_get_info(device)[0])
+
+
+def ensure_headroom(device, headroom: int = LAUNCH_HEADROOM) -> None:
+    """Hand PyTorch's cached blocks back to the driver when it is short before a kernel launch.
+
+    Args:
+        device: The device the kernel runs on.
+        headroom: Bytes the driver must have free.
+
+    Raises:
+        torch.OutOfMemoryError: The driver still has less than ``headroom`` free.
+    """
+    import torch
+
+    free = _driver_free(device)
+    if free is None or free >= headroom:
+        return
+    torch.cuda.empty_cache()
+    free = _driver_free(device)
+    if free is not None and free < headroom:
+        raise torch.OutOfMemoryError(
+            f"Spark held back its kernel: {free / 1024 ** 2:.0f} MiB free on {device} outside "
+            f"PyTorch's pool, under the {headroom / 1024 ** 2:.0f} MiB a launch needs"
+        )
+
+
+def _attend(q, k, v, video_start: int, keep: float, shape: _Shape, order, extra=None):
     """One Spark attention call on a prepared sequence shape and tile order."""
     import torch
 
@@ -418,7 +475,7 @@ def _attend(q, k, v, video_start: int, keep: float, shape: _Shape, order):
     rep_k, rep_v, bias = reweight(main_k, main_v, anchor, scale)
     shape.bias.copy_(bias)
 
-    def packed(cond, main_rows, rest_rows, reps=None):
+    def packed(cond, main_rows, rest_rows, reps=None, more=None):
         pieces = [cond]
         if shape.cond_pad > video_start:
             pieces.append(cond.new_zeros(heads, shape.cond_pad - video_start, dim))
@@ -429,13 +486,18 @@ def _attend(q, k, v, video_start: int, keep: float, shape: _Shape, order):
         if reps is not None:
             pieces.append(reps)
             pieces.append(cond.new_zeros(heads, shape.rep_blocks * TILE - shape.tiles, dim))
+        if more is not None:
+            pieces.append(more.transpose(0, 1).to(cond.dtype))
+            pieces.append(cond.new_zeros(heads, shape.extra_blocks * TILE - shape.extra, dim))
         return torch.cat(pieces, dim=1)[None]
 
+    more_k, more_v = (None, None) if extra is None else extra
     query = packed(qh[:, :video_start], main_q, video_q[:, main:])
-    key = packed(kh[:, :video_start], main_k, video_k[:, main:], rep_k)
-    value = packed(vh[:, :video_start], main_v, video_v[:, main:], rep_v)
+    key = packed(kh[:, :video_start], main_k, video_k[:, main:], rep_k, more_k)
+    value = packed(vh[:, :video_start], main_v, video_v[:, main:], rep_v, more_v)
     del main_q, main_k, main_v
     mask = shape.block_mask(shape.chosen)
+    ensure_headroom(query.device)
     out = _flex()(query, key, value, score_mod=shape.score_mod, block_mask=mask, scale=scale)[0]
     del query, key, value
 

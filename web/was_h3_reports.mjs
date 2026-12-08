@@ -5,9 +5,10 @@
  * Draws each node's own counts as figures and its facts as rows, from its last run.
  */
 
-import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.H3ReportsUI";
 const SETTING_ID = "WAS.H3.ShowReports";
@@ -41,34 +42,11 @@ const UI_WIDGET_TYPE = "was_h3_report";
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "MiniMax H3", "Show clip reports"],
-      name: "Draw the H3 clip report",
-      tooltip:
-        "Draw the scenes, frames and next index H3 Load Clip read, what the MiniMax H3 writing "
-        + "nodes wrote, and what the Pika H3 Flex nodes and H3 Hires Latent set, on each node. The "
-        + "nodes run the same either way. This applies to nodes "
-        + "added after the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (!NODES.includes(nodeData?.name)) return;
 

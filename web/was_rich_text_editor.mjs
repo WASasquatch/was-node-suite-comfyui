@@ -8,6 +8,7 @@
 import { app } from "../../scripts/app.js";
 import { createRichTextPanel } from "./interface/rich_text.mjs";
 import { appendInterfaceWidget, boundTextBoxes } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.RichTextEditorUI";
 const NODE_NAME = "WASRichTextEditor";
@@ -216,49 +217,8 @@ function attachEditor(node) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Rich Text Editor", "Editor"],
-      name: "Show the rich text editor",
-      tooltip:
-        "Draw a rich text editor under the widgets of Rich Text Editor. The html box is always "
-        + "available and is where the document lives either way. This applies to nodes added "
-        + "after the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-    {
-      id: UPLOAD_SETTING_ID,
-      category: ["WAS Node Suite", "Rich Text Editor", "Images"],
-      name: "Upload pasted and dropped images",
-      tooltip:
-        "Send an image pasted or dropped into the editor to ComfyUI's input folder and link to "
-        + "it, instead of embedding it in the document as a data URL. Uploading keeps the "
-        + "workflow small and puts the picture in the Load Image menu, and the document then "
-        + "only renders while this ComfyUI is running. Embedding makes the document carry its "
-        + "own pictures anywhere it is saved or pasted, at the cost of the workflow holding "
-        + "every byte. Either way the Insert Image dialog can upload one from disk on demand.",
-      type: "boolean",
-      defaultValue: false,
-    },
-    {
-      id: HEIGHT_SETTING_ID,
-      category: ["WAS Node Suite", "Rich Text Editor", "Height"],
-      name: "Editor height in pixels",
-      tooltip:
-        "How tall the rich text editor opens on the node. The toolbar and the status bar take "
-        + "about 70 pixels of it and the rest is the document. Dragging the node taller grows "
-        + "the editor past this, so it is a starting height rather than a limit. This applies to "
-        + "nodes added after the setting changes, so a reload resizes the ones already on the "
-        + "canvas.",
-      type: "number",
-      defaultValue: DEFAULT_HEIGHT,
-      attrs: { min: MIN_HEIGHT, max: MAX_HEIGHT, step: 20 },
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_NAME) return;
 

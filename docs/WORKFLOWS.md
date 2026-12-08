@@ -1,23 +1,23 @@
 # Workflow index
 
-All 161 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
+All 164 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
 
 | Section | Workflows |
 |---|--:|
 | [Image generation and sampling](#image-generation-and-sampling) | 21 |
-| [Image editing](#image-editing) | 10 |
+| [Image editing](#image-editing) | 11 |
 | [Photo and film looks](#photo-and-film-looks) | 4 |
 | [Colour, HDR and scopes](#colour-hdr-and-scopes) | 6 |
 | [Masks, regions and subjects](#masks-regions-and-subjects) | 7 |
 | [Filters, layers and preprocessors](#filters-layers-and-preprocessors) | 10 |
-| [MiniMax H3 video](#minimax-h3-video) | 30 |
+| [MiniMax H3 video](#minimax-h3-video) | 31 |
 | [Kandinsky 6 video](#kandinsky-6-video) | 3 |
 | [Video editing and restoration](#video-editing-and-restoration) | 10 |
 | [3D and Three.js](#3d-and-threejs) | 24 |
 | [Prompts and text](#prompts-and-text) | 9 |
 | [Language models and Llama-Index](#language-models-and-llama-index) | 11 |
 | [Files, datasets and documents](#files-datasets-and-documents) | 7 |
-| [Logic, loops and apps](#logic-loops-and-apps) | 9 |
+| [Logic, loops and apps](#logic-loops-and-apps) | 10 |
 
 ---
 
@@ -63,6 +63,7 @@ All 161 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **BluePixel edit, judge and retry** | Generate Edit Instruction expands a short request, BluePixel-Turbo makes the edit, and Judge Images scores it, rewriting the instruction from its notes until an edit passes. | [open](workflows/bluepixel-refine-loop.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/bluepixel-refine-loop.json) |
 |  | **FLUX.2 klein edit, judge and retry** | The edit, judge and retry loop on FLUX.2 klein 9B with reference latents, ending on the best scored edit. | [open](workflows/edit-refine-loop.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/edit-refine-loop.json) |
 | <a href="workflows/images/portrait-retouch.webp"><img src="workflows/images/portrait-retouch.webp" width="240" alt="Portrait retouch"></a> | **Portrait retouch** | Image Skin Mask finds the face, and Image Portrait Retouch evens blotchy redness and heals small red spots while keeping pores and lines, compared whole and up close. | [open](workflows/portrait-retouch.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/portrait-retouch.json) |
+|  | **Image to SVG** | A logo redrawn as editable SVG markup with Unlimited-SVG, the markup saved as a file and drawn back to a picture beside the source, its tokens, speed and decode path reported. | [open](workflows/image-to-svg.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/image-to-svg.json) |
 
 ---
 
@@ -129,6 +130,7 @@ All 161 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **Long video in one pass with context windows** | A one minute MiniMax H3 dialogue scene in one pass with no loop: a distilled LoRA draws all eight context windows fast, then the base model finishes them over the same windows, with the opening frame and the voices held. | [open](workflows/minimax-h3-context-window-prompts.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-context-window-prompts.json) |
 |  | **Haunted hall: a long take from one picture** | A 72 second MiniMax H3 take in one pass with context windows: a porcelain doll runs down an endless haunted hall reciting a new rhyme in each window, opening on a picture every window keeps as its reference. | [open](workflows/minimax-h3-haunted-hall.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-haunted-hall.json) |
 |  | **H3 extend loop** | A long MiniMax H3 text to video built segment by segment in a While Loop, each carrying the shot on from the last, with a report per segment. | [open](workflows/minimax-h3-extend-loop.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-extend-loop.json) |
+|  | **H3 side-by-side restyle loop** | A source clip held in the top strip of a tall canvas while H3 redraws the bottom as a new character and style, one piece per pass in a While Loop, decoded once with only the redrawn half kept. | [open](workflows/minimax-h3-side-by-side-loop.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-side-by-side-loop.json) |
 |  | **H3 scene loop** | An animated short in MiniMax H3, its scenes joined by cuts and carries in one While Loop and decoded scene by scene by H3 Decode Video. | [open](workflows/minimax-h3-scene-loop.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-scene-loop.json) |
 |  | **H3 extend loop with sound across cuts** | The animated short with its soundtrack carried across picture cuts, so the sound runs on while the shot changes. | [open](workflows/minimax-h3-extend-loop-audio-carry.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-extend-loop-audio-carry.json) |
 |  | **H3 extend loop on references** | A MiniMax H3 ref2va video whose segments share reference pictures, a clip and a sound, named in the prompts as Picture, Video and Audio tags. | [open](workflows/minimax-h3-ref2va-extend-loop.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-ref2va-extend-loop.json) |
@@ -277,3 +279,4 @@ All 161 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **Execution Gate Controlboard** | Execution Gates and an Any Gate switched on and off from one Execution Gate Controlboard. | [open](workflows/execution-gate-controlboard.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/execution-gate-controlboard.json) |
 |  | **For Loop** | A For Loop of five passes carrying a running total. | [open](workflows/loops-for-loop.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/loops-for-loop.json) |
 |  | **A picture's shape into a resolution picker** | Image Aspect Ratio picks the closest shape for two pictures and wires it into Resolution Selector (Advanced) and core Resolution Selector, each picking from its own dropdown's entries. | [open](workflows/image-aspect-ratio.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/image-aspect-ratio.json) |
+|  | **A graphics card kept cool** | GPU Probe reads the card before the run, GPU Thermal Wait Model Hook pauses sampling while it runs hot, GPU Thermal Wait cools it back to that starting temperature, a second probe lists the loaded models, and Sleep waits. | [open](workflows/gpu-thermal-wait.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/gpu-thermal-wait.json) |

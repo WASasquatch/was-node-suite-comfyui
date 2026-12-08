@@ -5,9 +5,9 @@
  * a batch's hff.
  */
 
-import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.SteppeReportUI";
 
@@ -31,7 +31,7 @@ const EMPTY_LABEL = "run the node to see its report";
 const UI_WIDGET_NAME = "was_steppe_report_ui";
 const UI_WIDGET_TYPE = "was_steppe_report";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

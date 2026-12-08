@@ -5,12 +5,12 @@
  * colour, levels and share, read from its report.
  */
 
-import { app } from "../../scripts/app.js";
 import { CARD_LOOK } from "./interface/card.mjs";
 import { createPictureBand } from "./interface/picture_band.mjs";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { themeVar } from "./interface/theme.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ImageScopesUI";
 const VECTORSCOPE = "WASImageVectorscope";
@@ -207,7 +207,7 @@ function createScopePanel(node, type) {
   });
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

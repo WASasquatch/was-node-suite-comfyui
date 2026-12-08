@@ -3,6 +3,7 @@
  */
 
 import { app } from "../../scripts/app.js";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ComboPrimitive";
 const NODE = "WASComboPrimitive";
@@ -106,7 +107,7 @@ function followTarget(node) {
   });
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

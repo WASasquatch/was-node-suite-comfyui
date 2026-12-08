@@ -5,9 +5,9 @@
  * what was checked about the transformer through `run_result`.
  */
 
-import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.H3PTDPatchUI";
 // The nodes the panel is drawn on.
@@ -27,7 +27,7 @@ const EMPTY_LABEL = "run the node to see the steps and sampler settings";
 const UI_WIDGET_NAME = "was_h3_ptd_patch_ui";
 const UI_WIDGET_TYPE = "was_h3_ptd_patch";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

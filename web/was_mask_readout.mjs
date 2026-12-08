@@ -5,9 +5,10 @@
  * value range and the box the mask fills.
  */
 
-import { app } from "../../scripts/app.js";
 import { createMaskStatePanel } from "./interface/mask_state.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.MaskReadout";
 const SETTING_ID = "WAS.Mask.ShowReadout";
@@ -67,35 +68,11 @@ const UI_WIDGET_TYPE = "was_mask_state";
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Masking", "Show what the mask operation did"],
-      name: "Draw the measurement band",
-      tooltip:
-        "Draw the coverage before and after, what was set and cleared, the connected regions, "
-        + "the value range and the box the mask fills, on Mask Invert, the region operations, "
-        + "the mask arithmetic and the mask crops. The nodes run the same either way, and "
-        + "nothing is measured while no browser is connected. This applies to nodes added "
-        + "after the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (!NODES.includes(nodeData?.name)) return;
 

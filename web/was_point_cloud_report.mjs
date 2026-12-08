@@ -2,10 +2,10 @@
  * What a point cloud node made, drawn on the node: a strip of views and the run's figures.
  */
 
-import { app } from "../../scripts/app.js";
 import { createPictureBand } from "./interface/picture_band.mjs";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.PointCloudReport";
 
@@ -33,7 +33,7 @@ const EMPTY_LABEL = "run the node to see the views";
 const UI_WIDGET_NAME = "was_point_cloud_report_ui";
 const UI_WIDGET_TYPE = "was_point_cloud_report";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

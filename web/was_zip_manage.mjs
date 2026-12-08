@@ -5,11 +5,11 @@
  * ticked ones back as the entries to keep.
  */
 
-import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 import { fetchWithin } from "./interface/request.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
 import { executionId, nodeForExecutionId } from "./interface/preview.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ZipManage";
 const NODE = "WASZipManage";
@@ -233,7 +233,7 @@ function createPicker(node) {
 
 const pickers = new Map();
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   async setup() {

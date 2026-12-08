@@ -15,6 +15,7 @@ import { floorMod, truncate } from "./interface/python_arithmetic.mjs";
 import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onThemeChange, readTheme } from "./interface/theme.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.LoadTextLineUI";
 const NODE_NAME = "WASLoadTextLine";
@@ -1676,21 +1677,8 @@ function attachLineBrowser(node) {
   browser.schedulePaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Load Text Line", "Line browser"],
-      name: "Show the line browser",
-      tooltip:
-        "Draw the lines of the chosen file under the widgets of Load Text Line. The widgets "
-        + "themselves are always available. This applies to nodes added after the setting "
-        + "changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_NAME) return;
 

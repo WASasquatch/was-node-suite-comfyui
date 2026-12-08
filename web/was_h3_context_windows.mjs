@@ -3,9 +3,9 @@
  * each context window under them in the colour of the prompt it takes.
  */
 
-import { app } from "../../scripts/app.js";
 import { CARD_LOOK } from "./interface/card.mjs";
 import { appendInterfaceWidget, chainWidgetCallback } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.H3ContextWindows";
 const NODE_ID = "WASMiniMaxH3ContextWindowPrompts";
@@ -163,7 +163,7 @@ function createPanel(node) {
   return { element: root, height: PANEL_HEIGHT, minWidth: PANEL_MIN_WIDTH, show };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

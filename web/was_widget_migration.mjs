@@ -3,8 +3,8 @@
  * former combos and sliders that are now checkboxes, and renamed options.
  */
 
-import { app } from "../../scripts/app.js";
 import { migrateWidgetValues } from "./interface/widget_migration.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.WidgetMigration";
 
@@ -259,7 +259,7 @@ function numbersToBooleans(node, names) {
   }
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

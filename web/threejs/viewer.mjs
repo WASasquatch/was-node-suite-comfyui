@@ -5,12 +5,12 @@
  * is placed, from `web/vendor/three`.
  */
 
-import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
 import { captureWheel } from "../interface/pointer.mjs";
 import { appendInterfaceWidget } from "../interface/widget.mjs";
 import { onNodeFinished } from "../interface/run_events.mjs";
 import { createViewportBar, hideViewWidget } from "./viewport_bar.mjs";
+import { registerExtension } from "../interface/loader.mjs";
 
 const VIEWER_NODE = "WASThreeViewer";
 const TRACE_VIEWER_NODE = "WASThreePathTraceViewer";
@@ -222,7 +222,7 @@ function attachController(node, elements, tracing) {
         });
 }
 
-app.registerExtension({
+registerExtension({
     name: "WASNodeSuite.ThreeJS",
 
     beforeRegisterNodeDef(nodeType, nodeData) {

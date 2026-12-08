@@ -5,10 +5,10 @@
  * double click removes it.
  */
 
-import { app } from "../../scripts/app.js";
 import { appendEntry, listEntries, parseTime, replaceEntry, withoutEntry } from "./interface/audio_text.mjs";
 import { drawLabel, drawMarkers, findWidget, mountAudioPanel, roundTime, shadeSpan } from "./interface/audio_view.mjs";
 import { chainWidgetCallback } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.AudioSplit";
 const NODE_ID = "WASAudioSplit";
@@ -107,7 +107,7 @@ function splitFigures(report, side, panel) {
   return Array.isArray(spans) ? `${spans.length} clip${spans.length === 1 ? "" : "s"}` : undefined;
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;

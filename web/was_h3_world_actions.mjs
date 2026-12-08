@@ -11,6 +11,8 @@ import { createReportPanel } from "./interface/report_panel.mjs";
 import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onThemeChange, readTheme, themeVar } from "./interface/theme.mjs";
 import { appendInterfaceWidget, boundTextBoxes, chainWidgetCallback } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.H3WorldActionsUI";
 const LOG_NAME = "WASNodeSuite.H3WorldActions";
@@ -150,15 +152,7 @@ function writeActions(lanes) {
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
 /**
@@ -518,22 +512,8 @@ function createActionTimeline(node) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "MiniMax H3", "Show the world timeline"],
-      name: "Draw the action timeline on H3 World Actions",
-      tooltip:
-        "Draw a Move lane and a Camera lane on H3 World Actions to set held keys by dragging, with "
-        + "the sentences each latent read after a run. The node reads only its actions text either way. "
-        + "Applies to nodes added after the setting changes.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;
     const proto = nodeType.prototype;

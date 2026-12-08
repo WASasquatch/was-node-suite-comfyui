@@ -4,10 +4,10 @@
  * Draws how many shots were found, each shot's measured camera move and the first frame of every shot.
  */
 
-import { app } from "../../scripts/app.js";
 import { createPictureBand } from "./interface/picture_band.mjs";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.VideoBlueprintUI";
 const NODE_ID = "WASVideoBlueprint";
@@ -27,7 +27,7 @@ const EMPTY_LABEL = "run the node once to see its shots";
 const UI_WIDGET_NAME = "was_video_blueprint_ui";
 const UI_WIDGET_TYPE = "was_video_blueprint";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

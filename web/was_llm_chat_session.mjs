@@ -3,9 +3,9 @@
  * message box that sends with Enter.
  */
 
-import { app } from "../../scripts/app.js";
 import { createChatPanel } from "./interface/chat_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.LLMChatSession";
 const NODE_ID = "WASLLMChatSession";
@@ -13,7 +13,7 @@ const NODE_ID = "WASLLMChatSession";
 const UI_WIDGET_NAME = "was_llm_chat_ui";
 const UI_WIDGET_TYPE = "was_llm_chat";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

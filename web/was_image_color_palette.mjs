@@ -5,7 +5,6 @@
  * under the pointer.
  */
 
-import { app } from "../../scripts/app.js";
 import {
   STATUS, drawCell, outlineCell, parseColor, residualNote, tallyColours,
 } from "./interface/colour_cell.mjs";
@@ -14,6 +13,8 @@ import { createReportPanel } from "./interface/report_panel.mjs";
 import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onThemeChange, readTheme, themeVar } from "./interface/theme.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.ColorPaletteUI";
 const LOG_NAME = "WASNodeSuite.ColorPalette";
@@ -55,15 +56,7 @@ const NO_PALETTE = Object.freeze({
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
 /**
@@ -299,23 +292,8 @@ export function createSwatchGrid(node) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Analyze", "Show the palette swatches"],
-      name: "Draw the palette swatches on Image Color Palette",
-      tooltip:
-        "Draw the colours the node found as a grid of swatches on the node, naming the hex code "
-        + "of the one under the pointer and copying it on a click. The chart output is unchanged "
-        + "either way. This applies to nodes added after the setting changes, so a reload shows "
-        + "it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;
 

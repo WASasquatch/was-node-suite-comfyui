@@ -9,6 +9,7 @@
 
 import { app } from "../../scripts/app.js";
 import { dropForeignOutputs } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.StaleOutputs";
 
@@ -32,7 +33,7 @@ function cannotDraw(nodeData) {
   });
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

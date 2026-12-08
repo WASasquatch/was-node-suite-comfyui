@@ -14,6 +14,7 @@ import { createRegionEditor } from "./interface/region.mjs";
 import { readableBytes } from "./interface/report_panel.mjs";
 import { onNodeFinished } from "./interface/run_events.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.MaskBrush";
 const SETTING_ID = "WAS.Mask.ShowBrush";
@@ -520,25 +521,8 @@ function attachPanel(node) {
   editor.schedulePaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Masking", "Correct the mask a node makes"],
-      name: "Show the mask panel",
-      tooltip:
-        "Draw the mask made by Mask Threshold Region, Mask Fill Holes, Mask Dominant Region "
-        + "and Mask Minority Region under their widgets, with a chip that opens ComfyUI's own "
-        + "mask editor on it. What that editor saves is written into the drawn_mask widget and "
-        + "joins the mask in whichever way drawn_combine names, so it saves with the workflow "
-        + "and runs the same with no browser open. The node has to have run once before there "
-        + "is a mask to correct. This applies to nodes added after the setting changes, so a "
-        + "reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (!NODES.includes(nodeData?.name)) return;
 

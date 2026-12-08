@@ -11,6 +11,7 @@ import { withGraphChange } from "./interface/region.mjs";
 import { createChip, createPip, joinTicking } from "./interface/switch_board.mjs";
 import { themeVar } from "./interface/theme.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ExecutionGateControlboardUI";
 
@@ -433,7 +434,7 @@ function createGateBoard(node) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

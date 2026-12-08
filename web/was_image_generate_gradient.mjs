@@ -13,6 +13,7 @@ import { roundHalfEven } from "./interface/python_arithmetic.mjs";
 import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onThemeChange, readTheme, themeVar, themeVarName } from "./interface/theme.mjs";
 import { appendInterfaceWidget, boundTextBoxes } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.GradientEditorUI";
 const NODE_NAMES = [
@@ -1418,22 +1419,8 @@ function attachGradientEditor(node) {
   editor.schedulePaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Gradients", "Gradient editor"],
-      name: "Show the gradient editor",
-      tooltip:
-        "Draw the gradient editor under the gradient_stops widget of Image Generate " +
-        "Gradient and Image Gradient Map. " +
-        "The widget itself is always available. This applies to nodes added after the " +
-        "setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (!NODE_NAMES.includes(nodeData?.name)) return;
 

@@ -5,9 +5,10 @@
  * how far the picture moved as rows.
  */
 
-import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.ImageReportUI";
 const SETTING_ID = "WAS.Pixels.ShowImageReport";
@@ -51,15 +52,7 @@ const UI_WIDGET_TYPE = "was_image_report";
  * @returns {boolean} True while the setting is on or cannot be read.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
 /**
@@ -91,25 +84,8 @@ function readBack(node, report) {
   }
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Pixels", "Show what a picture holds"],
-      name: "Draw the picture report",
-      tooltip:
-        "Draw the mean, the contrast, the clipped share, the size, the channels, the range "
-        + "and the entropy on Image Load and Image Preview. Image Load also reports how far "
-        + "its tensor moved from the file it read, per channel and at worst, which is what a "
-        + "colour profile conversion shows up as; a picture that moved with no conversion "
-        + "behind it is drawn in the warning colour. The nodes run the same either way. This "
-        + "applies to nodes added after the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     const id = nodeData?.name;
     if (!NODES.includes(id)) return;

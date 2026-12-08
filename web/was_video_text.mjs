@@ -4,10 +4,10 @@
  * Draws the run's figures and one frame of the result.
  */
 
-import { app } from "../../scripts/app.js";
 import { createPictureBand } from "./interface/picture_band.mjs";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.VideoTextUI";
 
@@ -32,7 +32,7 @@ const PANEL_MIN_WIDTH = 300;
 const UI_WIDGET_NAME = "was_video_text_ui";
 const UI_WIDGET_TYPE = "was_video_text";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

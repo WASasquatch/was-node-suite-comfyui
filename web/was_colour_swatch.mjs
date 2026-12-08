@@ -8,6 +8,7 @@
 import { app } from "../../scripts/app.js";
 import { parseColor, STATUS } from "./interface/colour_cell.mjs";
 import { openColourPicker } from "./interface/colour_picker.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ColourSwatch";
 const SETTING_ID = "WAS.ColourSwatch.ShowSwatch";
@@ -230,22 +231,8 @@ export function attachSwatch(node, widget) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Colour", "Show the swatch"],
-      name: "Show a colour swatch and picker",
-      tooltip:
-        "Draw the colour a widget names as a swatch on the right of its value, and open a " +
-        "colour picker when the swatch is clicked. The value stays text, so a name, a " +
-        "#RRGGBBAA with transparency, and an empty field all stay typeable.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     const names = COLOUR_WIDGETS[nodeData?.name];
     if (!names) return;

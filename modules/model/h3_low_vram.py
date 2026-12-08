@@ -16,10 +16,12 @@ from .. import log
 
 __all__ = [
     "BLOCK_SLICE",
+    "HEAD_RANGE",
     "LOW_VRAM_WRAPPER",
     "OPTIONS_KEY",
     "Options",
     "SPLITS_HEADS",
+    "TAKES_QUERY_CHUNKS",
     "configure",
     "head_groups",
     "measure",
@@ -61,6 +63,12 @@ TILE_ROWS = 128
 
 #: Attribute of a replacement attention callable naming how many head groups it attends in itself.
 SPLITS_HEADS = "was_splits_heads"
+
+#: Transformer options key holding the ``(first, stop)`` heads of an attention call made by head group.
+HEAD_RANGE = "was_h3_head_range"
+
+#: Attribute of an attention override that answers a call holding a chunk of the queries and every key.
+TAKES_QUERY_CHUNKS = "was_takes_query_chunks"
 
 
 class Options(NamedTuple):
@@ -635,7 +643,8 @@ def _attention_plan(block, attention, options, x, spans, rope_freqs, transformer
     if (attention is not None or not _plain_attention(attn)
             or (rope_freqs is not None and rope_freqs.shape[1] != x.shape[0])):
         raise _Unsupported("another node replaced the MiniMax H3 attention")
-    overridden = transformer_options.get(OVERRIDE_KEY) is not None
+    override = transformer_options.get(OVERRIDE_KEY)
+    overridden = override is not None and not getattr(override, TAKES_QUERY_CHUNKS, False)
     if overridden and options.head_chunks < 2:
         raise _Unsupported("another node set an attention override, so queries stay whole")
     heads = int(attn.heads)
@@ -719,7 +728,7 @@ def _normed_qkv(block, x, start: int, stop: int, local, shift, scale, rope_freqs
     return taken, call
 
 
-def _attend(attn, holder: list, heads: int, call: dict, transformer_options):
+def _attend(attn, holder: list, heads: int, call: dict, transformer_options, first: int = 0):
     """The model's attention over the q, k and v ``holder`` gives up, through ComfyUI's dispatch.
 
     Args:
@@ -727,7 +736,9 @@ def _attend(attn, holder: list, heads: int, call: dict, transformer_options):
         holder: A list holding one ``(q, k, v)`` triple, each ``(1, heads, tokens, head_dim)``; emptied.
         heads: Heads in the triple.
         call: Keyword arguments the model's own attention call was made with.
-        transformer_options: The model call's transformer options.
+        transformer_options: The model call's transformer options, carrying :data:`HEAD_RANGE`
+            for the length of the call.
+        first: The block's first head in the triple.
 
     Returns:
         The attention output, ``(query tokens, heads * head_dim)``.
@@ -740,8 +751,12 @@ def _attend(attn, holder: list, heads: int, call: dict, transformer_options):
         def contain(tensor):
             return tensor
     q, k, v = (contain(part) for part in holder.pop())
-    out = minimax.optimized_attention(q, k, v, heads, preferred_attention=getattr(attn, "comfy_attention", None),
-                                      transformer_options=transformer_options, **call)
+    transformer_options[HEAD_RANGE] = (int(first), int(first) + int(heads))
+    try:
+        out = minimax.optimized_attention(q, k, v, heads, preferred_attention=getattr(attn, "comfy_attention", None),
+                                          transformer_options=transformer_options, **call)
+    finally:
+        transformer_options.pop(HEAD_RANGE, None)
     return out.squeeze(0)
 
 
@@ -816,7 +831,7 @@ def _attend_in_chunks(block, x, plan, pieces, held, shift, scale, gate_msa, rope
         for index, (first, last) in enumerate(plan.heads):
             holder = [tuple(part.transpose(0, 1).unsqueeze(0) for part in groups[index].unbind(0))]
             groups[index] = None
-            outs.append(_attend(attn, holder, last - first, call, transformer_options))
+            outs.append(_attend(attn, holder, last - first, call, transformer_options, first))
             if index == 0:
                 _measure(transformer_options)
         for start, stop, local in pieces:
@@ -841,7 +856,7 @@ def _attend_in_chunks(block, x, plan, pieces, held, shift, scale, gate_msa, rope
         for first, last in plan.heads:
             holder = [tuple(tensor[:, first:last].transpose(0, 1).unsqueeze(0)
                             for tensor in (queries, keys, values))]
-            part = _attend(attn, holder, last - first, call, transformer_options)
+            part = _attend(attn, holder, last - first, call, transformer_options, first)
             if len(plan.heads) == 1:
                 mixed = part
             else:

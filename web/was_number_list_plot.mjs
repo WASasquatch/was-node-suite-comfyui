@@ -12,6 +12,7 @@ import { SERIES_TOKENS, createNumberPlot } from "./interface/number_plot.mjs";
 import { PREVIEW_STATE, executionId, nodeLocator, ownOutput } from "./interface/preview.mjs";
 import { RUN_LABELS } from "./interface/run_result.mjs";
 import { appendInterfaceWidget, graphLoading } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.NumberListPlotUI";
 const LOG_NAME = "WASNodeSuite.NumberListPlot";
@@ -187,20 +188,8 @@ function attachPlot(node) {
   repaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Number List Plot", "Plot"],
-      name: "Show the list plot",
-      tooltip:
-        "Draw the lists Number List Plot was handed on the node. This applies to nodes added "
-        + "after the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;
     const proto = nodeType.prototype;

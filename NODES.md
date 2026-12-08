@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **807** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **817** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-720 of them load in a fresh install. The other 87 wait behind a switch that starts off.
+730 of them load in a fresh install. The other 87 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 558 |
+| [Always loaded](#always-loaded) | always on | 568 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`legacy.cache`](#legacycache) | off | 2 |
@@ -41,7 +41,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-558 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+568 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
@@ -55,7 +55,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Debug](#was-suitedebug) (4)
 - [WAS Suite/Document](#was-suitedocument) (6)
 - [WAS Suite/History](#was-suitehistory) (2)
-- [WAS Suite/IO](#was-suiteio) (19)
+- [WAS Suite/IO](#was-suiteio) (21)
 - [WAS Suite/Image](#was-suiteimage) (12)
 - [WAS Suite/Image/Adjustment](#was-suiteimageadjustment) (11)
 - [WAS Suite/Image/Analyze](#was-suiteimageanalyze) (9)
@@ -72,18 +72,19 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Image/Masking](#was-suiteimagemasking) (33)
 - [WAS Suite/Image/Process](#was-suiteimageprocess) (24)
 - [WAS Suite/Image/Transform](#was-suiteimagetransform) (10)
+- [WAS Suite/Image/Vector](#was-suiteimagevector) (1)
 - [WAS Suite/Latent](#was-suitelatent) (4)
 - [WAS Suite/Latent/Generate](#was-suitelatentgenerate) (1)
 - [WAS Suite/Latent/Transform](#was-suitelatenttransform) (5)
-- [WAS Suite/Latent/Video](#was-suitelatentvideo) (31)
+- [WAS Suite/Latent/Video](#was-suitelatentvideo) (33)
 - [WAS Suite/LoRA](#was-suitelora) (1)
-- [WAS Suite/Loaders](#was-suiteloaders) (12)
+- [WAS Suite/Loaders](#was-suiteloaders) (13)
 - [WAS Suite/Logic](#was-suitelogic) (6)
 - [WAS Suite/Logic/Boolean](#was-suitelogicboolean) (16)
 - [WAS Suite/Logic/Loop](#was-suitelogicloop) (6)
 - [WAS Suite/Logic/Switch](#was-suitelogicswitch) (9)
 - [WAS Suite/Number](#was-suitenumber) (5)
-- [WAS Suite/Number/Operations](#was-suitenumberoperations) (20)
+- [WAS Suite/Number/Operations](#was-suitenumberoperations) (21)
 - [WAS Suite/Sampling](#was-suitesampling) (43)
 - [WAS Suite/Text](#was-suitetext) (14)
 - [WAS Suite/Text/Dictionary](#was-suitetextdictionary) (7)
@@ -97,6 +98,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Text/Tokens](#was-suitetexttokens) (3)
 - [WAS Suite/Three](#was-suitethree) (1)
 - [WAS Suite/Utilities](#was-suiteutilities) (11)
+- [WAS Suite/Utilities/GPU](#was-suiteutilitiesgpu) (3)
 - [WAS Suite/Workflow](#was-suiteworkflow) (1)
 
 ### WAS Suite/3D/Character
@@ -3860,6 +3862,33 @@ Load a numbered image sequence from a folder as one batch, in filename order, re
 
 </details>
 
+<a id="node-wasloadsvg"></a>
+<details>
+<summary><b>Load SVG</b></summary>
+
+Reads an .svg file as its markup and as a picture drawn at the size asked for, for editing the markup as text or for using a vector drawing as an image. The menu covers input, output, temp and the folders under paths.allow_read.
+
+| | |
+|---|---|
+| Node id | `WASLoadSVG` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `svg_file` | `COMBO,STRING` | Yes |  |  | The .svg to read: `logo.svg` in input, `logo_00001_.svg [output]` from Save SVG. A wired path, such as `E:\images\cat.png`, works too. |
+| `width` | `INT` | Yes | 1024 |  | Width of the drawn picture in pixels: `1024` draws it 1024 wide. |
+| `height` | `INT` | Yes | 0 |  | Height in pixels: `0` = from the drawing's own proportions; any other value draws it fitted and centred inside that box. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `image` | `IMAGE` | The drawing as a picture, transparent parts on white. |
+| `svg` | `STRING` | The file's markup, unchanged. |
+
+</details>
+
 <a id="node-wasloadtextbatch"></a>
 <details>
 <summary><b>Load Text Batch</b></summary>
@@ -4092,6 +4121,27 @@ Check whether a file or folder is on disk before anything reads or writes it, wi
 | `modified_epoch` | `FLOAT` | When it last changed, in seconds since 1970, as 1755864000.0. 0.0 when nothing is there. Feed two of these to Compare to tell which of a source and a cache is the newer. |
 | `modified` | `STRING` | The same moment in local time, as '2026-08-22 11:57:03'. Empty when nothing is there. For reading and for naming a file; compare modified_epoch instead of this. |
 | `resolved` | `STRING` | The absolute path that was probed. Empty for an empty path and for a path outside the folders this pack may read, which is not probed; the log then names the permitted folders and the config key that would allow it. |
+
+</details>
+
+<a id="node-wassavesvg"></a>
+<details>
+<summary><b>Save SVG</b></summary>
+
+Writes SVG markup to numbered .svg files, named from filename_prefix, in the output folder or another folder the pack may write to. A list of SVGs, such as Image to SVG's answer for a batch, writes one file each.
+
+| | |
+|---|---|
+| Node id | `WASSaveSVG` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `svg` | `STRING` | Yes |  |  | The markup to save, as `<svg viewBox="0 0 64 64">...</svg>` from Image to SVG's svg. A list writes one file per SVG. |
+| `root` | `COMBO` | Yes |  |  | Which folder the files land in: ComfyUI's own 'output' or 'temp', or any folder added under paths.allow_write in config.yaml. |
+| `filename_prefix` | `STRING` | Yes | svg/ComfyUI |  | Folders and name below root: `svg/logo` writes svg/logo_00001_.svg, then _00002_. |
 
 </details>
 
@@ -10084,6 +10134,41 @@ Scale pictures to a total pixel count with their shape kept and both sides on a 
 
 </details>
 
+### WAS Suite/Image/Vector
+
+<a id="node-wasimagetosvg"></a>
+<details>
+<summary><b>Image to SVG</b></summary>
+
+Redraws each picture as editable SVG markup with Unlimited-SVG, and draws that markup back to a picture the size of the source. Diagrams, logos, icons and illustrations come out cleanest. A batch gives one SVG per frame.
+
+| | |
+|---|---|
+| Node id | `WASImageToSVG` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `UNLIMITED_SVG_MODEL` | Yes |  |  | The Unlimited-SVG model from Image to SVG Model Loader. |
+| `image` | `IMAGE` | Yes |  |  | The picture to redraw. Transparent parts are laid on white; each frame of a batch is redrawn on its own. |
+| `max_tokens` | `INT` | Yes | 16384 |  | Most tokens the markup may take: `4096` = a simple icon; `16384` = a detailed illustration; `30000` = the most the model was trained for. Longer takes longer. |
+| `temperature` | `FLOAT` | Yes | 0.0 |  | `0` = always the likeliest token, the same markup every run; `0` to `0.3` = CAD, diagrams, charts, logos; `0.5` to `0.8` = photos and natural scenes, which avoids repeating loops. |
+| `top_p` | `FLOAT` | Yes | 1.0 |  | When temperature is above 0: `1.0` = sample from every token; `0.9` = only from the likeliest that make up 90% of the chance. |
+| `seed` | `INT` | Yes | 0 |  | Seed for sampling when temperature is above 0. Frame n of a batch uses seed + n. |
+| `close_truncated` | `BOOLEAN` | Yes | True |  | `true` = markup cut off by max_tokens has its open tags closed and is kept; `false` = the run stops with an error instead. |
+| `cuda_graphs` | `BOOLEAN` | Yes | True |  | `true` = each token is replayed as a captured CUDA graph on an NVIDIA GPU, the fast path; `false` = every token is launched step by step, slower, for a driver that refuses graphs. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `image` | `IMAGE` | Each SVG drawn back to a picture the size of its frame, transparent parts on white. |
+| `svg` | `STRING` | The SVG markup, one per frame, for Save SVG or any text node. |
+| `report` | `STRING` | One line per frame: tokens written, whether the markup finished or was closed, seconds, tokens per second and which drawer drew it. |
+
+</details>
+
 ### WAS Suite/Latent
 
 <a id="node-blend-latents"></a>
@@ -10489,6 +10574,36 @@ Start a Kandinsky 6 text-to-video clip: empty video and sound of one duration, w
 
 </details>
 
+<a id="node-wash3anchorframe"></a>
+<details>
+<summary><b>H3 Anchor Frame</b></summary>
+
+Hold the clip's first frame at the start of every later window of a MiniMax H3 extend loop and draw attention toward it, so each new piece keeps the opening's cast, look and light. Place it between H3 Extend Window or H3 Pin Video and the sampler, and feed the guider its model.
+
+| | |
+|---|---|
+| Node id | `WASH3AnchorFrame` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 model this pass samples with, after any patch. |
+| `window` | `LATENT` | Yes |  |  | The window this pass samples, from H3 Extend Window or H3 Pin Video. |
+| `clip` | `LATENT` | Yes |  |  | The clip so far, the latent H3 Extend Window continues, from the loop's value. |
+| `anchor_attention` | `FLOAT` | Yes | 20.0 |  | Weight on the anchor frame against the carried frames: `1` = frame held only; `20` = default, a strong pull toward the opening's look; `10` = gentler. |
+| `blocks` | `STRING` | Yes | 31-33, 36-44, 47 |  | Blocks the attention weight acts in, as `31-33, 36-44, 47`, the blocks that carry light. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model drawing attention to the anchor, for the guider. |
+| `window` | `LATENT` | The window with the anchor in its first row, for the sampler. |
+| `report` | `STRING` | What the pass anchored, or that it passed through. |
+
+</details>
+
 <a id="node-wash3control"></a>
 <details>
 <summary><b>H3 Control</b></summary>
@@ -10654,6 +10769,11 @@ Decode a MiniMax H3 clip from an extend loop one scene at a time into a frame ca
 | `frame_rate` | `FLOAT` | Yes | 24.0 |  | Frames per second the clip plays at, as `24`, the rate H3 renders at, or `23.976` or `30`. The sound keeps its own length at any rate. |
 | `audio_vae` | `VAE` | No |  |  | The H3 audio VAE, for decoding the latent's audio half. Left empty, with no sound on audio, the clip is silent. |
 | `audio` | `AUDIO` | No |  |  | The clip's own sound, such as Load Video's audio, laid under the frames as it is in place of the latent's audio half. Empty because the file is silent, the latent's audio half is used. |
+| `crop_x` | `INT` | No | 0 |  | Left edge of the area kept from each frame: `0` = the frame's left edge. |
+| `crop_y` | `INT` | No | 0 |  | Top edge of the area kept from each frame: `0` = the top; `448` = below a 448 pixel strip, such as a side-by-side canvas's source. |
+| `crop_width` | `INT` | No | 0 |  | Width of the area kept: `0` = out to the right edge. |
+| `crop_height` | `INT` | No | 0 |  | Height of the area kept: `0` = down to the bottom edge. |
+| `frame_limit` | `INT` | No | 0 |  | Frames written at most: `0` = every frame; `1001` = the first 1001, such as a source clip's length when the last pass ran past its end. |
 
 **Outputs**
 
@@ -10791,6 +10911,40 @@ Read a MiniMax H3 clip that H3 Save Clip wrote, whole or as it stood when any sc
 | `latent` | `LATENT` | The clip with its scene records, for While Loop Open's or For Loop Open's value_1, or for a decode. |
 | `next_index` | `INT` | Loop index of the first scene still to render, from `0`: `2` after up_to_scene `2`, the scene count for the whole clip. Wire into For Loop Open's start, or add it to a While Loop Open's index. |
 | `report` | `STRING` | Scenes, frames and seconds read, and the frames each scene spans. |
+
+</details>
+
+<a id="node-wash3pinvideo"></a>
+<details>
+<summary><b>H3 Pin Video</b></summary>
+
+Hold a source video in one area of every window a MiniMax H3 extend loop samples, such as the original clip in the top strip of a side-by-side canvas, so the sampler redraws only the rest of the frame while following its motion. Place it between H3 Extend Window and the sampler.
+
+| | |
+|---|---|
+| Node id | `WASH3PinVideo` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `window` | `LATENT` | Yes |  |  | The window this pass samples, from H3 Extend Window. Its place on the finished clip picks the video's frames; a latent with no place reads from frame 0. |
+| `vae` | `VAE` | Yes |  |  | The H3 video VAE, which encodes the held frames. |
+| `video` | `VIDEO,IMAGE` | Yes |  |  | The source: a VIDEO, such as Load Video's video output, read one window at a time at 24 fps; or a whole IMAGE batch at 24 fps. Frame 0 lines up with the clip's frame 0; past its end the last frame holds. |
+| `x` | `INT` | Yes | 0 |  | Left edge of the video on the canvas in pixels, as `342` to centre a 788 wide video on a 1472 wide canvas. |
+| `y` | `INT` | Yes | 0 |  | Top edge of the video on the canvas in pixels: `0` = the top strip. The held area runs out to whole 16 pixel cells. |
+| `width` | `INT` | Yes | 0 |  | Width the video is held at: `0` = its own; `788` = a 788 wide box. |
+| `height` | `INT` | Yes | 0 |  | Height the video is held at: `0` = its own; `444` = a 444 high box. |
+| `fit` | `COMBO` | Yes | fill and crop | `fit and pad`, `fill and crop`, `stretch`, `crop or pad` | How a frame meets width and height: `fill and crop` fills the box and trims the overhang, which also drops letterbox bars; `fit and pad` keeps the whole frame on black. |
+| `divider` | `INT` | Yes | 0 |  | White line drawn across the canvas under the video, in pixels: `0` = none; `4` = a thin split line, as a side-by-side prompt that names one expects. |
+| `mask` | `MASK` | No |  |  | Canvas-sized area to hold: `0` = held as laid out, the video on black; `1` = redrawn. Unwired = the video's own area. Hold a whole top strip so its black sides stay black. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `window` | `LATENT` | The window with the video held, for the sampler's latent input. |
+| `report` | `STRING` | Which frames of the video the window holds, and where. |
 
 </details>
 
@@ -12045,6 +12199,31 @@ A MiniMax H3 Image VAE that encodes as usual and decodes through a Steppe transl
 | Name | Type | What it is |
 |---|---|---|
 | `vae` | `VAE` | The H3 Image VAE, decoding through FLUX.2. |
+
+</details>
+
+<a id="node-wasunlimitedsvgloader"></a>
+<details>
+<summary><b>Image to SVG Model Loader</b></summary>
+
+Loads Unlimited-SVG, the model Image to SVG redraws pictures with as editable SVG. The checkpoint and its tokenizer.json are read from ComfyUI/models/svg, and download on first use with features.network on.
+
+| | |
+|---|---|
+| Node id | `WASUnlimitedSVGLoader` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_name` | `COMBO,STRING` | Yes |  |  | From ComfyUI/models/svg: `unlimited_svg_bf16.safetensors` = the released 6.7 GB checkpoint, with tokenizer.json beside it. Fetched with features.network on. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
+| `dtype` | `COMBO` | Yes | auto | `auto`, `bfloat16`, `float16`, `float32` | Weight type: `auto` = bfloat16 where the GPU computes in it, float32 otherwise; `float16` = half the memory of float32 on a GPU without bfloat16. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `UNLIMITED_SVG_MODEL` | The loaded model, for Image to SVG's model input. |
 
 </details>
 
@@ -13657,6 +13836,43 @@ Measure an image, or a given width and height, and report its shape: the ratio a
 
 </details>
 
+<a id="node-wasimagesizestats"></a>
+<details>
+<summary><b>Image Size Stats</b></summary>
+
+Measure an image or a batch of frames: width, height, frame count, channels, longest and shortest side, pixel count, megapixels, aspect ratio, orientation and, at a frame rate, how long the frames play. Each figure leaves on its own socket to size a latent, a resize, a crop or a loop.
+
+| | |
+|---|---|
+| Node id | `WASImageSizeStats` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `image` | `IMAGE` | Yes |  |  | The picture or frames to measure; nothing about them is changed. |
+| `fps` | `FLOAT` | Yes | 24.0 |  | Frames a second the batch plays at, for duration: `24` = film; `25` = PAL; `30` = most phone video. Changes no other output. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `width` | `INT` | Width of each frame in pixels, as `1920`. |
+| `height` | `INT` | Height of each frame in pixels, as `1080`. |
+| `batch_size` | `INT` | Frames in the batch: `1` = a single picture; `121` = a 121-frame clip. |
+| `channels` | `INT` | Channels per pixel: `3` = RGB; `4` = RGB with alpha; `1` = greyscale. |
+| `longest_side` | `INT` | The larger of width and height, as `1920` for 1920x1080, for a resize to a longest edge. |
+| `shortest_side` | `INT` | The smaller of width and height, as `1080` for 1920x1080. |
+| `pixels` | `INT` | Pixels in one frame, width times height, as `2073600` for 1920x1080. |
+| `megapixels` | `FLOAT` | Pixels in one frame in millions, as `2.07` for 1920x1080. |
+| `aspect_ratio` | `FLOAT` | Width divided by height: `1.778` = 16:9; `1.0` = square; `0.5625` = 9:16. |
+| `orientation` | `STRING` | `landscape`, `portrait` or `square`, ready for a prompt or a file name. |
+| `has_alpha` | `BOOLEAN` | `true` where the frames carry a fourth, alpha channel. |
+| `duration` | `FLOAT` | Seconds the frames play at fps, as `5.04` for 121 frames at 24. |
+| `summary` | `STRING` | Every figure on one line, as `1920x1080 16:9 landscape, 2.07 MP, 121 frames, RGB`. |
+
+</details>
+
 <a id="node-image-size-to-number"></a>
 <details>
 <summary><b>Image Size to Number</b></summary>
@@ -14709,7 +14925,7 @@ Read the trained step times of the PTD file a MiniMax H3 model carries, for Samp
 <details>
 <summary><b>H3 Reference Token Prune</b></summary>
 
-Make MiniMax H3 skip the parts of its reference videos and pictures that repeat: patches that stay the same from frame to frame, and flat areas such as a plain backdrop or letterbox bars. Steps run faster and lighter the more of a reference holds still. The map shows what is kept.
+Make MiniMax H3 skip the parts of its reference videos and pictures that repeat, such as a still background, a plain backdrop or letterbox bars, and optionally work out the rest once and reuse it on later steps. Steps run faster the more of a reference holds still. The map shows what is kept.
 
 | | |
 |---|---|
@@ -14724,14 +14940,16 @@ Make MiniMax H3 skip the parts of its reference videos and pictures that repeat:
 | `flat_threshold` | `FLOAT` | Yes | 0.1 |  | How alike a patch and all its neighbours must be to count as flat: `0` = keep flat areas whole; `0.1` = default, plain colour only; `0.3` = soft gradients and blur too. |
 | `references` | `COMBO` | Yes | videos and pictures | `videos and pictures`, `videos`, `pictures` | `videos and pictures` = default, both pruned; `videos` or `pictures` = that kind alone. A picture loses only flat areas. First and last frames are never pruned. |
 | `anchor_spacing` | `INT` | Yes | 4 |  | Flat areas keep one patch in this many each way: `4` = default, 1 in 16; `1` = all of them; `8` = 1 in 64. |
+| `cache_references` | `BOOLEAN` | Yes | True |  | `true` = default, kept reference tokens are worked out on the first step and reused after, about 1.4 GB of system memory per 1000 tokens; `false` = every step. Works with Sparse Attention's spark; ignored with its other methods, Scene Attention or Spectrum Forecast. |
+| `refresh_steps` | `INT` | Yes | 0 |  | With cache_references on, steps between the ones that work the reference tokens out again: `0` = default, the first step only; `4` = every fourth step, closer to uncached and slower. |
 | `conditioning` | `CONDITIONING` | No |  |  | The positive prompt carrying the references, to draw the map and count the tokens before sampling. Unwired = no map; pruning is the same. |
 
 **Outputs**
 
 | Name | Type | What it is |
 |---|---|---|
-| `model` | `MODEL` | The model sampling without the dropped reference tokens, for a guider or sampler. |
-| `report` | `STRING` | Reference tokens kept and dropped, per reference, or the settings when no conditioning is wired. |
+| `model` | `MODEL` | The model sampling without the dropped reference tokens, and with the kept ones reused when cache_references is on, for a guider or sampler. |
+| `report` | `STRING` | Reference tokens kept and dropped, per reference, and the system memory the cache takes, or the settings when no conditioning is wired. |
 
 </details>
 
@@ -18072,6 +18290,7 @@ Wait a set number of seconds, then hand whatever is wired in straight back out, 
 | | |
 |---|---|
 | Node id | `WASSleep` |
+| Output node | Yes, it runs even with nothing wired after it |
 
 **Inputs**
 
@@ -18113,6 +18332,103 @@ Read one widget off another node in the graph as text, so a filename, caption or
 |---|---|---|
 | `string` | `STRING` | What the widget holds, written out: 42, 8.0, true, dpmpp_2m, or a whole prompt. Feed it to a filename prefix, a text join, or anything else taking a STRING. |
 | `found` | `BOOLEAN` | true when the widget was read, false when default stood in for it. Wire it into a switch where a stand-in must be handled differently, since the string alone cannot tell the two apart. |
+
+</details>
+
+### WAS Suite/Utilities/GPU
+
+<a id="node-wasgpuprobe"></a>
+<details>
+<summary><b>GPU Probe</b></summary>
+
+Read a graphics card at this point in the run: its name and index, temperature, load, power, clocks, memory in use and the models ComfyUI holds loaded with their sizes. Wire after to take the reading once a stage has finished; it reads fresh on every queue.
+
+| | |
+|---|---|
+| Node id | `WASGPUProbe` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `gpu` | `INT` | Yes | -1 |  | -1 = the card ComfyUI computes on; 0, 1, ... = that card, numbered as nvidia-smi numbers them. A card ComfyUI does not use reports no loaded models. |
+| `after` | `*` | No |  |  | Anything: an image, a latent, a model. The reading waits for it, so wiring a sampler's latent here reads the card once sampling is done. Leave it unwired to read when the run starts. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `name` | `STRING` | The card's product name, as NVIDIA GeForce RTX 4090. |
+| `index` | `INT` | The card's number as nvidia-smi and CUDA_VISIBLE_DEVICES count it, as 0. -1 where no driver answers. |
+| `temperature` | `INT` | Degrees Celsius on the graphics die, as 41. Wire it into GPU Thermal Wait's idle_temperature from a probe at the start of a run to cool back to where the card began. 0 where no sensor answers. |
+| `vram_used` | `FLOAT` | Gigabytes in use on the card by every program, ComfyUI included, as 18.42. |
+| `vram_total` | `FLOAT` | Gigabytes the card holds, as 23.99. |
+| `vram_allocated` | `FLOAT` | Gigabytes ComfyUI holds on the card right now, its loaded model weights included, as 11.90. vram_used minus this is cache, other programs and the driver. |
+| `report` | `STRING` | Every reading as lines of text, one line per loaded model at the end. Drawn on the node; wire it to Display Any or Text Save to keep it. |
+
+</details>
+
+<a id="node-wasgputhermalwait"></a>
+<details>
+<summary><b>GPU Thermal Wait</b></summary>
+
+Hold a run until the graphics card has cooled to around its idle temperature, then hand whatever is wired in straight back out. Put it between long renders or batches so each starts cool; the panel traces the temperature as it falls.
+
+| | |
+|---|---|
+| Node id | `WASGPUThermalWait` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `idle_temperature` | `INT` | Yes | 0 |  | 0 = work it out: the coolest reading since ComfyUI started, else wherever the cooling curve levels off; 45 = cool to 45 C. Wire GPU Probe's temperature from the start of a run to cool back to where the card began. |
+| `threshold` | `FLOAT` | Yes | 3.0 |  | Degrees above idle_temperature that count as cool. 0 = the exact figure, which can take minutes for the last degree; 3 = within 3 C; 10 = a quick breather. |
+| `max_wait` | `FLOAT` | Yes | 600.0 |  | Seconds to give up after and carry on: 0 = no limit; 600 = ten minutes. A card that cannot reach idle_temperature, in a hot room or busy with another program, stops here. |
+| `gpu` | `INT` | Yes | -1 |  | -1 = the card ComfyUI computes on; 0, 1, ... = that card, numbered as nvidia-smi numbers them. |
+| `passthrough` | `COMFY_MATCHTYPE_V3` | No |  |  | Anything: an image, a latent, a model. It comes back out unchanged once the card is cool, so whatever is wired after it waits. Unwired, the node needs always_run. |
+| `always_run` | `BOOLEAN` | No | False |  | `false` = wait only when something upstream ran, since a graph coming from cache has not heated the card; `true` = wait on every prompt, rerunning everything after passthrough. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `passthrough` | `COMFY_MATCHTYPE_V3` | The value that came in, unchanged, on a socket carrying its type. Empty when nothing was wired into passthrough. |
+| `waited` | `FLOAT` | Seconds spent waiting, as 84.3. 0 when the card was already cool. |
+| `temperature` | `INT` | Degrees Celsius when the wait ended, as 44. 0 where no sensor answers. |
+| `idle_temperature` | `INT` | The temperature waited for, as given or as worked out, as 42. 0 where no sensor answers. |
+
+</details>
+
+<a id="node-wasgputhermalwaitmodelhook"></a>
+<details>
+<summary><b>GPU Thermal Wait Model Hook</b></summary>
+
+Hand back the model with a temperature watch on it: whenever the graphics card reaches max_temperature during sampling, the step waits until the card has cooled to around its idle temperature, then sampling carries on. For long videos and batches on a card that runs hot; the panel traces each pause.
+
+| | |
+|---|---|
+| Node id | `WASGPUThermalWaitModelHook` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The model to sample with. It comes back with the watch on it and is otherwise unchanged. |
+| `max_temperature` | `INT` | Yes | 0 |  | 0 = 3 C under the temperature the card holds itself to (84 C on most cards, so 81 C), or 83 C where it reports none; 75 = pause at 75 C. Lower is quieter and pauses more. |
+| `idle_temperature` | `INT` | Yes | 0 |  | 0 = work it out: the coolest reading since ComfyUI started, else wherever the cooling curve levels off; 45 = cool to 45 C. Wire GPU Probe's temperature from the start of a run to cool back to where the card began. |
+| `threshold` | `FLOAT` | Yes | 3.0 |  | Degrees above idle_temperature that count as cool. 0 = the exact figure, which can take minutes for the last degree; 3 = within 3 C; 10 = a quick breather. |
+| `max_pause` | `FLOAT` | Yes | 600.0 |  | Seconds one pause lasts at most before sampling carries on regardless: 0 = no limit; 600 = ten minutes. |
+| `gpu` | `INT` | Yes | -1 |  | -1 = the card ComfyUI computes on; 0, 1, ... = that card, numbered as nvidia-smi numbers them. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model with the watch on it. Wire it to the sampler; the card is read at most once a second, which costs nothing measurable per step. |
 
 </details>
 

@@ -5,9 +5,41 @@ from __future__ import annotations
 from comfy_api.latest import io
 
 from ...modules import log
+from ...modules.compat import limits
 from ...modules.io import rooted
 
 logger = log.get_logger("nodes.h3_decode_video")
+
+
+class _LimitReached(Exception):
+    """The cache holds frame_limit frames."""
+
+
+def _area(shape, x: int, y: int, width: int, height: int) -> tuple[int, int, int, int]:
+    """The area kept from frames of one size, 0 for a width or height reaching the edge.
+
+    Args:
+        shape: The decoded frames' shape, ``(N, H, W, 3)``.
+        x: Left edge.
+        y: Top edge.
+        width: Width, 0 to the right edge.
+        height: Height, 0 to the bottom edge.
+
+    Returns:
+        ``(x, y, width, height)``.
+
+    Raises:
+        ValueError: The area reaches past the frame or holds no pixels.
+    """
+    high, wide = int(shape[1]), int(shape[2])
+    width = int(width) or wide - int(x)
+    height = int(height) or high - int(y)
+    if width <= 0 or height <= 0 or int(x) + width > wide or int(y) + height > high:
+        raise ValueError(
+            f"the crop, {width}x{height} at x {int(x)}, y {int(y)}, reaches past the {wide}x{high} "
+            f"frames the clip decodes to. Lower crop_x, crop_y, crop_width or crop_height"
+        )
+    return int(x), int(y), width, height
 
 NODE_NAME = "H3 Decode Video"
 
@@ -97,6 +129,57 @@ class H3DecodeVideo(io.ComfyNode):
                         "the file is silent, the latent's audio half is used."
                     ),
                 ),
+                io.Int.Input(
+                    "crop_x",
+                    default=0,
+                    min=0,
+                    max=limits.max_resolution(),
+                    optional=True,
+                    advanced=True,
+                    tooltip="Left edge of the area kept from each frame: `0` = the frame's left edge.",
+                ),
+                io.Int.Input(
+                    "crop_y",
+                    default=0,
+                    min=0,
+                    max=limits.max_resolution(),
+                    optional=True,
+                    advanced=True,
+                    tooltip=(
+                        "Top edge of the area kept from each frame: `0` = the top; `448` = "
+                        "below a 448 pixel strip, such as a side-by-side canvas's source."
+                    ),
+                ),
+                io.Int.Input(
+                    "crop_width",
+                    default=0,
+                    min=0,
+                    max=limits.max_resolution(),
+                    optional=True,
+                    advanced=True,
+                    tooltip="Width of the area kept: `0` = out to the right edge.",
+                ),
+                io.Int.Input(
+                    "crop_height",
+                    default=0,
+                    min=0,
+                    max=limits.max_resolution(),
+                    optional=True,
+                    advanced=True,
+                    tooltip="Height of the area kept: `0` = down to the bottom edge.",
+                ),
+                io.Int.Input(
+                    "frame_limit",
+                    default=0,
+                    min=0,
+                    max=1000000,
+                    optional=True,
+                    advanced=True,
+                    tooltip=(
+                        "Frames written at most: `0` = every frame; `1001` = the first 1001, "
+                        "such as a source clip's length when the last pass ran past its end."
+                    ),
+                ),
             ],
             outputs=[
                 io.Video.Output(
@@ -122,12 +205,13 @@ class H3DecodeVideo(io.ComfyNode):
     @classmethod
     def execute(
         cls, latent, vae, root=rooted.TEMP, name="frame_cache/h3", delete_after_save=False,
-        audio_vae=None, frame_rate=24.0, audio=None,
+        audio_vae=None, frame_rate=24.0, audio=None, crop_x=0, crop_y=0, crop_width=0,
+        crop_height=0, frame_limit=0,
     ) -> io.NodeOutput:
         """Decode every scene into a new cache and lay the sound under it.
 
         Raises:
-            ValueError: The latent is not an H3 latent.
+            ValueError: The latent is not an H3 latent, or the crop reaches past the frames.
             PathNotAllowed: root and name settle outside every permitted write folder.
         """
         import comfy.model_management
@@ -154,21 +238,44 @@ class H3DecodeVideo(io.ComfyNode):
         step = clips.progress(pieces + (1 if sound is not None or audio_vae is not None else 0))
         device = comfy.model_management.get_torch_device()
         lines = []
+        cropping = any(int(value) for value in (crop_x, crop_y, crop_width, crop_height))
+        limit = int(frame_limit or 0)
+        kept = []
         try:
-            for number, (start, stop) in enumerate(spans, 1):
-                opening = cache.frames
-                fresh = [True]
+            try:
+                for number, (start, stop) in enumerate(spans, 1):
+                    opening = cache.frames
+                    fresh = [True]
 
-                def emit(frames):
-                    cache.append(frames, scene=fresh[0], device=device)
-                    fresh[0] = False
-                    step(1)
+                    def emit(frames):
+                        if cropping:
+                            if not kept:
+                                kept.append(_area(frames.shape, crop_x, crop_y, crop_width,
+                                                  crop_height))
+                            left, top, wide, high = kept[0]
+                            frames = frames[:, top:top + high, left:left + wide]
+                        if limit:
+                            frames = frames[:max(0, limit - cache.frames)]
+                        if frames.shape[0]:
+                            cache.append(frames, scene=fresh[0], device=device)
+                            fresh[0] = False
+                        step(1)
+                        if limit and cache.frames >= limit:
+                            raise _LimitReached
 
-                h3_decode.decode_scene(vae, video, start, stop, emit)
-                lines.append(
-                    f"scene {number}: frames {opening} to {cache.frames - 1} "
-                    f"({cache.frames - opening} frames, tokens {start} to {stop - 1})"
-                )
+                    try:
+                        h3_decode.decode_scene(vae, video, start, stop, emit)
+                    finally:
+                        if cache.frames > opening:
+                            lines.append(
+                                f"scene {number}: frames {opening} to {cache.frames - 1} "
+                                f"({cache.frames - opening} frames, tokens {start} to {stop - 1})"
+                            )
+            except _LimitReached:
+                lines.append(f"stopped at the frame limit, {limit} frames")
+            if kept:
+                left, top, wide, high = kept[0]
+                lines.append(f"each frame cropped to {wide}x{high} at x {left}, y {top}")
             if sound is not None:
                 cache.add_audio(sound)
                 step(1)

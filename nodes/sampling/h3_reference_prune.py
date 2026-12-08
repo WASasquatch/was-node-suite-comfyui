@@ -34,10 +34,10 @@ class H3ReferenceTokenPrune(io.ComfyNode):
             ],
             category="WAS Suite/Sampling",
             description=(
-                "Make MiniMax H3 skip the parts of its reference videos and pictures that repeat: "
-                "patches that stay the same from frame to frame, and flat areas such as a plain "
-                "backdrop or letterbox bars. Steps run faster and lighter the more of a reference "
-                "holds still. The map shows what is kept."
+                "Make MiniMax H3 skip the parts of its reference videos and pictures that repeat, "
+                "such as a still background, a plain backdrop or letterbox bars, and optionally "
+                "work out the rest once and reuse it on later steps. Steps run faster the more of "
+                "a reference holds still. The map shows what is kept."
             ),
             inputs=[
                 io.Model.Input("model", tooltip="The MiniMax H3 model, after any LoRA or patch."),
@@ -94,37 +94,72 @@ class H3ReferenceTokenPrune(io.ComfyNode):
                         "16; `1` = all of them; `8` = 1 in 64."
                     ),
                 ),
+                io.Boolean.Input(
+                    "cache_references",
+                    default=True,
+                    tooltip=(
+                        "`true` = default, kept reference tokens are worked out on the first step and "
+                        "reused after, about 1.4 GB of system memory per 1000 tokens; `false` = every "
+                        "step. Works with Sparse Attention's spark; ignored with its other methods, "
+                        "Scene Attention or Spectrum Forecast."
+                    ),
+                ),
+                io.Int.Input(
+                    "refresh_steps",
+                    default=0,
+                    min=0,
+                    max=100,
+                    advanced=True,
+                    tooltip=(
+                        "With cache_references on, steps between the ones that work the reference "
+                        "tokens out again: `0` = default, the first step only; `4` = every fourth "
+                        "step, closer to uncached and slower."
+                    ),
+                ),
             ],
             outputs=[
                 io.Model.Output(
                     display_name="model",
-                    tooltip="The model sampling without the dropped reference tokens, for a guider or sampler.",
+                    tooltip=(
+                        "The model sampling without the dropped reference tokens, and with the "
+                        "kept ones reused when cache_references is on, for a guider or sampler."
+                    ),
                 ),
                 io.String.Output(
                     display_name="report",
-                    tooltip="Reference tokens kept and dropped, per reference, or the settings when no conditioning is wired.",
+                    tooltip=(
+                        "Reference tokens kept and dropped, per reference, and the system memory "
+                        "the cache takes, or the settings when no conditioning is wired."
+                    ),
                 ),
             ],
         )
 
     @classmethod
     def execute(cls, model, conditioning=None, motion_threshold=0.3, flat_threshold=0.1,
-                references=prune.KINDS[0], anchor_spacing=prune.ANCHOR) -> io.NodeOutput:
+                references=prune.KINDS[0], anchor_spacing=prune.ANCHOR, cache_references=True,
+                refresh_steps=0) -> io.NodeOutput:
         """Patch the model and draw the map.
 
         Raises:
             ValueError: The model is not MiniMax H3.
         """
         settings = prune.Settings(float(motion_threshold), float(flat_threshold),
-                                  int(anchor_spacing), references)
+                                  int(anchor_spacing), references, bool(cache_references), int(refresh_steps))
         patched = prune.apply(model, settings)
         found = prune.reference_latents(conditioning)
+        if settings.cache:
+            every = ("the first step" if settings.refresh < 1
+                     else f"the first step and every {settings.refresh} steps after")
+            cached = f"Cache on: reference tokens are worked out on {every} and reused between."
+        else:
+            cached = "Cache off."
         if not settings.active:
-            report = "Off: both thresholds are 0, every reference token is kept."
+            report = "Off: both thresholds are 0 and the cache is off, every reference token runs every step."
             return io.NodeOutput(patched, report)
         if not found:
             report = (
-                f"motion {settings.motion:g}, flat {settings.flat:g}, {references}. "
+                f"motion {settings.motion:g}, flat {settings.flat:g}, {references}. {cached} "
                 + ("The conditioning carries no reference pictures or videos."
                    if conditioning is not None else "Wire conditioning to see the map."))
             return io.NodeOutput(patched, report)
@@ -143,7 +178,10 @@ class H3ReferenceTokenPrune(io.ComfyNode):
             lines.append(f"{named}: {kept} of {tokens} tokens kept ({100.0 * kept / tokens:.0f}%)")
             sheets.append(prune.sheet(latent, classes, keep, f"{named}, {kept} of {tokens} tokens kept"))
         summary = f"{left} of {total} reference tokens kept, {total - left} dropped ({100.0 * (total - left) / max(1, total):.0f}%)"
-        report = "\n".join([summary] + lines)
+        if settings.cache:
+            size = prune.cache_bytes(patched.get_model_object("diffusion_model"), left)
+            cached += f" About {size / 1024 ** 3:.1f} GB of system memory per prompt, more with reference sound."
+        report = "\n".join([summary, cached] + lines)
         logger.info("%s: %s", NODE_NAME, summary)
         if not sheets:
             return io.NodeOutput(patched, report)

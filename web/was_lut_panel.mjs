@@ -13,6 +13,7 @@ import { onRunEnded } from "./interface/run_events.mjs";
 import { fetchRunResult, whenReadable } from "./interface/run_result.mjs";
 import { onThemeChange, readTheme } from "./interface/theme.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.LUTPanel";
 const SETTING_ID = "WAS.LUT.ShowInterface";
@@ -365,22 +366,8 @@ function attachLutPanel(node, withChart) {
   panel.load();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "LUT", "Show what the table is"],
-      name: "Show the LUT readout",
-      tooltip:
-        "Draw what a LUT node built on the node: its name, size and shape, whether it " +
-        "changes anything at all, and on Load LUT, LUT Blender and LUT from Lattice the " +
-        "transfer curves and a graded reference chart. This applies to nodes added after the " +
-        "setting changes.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (!NODES.includes(nodeData?.name)) return;
     const withChart = NODES_WITH_CHART.includes(nodeData?.name);

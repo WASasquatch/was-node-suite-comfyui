@@ -39,6 +39,7 @@ import { onThemeChange, readTheme, themeVar } from "./interface/theme.mjs";
 import { inputValue, isWired, sourceOf } from "./interface/upstream.mjs";
 import { appendInterfaceWidget, boundTextBoxes, graphLoading, keepOnNode } from "./interface/widget.mjs";
 import { LOOK, SANS, SCROLLBARS, SELECTED_FILL, button, createSplitter, el } from "./interface/window_kit.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.BoundingBoxEditorUI";
 const NODE_ID = "WASBoundingBoxEditor";
@@ -2395,7 +2396,7 @@ function closeWindow(node) {
   windows.get(node)?.close();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;

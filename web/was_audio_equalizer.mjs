@@ -5,12 +5,12 @@
  * The curve is computed from the same cookbook and Butterworth formulas the node runs.
  */
 
-import { app } from "../../scripts/app.js";
 import { LOG_LOW, createGraphSection, logHz, logX } from "./interface/audio_graph.mjs";
 import { drawLabel, findWidget, mountAudioPanel } from "./interface/audio_view.mjs";
 import { themeVar } from "./interface/theme.mjs";
 import { chainWidgetCallback } from "./interface/widget.mjs";
 import { button, el } from "./interface/window_kit.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.AudioEqualizer";
 const NODE_ID = "WASAudioEqualizer";
@@ -355,7 +355,7 @@ function eqEditor(node) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;

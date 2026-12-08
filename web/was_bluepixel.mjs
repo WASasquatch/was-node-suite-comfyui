@@ -4,9 +4,9 @@
  * Loaders show what they built and the scheduler its sigmas.
  */
 
-import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget, boundTextBoxes } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.BluePixelUI";
 
@@ -38,7 +38,7 @@ const PANELS = {
 const UI_WIDGET_NAME = "was_bluepixel_ui";
 const UI_WIDGET_TYPE = "was_bluepixel";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

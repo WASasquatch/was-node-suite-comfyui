@@ -4,12 +4,12 @@
  * Lists the file the node wrote, the folder it landed in, and every entry the archive holds.
  */
 
-import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 import { createListing } from "./interface/listing.mjs";
 import { fetchRunResult, fetchRunResultPage, whenReadable } from "./interface/run_result.mjs";
 import { PREVIEW_STATE } from "./interface/preview.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.SaveZip";
 const NODE = "WASSaveZip";
@@ -148,7 +148,7 @@ async function refresh(nodeId) {
   else held.panel.idle(answer.label || NOTHING_LABEL);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   async setup() {

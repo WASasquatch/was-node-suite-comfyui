@@ -534,6 +534,7 @@ class _SparseBlock:
         import torch
 
         from ..model import h3_low_vram
+        from . import h3_reference_prune
 
         start = video_start(layout, tokens)
         v = v.view(tokens, heads, HEAD_DIM)
@@ -543,10 +544,13 @@ class _SparseBlock:
         peak = 0
         for first, last in groups:
             base = _peak_start(h.device)
+            keys, values = k[0][:, first:last].contiguous(), v[:, first:last].contiguous()
+            cached = h3_reference_prune.reference_rows(options, self.layer, keys, values, first, last)
             out[:, first:last] = h3_spark.attend(
-                q[0][:, first:last].contiguous(), k[0][:, first:last].contiguous(),
-                v[:, first:last].contiguous(), start, self.setting / 100.0, persistent=_outside_graph,
-                plans=self.state.plans, plan_key=(self.layer, first, uuids))
+                q[0][:, first:last].contiguous(), keys, values, start, self.setting / 100.0,
+                persistent=_outside_graph, plans=self.state.plans, plan_key=(self.layer, first, uuids),
+                extra=cached)
+            del keys, values, cached
             peak = max(peak, _peak_since(h.device, base))
         h3_low_vram.measure(options or {}, peak)
         del q, k, v

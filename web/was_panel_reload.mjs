@@ -5,8 +5,8 @@
  * restored its run outputs.
  */
 
-import { app } from "../../scripts/app.js";
 import { beginGraphLoad, endGraphLoad } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.PanelReload";
 
@@ -16,7 +16,7 @@ const FALLBACK_MS = 400;
 
 let fallback = 0;
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   async beforeLoadGraph() {

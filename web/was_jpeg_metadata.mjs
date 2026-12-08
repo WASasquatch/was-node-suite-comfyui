@@ -6,6 +6,7 @@
  */
 
 import { app } from "../../scripts/app.js";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.JpegMetadata";
 
@@ -29,7 +30,7 @@ function parseJsonWithNonFinite(text) {
   }
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
   async setup(app) {
     const originalHandleFile = app.handleFile;

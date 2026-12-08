@@ -12,6 +12,7 @@ import { maskStoreSize, maskValueBytes } from "./interface/mask_value.mjs";
 import { EDGE, GESTURE, createRegionEditor } from "./interface/region.mjs";
 import { readableBytes } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.MaskRectAreaUI";
 const SETTING_ID = "WAS.MaskRectArea.ShowInterface";
@@ -973,24 +974,8 @@ function attachRegionEditor(node, spec) {
   editor.schedulePaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Mask Rect Area", "Region editor"],
-      name: "Show the region editor",
-      tooltip:
-        "Draw the rectangle of Mask Rect Area and Mask Rect Area (Advanced) under their " +
-        "widgets, over the mask they make. Drag the rectangle or its handles to place it, and " +
-        "use the arrow keys to nudge it. The chip in the top left switches to a brush, which " +
-        "paints into the drawn_mask widget and joins the rectangle in whichever way " +
-        "drawn_combine names. The widgets themselves are always available. This applies to " +
-        "nodes added after the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     const spec = SPECS.get(nodeData?.name);
     if (!spec) return;

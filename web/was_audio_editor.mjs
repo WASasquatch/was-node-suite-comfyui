@@ -5,7 +5,6 @@
  * Play sounds the edit before the node runs.
  */
 
-import { app } from "../../scripts/app.js";
 import {
   curveGain,
   drawEnvelope,
@@ -18,6 +17,7 @@ import {
 import { appendEntry, listEntries, parseRegion, replaceEntry, withoutEntry } from "./interface/audio_text.mjs";
 import { chainWidgetCallback } from "./interface/widget.mjs";
 import { button, setDisabled } from "./interface/window_kit.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.AudioEditor";
 const NODE_ID = "WASAudioEditor";
@@ -289,7 +289,7 @@ function editorControls(bar, panel) {
   bar.append(trim, cut, reset);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;

@@ -8,6 +8,7 @@
 import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.LayersReport";
 const LOG_NAME = "WASNodeSuite.LayersReport";
@@ -64,22 +65,8 @@ function enabled() {
   return true;
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Layers", "Show what an edit did"],
-      name: "Show the layer stack report",
-      tooltip:
-        "Draw the canvas size, the layer count and what the edit changed on the node itself. " +
-        "Covers the stack edits and the layer effects. This applies to nodes added after the " +
-        "setting changes.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (!NODES.includes(nodeData?.name)) return;
 

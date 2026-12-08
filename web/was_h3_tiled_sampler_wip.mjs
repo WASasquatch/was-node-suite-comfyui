@@ -5,10 +5,10 @@
  * of its own beside the image the sampler's step previews draw in.
  */
 
-import { app } from "../../scripts/app.js";
 import { createPictureBand } from "./interface/picture_band.mjs";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.H3TiledSamplerWIPUI";
 const NODE_ID = "WASH3TiledSamplerWIP";
@@ -28,7 +28,7 @@ const EMPTY_LABEL = "run the node once to see where the tiles sit";
 const UI_WIDGET_NAME = "was_h3_tiled_sampler_wip_ui";
 const UI_WIDGET_TYPE = "was_h3_tiled_sampler_wip";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

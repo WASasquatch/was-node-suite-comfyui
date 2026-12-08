@@ -5,9 +5,9 @@
  * and caption.
  */
 
-import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget, boundTextBoxes } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.Fibo2UI";
 
@@ -32,7 +32,7 @@ const PANELS = {
 const UI_WIDGET_NAME = "was_fibo2_ui";
 const UI_WIDGET_TYPE = "was_fibo2";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

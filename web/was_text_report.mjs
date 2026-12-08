@@ -5,10 +5,10 @@
  * texts it published, such as what a replace changed or which captions were flagged.
  */
 
-import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget, boundTextBoxes } from "./interface/widget.mjs";
 import { LOOK } from "./interface/window_kit.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.TextReport";
 
@@ -40,7 +40,9 @@ const PANELS = {
   WASLoadPackedTextEncoder: [280, "run to see what it carries", {}],
   WASSavePackedTextEncoder: [200, "run to pack the encoder", {}],
   "Image Aspect Ratio": [300, "run to match the picture's shape", { unit: "%" }],
+  WASImageSizeStats: [260, "run to measure the picture", {}],
   WASH3AdSpotPrompt: [360, "run to assemble the prompt", {}],
+  WASUnlimitedSVGLoader: [220, "run to load the model", {}],
 };
 
 /**
@@ -133,7 +135,7 @@ function createTallySketch(bars) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

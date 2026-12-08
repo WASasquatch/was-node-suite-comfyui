@@ -105,6 +105,25 @@ read through `extra_model_paths.yaml` only where a root carries an entry under t
 Each file is fetched by the first run that picks it with `features.network: true`. The upscaler
 weights are MIT, TensorForger.
 
+## Unlimited-SVG
+
+**Image to SVG Model Loader** reads two files from `ComfyUI/models/svg`, or from a folder listed
+under the key `svg` in `extra_model_paths.yaml`.
+
+| File | Goes in | Size | Download |
+|---|---|--:|---|
+| `unlimited_svg_bf16.safetensors` | `ComfyUI/models/svg` | 6.7 GB | `model-00001-of-000001.safetensors` in [baidu/Unlimited-SVG](https://huggingface.co/baidu/Unlimited-SVG/tree/b639846504cd82058351bd2db65da17c4a848b6c), saved under this name |
+| `tokenizer.json` | Beside the checkpoint | 10 MB | The same repository |
+
+Both are fetched at commit `b639846` by the first run that picks the checkpoint with
+`features.network: true`. The weights are MIT, Baidu.
+
+| Trouble | Cause |
+|---|---|
+| `The Unlimited-SVG checkpoint ... was not found` | Nothing in `models/svg` and `features.network` off. Turn it on, or place the file and press **R** |
+| `Unlimited-SVG needs tokenizer.json` | The checkpoint is there and the tokenizer is not. Place `tokenizer.json` beside it |
+| `is not an Unlimited-SVG checkpoint` | The file in the menu is another model |
+
 ## Image Library Search
 
 Text and picture models go in `ComfyUI/models/LLM/<owner>/<name>`, one folder per model,

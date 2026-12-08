@@ -5,10 +5,10 @@
  * the model's before it. Facts below.
  */
 
-import { app } from "../../scripts/app.js";
 import { createPictureBand } from "./interface/picture_band.mjs";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.Model3DReport";
 
@@ -63,7 +63,7 @@ const EMPTY_LABEL = "run the node to see the model's figures";
 const UI_WIDGET_NAME = "was_model3d_report_ui";
 const UI_WIDGET_TYPE = "was_model3d_report";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

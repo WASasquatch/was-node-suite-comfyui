@@ -5,8 +5,8 @@
  */
 // Every widget is saved and sent whether it is drawn or not.
 
-import { app } from "../../../scripts/app.js";
 import { growSockets } from "../interface/grow_sockets.mjs";
+import { registerExtension } from "../interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ThreeModuleUI";
 const ROUTE = "/was/threejs/api/module";
@@ -150,7 +150,7 @@ async function present(node) {
   node.setDirtyCanvas(true, true);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
   async nodeCreated(node) {
     if (!NODE_NAMES.includes(node.comfyClass ?? node.type)) return;

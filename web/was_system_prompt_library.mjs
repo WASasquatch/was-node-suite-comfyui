@@ -17,6 +17,7 @@ import {
   FIELD, LABEL, LOOK, SANS, SCROLLBARS, SELECTED_FILL, button, createSplitter, el, field, focusRing, pill,
   setDisabled, textBox,
 } from "./interface/window_kit.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.SystemPromptLibrary";
 const SETTING_ID = "WAS.SystemPromptLibrary.ShowPicker";
@@ -1961,22 +1962,8 @@ function attachPicker(node) {
   loadLibrary(false);
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "System prompt library", "Picker"],
-      name: "Show the system prompt library on the node",
-      tooltip:
-        "Draw the library on Load System Prompt: search, folders, model families and the chosen "
-        + "prompt's text, in place of its menu. The node runs the same either way. This applies "
-        + "to nodes added after the setting changes.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   setup() {
     // A run that starts Save System Prompt refreshes every picker once the next node starts or
     // the run ends.

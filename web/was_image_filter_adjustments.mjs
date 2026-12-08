@@ -16,6 +16,7 @@ import { ICON } from "./interface/icons.mjs";
 import { roundHalfEven } from "./interface/python_arithmetic.mjs";
 import { onNodeDone } from "./interface/run_events.mjs";
 import { chainWidgetCallback } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.FilterAdjustmentsUI";
 const NODE_NAME = "Image Filter Adjustments";
@@ -862,21 +863,8 @@ function attachPreview(node) {
   surface.schedulePaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Image Filter Adjustments", "Preview"],
-      name: "Show the adjustments preview",
-      tooltip:
-        "Draw the input and the adjusted result under the widgets of Image Filter "
-        + "Adjustments. The widgets themselves are always available. This applies to nodes "
-        + "added after the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_NAME) return;
 

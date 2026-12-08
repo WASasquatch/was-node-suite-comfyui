@@ -17,6 +17,7 @@ import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onRunEnded } from "./interface/run_events.mjs";
 import { onThemeChange, readTheme } from "./interface/theme.mjs";
 import { appendInterfaceWidget, chainWidgetCallback, graphLoading, keepOnNode } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.AudioOverdub";
 const NODE_ID = "WASAudioOverdub";
@@ -1063,7 +1064,7 @@ function createOverdubPanel(node) {
   return panel;
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;

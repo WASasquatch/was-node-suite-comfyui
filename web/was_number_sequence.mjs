@@ -27,6 +27,7 @@ import {
   chainWidgetCallback,
   graphLoading,
 } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.NumberSequenceUI";
 const LOG_NAME = "WASNodeSuite.NumberSequence";
@@ -433,21 +434,8 @@ function attachPlot(node) {
 
 foldedOnPlacing(NODE_ID, (definition) => foldedByMode(definition, "mode", BY_MODE));
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Number Sequence", "Plot"],
-      name: "Show the sequence plot",
-      tooltip:
-        "Draw the list Number Sequence builds on the node, with its values dragged into place. "
-        + "The widgets are always available. This applies to nodes added after the setting "
-        + "changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;
     const proto = nodeType.prototype;

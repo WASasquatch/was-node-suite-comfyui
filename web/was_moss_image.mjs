@@ -2,9 +2,9 @@
  * The report drawn on MOSS-Image Compile Prompt: what the draft was, its caption and its boxes.
  */
 
-import { app } from "../../scripts/app.js";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget, boundTextBoxes } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.MOSSImageUI";
 
@@ -22,7 +22,7 @@ const PANELS = {
 const UI_WIDGET_NAME = "was_moss_image_ui";
 const UI_WIDGET_TYPE = "was_moss_image";
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {

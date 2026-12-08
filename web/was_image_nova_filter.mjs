@@ -27,6 +27,7 @@ import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onNodeDone } from "./interface/run_events.mjs";
 import { onThemeChange, readTheme } from "./interface/theme.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.NovaFilterUI";
 const NODE_NAME = "Image Nova Filter";
@@ -1084,21 +1085,8 @@ function attachNovaFilter(node) {
   repaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Image Nova Filter", "Nova preview"],
-      name: "Show the nova preview",
-      tooltip:
-        "Draw the before and after picture and the tone curve under the widgets of Image " +
-        "Nova Filter. The widgets themselves are always available. This applies to nodes " +
-        "added after the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_NAME) return;
 

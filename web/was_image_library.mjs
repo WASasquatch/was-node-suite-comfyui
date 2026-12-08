@@ -5,7 +5,6 @@
  */
 
 import { api } from "../../scripts/api.js";
-import { app } from "../../scripts/app.js";
 import { findWidget, writeWidget } from "./interface/audio_view.mjs";
 import { CARD_LOOK } from "./interface/card.mjs";
 import { executionId, nodeForExecutionId } from "./interface/preview.mjs";
@@ -15,6 +14,7 @@ import { themeVar } from "./interface/theme.mjs";
 import { setWidgetHidden } from "./interface/visibility.mjs";
 import { appendInterfaceWidget, chainWidgetCallback, keepOnNode } from "./interface/widget.mjs";
 import { LOOK, SANS, createSplitter } from "./interface/window_kit.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ImageLibrary";
 const NODE_ID = "WASImageLibrarySearch";
@@ -650,7 +650,7 @@ async function isWaiting(node) {
   }
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
 
   async setup() {

@@ -14,6 +14,7 @@ import { LABELS, PREVIEW_STATE } from "./interface/preview.mjs";
 import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onThemeChange, readTheme } from "./interface/theme.mjs";
 import { appendInterfaceWidget, boundTextBoxes } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ZipSaveUI";
 const NODE_NAME = "WASZipSave";
@@ -1355,22 +1356,8 @@ function attachFilePicker(node) {
   picker.schedulePaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Zip Save", "File browser"],
-      name: "Show the source file picker",
-      tooltip:
-        "Draw the input, output and temp folders under the widgets of Zip Save, with a tick "
-        + "against each file the archive will hold. The files box itself is always available "
-        + "and holds the same lines either way. This applies to nodes added after the setting "
-        + "changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_NAME) return;
 

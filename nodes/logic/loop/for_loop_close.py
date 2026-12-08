@@ -311,8 +311,9 @@ class ForLoopClose(io.ComfyNode):
         running = (
             f"Running iteration {completed + 1}, {frames} of {target_frames} frame(s)."
             if mode == "total_frames"
-            else f"Running iteration {completed} of {iterations}."
+            else f"Running iteration {completed + 1} of {iterations}."
         )
+        counts["iteration"] = completed + 1
         loop_readout.publish_iteration(readout_id, running, counts, slots)
 
         graph, end_node = loop_expand.clone_iteration(

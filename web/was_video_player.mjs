@@ -16,6 +16,7 @@ import { withGraphChange } from "./interface/region.mjs";
 import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onThemeChange, readTheme } from "./interface/theme.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.VideoPlayerUI";
 const NODE_NAMES = ["WASLoadVideo", "WASLoadVideoUpload"];
@@ -1416,22 +1417,8 @@ function attachVideoPlayer(node) {
   player.schedulePaint();
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Load Video", "Timeline editor"],
-      name: "Show the video timeline",
-      tooltip:
-        "Play the chosen video on Load Video and Load Video (Upload), and drag the two "
-        + "handles over the strip to set start and end. Those widgets are always available on "
-        + "their own. This applies to nodes added after the setting changes, so a reload shows "
-        + "it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (!NODE_NAMES.includes(nodeData?.name)) return;
 

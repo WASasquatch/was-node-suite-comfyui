@@ -10,6 +10,8 @@ import { onNodeFinished } from "./interface/run_events.mjs";
 import { fetchRunResult, whenReadable } from "./interface/run_result.mjs";
 import { createTimeSpanPanel } from "./interface/time_span.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
+import { settingOn } from "./interface/settings.mjs";
 
 const EXT_NAME = "WASNodeSuite.ThreeRenderTimeline";
 const SETTING_ID = "WAS.ThreeRender.ShowTimeline";
@@ -43,15 +45,7 @@ const PANEL_MIN_WIDTH = 260;
  * @returns {boolean} The setting, true where it has never been set.
  */
 function enabled() {
-  try {
-    const value = app?.extensionManager?.setting?.get?.(SETTING_ID);
-    if (typeof value === "boolean") return value;
-    const legacy = app?.ui?.settings?.getSettingValue?.(SETTING_ID);
-    return typeof legacy === "boolean" ? legacy : true;
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read ${SETTING_ID}:`, error);
-    return true;
-  }
+  return settingOn(SETTING_ID, true, EXT_NAME);
 }
 
 /**
@@ -152,24 +146,8 @@ function spanAccessor(node) {
   };
 }
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Three.js", "Show the capture strip"],
-      name: "Draw the capture strip",
-      tooltip:
-        "Draw the captured window on Three Render as a strip, with a handle at each end and a "
-        + "rule per frame. Drag an end to move it, drag the middle to slide the whole window, "
-        + "and the axis runs to the loop_seconds of the Three App wired in. The node renders "
-        + "the same either way. This applies to nodes added after the setting changes, so a "
-        + "reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-  ],
-
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;
 

@@ -26,6 +26,7 @@ import {
 } from "./interface/run_result.mjs";
 import { onThemeChange, readTheme } from "./interface/theme.mjs";
 import { appendInterfaceWidget, boundTextBoxes } from "./interface/widget.mjs";
+import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.SearchAndReplaceUI";
 const NODE_NAME = "Text Find and Replace";
@@ -1702,34 +1703,8 @@ foldedOnPlacing(NODE_NAME, (definition) => (
   foldedGroups(pairGroups(Object.keys(definition?.inputs ?? {})), definition)
 ));
 
-app.registerExtension({
+registerExtension({
   name: EXT_NAME,
-  settings: [
-    {
-      id: SETTING_ID,
-      category: ["WAS Node Suite", "Text Find and Replace", "Run readout"],
-      name: "Show the run readout",
-      tooltip:
-        "Draw the counts, one total per pattern, the text as it was searched and as it came out "
-        + "with every match marked, and the input the run read, under the widgets of Text Find "
-        + "and Replace. The node's outputs are the same either way. This applies to nodes added "
-        + "after the setting changes, so a reload shows it everywhere.",
-      type: "boolean",
-      defaultValue: true,
-    },
-    {
-      id: HEIGHT_SETTING_ID,
-      category: ["WAS Node Suite", "Text Find and Replace", "Readout height"],
-      name: "Run readout height in pixels",
-      tooltip:
-        "Pixels of node given to the readout, from 148 to 900. Taller shows more patterns and "
-        + "more of the two blocks of text at once. This applies to nodes added after the setting "
-        + "changes, so a reload applies it to the nodes already on the canvas.",
-      type: "slider",
-      attrs: { min: MIN_HEIGHT, max: MAX_HEIGHT, step: 4 },
-      defaultValue: DEFAULT_HEIGHT,
-    },
-  ],
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_NAME) return;
 
