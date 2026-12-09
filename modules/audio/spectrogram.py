@@ -10,7 +10,7 @@ import math
 
 import torch
 
-__all__ = ["COLOURS", "FFT_SIZES", "SCALES", "spectrogram"]
+__all__ = ["COLOURS", "FFT_SIZES", "SCALES", "levels", "paint", "shade", "spectrogram"]
 
 #: Frequency axes, in menu order.
 SCALES = ("log", "mel", "linear")
@@ -74,13 +74,27 @@ def _bank(rows: int, bins: int, rate: int, scale: str) -> torch.Tensor:
     return weights / weights.sum(dim=1, keepdim=True)
 
 
-def _coloured(levels: torch.Tensor, colours: str) -> torch.Tensor:
-    """Levels 0 to 1 painted through a colour map, as ``(rows, columns, 3)``."""
-    stops = torch.tensor(COLOURS.get(colours, COLOURS["magma"]), dtype=torch.float32) / 255.0
-    position = levels.clamp(0.0, 1.0) * (stops.shape[0] - 1)
+def paint(levels: torch.Tensor, colours: str) -> torch.Tensor:
+    """Levels 0 to 1 painted through a colour map.
+
+    Args:
+        levels: A tensor of any shape, read in ``[0, 1]``.
+        colours: A name from :data:`COLOURS`.
+
+    Returns:
+        The levels' shape with a trailing axis of 3, on the levels' device.
+    """
+    stops = torch.tensor(COLOURS.get(colours, COLOURS["magma"]), dtype=torch.float32,
+                         device=levels.device) / 255.0
+    position = levels.to(torch.float32).clamp(0.0, 1.0) * (stops.shape[0] - 1)
     low = position.floor().long().clamp(0, stops.shape[0] - 2)
     share = (position - low.float())[..., None]
     return stops[low] * (1.0 - share) + stops[low + 1] * share
+
+
+def shade(level: torch.Tensor, floor_db: float) -> torch.Tensor:
+    """Levels in dB as 0 at ``floor_db`` and 1 at full scale, unclamped."""
+    return (level - float(floor_db)) / max(1e-6, -float(floor_db))
 
 
 def spectrogram(wave: torch.Tensor, rate: int, width: int, height: int, fft: int, scale: str,
@@ -99,6 +113,23 @@ def spectrogram(wave: torch.Tensor, rate: int, width: int, height: int, fft: int
 
     Returns:
         A float32 ``(height, width, 3)`` picture in ``[0, 1]``.
+    """
+    return paint(shade(levels(wave, rate, width, height, fft, scale), floor_db), colours)
+
+
+def levels(wave: torch.Tensor, rate: int, width: int, height: int, fft: int, scale: str) -> torch.Tensor:
+    """One clip's spectrum over time in dB below a full-scale sine.
+
+    Args:
+        wave: ``(channels, samples)``; channels are averaged.
+        rate: Samples per second.
+        width: Columns; each covers an equal span of time.
+        height: Rows, high frequencies first; they follow ``scale``.
+        fft: Window size in samples; the hop is a quarter of it.
+        scale: A name from :data:`SCALES`.
+
+    Returns:
+        A float32 ``(height, width)`` tensor of levels in dB.
     """
     mono = wave.to(torch.float32).mean(dim=0)
     hop = fft // 4
@@ -129,6 +160,4 @@ def spectrogram(wave: torch.Tensor, rate: int, width: int, height: int, fft: int
                                                 align_corners=False)[0, 0]
     else:
         power = columns / counts.clamp(min=1.0)[None, :]
-    level = 10.0 * torch.log10(power.clamp(min=1e-20))
-    shade = (level - float(floor_db)) / max(1e-6, -float(floor_db))
-    return _coloured(shade.flip(0), colours)
+    return (10.0 * torch.log10(power.clamp(min=1e-20))).flip(0)

@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **817** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **818** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-730 of them load in a fresh install. The other 87 wait behind a switch that starts off.
+731 of them load in a fresh install. The other 87 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 568 |
+| [Always loaded](#always-loaded) | always on | 569 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`legacy.cache`](#legacycache) | off | 2 |
@@ -41,7 +41,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-568 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+569 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
@@ -58,7 +58,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/IO](#was-suiteio) (21)
 - [WAS Suite/Image](#was-suiteimage) (12)
 - [WAS Suite/Image/Adjustment](#was-suiteimageadjustment) (11)
-- [WAS Suite/Image/Analyze](#was-suiteimageanalyze) (9)
+- [WAS Suite/Image/Analyze](#was-suiteimageanalyze) (10)
 - [WAS Suite/Image/Bound](#was-suiteimagebound) (17)
 - [WAS Suite/Image/Color Management](#was-suiteimagecolor-management) (2)
 - [WAS Suite/Image/Develop](#was-suiteimagedevelop) (6)
@@ -4983,6 +4983,43 @@ Remove a colour cast by working out what colour the light was and dividing it ba
 </details>
 
 ### WAS Suite/Image/Analyze
+
+<a id="node-wasdifference"></a>
+<details>
+<summary><b>Difference</b></summary>
+
+Show where two images, masks, videos or sounds differ: as a heatmap, a signed brightness map, a structure map, an onion skin and more, with sound drawn on its spectrogram. Answers the picture, a mask of the difference, a clip, the sound left after subtracting b from a, and two figures for how far apart they are.
+
+| | |
+|---|---|
+| Node id | `WASDifference` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `a` | `?` | Yes |  |  | The first side: IMAGE, MASK, VIDEO or AUDIO. The pictures are drawn at its size, and a VIDEO gives the video output its frame rate and sound. |
+| `b` | `?` | Yes |  |  | The second side: any picture kind against a picture, AUDIO against AUDIO. A different size is resized to a's; a shorter batch holds its last frame. |
+| `render` | `COMBO` | Yes | heatmap | `heatmap`, `signed`, `absolute`, `overlay`, `changed`, `structure`, `ghost` | 'heatmap' = how much, in colours; 'signed' = blue darker, orange brighter in b; 'absolute' = the per-channel difference; 'overlay' = heatmap over a; 'changed' = past threshold marked over a; 'structure' = 1 - SSIM, ignores brightness shifts; 'ghost' = a red, b cyan. |
+| `colours` | `COMBO` | Yes | inferno | `inferno`, `magma`, `viridis`, `greyscale` | Colour map for heatmap, overlay and structure, black for no difference: 'inferno' and 'magma' to pale yellow, 'viridis' purple to yellow. 'changed' marks in its top colour. |
+| `gain` | `FLOAT` | Yes | 0.0 |  | 0 = automatic, the strongest differences reach the top colour; 1 = only black against white does; 10 = a tenth of that does. Unused by 'changed' and the 'ghost' picture. |
+| `threshold` | `FLOAT` | Yes | 0.05 |  | Smallest difference 'changed' marks, as a share of full range: 0.02 = subtle edits too; 0.05 = default; 0.2 = only bold changes. For sound, a share of the 90 dB drawn. |
+| `audio_width` | `INT` | Yes | 1024 |  | Width of a sound's picture in pixels, such as `1024`; time runs left to right. |
+| `audio_height` | `INT` | Yes | 512 |  | Height of a sound's picture in pixels, such as `512`; frequency runs bottom to top. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `image` | `IMAGE` | The difference drawn, one picture per frame pair; for sound, one per clip pair, on the spectrogram. |
+| `mask` | `MASK` | What the picture measures, 0 to 1 after the gain, brightest where they differ most; on 'changed', the marked pixels. Feeds an inpaint or a masked blend. |
+| `video` | `VIDEO` | The pictures as a clip at the video input's frame rate and with its sound, a's first, or 24 fps for images. Not made for sound inputs. |
+| `audio` | `AUDIO` | a minus b, silent where they match: a null test. From two videos, their soundtracks; not made for pictures without sound. |
+| `mean_difference` | `FLOAT` | Mean absolute difference: 0 = identical; for pictures, 1 = black against white everywhere; for sound, per sample. |
+| `psnr` | `FLOAT` | How close they are in dB, higher is closer: 100 = identical; 40 = hard to see; 20 = plainly different. For sound, a's level over the residual's. |
+
+</details>
 
 <a id="node-image-color-palette"></a>
 <details>
@@ -14855,7 +14892,7 @@ Set a MiniMax H3 model up to sample long clips in less VRAM, with the same resul
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA. |
-| `head_chunks` | `INT` | Yes | 0 |  | 0 = off; 4 = attention runs 14 of the 56 heads at a time; 8 = 7 at a time. Same result; frees about a third of attention's memory on a long clip. H3 Sparse Attention's spark uses the same groups. |
+| `head_chunks` | `INT` | Yes | 0 |  | 0 = off; 4 = attention runs 14 of the 56 heads at a time; 8 = 7 at a time. Same result; frees about a third of attention's memory on a long clip. |
 | `query_chunks` | `INT` | Yes | 0 |  | 0 = off; 4 = attention runs the clip's tokens in 4 chunks. Same result; frees about half the memory attention holds, for one extra attention projection per block. Combines with head_chunks. |
 | `token_slice` | `INT` | Yes | 8192 |  | 8192 = norms, projections and feed-forward run 8192 tokens at a time; 4096 holds about half the working memory there. The result matches up to float rounding. Lower it when memory is still short after head_chunks and query_chunks. |
 
@@ -14940,7 +14977,7 @@ Make MiniMax H3 skip the parts of its reference videos and pictures that repeat,
 | `flat_threshold` | `FLOAT` | Yes | 0.1 |  | How alike a patch and all its neighbours must be to count as flat: `0` = keep flat areas whole; `0.1` = default, plain colour only; `0.3` = soft gradients and blur too. |
 | `references` | `COMBO` | Yes | videos and pictures | `videos and pictures`, `videos`, `pictures` | `videos and pictures` = default, both pruned; `videos` or `pictures` = that kind alone. A picture loses only flat areas. First and last frames are never pruned. |
 | `anchor_spacing` | `INT` | Yes | 4 |  | Flat areas keep one patch in this many each way: `4` = default, 1 in 16; `1` = all of them; `8` = 1 in 64. |
-| `cache_references` | `BOOLEAN` | Yes | True |  | `true` = default, kept reference tokens are worked out on the first step and reused after, about 1.4 GB of system memory per 1000 tokens; `false` = every step. Works with Sparse Attention's spark; ignored with its other methods, Scene Attention or Spectrum Forecast. |
+| `cache_references` | `BOOLEAN` | Yes | True |  | `true` = default, kept reference tokens are worked out on the first step and reused after, about 1.4 GB of system memory per 1000 tokens; `false` = every step. Ignored with H3 Sparse Attention, Scene Attention or Spectrum Forecast. |
 | `refresh_steps` | `INT` | Yes | 0 |  | With cache_references on, steps between the ones that work the reference tokens out again: `0` = default, the first step only; `4` = every fourth step, closer to uncached and slower. |
 | `conditioning` | `CONDITIONING` | No |  |  | The positive prompt carrying the references, to draw the map and count the tokens before sampling. Unwired = no map; pruning is the same. |
 
@@ -15041,7 +15078,7 @@ Put a LoRA on MiniMax H3's sound tokens alone, so the picture keeps the model's 
 <details>
 <summary><b>H3 Sparse Attention</b></summary>
 
-Run MiniMax H3's attention block-sparse with Spark, Sol-Attn, SLA or VSA for faster steps, while chosen layers stay dense on the model's own backend. Spark groups tiles by content and summarises the ones it skips, in the model's precision where Triton is installed; the rest compute in INT8, which softens detail.
+Run MiniMax H3's attention block-sparse with Sol-Attn, SLA or VSA for faster steps, while chosen layers stay dense on the model's own backend. Sparse layers compute in INT8.
 
 | | |
 |---|---|
@@ -15052,7 +15089,7 @@ Run MiniMax H3's attention block-sparse with Spark, Sol-Attn, SLA or VSA for fas
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA. |
-| `method` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `sol-attn` = default, adaptive threshold per head, INT8; `sla` = fixed share of blocks, for SLA-distilled LoRAs; `vsa` = for FastH3 weights; `spark` = tiles grouped by content, skipped tiles summarised, closest to dense; its kernel is chosen under it. |
+| `method` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `sol-attn` = default, adaptive threshold per head, INT8; `sla` = fixed share of blocks, for SLA-distilled LoRAs; `vsa` = for FastH3 weights. |
 | `layers` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `balanced` = default, layers 39-42 and 49 dense, 2.3x faster steps with sol-attn tau 1 on an RTX 4090; `careful` = 0-1, 37-43 and 49 dense, about 2x; `fastest` = every layer sparse, 2.7x, softest; `manual` = type layer_plan. |
 | `start_percent` | `FLOAT` | Yes | 0.2 |  | Point in the schedule sparse attention starts: `0.2` = default, the first fifth of the steps dense; `0` = every step sparse. |
 | `end_percent` | `FLOAT` | Yes | 1.0 |  | Point in the schedule sparse attention stops: `1.0` = the last step. |

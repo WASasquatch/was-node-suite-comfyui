@@ -1,8 +1,6 @@
 """Per-layer block-sparse attention for MiniMax H3.
 
-Each DiT block runs dense, or sparse at its own setting under one of :data:`METHODS`.
-``sol-attn``, ``sla`` and ``vsa`` run on comfy_kitchen's Sol-Attn kernel in INT8; ``spark``
-on flex attention or that kernel.
+Each DiT block runs dense, or sparse under one of :data:`METHODS` on comfy_kitchen's INT8 Sol-Attn.
 """
 
 from __future__ import annotations
@@ -12,10 +10,9 @@ import math
 import re
 
 from .. import log
-from . import h3_spark
 
 __all__ = ["BLOCK", "CHUNK", "CUBE", "HEAD_DIM", "MANUAL", "METHODS", "PRESETS", "SENSITIVE",
-           "SINKS", "blocks_of", "describe", "kernel_problem", "parse_plan", "sparse", "video_start"]
+           "SINKS", "blocks_of", "describe", "kernel_problem", "parse_plan", "sparse"]
 
 logger = log.get_logger("sampling.h3_sparse_attention")
 
@@ -40,7 +37,6 @@ METHODS = {
     "sol-attn": ("tau", 0.0, 4.0),
     "sla": ("keep percent", 0.5, 95.0),
     "vsa": ("keep percent", 0.5, 95.0),
-    "spark": ("keep percent", 0.5, 95.0),
 }
 
 #: Layers of MiniMax H3 left dense by default: the ones its video suffers most for making sparse.
@@ -123,29 +119,6 @@ def _outside_graph():
         return contextlib.nullcontext()
     pause = getattr(prefetch, "pause_malloc_graph", None)
     return pause() if pause is not None else contextlib.nullcontext()
-
-
-def _peak_start(device) -> int | None:
-    """Bytes allocated on ``device`` with its peak counter reset, or None where the allocator keeps no peak."""
-    import torch
-
-    try:
-        torch.cuda.reset_peak_memory_stats(device)
-        return int(torch.cuda.memory_allocated(device))
-    except Exception:
-        return None
-
-
-def _peak_since(device, base: int | None) -> int:
-    """Bytes allocated above ``base`` at the fullest point since :func:`_peak_start`, or 0."""
-    import torch
-
-    if base is None:
-        return 0
-    try:
-        return max(0, int(torch.cuda.max_memory_allocated(device)) - base)
-    except Exception:
-        return 0
 
 
 def parse_plan(text: str, value: float, layers: int, method: str = "sol-attn") -> list[float | None]:
@@ -237,40 +210,15 @@ def describe(plan: list[float | None], method: str = "sol-attn") -> str:
     return f"{method}, {len(plan) - len(dense)} of {len(plan)} layers sparse: " + "; ".join(parts)
 
 
-def video_start(layout, tokens: int) -> int | None:
-    """The first video row of a packed H3 sequence whose video rows come last.
-
-    Args:
-        layout: The call's H3 layout, or ``None``.
-        tokens: Rows in the call.
-
-    Returns:
-        The row, or ``None`` when the layout is missing, covers other rows or ends in something else.
-    """
-    if layout is None or getattr(layout, "seq_len", None) != tokens:
-        return None
-    segments = list(getattr(layout, "segments", ()))
-    if not segments:
-        return None
-    start, end, kind = segments[-1]
-    if kind != "video" or end != tokens:
-        return None
-    return int(start)
-
-
-def kernel_problem(device=None, method: str = "sol-attn", kernel: str = h3_spark.AUTO) -> str | None:
-    """Why a method's kernel cannot run here, or ``None`` where it can.
+def kernel_problem(device=None) -> str | None:
+    """Why the Sol-Attn kernel cannot run here, or ``None`` where it can.
 
     Args:
         device: The device to ask about, or ``None`` for the current CUDA device.
-        method: One of :data:`METHODS`.
-        kernel: ``spark``'s kernel, one of :data:`h3_spark.KERNELS` or ``auto``.
 
     Returns:
-        A sentence naming what is missing.
+        A sentence naming what is missing and what to install.
     """
-    if method == "spark":
-        return h3_spark.problem(device, kernel)
     try:
         import comfy_kitchen as ck
     except ImportError:
@@ -334,10 +282,8 @@ class _State:
     """What every sparse layer of one patched model shares: settings and the run's statistics."""
 
     def __init__(self, method: str, high: float, low: float, sinks: str, extra_tokens: int,
-                 min_tokens: int, replan: int = 1, kernel: str = h3_spark.AUTO):
+                 min_tokens: int):
         self.method = method
-        self.plans = h3_spark.Plans(replan)
-        self.kernel = kernel
         self.high = high
         self.low = low
         self.sinks_mode = sinks
@@ -356,22 +302,19 @@ class _State:
         self.refused = set()
         self.reported = set()
         self.rope = None
-        self.plans.clear()
 
     def refuses(self, tokens: int) -> bool:
         """Whether a call this long runs dense, being within :data:`REFUSED_BAND` of a size that ran out of memory."""
         return bool(self.refused) and tokens >= min(self.refused) * REFUSED_BAND
 
     def release(self):
-        """Drop the buffers and tile orders kept between calls and hand cached device memory back."""
+        """Drop the buffers kept between calls and hand cached device memory back."""
         import gc
 
         import comfy.model_management
 
-        self.plans.clear()
         self.rope = None
         self.tilings = {}
-        h3_spark.release()
         gc.collect()
         comfy.model_management.soft_empty_cache(True)
 
@@ -400,8 +343,6 @@ class _State:
             return False
         import torch
 
-        if self.method == "spark":
-            return self.spark_ready(x, layout, tokens)
         if x.dtype != torch.bfloat16:
             self.report(("dtype", x.dtype), "warning",
                         "H3 Sparse Attention runs dense: the model computes in %s, and Sol-Attn "
@@ -413,22 +354,6 @@ class _State:
             return False
         if str(x.device) not in self.kernels:
             self.kernels[str(x.device)] = kernel_problem(x.device)
-        problem = self.kernels[str(x.device)]
-        if problem is not None:
-            self.report(("kernel",), "warning", "H3 Sparse Attention runs dense: %s.", problem)
-            return False
-        return True
-
-    def spark_ready(self, x, layout, tokens: int) -> bool:
-        """Whether one block call can run under Spark: a known layout ending in video, and a kernel."""
-        start = video_start(layout, tokens)
-        if start is None or tokens - start < h3_spark.TILE * 4:
-            self.report(("layout",), "warning",
-                        "H3 Sparse Attention runs dense: Spark needs the H3 layout of the call, "
-                        "with the video rows last.")
-            return False
-        if str(x.device) not in self.kernels:
-            self.kernels[str(x.device)] = h3_spark.problem(x.device, self.kernel)
         problem = self.kernels[str(x.device)]
         if problem is not None:
             self.report(("kernel",), "warning", "H3 Sparse Attention runs dense: %s.", problem)
@@ -447,7 +372,9 @@ class _State:
         if self.sinks_mode == "exact_kv":
             return keys, (0, 0)
         audio = next((start for start, _, kind in segments if kind == "audio"), None)
-        return keys, keys if audio is None else (audio // BLOCK, keys[1])
+        if audio is None:
+            return keys, keys
+        return keys, (audio // BLOCK, keys[1])
 
     def tiling(self, layout, device) -> dict:
         """The VSA tiling of a layout, made once per latent shape."""
@@ -491,77 +418,30 @@ class _SparseBlock:
             def attention(h, rope_freqs=None, transformer_options={}):
                 return self.attention(h, rope_freqs, transformer_options, layout)
 
-            if self.state.method == "spark":
-                from ..model import h3_low_vram
-
-                setattr(attention, h3_low_vram.SPLITS_HEADS, len(h3_low_vram.head_groups(
-                    args.get("transformer_options") or {}, int(self.attn.heads))))
             args = {**args, "attention": attention}
         if self.previous is None:
             return extra_args["original_block"](args)
         return self.previous(args, extra_args)
 
     def attention(self, h, rope_freqs, options, layout):
-        """The block's attention through Sol-Attn, or dense where the kernel ran out of memory."""
+        """The block's attention made sparse, or dense where the kernel ran out of memory."""
         import torch
 
+        cause = ""
         for attempt in range(2):
             try:
                 return self.sparse(h, rope_freqs, options, layout)
-            except torch.OutOfMemoryError:
-                pass
+            except torch.OutOfMemoryError as error:
+                cause = str(error).splitlines()[0][:300] if str(error) else type(error).__name__
             self.state.release()
         tokens = int(h.shape[0])
         self.state.refused.add(tokens)
         self.state.report(("memory", tokens), "warning",
-                          "H3 Sparse Attention ran out of memory at %d tokens and runs calls that "
-                          "long dense from here on. Lower the resolution or the frame count to keep "
-                          "them sparse.", tokens)
+                          "H3 Sparse Attention ran out of memory at %d tokens under %s and runs calls "
+                          "that long dense for the rest of this run. Cause: %s. Lower the resolution "
+                          "or the frame count to keep them sparse.",
+                          tokens, self.state.method, cause)
         return self.attn(h, rope_freqs=rope_freqs, transformer_options=options)
-
-    def spark(self, h, rope_freqs, options, layout):
-        """The block's attention through Spark, in the model's own precision."""
-        import comfy.model_management
-        import comfy.quant_ops
-
-        attn = self.attn
-        tokens, heads = int(h.shape[0]), int(attn.heads)
-        q, k, v = attn.qkv_proj(h).split(heads * HEAD_DIM, dim=-1)
-        q = q.view(1, tokens, heads, HEAD_DIM)
-        k = k.view(1, tokens, heads, HEAD_DIM)
-        q_weight = comfy.model_management.cast_to(attn.q_norm.weight, device=h.device)
-        k_weight = comfy.model_management.cast_to(attn.k_norm.weight, device=h.device)
-        comfy.quant_ops.ck.rms_rope_split_half_(
-            q, k, rope_freqs, q_weight, k_weight, epsilon=attn.q_norm.eps, rot_dim=rope_freqs.shape[-3] * 2)
-        import torch
-
-        from ..model import h3_low_vram
-        from . import h3_reference_prune
-
-        start = video_start(layout, tokens)
-        v = v.view(tokens, heads, HEAD_DIM)
-        groups = h3_low_vram.head_groups(options or {}, heads)
-        uuids = tuple((options or {}).get("uuids", ()))
-        out = torch.empty(tokens, heads, HEAD_DIM, dtype=v.dtype, device=v.device)
-        use = h3_spark.kernel(h.device, self.state.kernel)
-        peak = 0
-        for first, last in groups:
-            base = _peak_start(h.device)
-            keys, values = k[0][:, first:last].contiguous(), v[:, first:last].contiguous()
-            cached = h3_reference_prune.reference_rows(options, self.layer, keys, values, first, last)
-            out[:, first:last] = h3_spark.attend(
-                q[0][:, first:last].contiguous(), keys, values, start, self.setting / 100.0,
-                persistent=_outside_graph, plans=self.state.plans, plan_key=(self.layer, first, uuids),
-                extra=cached, use=use)
-            del keys, values, cached
-            peak = max(peak, _peak_since(h.device, base))
-        h3_low_vram.measure(options or {}, peak)
-        del q, k, v
-        self.state.report(("sparse", tokens), "info",
-                          "H3 Sparse Attention: %d tokens under spark on %s in %d head group(s), %d "
-                          "conditioning rows exact and dense, %g%% of video tiles exact",
-                          tokens, use, len(groups), start, self.setting)
-        return attn.out_proj(out.reshape(tokens, heads * HEAD_DIM))
 
     def sparse(self, h, rope_freqs, options, layout):
         """The block's attention through the chunked Sol-Attn producer."""
@@ -569,8 +449,6 @@ class _SparseBlock:
         import comfy_kitchen as ck
         import torch
 
-        if self.state.method == "spark":
-            return self.spark(h, rope_freqs, options, layout)
         attn, state = self.attn, self.state
         tokens, heads = int(h.shape[0]), int(attn.heads)
         q_weight = comfy.model_management.cast_to(attn.q_norm.weight, device=h.device)
@@ -671,7 +549,7 @@ def blocks_of(model) -> list:
 
 def sparse(model, plan: list[float | None], method: str = "sol-attn", start_percent: float = 0.2,
            end_percent: float = 1.0, sinks: str = SINKS[0], extra_tokens: int = 256,
-           min_tokens: int = 12288, replan: int = 1, kernel: str = h3_spark.AUTO):
+           min_tokens: int = 12288):
     """A clone of a MiniMax H3 model whose planned layers run block-sparse.
 
     Args:
@@ -684,8 +562,6 @@ def sparse(model, plan: list[float | None], method: str = "sol-attn", start_perc
         extra_tokens: Top-scoring tokens each query block reads beyond its blocks, 0 to 256 in
             steps of 64, read by ``sol-attn`` and ``sla``.
         min_tokens: Calls with fewer tokens run dense.
-        replan: Steps one ``spark`` tile order serves before it is rebuilt from the current keys.
-        kernel: ``spark``'s kernel, one of :data:`h3_spark.KERNELS` or ``auto``.
 
     Returns:
         The patched clone.
@@ -702,7 +578,7 @@ def sparse(model, plan: list[float | None], method: str = "sol-attn", start_perc
     sampling = model.get_model_object("model_sampling")
     high = math.inf if start_percent <= 0.0 else float(sampling.percent_to_sigma(start_percent))
     low = -math.inf if end_percent >= 1.0 else float(sampling.percent_to_sigma(end_percent))
-    state = _State(method, high, low, sinks, extra_tokens, min_tokens, replan, kernel)
+    state = _State(method, high, low, sinks, extra_tokens, min_tokens)
     patched = model.clone()
     for layer, setting in enumerate(plan):
         if setting is None:

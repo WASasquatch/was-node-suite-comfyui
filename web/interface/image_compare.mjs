@@ -80,10 +80,12 @@ async function loadImage(address) {
  * Build the panel one Image Compare node draws in.
  *
  * @param {object} node - The node the panel belongs to, for its id and its redraws.
+ * @param {object} [options] - `metrics`: false leaves out the measurements band, for a node
+ *   whose second side is drawn from the first rather than being another version of it.
  * @returns {{element: HTMLElement, height: number, refresh: () => void, dispose: () => void}}
  *   The panel, for `appendInterfaceWidget`.
  */
-export function createImageComparePanel(node) {
+export function createImageComparePanel(node, options = {}) {
   const root = document.createElement("div");
   root.className = "was-image-compare";
   root.style.cssText = [
@@ -146,8 +148,8 @@ export function createImageComparePanel(node) {
     + `flex:0 0 auto;color:${themeVar("fgMuted")}`;
   root.appendChild(footer);
 
-  const metrics = createMetricsSection();
-  root.appendChild(metrics.element);
+  const metrics = options.metrics === false ? null : createMetricsSection();
+  if (metrics) root.appendChild(metrics.element);
 
   // Where the divider sits, as a fraction of the picture's width.
   let split = 0.5;
@@ -309,7 +311,7 @@ export function createImageComparePanel(node) {
       footer.textContent = a.image || b.image ? describe(a, b, current, pairs, standing) : "";
       drawStrip();
       sizeStage();
-      metrics.update(a.image, b.image, {
+      metrics?.update(a.image, b.image, {
         aWidth: a.sourceWidth, aHeight: a.sourceHeight,
         bWidth: b.sourceWidth, bHeight: b.sourceHeight,
       });
@@ -413,7 +415,7 @@ export function createImageComparePanel(node) {
     // What the picture may have, once the metadata line, the measurements, the gaps and the
     // padding have taken theirs. The strip is not counted: it is drawn over the picture.
     const taken = footer.offsetHeight
-      + METRICS_MIN
+      + (metrics ? METRICS_MIN : 0)
       + PANEL_PADDING * 2
       + PANEL_GAP * 2;
     const box = boxFor(room, Math.max(1, root.clientHeight - taken));
@@ -474,7 +476,7 @@ export function createImageComparePanel(node) {
         api.removeEventListener?.("executed", onExecuted);
         api.removeEventListener?.("reconnected", onReconnected);
         decoded.clear();
-        metrics.dispose();
+        metrics?.dispose();
         observer?.disconnect();
         layerA.replaceChildren();
         layerB.replaceChildren();

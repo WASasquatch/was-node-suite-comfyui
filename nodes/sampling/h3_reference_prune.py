@@ -100,8 +100,8 @@ class H3ReferenceTokenPrune(io.ComfyNode):
                     tooltip=(
                         "`true` = default, kept reference tokens are worked out on the first step and "
                         "reused after, about 1.4 GB of system memory per 1000 tokens; `false` = every "
-                        "step. Works with Sparse Attention's spark; ignored with its other methods, "
-                        "Scene Attention or Spectrum Forecast."
+                        "step. Ignored with H3 Sparse Attention, Scene Attention or Spectrum "
+                        "Forecast."
                     ),
                 ),
                 io.Int.Input(

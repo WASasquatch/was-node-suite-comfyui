@@ -194,6 +194,14 @@ registerExtension({
       defaultValue: true,
     },
     {
+      id: "WAS.Difference.ShowInterface",
+      category: ["WAS Node Suite", "Difference", "Show the comparison"],
+      name: "Draw the comparison on Difference",
+      tooltip: "Draw the first input under a divider on the node, with the difference revealed beside it: pictures and sound as images, clips as two players. The node runs the same either way. This applies to nodes added after the setting changes, so a reload shows it everywhere.",
+      type: "boolean",
+      defaultValue: true,
+    },
+    {
       id: "WAS.CropLocation.ShowInterface",
       category: ["WAS Node Suite", "Image Crop Location", "Region editor"],
       name: "Show the region editor",

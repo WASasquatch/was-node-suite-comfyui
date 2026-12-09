@@ -7720,20 +7720,11 @@
      "link": null
     },
     {
-     "localized_name": "keep_percent",
-     "name": "method.keep_percent",
+     "localized_name": "tau",
+     "name": "method.tau",
      "type": "FLOAT",
      "widget": {
-      "name": "method.keep_percent"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "replan_every",
-     "name": "method.replan_every",
-     "type": "INT",
-     "widget": {
-      "name": "method.replan_every"
+      "name": "method.tau"
      },
      "link": null
     },
@@ -7809,10 +7800,8 @@
     }
    ],
    "widgets_values": [
-    "spark",
-    20,
-    2,
-    "auto",
+    "sol-attn",
+    1.0,
     "balanced",
     0.2,
     1,
@@ -7821,10 +7810,8 @@
     12288
    ],
    "widgets_values_named": {
-    "method": "spark",
-    "method.keep_percent": 20,
-    "method.replan_every": 2,
-    "method.kernel": "auto",
+    "method": "sol-attn",
+    "method.tau": 1.0,
     "layers": "balanced",
     "start_percent": 0.2,
     "end_percent": 1,

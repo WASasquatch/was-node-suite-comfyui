@@ -986,13 +986,10 @@ window's reference.
 
 ## MiniMax H3 attention made sparse
 
-**H3 Sparse Attention** runs MiniMax H3's attention block-sparse with Sol-Attn, SLA, VSA or
-Spark, layer by layer, while the layers H3's video suffers most for stay dense on the model's own
+**H3 Sparse Attention** runs MiniMax H3's attention block-sparse with Sol-Attn, SLA or VSA,
+layer by layer, while the layers H3's video suffers most for stay dense on the model's own
 attention backend. Presets set which layers stay dense, and a written plan gives any layer a
-setting of its own. Sparse layers compute in INT8 and soften fine detail, except Spark on
-Triton, which keeps the model's precision and stays closest to dense. Without Triton, Spark runs
-on ComfyUI's own INT8 kernel, which is faster. Triton is not part of ComfyUI and is installed
-separately.
+setting of its own. Sparse layers compute in INT8 and soften fine detail.
 
 For faster, lighter H3 sampling where the speed is worth some softness.
 
@@ -1049,8 +1046,7 @@ tags changed.
 
 **H3 Reference Token Prune** drops the parts of a reference video or picture that repeat, such as
 a still background, so each step is faster and lighter. The rest of each reference is worked out
-on the first step and reused on the steps after, held in system memory, alone or with H3 Sparse
-Attention's `spark`.
+on the first step and reused on the steps after, held in system memory.
 
 [`NODES.md`](NODES.md) under **WAS Suite/Conditioning/Stems** and **WAS Suite/Sampling**. The
 library, tags, builder window and templates: [`docs/CONDITIONING_STEMS.md`](docs/CONDITIONING_STEMS.md).

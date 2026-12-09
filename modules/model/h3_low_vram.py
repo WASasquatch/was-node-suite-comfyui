@@ -20,10 +20,8 @@ __all__ = [
     "LOW_VRAM_WRAPPER",
     "OPTIONS_KEY",
     "Options",
-    "SPLITS_HEADS",
     "TAKES_QUERY_CHUNKS",
     "configure",
-    "head_groups",
     "measure",
     "is_low_vram",
     "low_vram_model",
@@ -60,9 +58,6 @@ OVERRIDE_KEY = "optimized_attention_override"
 
 #: Query rows per attention tile, the unit token slices and query chunks are aligned to.
 TILE_ROWS = 128
-
-#: Attribute of a replacement attention callable naming how many head groups it attends in itself.
-SPLITS_HEADS = "was_splits_heads"
 
 #: Transformer options key holding the ``(first, stop)`` heads of an attention call made by head group.
 HEAD_RANGE = "was_h3_head_range"
@@ -564,21 +559,6 @@ def _tiles(rows: int) -> int:
     return -(-int(rows) // TILE_ROWS)
 
 
-def head_groups(transformer_options, heads: int) -> list[tuple[int, int]]:
-    """The head groups a model call's low VRAM settings ask attention to run in.
-
-    Args:
-        transformer_options: The model call's transformer options.
-        heads: Attention heads in the block.
-
-    Returns:
-        ``(start, stop)`` head ranges; one range covering every head where none are asked.
-    """
-    options = _options(transformer_options)
-    groups = max(1, min(int(options.head_chunks), int(heads))) if options is not None else 1
-    return _head_ranges(int(heads), groups)
-
-
 def _head_ranges(heads: int, groups: int) -> list[tuple[int, int]]:
     """``(start, stop)`` ranges splitting ``heads`` into ``groups`` near-equal groups."""
     ranges, start = [], 0
@@ -661,11 +641,9 @@ def _attention_plan(block, attention, options, x, spans, rope_freqs, transformer
     return _Plan(_head_ranges(heads, groups), chunks, (options.head_chunks, options.query_chunks))
 
 
-def _describe(count: int, size: int, plan, split: int = 0) -> str:
+def _describe(count: int, size: int, plan) -> str:
     """One line naming how a block call ran: its tokens, attention split and slices."""
     slices = f"norms, projections and feed-forward in {-(-count // size)} slices of {size} tokens"
-    if plan is None and split > 1:
-        return f"{count} tokens: attention in {split} head groups by the node that replaced it; {slices}"
     if plan is None:
         return f"{count} tokens: attention whole; {slices}"
     parts = []
@@ -899,17 +877,15 @@ def _streamed(block, stock, size: int, scale_shift, gate):
         spans = _spans(count, slice_size)
         pieces = [(start, stop, _local(mod_segments, start, stop)) for start, stop in spans]
         held = plan = None
-        split = int(getattr(attention, SPLITS_HEADS, 0) or 0) if attention is not None else 0
         try:
-            if not split:
-                plan = _attention_plan(block, attention, options, x, spans, rope_freqs, transformer_options)
+            plan = _attention_plan(block, attention, options, x, spans, rope_freqs, transformer_options)
             if plan is not None:
                 held = _project(block, x, plan, pieces, shift_msa, scale_msa, rope_freqs, scale_shift,
                                 transformer_options)
         except _Unsupported as reason:
             plan = None
             _report(transformer_options, f"head_chunks and query_chunks do not apply: {reason}", True)
-        _report(transformer_options, _describe(count, slice_size, plan, split))
+        _report(transformer_options, _describe(count, slice_size, plan))
         if held is not None:
             _attend_in_chunks(block, x, plan, pieces, held, shift_msa, scale_msa, gate_msa, rope_freqs,
                               scale_shift, gate, transformer_options)

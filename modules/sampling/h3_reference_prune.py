@@ -15,7 +15,7 @@ from .. import log
 
 __all__ = ["ANCHOR", "CACHED_KINDS", "CHANGED", "CLASS_NAMES", "COPIED", "FLAT", "KEY", "KINDS", "MOVED",
            "NEW", "Settings", "apply", "cache_bytes", "classify", "counts", "reference_latents",
-           "reference_rows", "sheet"]
+           "sheet"]
 
 logger = log.get_logger("sampling.h3_reference_prune")
 
@@ -467,40 +467,6 @@ class _Override:
                                            **kwargs)
 
 
-def reference_rows(options, layer: int, k, v, first: int, stop: int):
-    """Hands one head group's keys and values to a running reference cache, or takes the cached rows back.
-
-    Args:
-        options: The model call's transformer options.
-        layer: The block.
-        k: The call's keys for heads ``first`` to ``stop``, ``(tokens, heads, head_dim)``, rotated.
-        v: The values, likewise.
-        first: The group's first head.
-        stop: The head after the group.
-
-    Returns:
-        ``(keys, values)`` of the cached rows, each ``(rows, heads, head_dim)``, on a cached step;
-        None on a full step or with no cache running.
-
-    Raises:
-        RuntimeError: A cached step's call holds a sequence of another length.
-    """
-    state = (options or {}).get(CACHE_STATE)
-    if state is None:
-        return None
-    if int(k.shape[0]) != state.tokens:
-        if state.full:
-            return None
-        raise RuntimeError(
-            "H3 Reference Token Prune: a block attended over %d tokens where %d were expected. "
-            "Set cache_references to false and report the graph." % (int(k.shape[0]), state.tokens))
-    if state.full:
-        state.keep(layer, first, stop, k.transpose(0, 1), v.transpose(0, 1))
-        return None
-    more_k, more_v = state.run.stored(layer, first, stop, k.device, k.dtype)
-    return more_k.transpose(0, 1), more_v.transpose(0, 1)
-
-
 class _CacheBlock:
     """A block replacement routing one H3 block's attention through :class:`_Override` on cached runs."""
 
@@ -553,9 +519,7 @@ def _conflict(options: dict) -> str | None:
     allowed = (_CacheBlock, h3_skip_blocks._Skip)
     for patch in (options.get("patches_replace") or {}).get("dit", {}).values():
         while patch is not None:
-            spark = (isinstance(patch, h3_sparse_attention._SparseBlock)
-                     and getattr(patch.state, "method", None) == "spark")
-            if not spark and not isinstance(patch, allowed):
+            if not isinstance(patch, allowed):
                 module = type(patch).__module__.rsplit(".", 1)[-1]
                 name = CONFLICTS.get(module, "another node that replaces MiniMax H3 blocks")
                 if isinstance(patch, h3_sparse_attention._SparseBlock):
@@ -619,8 +583,7 @@ def _cache_step(holder: _Holder, model, payload: dict, signature: tuple, timeste
     if conflict is not None:
         holder.say(("conflict", conflict), "warning",
                    "H3 Reference Token Prune: %s is on this model, so reference rows are computed on "
-                   "every step. Set cache_references to false, take it off the model, or for H3 Sparse "
-                   "Attention pick method spark, to silence this.", conflict)
+                   "every step. Set cache_references to false or take it off the model to silence this.", conflict)
         return payload, None
     window = options.get("context_window")
     span = None if window is None else (window.index_list[0], window.index_list[-1])

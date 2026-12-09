@@ -156,6 +156,9 @@ const ON_DEMAND = {
   "was_dataset_health.mjs": [
     "WASDatasetHealth",
   ],
+  "was_difference.mjs": [
+    "WASDifference",
+  ],
   "was_display_any.mjs": [
     "WASDisplayAny",
   ],

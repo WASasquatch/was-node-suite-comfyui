@@ -39,39 +39,6 @@ METHOD_OPTIONS = [
     io.DynamicCombo.Option(key="vsa", inputs=[
         io.Float.Input("keep_percent", default=10.0, min=0.5, max=95.0, step=0.5, tooltip=KEEP_TIP),
     ]),
-    io.DynamicCombo.Option(key="spark", inputs=[
-        io.Float.Input(
-            "keep_percent",
-            default=20.0,
-            min=0.5,
-            max=95.0,
-            step=0.5,
-            tooltip=(
-                "Share of video tiles each sparse layer reads exactly; the rest are read through "
-                "one summary each: `20` = default, closest to dense; `10` = faster and softer."
-            ),
-        ),
-        io.Int.Input(
-            "replan_every",
-            default=2,
-            min=1,
-            max=50,
-            tooltip=(
-                "Sparse steps one grouping of the video tiles serves before it is rebuilt: `2` = "
-                "default; `1` = rebuilt every step, closest to dense and slowest."
-            ),
-        ),
-        io.Combo.Input(
-            "kernel",
-            options=[h3_sparse.h3_spark.AUTO, *h3_sparse.h3_spark.KERNELS],
-            default=h3_sparse.h3_spark.AUTO,
-            tooltip=(
-                "`auto` = default, triton where Triton is installed, else comfy_kitchen; `triton` = "
-                "the model's precision, closest to dense, needs Triton; `comfy_kitchen` = ComfyUI's "
-                "own Sol-Attn kernel in INT8, faster and a little softer."
-            ),
-        ),
-    ]),
 ]
 
 #: The layer choices: the presets, then the typed plan.
@@ -108,18 +75,15 @@ class H3SparseAttention(io.ComfyNode):
                 "sol attn",
                 "sla",
                 "vsa",
-                "spark",
-                "spark-attn",
                 "block sparse attention",
                 "minimax h3",
                 "low vram",
             ],
             category="WAS Suite/Sampling",
             description=(
-                "Run MiniMax H3's attention block-sparse with Spark, Sol-Attn, SLA or VSA for "
-                "faster steps, while chosen layers stay dense on the model's own backend. Spark "
-                "groups tiles by content and summarises the ones it skips, in the model's precision "
-                "where Triton is installed; the rest compute in INT8, which softens detail."
+                "Run MiniMax H3's attention block-sparse with Sol-Attn, SLA or VSA for faster "
+                "steps, while chosen layers stay dense on the model's own backend. Sparse layers "
+                "compute in INT8."
             ),
             inputs=[
                 io.Model.Input("model", tooltip="The MiniMax H3 model, after any LoRA."),
@@ -129,9 +93,7 @@ class H3SparseAttention(io.ComfyNode):
                     display_name="method",
                     tooltip=(
                         "`sol-attn` = default, adaptive threshold per head, INT8; `sla` = fixed "
-                        "share of blocks, for SLA-distilled LoRAs; `vsa` = for FastH3 weights; "
-                        "`spark` = tiles grouped by content, skipped tiles summarised, closest "
-                        "to dense; its kernel is chosen under it."
+                        "share of blocks, for SLA-distilled LoRAs; `vsa` = for FastH3 weights."
                     ),
                 ),
                 io.DynamicCombo.Input(
@@ -231,14 +193,10 @@ class H3SparseAttention(io.ComfyNode):
         else:
             text = h3_sparse.PRESETS.get(choice, h3_sparse.SENSITIVE)
         plan = h3_sparse.parse_plan(text, value, len(h3_sparse.blocks_of(model)), chosen)
-        kernel = method.get("kernel", h3_sparse.h3_spark.AUTO)
         patched = h3_sparse.sparse(model, plan, chosen, start_percent, end_percent,
-                                   sink_conditioning, extra_tokens, min_tokens,
-                                   int(method.get("replan_every", 2)), kernel)
+                                   sink_conditioning, extra_tokens, min_tokens)
         report = f"{choice}, {h3_sparse.describe(plan, chosen)}"
-        problem = h3_sparse.kernel_problem(method=chosen, kernel=kernel)
-        if chosen == "spark" and problem is None:
-            report = f"{report}, on {h3_sparse.h3_spark.kernel(use=kernel)}"
+        problem = h3_sparse.kernel_problem()
         if problem is not None:
             report = f"{report}. Every layer runs dense here: {problem}."
             logger.warning("%s: %s; every layer runs dense", NODE_NAME, problem)

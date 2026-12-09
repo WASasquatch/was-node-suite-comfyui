@@ -127,7 +127,7 @@ def _model(model, settings: Settings) -> tuple[object, str, str]:
         skipped = f"none, the model has {count} blocks"
     attention = "dense"
     if settings.attention == "sol-attn":
-        problem = h3_sparse_attention.kernel_problem(method="sol-attn")
+        problem = h3_sparse_attention.kernel_problem()
         if problem is None:
             plan = h3_sparse_attention.parse_plan(h3_sparse_attention.PRESETS["fastest"], 1.0, count, "sol-attn")
             model = h3_sparse_attention.sparse(model, plan, "sol-attn", 0.0, 1.0)

@@ -209,3 +209,4 @@ node_modules/
 
 # Windows alternate data stream markers, whose separator byte is not always an ASCII colon.
 *Zone.Identifier
+/wsl.localhost/
