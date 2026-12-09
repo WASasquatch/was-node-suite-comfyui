@@ -45,9 +45,12 @@ function createDifferencePanel(node) {
 
   const pictures = createImageComparePanel(node, { metrics: false });
   const clips = createVideoComparePanel(node);
+  // The display each view lays itself out with, put back when it is shown.
+  const layout = new Map();
   for (const view of [pictures, clips]) {
     view.element.style.flex = "1 1 auto";
     view.element.style.minHeight = "0";
+    layout.set(view, view.element.style.display || "flex");
     root.appendChild(view.element);
   }
 
@@ -59,8 +62,8 @@ function createDifferencePanel(node) {
    */
   const showView = (view) => {
     const video = view === "video";
-    clips.element.style.display = video ? "" : "none";
-    pictures.element.style.display = video ? "none" : "";
+    clips.element.style.display = video ? layout.get(clips) : "none";
+    pictures.element.style.display = video ? "none" : layout.get(pictures);
   };
 
   const onExecuted = (event) => {
