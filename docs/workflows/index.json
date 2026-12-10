@@ -623,6 +623,12 @@
       "description": "H3 Image draws a scene and H3 tours it in a slow frozen arc; Point Cloud From Pictures and Refine rebuild the tour as a Gaussian splat, and Kandinsky 6 Upscale Video finishes its render at twice the size."
     },
     {
+      "file": "point-cloud-person-spiral.json",
+      "section": "3D and Three.js",
+      "title": "Point cloud: a person from an orbit and a spiral",
+      "description": "H3 orbits a person; Depth Anything 3, SAM 3 and Point Cloud Refine's cutout rebuild her alone as a splat, and an H3 spiral from her face to her shoes is fitted back in for close detail."
+    },
+    {
       "file": "blockout-shot.json",
       "section": "3D and Three.js",
       "title": "Blockout shot",

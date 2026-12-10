@@ -21,6 +21,9 @@ from .gaussians import FIT_TILE, Gaussians, quaternion_matrices, rasterize
 #: Share of the loss given to structural similarity, the rest to L1.
 SSIM_SHARE = 0.2
 
+#: Weight of the difference between a view's coverage and its picture's cutout.
+CUTOUT_SHARE = 0.15
+
 #: Opacity a splat starts at when it arrives fully opaque.
 START_OPACITY = 0.1
 
@@ -103,9 +106,14 @@ def shrink(pictures: torch.Tensor, size: int) -> torch.Tensor:
                                            align_corners=False, antialias=True).permute(0, 2, 3, 1).contiguous()
 
 
-def psnr(a: torch.Tensor, b: torch.Tensor) -> float:
-    """Peak signal to noise ratio of two pictures in ``[0, 1]``, in decibels."""
-    error = float(((a.float() - b.float()) ** 2).mean())
+def psnr(a: torch.Tensor, b: torch.Tensor, mask: torch.Tensor | None = None) -> float:
+    """Peak signal to noise ratio of two pictures in ``[0, 1]``, in decibels, over ``mask`` ``(H, W)`` when given."""
+    squared = (a.float() - b.float()) ** 2
+    if mask is None:
+        error = float(squared.mean())
+    else:
+        mask = mask.float().to(squared.device)
+        error = float((squared.mean(-1) * mask).sum() / mask.sum().clamp_min(1.0))
     return 99.0 if error <= 1e-10 else -10.0 * math.log10(error)
 
 
@@ -231,7 +239,7 @@ def _keep(optimiser: torch.optim.Optimizer, params: dict, keep: torch.Tensor) ->
 def fit(start: Gaussians, pictures: torch.Tensor, poses: Sequence[dict], steps: int, degree: int,
         refine_cameras: bool, device, progress: Callable[[float], None] | None = None,
         interrupt: Callable[[], None] | None = None, seed: int = 0, weights: torch.Tensor | None = None,
-        grow: float = 0.0, movable: int | None = None) -> Fitted:
+        grow: float = 0.0, movable: int | None = None, cutouts: torch.Tensor | None = None) -> Fitted:
     """Fit splats to pictures.
 
     Args:
@@ -249,22 +257,26 @@ def fit(start: Gaussians, pictures: torch.Tensor, poses: Sequence[dict], steps: 
         grow: Most splats added, as a share of those begun with; none are added past
             :data:`MOST_PER_PIXEL` for every pixel of a picture.
         movable: How many leading cameras may move when refining; the rest are held. None = all.
+        cutouts: ``(K, H, W)`` the subject of each of the first ``K`` pictures, 0 to 1; outside it the
+            picture is replaced by the step's backdrop and the splats are drawn towards see-through.
+            None = every pixel fitted as it is.
 
     Returns:
         The fit.
     """
     with torch.inference_mode(False), torch.enable_grad():
         return _fit(start, pictures, poses, steps, degree, refine_cameras, device, progress, interrupt, seed,
-                    weights, grow, movable)
+                    weights, grow, movable, cutouts)
 
 
 def _fit(start, pictures, poses, steps, degree, refine_cameras, device, progress, interrupt, seed, weights,
-         grow, movable=None) -> Fitted:
+         grow, movable=None, cutouts=None) -> Fitted:
     """:func:`fit` with gradients on, every input copied out of inference mode."""
     views = int(pictures.shape[0])
     height, width = int(pictures.shape[1]), int(pictures.shape[2])
     targets = pictures.float().to(device).clone()
     counted = weights.float().to(device).clone() if weights is not None else None
+    cut = cutouts.float().clamp(0.0, 1.0).to(device).clone() if cutouts is not None else None
     start = Gaussians(*(t.clone() for t in (start.means, start.scales, start.rotations, start.opacities, start.sh)))
     bands = (int(degree) + 1) ** 2
     g = start.to(device)
@@ -340,7 +352,13 @@ def _fit(start, pictures, poses, steps, degree, refine_cameras, device, progress
                    and view.centres is not None and view.centres.requires_grad)
         if growing:
             view.centres.retain_grad()
-        loss = _loss(view.colour, targets[index], window, counted[index] if counted is not None else None)
+        target = targets[index]
+        loss = 0.0
+        if cut is not None and index < cut.shape[0]:
+            inside = cut[index]
+            target = target * inside[..., None] + backdrop * (1.0 - inside[..., None])
+            loss = CUTOUT_SHARE * (view.alpha - inside).abs().mean()
+        loss = loss + _loss(view.colour, target, window, counted[index] if counted is not None else None)
         optimiser.zero_grad(set_to_none=True)
         loss.backward()
         optimiser.step()

@@ -26,7 +26,7 @@ class PointCloudCameraPath(io.ComfyNode):
             ],
             category="WAS Suite/3D/Point Cloud",
             description=(
-                "Make a camera move, such as a push in, truck, crane, pan or orbit, as one camera per frame. "
+                "Make a camera move, such as a push in, truck, crane, pan, orbit or spiral, as one camera per frame. "
                 "Distances follow the point cloud's depth, so one setting suits any scene. Feed Point Cloud "
                 "Render or core's Render Splat."
             ),
@@ -34,8 +34,9 @@ class PointCloudCameraPath(io.ComfyNode):
                 io.Combo.Input(
                     "move", options=[*cameras.MOVES, cameras.FOLLOW, cameras.CONTINUE], default="push in",
                     tooltip="`push in`/`pull out` = forward or back; `truck` = sideways; `crane` = up or down; "
-                            "`orbit` = circle the subject; `follow the wired cameras` = a steady path through "
-                            "camera_info; `carry on the wired turn` = orbit on past a video's end, its way.",
+                            "`orbit` = circle the subject; `spiral down`/`up` = orbit while craning; `follow "
+                            "the wired cameras` = through camera_info; `carry on the wired turn` = orbit on "
+                            "past the end.",
                 ),
                 io.Int.Input(
                     "frames", default=158, min=1, max=2000, step=1,
@@ -44,22 +45,26 @@ class PointCloudCameraPath(io.ComfyNode):
                 ),
                 io.Float.Input(
                     "travel", default=0.25, min=0.0, max=10.0, step=0.01,
-                    tooltip="Distance moved, as a share of how far the scene sits from the camera. 0.25 = a quarter "
-                            "of the way in; 1.0 = all the way.",
+                    tooltip="Distance moved, as a share of how far the scene sits from the camera; a spiral's as a "
+                            "share of how far the subject in the middle of the view sits. 0.25 = a quarter of the "
+                            "way in; 1.0 = all the way.",
                 ),
                 io.Float.Input(
-                    "angle", default=20.0, min=0.0, max=360.0, step=0.5,
-                    tooltip="Degrees a pan, tilt or orbit turns through. 20 = a gentle move; 90 = a quarter turn.",
+                    "angle", default=20.0, min=0.0, max=1440.0, step=0.5,
+                    tooltip="Degrees a pan, tilt, orbit or spiral turns through. 20 = a gentle move; 90 = a quarter "
+                            "turn; 720 = two turns of a spiral.",
                 ),
                 io.Combo.Input(
                     "easing", options=list(cameras.EASINGS), default="ease in and out",
                     tooltip="How the move speeds up and slows down. `ease in and out` = starts and stops gently; "
-                            "`linear` = constant speed.",
+                            "`linear` = constant speed. A spiral eases only its crane: `ease in` = tight turns at "
+                            "the start, wider ones after.",
                 ),
                 SPLAT.Input(
                     "point_cloud", optional=True,
                     tooltip="The cloud the camera moves through, which sets the scale of travel and the centre "
-                            "of an orbit. Unwired = the scene is taken as 1 unit away.",
+                            "of an orbit or spiral: what sits in the middle of the view. Unwired = the scene is "
+                            "taken as 1 unit away.",
                 ),
                 LOAD3D_CAMERA.Input(
                     "camera_info", optional=True,
@@ -105,16 +110,20 @@ class PointCloudCameraPath(io.ComfyNode):
         start = given[0 if ridden else -1] if given else cameras.source(cameras.DEFAULT_FOV)
         cloud = clouds.shown_cloud(point_cloud) if point_cloud is not None else None
         depth = clouds.scene_depth(cloud, start) if cloud is not None and cloud.count else 1.0
+        focus = clouds.centre_depth(cloud, start) if cloud is not None and cloud.count else 1.0
+        if move in cameras.SPIRALS:
+            depth = focus
         if point_cloud is not None and clouds.moving_counts(point_cloud) and not clouds.from_splat(point_cloud).count:
             smooth = 0
+        up = cameras.upright(given)
         if move == cameras.FOLLOW:
             path = cameras.follow(given, int(frames), int(smooth))
         elif ridden:
             path = cameras.along(given, move, int(frames), float(travel) * depth, float(angle), depth, easing,
                                  int(smooth))
         else:
-            path = cameras.move(start, move, int(frames), float(travel) * depth, float(angle), depth, easing,
-                                cameras.upright(given))
+            path = cameras.move(start, move, int(frames), float(travel) * depth, float(angle), focus, easing, up)
+        path = cameras.with_up(path, up)
         pictures = []
         if cloud is not None and cloud.count:
             device = compute_device()
@@ -128,5 +137,6 @@ class PointCloudCameraPath(io.ComfyNode):
             "frames": len(path),
             "distance": round(float((last - first).norm()), 4),
             "scene depth": round(depth, 4),
+            "orbit centre": round(focus, 4),
         }, {"views": "first, middle and last" if pictures else "wire point_cloud to see the views"})
         return io.NodeOutput(path, len(path))

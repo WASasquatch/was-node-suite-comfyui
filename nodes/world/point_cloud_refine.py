@@ -110,6 +110,12 @@ class PointCloudRefine(io.ComfyNode):
                     tooltip="How much a repainted view counts beside a real picture. 1 = the same; 0.5 = half, "
                             "so the source wins where both saw the scene; 0 = ignored.",
                 ),
+                io.Mask.Input(
+                    "cutout", optional=True,
+                    tooltip="The subject in each picture, then in each repainted view when given, such as a "
+                            "person's mask: only it is fitted and everything outside is pushed see-through. "
+                            "Unwired = the whole scene.",
+                ),
             ],
             outputs=[
                 SPLAT.Output(
@@ -132,7 +138,7 @@ class PointCloudRefine(io.ComfyNode):
     @classmethod
     def execute(cls, point_cloud, images, camera_info, steps=2000, size=768, refine_cameras=True,
                 view_colour=1, add_splats=100, weight=None, repainted=None, repainted_cameras=None,
-                repainted_weight=0.5) -> io.NodeOutput:
+                repainted_weight=0.5, cutout=None) -> io.NodeOutput:
         """Fit the splats and publish a picture beside its view before and after.
 
         Raises:
@@ -190,6 +196,13 @@ class PointCloudRefine(io.ComfyNode):
             all_poses = list(poses) + list(extra_poses)
             base = weights if weights is not None else torch.ones(count, height, width)
             all_weights = torch.cat([base, torch.full((extra, height, width), float(repainted_weight))])
+        cutouts = None
+        if cutout is not None:
+            if int(cutout.shape[0]) not in (count, count + extra):
+                raise ValueError(f"{int(cutout.shape[0])} cutout masks but {count} pictures and {extra} repainted "
+                                 f"views; wire one mask per picture, or one per picture then one per view")
+            cutouts = torch.nn.functional.interpolate(cutout.float()[:, None], size=(height, width), mode="bilinear",
+                                                      align_corners=False)[:, 0].clamp(0, 1)
         bar = progress_bar(max(1, steps))
         done = [0]
 
@@ -202,7 +215,7 @@ class PointCloudRefine(io.ComfyNode):
         if steps > 0:
             result = fitting.fit(start, all_pictures, all_poses, steps, int(view_colour), bool(refine_cameras),
                                  device, progress=advance, interrupt=_interrupt(), weights=all_weights, grow=grow,
-                                 movable=count)
+                                 movable=count, cutouts=cutouts)
             result.cameras = result.cameras[:count]
             fitted = gaussians.to_splat(result.gaussians, moving)
         else:
@@ -218,8 +231,9 @@ class PointCloudRefine(io.ComfyNode):
             frame = index if index < len(moving) else None
             view = after_scene.draw(result.cameras[index], width, height, frame=frame).colour
             first = before_scene.draw(poses[index], width, height, frame=frame).colour
-            before.append(fitting.psnr(first, target))
-            after.append(fitting.psnr(view, target))
+            inside = cutouts[index] if cutouts is not None else None
+            before.append(fitting.psnr(first, target, inside))
+            after.append(fitting.psnr(view, target, inside))
             drawn.append(view.cpu())
             if index == middle:
                 shown += [first.cpu(), drawn[-1]]
@@ -232,6 +246,8 @@ class PointCloudRefine(io.ComfyNode):
         }
         if extra:
             facts["repainted views"] = f"{extra} fitted at weight {float(repainted_weight):g}, cameras held"
+        if cutouts is not None:
+            facts["cutout"] = f"{int(cutouts.shape[0])} views fitted to their subject; match measured inside it"
         if moving:
             facts["moving"] = (f"{len(moving)} frames of moving points kept as they were; "
                                f"{100.0 * hidden / max(1, count * height * width):.1f}% of the pixels left out")

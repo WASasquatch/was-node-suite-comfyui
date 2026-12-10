@@ -1,6 +1,7 @@
 """Per-layer block-sparse attention for MiniMax H3.
 
-Each DiT block runs dense, or sparse under one of :data:`METHODS` on comfy_kitchen's INT8 Sol-Attn.
+Each DiT block runs dense, or sparse under one of :data:`METHODS` on comfy_kitchen's INT8
+block-sparse kernel.
 """
 
 from __future__ import annotations
@@ -11,8 +12,8 @@ import re
 
 from .. import log
 
-__all__ = ["BLOCK", "CHUNK", "CUBE", "HEAD_DIM", "MANUAL", "METHODS", "PRESETS", "SENSITIVE",
-           "SINKS", "blocks_of", "describe", "kernel_problem", "parse_plan", "sparse"]
+__all__ = ["BLOCK", "CHUNK", "CUBE", "DEFAULT_METHOD", "HEAD_DIM", "MANUAL", "METHODS", "PIECE", "PRESETS",
+           "SENSITIVE", "SINKS", "blocks_of", "describe", "kernel_problem", "parse_plan", "sparse"]
 
 logger = log.get_logger("sampling.h3_sparse_attention")
 
@@ -22,8 +23,11 @@ HEAD_DIM = 128
 #: Rows in one attention block of the kernel.
 BLOCK = 64
 
-#: Tokens projected into the kernel at once.
+#: Rows handed to the kernel at once.
 CHUNK = 4096
+
+#: Rows a layer projects in one call; the kernel is fed them a ``CHUNK`` at a time.
+PIECE = 4 * CHUNK
 
 #: Frames, rows and columns of video tokens in one VSA tile, 64 tokens in all.
 CUBE = (4, 4, 4)
@@ -34,10 +38,14 @@ TILINGS_KEPT = 4
 #: How each method picks the key blocks a query reads exactly: what a layer's number means, as
 #: ``(word, smallest, largest)``, in the order the widget offers them.
 METHODS = {
+    "spark-attn": ("keep percent", 0.5, 95.0),
     "sol-attn": ("tau", 0.0, 4.0),
     "sla": ("keep percent", 0.5, 95.0),
     "vsa": ("keep percent", 0.5, 95.0),
 }
+
+#: The method a new node starts on.
+DEFAULT_METHOD = "spark-attn"
 
 #: Layers of MiniMax H3 left dense by default: the ones its video suffers most for making sparse.
 SENSITIVE = "39-42, 49"
@@ -53,35 +61,30 @@ PRESETS = {
 MANUAL = "manual"
 
 #: How the packed conditioning rows are treated, in the order the widget offers them.
-SINKS = ["exact_kv_and_rows", "exact_kv", "off"]
+SINKS = ["exact_kv_and_rows", "text_and_audio", "exact_kv", "off"]
+
+#: Segment kinds ``text_and_audio`` keeps exact; every other kind is routed with the video.
+EXACT_KINDS = ("text", "audio", "cond_audio", "ref_audio")
 
 #: A call runs dense once it is at least this share of the shortest call that ran out of memory.
 REFUSED_BAND = 0.98
 
+#: Methods whose kernel call takes no extra tokens.
+NO_EXTRA_TOKENS = ("spark-attn", "vsa")
 
-def _leave_allocation_record() -> None:
-    """End ComfyUI's allocation record for the forward pass under way, where one is kept."""
-    try:
-        import comfy.model_prefetch as prefetch
-    except ImportError:
-        return
-    cleanup = getattr(prefetch, "cleanup_malloc_graph", None)
-    if cleanup is not None:
-        cleanup()
+#: The tally entry of a call that ran sparse.
+SPARSE = "sparse"
 
 
-def _record_wrapper(state):
-    """A diffusion model wrapper that runs sparse steps outside ComfyUI's allocation record."""
+def _failure_wrapper(state):
+    """A diffusion model wrapper that reports a failed sparse step with the device's memory."""
 
     def wrapper(executor, *args, **kwargs):
         options = args[3] if len(args) > 3 else kwargs.get("transformer_options")
-        sparse_step = state.in_window(options)
-        if sparse_step:
-            _leave_allocation_record()
         try:
             return executor(*args, **kwargs)
         except Exception as error:
-            if sparse_step:
+            if state.in_window(options):
                 _report_failure(state.method, error)
             raise
 
@@ -119,6 +122,26 @@ def _outside_graph():
         return contextlib.nullcontext()
     pause = getattr(prefetch, "pause_malloc_graph", None)
     return pause() if pause is not None else contextlib.nullcontext()
+
+
+def _projected(h, project, order, rows: int, piece: int):
+    """Yield the fused projection of every row, ``CHUNK`` rows at a time.
+
+    Args:
+        h: The rows, one per token.
+        project: The layer's fused query, key and value projection.
+        order: The row order from :func:`_exact_first`, or ``None`` for the rows as they stand.
+        rows: How many rows there are.
+        piece: Rows projected per call, a multiple of ``CHUNK`` no larger than ``PIECE``.
+    """
+    for first in range(0, rows, PIECE):
+        picked = h[first:first + PIECE] if order is None else h[order["pieces"][first // PIECE]]
+        for begin in range(0, picked.shape[0], piece):
+            made = project(picked[begin:begin + piece])
+            for start in range(0, made.shape[0], CHUNK):
+                yield made[start:start + CHUNK]
+            del made
+        del picked
 
 
 def parse_plan(text: str, value: float, layers: int, method: str = "sol-attn") -> list[float | None]:
@@ -210,11 +233,22 @@ def describe(plan: list[float | None], method: str = "sol-attn") -> str:
     return f"{method}, {len(plan) - len(dense)} of {len(plan)} layers sparse: " + "; ".join(parts)
 
 
-def kernel_problem(device=None) -> str | None:
-    """Why the Sol-Attn kernel cannot run here, or ``None`` where it can.
+def _groups_rows(ck) -> bool:
+    """Whether a comfy_kitchen's chunked kernel regroups rows by their keys, as Spark-Attn does."""
+    import inspect
+
+    try:
+        return "key_order_from" in inspect.signature(ck.sol_attn_chunked).parameters
+    except (TypeError, ValueError):
+        return False
+
+
+def kernel_problem(device=None, method: str = "sol-attn") -> str | None:
+    """Why a method's kernel cannot run here, or ``None`` where it can.
 
     Args:
         device: The device to ask about, or ``None`` for the current CUDA device.
+        method: One of :data:`METHODS`.
 
     Returns:
         A sentence naming what is missing and what to install.
@@ -225,6 +259,9 @@ def kernel_problem(device=None) -> str | None:
         return "comfy_kitchen is not installed with this ComfyUI"
     if not hasattr(ck, "sol_attn_chunked") or not hasattr(ck, "sol_attn_is_available"):
         return "this comfy_kitchen has no Sol-Attn kernel; update ComfyUI"
+    if method == "spark-attn" and not _groups_rows(ck):
+        return ("this comfy_kitchen has no Spark-Attn kernel; update ComfyUI so that comfy-kitchen is "
+                "0.2.43 or newer, or pick sol-attn")
     import torch
 
     if not torch.cuda.is_available():
@@ -278,6 +315,38 @@ def _tiling(layout, device) -> dict:
             "lengths": (order >= 0).sum(1).to(torch.int32)}
 
 
+def _exact_first(layout, device) -> dict | None:
+    """The row order putting text and sound rows first, then picture rows and the video.
+
+    Returns:
+        ``{"rows", "place", "head", "pieces", "exact", "sound"}``: the row count, each source
+        row's place, the places of the rows ahead of the video, each projected piece's source rows
+        as a slice or an index, the exact rows and where the generated sound starts among them
+        (``None`` without one). ``None`` where no picture rows precede the video.
+    """
+    import torch
+
+    exact = [(start, end, kind) for start, end, kind in layout.segments if kind in EXACT_KINDS]
+    visual = [(start, end) for start, end, kind in layout.segments if kind not in EXACT_KINDS]
+    if len(visual) < 2:
+        return None
+    source = torch.cat([torch.arange(start, end) for start, end, _ in exact]
+                       + [torch.arange(start, end) for start, end in visual])
+    place = torch.empty_like(source)
+    place[source] = torch.arange(source.numel())
+    count, sound = 0, None
+    for start, end, kind in exact:
+        if kind == "audio":
+            sound = count
+        count += end - start
+    pieces = [slice(int(part[0]), int(part[-1]) + 1) if bool((part.diff() == 1).all()) else part.to(device)
+              for part in source.split(PIECE)]
+    # The video is the last segment and keeps its rows.
+    video = visual[-1][0]
+    return {"rows": int(source.numel()), "place": place.to(device), "head": place[:video].to(device),
+            "pieces": pieces, "exact": count, "sound": sound}
+
+
 class _State:
     """What every sparse layer of one patched model shares: settings and the run's statistics."""
 
@@ -287,21 +356,26 @@ class _State:
         self.high = high
         self.low = low
         self.sinks_mode = sinks
-        self.extra_tokens = 0 if method == "vsa" else int(extra_tokens)
+        self.extra_tokens = 0 if method in NO_EXTRA_TOKENS else int(extra_tokens)
         self.min_tokens = int(min_tokens)
+        self.tally: dict = {}
         self.stats: dict = {}
         self.refused: set = set()
         self.reported: set = set()
         self.kernels: dict = {}
         self.tilings: dict = {}
         self.rope = None
+        self.piece = PIECE
 
     def reset(self):
-        """Forget the statistics carried between steps and the sizes refused, at the end of a run."""
+        """Log the run's tally, then forget it, the statistics carried between steps and the sizes refused."""
+        self.summarise()
+        self.tally = {}
         self.stats = {}
         self.refused = set()
         self.reported = set()
         self.rope = None
+        self.piece = PIECE
 
     def refuses(self, tokens: int) -> bool:
         """Whether a call this long runs dense, being within :data:`REFUSED_BAND` of a size that ran out of memory."""
@@ -324,6 +398,23 @@ class _State:
             self.reported.add(key)
             getattr(logger, level)(message, *values)
 
+    def count(self, outcome: str, calls: int = 1):
+        """Add layer calls to the run's tally under :data:`SPARSE` or the cause they ran dense for."""
+        self.tally[outcome] = self.tally.get(outcome, 0) + calls
+
+    def summarise(self):
+        """Log how many layer calls of the run ran sparse and how many dense, by cause."""
+        if not self.tally:
+            return
+        ran = self.tally.get(SPARSE, 0)
+        dense = {cause: calls for cause, calls in self.tally.items() if cause != SPARSE and calls > 0}
+        if not dense:
+            logger.info("H3 Sparse Attention: all %d layer calls set sparse ran sparse under %s.", ran, self.method)
+            return
+        causes = ", ".join(f"{calls} {cause}" for cause, calls in sorted(dense.items(), key=lambda item: -item[1]))
+        logger.info("H3 Sparse Attention: of the layer calls set sparse, %d ran sparse under %s and %d ran "
+                    "dense: %s.", ran, self.method, sum(dense.values()), causes)
+
     def in_window(self, options) -> bool:
         """Whether a step's noise level lies where sparse attention runs."""
         sigmas = (options or {}).get("sigmas")
@@ -333,32 +424,44 @@ class _State:
         return self.low <= sigma <= self.high
 
     def wanted(self, x, rope_freqs, options, attn, layout) -> bool:
-        """Whether one block call runs sparse."""
+        """Whether one block call runs sparse, counted in the run's tally."""
+        cause = self.dense_cause(x, rope_freqs, options, attn, layout)
+        self.count(SPARSE if cause is None else cause)
+        return cause is None
+
+    def dense_cause(self, x, rope_freqs, options, attn, layout) -> str | None:
+        """Why one block call runs dense, in a few words, or ``None`` where it runs sparse."""
         tokens = int(x.shape[0])
-        if tokens < self.min_tokens or self.refuses(tokens) or rope_freqs is None:
-            return False
         if not self.in_window(options):
-            return False
-        if x.device.type != "cuda" or getattr(attn, "head_dim", None) != HEAD_DIM:
-            return False
+            return "outside start_percent to end_percent"
+        if tokens < self.min_tokens:
+            return "under min_tokens"
+        if self.refuses(tokens):
+            return "out of memory"
+        if rope_freqs is None:
+            return "without a rotation table"
+        if x.device.type != "cuda":
+            return "off the GPU"
+        if getattr(attn, "head_dim", None) != HEAD_DIM:
+            return f"with heads not {HEAD_DIM} wide"
         import torch
 
         if x.dtype != torch.bfloat16:
             self.report(("dtype", x.dtype), "warning",
-                        "H3 Sparse Attention runs dense: the model computes in %s, and Sol-Attn "
+                        "H3 Sparse Attention runs dense: the model computes in %s, and the kernel "
                         "takes bfloat16. Load the model with weight_dtype default.", x.dtype)
-            return False
+            return "not in bfloat16"
         if self.method == "vsa" and getattr(layout, "seq_len", None) != tokens:
             self.report(("layout",), "warning",
                         "H3 Sparse Attention runs dense: VSA needs the H3 layout of the call.")
-            return False
+            return "without the H3 layout"
         if str(x.device) not in self.kernels:
-            self.kernels[str(x.device)] = kernel_problem(x.device)
+            self.kernels[str(x.device)] = kernel_problem(x.device, self.method)
         problem = self.kernels[str(x.device)]
         if problem is not None:
             self.report(("kernel",), "warning", "H3 Sparse Attention runs dense: %s.", problem)
-            return False
-        return True
+            return "without the kernel"
+        return None
 
     def sinks(self, layout, tokens: int) -> tuple[tuple[int, int], tuple[int, int]]:
         """Key blocks every query reads exactly, and query blocks run dense, as block spans."""
@@ -368,13 +471,30 @@ class _State:
         video = next((start for start, _, kind in segments if kind == "video"), None)
         if not video:
             return (0, 0), (0, 0)
-        keys = (0, -(-video // BLOCK))
+        audio = next((start for start, _, kind in segments if kind == "audio"), None)
+        return self.spans(video, audio)
+
+    def spans(self, exact: int, sound: int | None) -> tuple[tuple[int, int], tuple[int, int]]:
+        """Exact key blocks and dense query blocks for ``exact`` leading rows whose sound starts at ``sound``."""
+        keys = (0, -(-exact // BLOCK))
         if self.sinks_mode == "exact_kv":
             return keys, (0, 0)
-        audio = next((start for start, _, kind in segments if kind == "audio"), None)
-        if audio is None:
+        if sound is None or self.method == "spark-attn":
             return keys, keys
-        return keys, (audio // BLOCK, keys[1])
+        return keys, (sound // BLOCK, keys[1])
+
+    def exact_first(self, layout, device, tokens: int) -> dict | None:
+        """The ``text_and_audio`` row order of a layout, made once per latent shape, or ``None`` where it does not apply."""
+        if self.sinks_mode != "text_and_audio" or layout is None or getattr(layout, "seq_len", None) != tokens:
+            return None
+        key = ("exact_first", tuple(layout.signature), tuple(layout.segments), str(device))
+        if key not in self.tilings:
+            with _outside_graph():
+                found = _exact_first(layout, device)
+            while len(self.tilings) >= TILINGS_KEPT:
+                self.tilings.pop(next(iter(self.tilings)))
+            self.tilings[key] = found
+        return self.tilings[key]
 
     def tiling(self, layout, device) -> dict:
         """The VSA tiling of a layout, made once per latent shape."""
@@ -434,8 +554,12 @@ class _SparseBlock:
             except torch.OutOfMemoryError as error:
                 cause = str(error).splitlines()[0][:300] if str(error) else type(error).__name__
             self.state.release()
+            # The retry and the rest of the run project in the smallest pieces.
+            self.state.piece = CHUNK
         tokens = int(h.shape[0])
         self.state.refused.add(tokens)
+        self.state.count(SPARSE, -1)
+        self.state.count("out of memory")
         self.state.report(("memory", tokens), "warning",
                           "H3 Sparse Attention ran out of memory at %d tokens under %s and runs calls "
                           "that long dense for the rest of this run. Cause: %s. Lower the resolution "
@@ -444,7 +568,7 @@ class _SparseBlock:
         return self.attn(h, rope_freqs=rope_freqs, transformer_options=options)
 
     def sparse(self, h, rope_freqs, options, layout):
-        """The block's attention through the chunked Sol-Attn producer."""
+        """The block's attention through the kernel's chunked producer."""
         import comfy.model_management
         import comfy_kitchen as ck
         import torch
@@ -453,7 +577,7 @@ class _SparseBlock:
         tokens, heads = int(h.shape[0]), int(attn.heads)
         q_weight = comfy.model_management.cast_to(attn.q_norm.weight, device=h.device)
         k_weight = comfy.model_management.cast_to(attn.k_norm.weight, device=h.device)
-        rows, freqs, tiling, extra, gate = tokens, rope_freqs, None, {}, None
+        rows, freqs, tiling, extra, gate, order = tokens, rope_freqs, None, {}, None, None
         if state.method == "vsa":
             tiling = state.tiling(layout, h.device)
             rows = tiling["rows"]
@@ -468,16 +592,24 @@ class _SparseBlock:
                              "H3 Sparse Attention: this model has no VSA gate layers, so VSA runs "
                              "without its coarse branch. VSA expects FastH3 weights.")
         else:
-            keys, queries = state.sinks(layout, tokens)
+            order = state.exact_first(layout, h.device, tokens)
+            if order is None:
+                keys, queries = state.sinks(layout, tokens)
+            else:
+                freqs = state.tiled_rope(rope_freqs, order)
+                keys, queries = state.spans(order["exact"], order["sound"])
+            if state.method == "spark-attn":
+                # Rows after the exact conditioning blocks are regrouped by their keys, head by head.
+                extra = {"key_order_from": keys[1] * BLOCK}
         top = 0.0 if state.method == "sol-attn" else self.setting / 100.0
         key = (self.layer, rows, tuple((options or {}).get("uuids", ())))
         held = state.stats.get(key)
 
         def chunks():
+            if tiling is None:
+                yield from _projected(h, attn.qkv_proj, order, rows, state.piece)
+                return
             for start in range(0, rows, CHUNK):
-                if tiling is None:
-                    yield attn.qkv_proj(h[start:start + CHUNK])
-                    continue
                 source = tiling["source"][start:start + CHUNK]
                 picked = h[source.clamp_min(0)] * (source >= 0).unsqueeze(1).to(h.dtype)
                 if gate is not None:
@@ -497,12 +629,18 @@ class _SparseBlock:
             state.stats[key] = held
         held[0].copy_(kmean)
         held[1].copy_(vscale)
+        grouped = f", rows from {extra['key_order_from']} regrouped by key" if "key_order_from" in extra else ""
+        if order is not None:
+            grouped += ", picture conditioning routed with the video"
         state.report(("sparse", tokens), "info",
                      "H3 Sparse Attention: %d tokens sparse under %s, conditioning key blocks %s "
-                     "exact, query blocks %s dense", tokens, state.method, keys, queries)
+                     "exact, query blocks %s dense%s", tokens, state.method, keys, queries, grouped)
         out = out.view(rows, heads * HEAD_DIM)
         if tiling is not None:
             out = out[tiling["place"]]
+        elif order is not None:
+            # Only the rows ahead of the video moved.
+            out[:order["head"].numel()] = out.index_select(0, order["head"])
         return attn.out_proj(out)
 
     def to(self, device_or_dtype):
@@ -558,7 +696,7 @@ def sparse(model, plan: list[float | None], method: str = "sol-attn", start_perc
         method: One of :data:`METHODS`.
         start_percent: Point in the noise schedule sparse attention starts.
         end_percent: Point in the noise schedule it stops.
-        sinks: One of :data:`SINKS`, read by ``sol-attn`` and ``sla``.
+        sinks: One of :data:`SINKS`, read by ``sol-attn``, ``spark-attn`` and ``sla``.
         extra_tokens: Top-scoring tokens each query block reads beyond its blocks, 0 to 256 in
             steps of 64, read by ``sol-attn`` and ``sla``.
         min_tokens: Calls with fewer tokens run dense.
@@ -591,5 +729,5 @@ def sparse(model, plan: list[float | None], method: str = "sol-attn", start_perc
         import comfy.patcher_extension
 
         patched.add_wrapper_with_key(comfy.patcher_extension.WrappersMP.DIFFUSION_MODEL,
-                                     "was_h3_sparse_attention", _record_wrapper(state))
+                                     "was_h3_sparse_attention", _failure_wrapper(state))
     return patched

@@ -11,6 +11,7 @@ __all__ = [
     "MOTIONS",
     "Cloud",
     "Lifted",
+    "centre_depth",
     "from_splat",
     "lift",
     "moving_counts",
@@ -263,6 +264,26 @@ def scene_depth(cloud: Cloud, camera_info: Mapping) -> float:
     ahead = (sample - eye) @ rows[2]
     ahead = ahead[ahead > 0]
     return float(ahead.median()) if ahead.numel() else 1.0
+
+
+#: Widest a point may sit from a camera's view axis, as a share of its distance ahead, to count as centred.
+CENTRE_CONE = 0.08
+
+#: Fewest centred points that place a subject; with fewer the scene depth stands in.
+CENTRE_POINTS = 64
+
+
+def centre_depth(cloud: Cloud, camera_info: Mapping) -> float:
+    """Median distance ahead of a camera of the points along its view axis, or the scene depth when too few are."""
+    if not cloud.count:
+        return 1.0
+    eye, rows = cameras.view(camera_info)
+    sample = cloud.positions[:: max(1, cloud.count // 400_000)].double().cpu()
+    offset = sample - eye
+    ahead = offset @ rows[2]
+    aside = (offset - ahead[:, None] * rows[2][None]).norm(dim=-1)
+    centred = ahead[(ahead > 0) & (aside < CENTRE_CONE * ahead)]
+    return float(centred.median()) if centred.numel() >= CENTRE_POINTS else scene_depth(cloud, camera_info)
 
 
 @dataclass

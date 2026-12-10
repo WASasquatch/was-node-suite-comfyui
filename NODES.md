@@ -921,7 +921,7 @@ Move, rotate and scale a whole model, or turn a rigged character to face forward
 <details>
 <summary><b>Point Cloud Camera Path</b></summary>
 
-Make a camera move, such as a push in, truck, crane, pan or orbit, as one camera per frame. Distances follow the point cloud's depth, so one setting suits any scene. Feed Point Cloud Render or core's Render Splat.
+Make a camera move, such as a push in, truck, crane, pan, orbit or spiral, as one camera per frame. Distances follow the point cloud's depth, so one setting suits any scene. Feed Point Cloud Render or core's Render Splat.
 
 | | |
 |---|---|
@@ -931,14 +931,14 @@ Make a camera move, such as a push in, truck, crane, pan or orbit, as one camera
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `move` | `COMBO` | Yes | push in |  | `push in`/`pull out` = forward or back; `truck` = sideways; `crane` = up or down; `orbit` = circle the subject; `follow the wired cameras` = a steady path through camera_info; `carry on the wired turn` = orbit on past a video's end, its way. |
+| `move` | `COMBO` | Yes | push in |  | `push in`/`pull out` = forward or back; `truck` = sideways; `crane` = up or down; `orbit` = circle the subject; `spiral down`/`up` = orbit while craning; `follow the wired cameras` = through camera_info; `carry on the wired turn` = orbit on past the end. |
 | `frames` | `INT` | Yes | 158 |  | Cameras to make, one per frame. 158 = 6.6 s at 24 fps, H3 Structure Video's trained length. |
-| `travel` | `FLOAT` | Yes | 0.25 |  | Distance moved, as a share of how far the scene sits from the camera. 0.25 = a quarter of the way in; 1.0 = all the way. |
-| `angle` | `FLOAT` | Yes | 20.0 |  | Degrees a pan, tilt or orbit turns through. 20 = a gentle move; 90 = a quarter turn. |
-| `easing` | `COMBO` | Yes | ease in and out |  | How the move speeds up and slows down. `ease in and out` = starts and stops gently; `linear` = constant speed. |
+| `travel` | `FLOAT` | Yes | 0.25 |  | Distance moved, as a share of how far the scene sits from the camera; a spiral's as a share of how far the subject in the middle of the view sits. 0.25 = a quarter of the way in; 1.0 = all the way. |
+| `angle` | `FLOAT` | Yes | 20.0 |  | Degrees a pan, tilt, orbit or spiral turns through. 20 = a gentle move; 90 = a quarter turn; 720 = two turns of a spiral. |
+| `easing` | `COMBO` | Yes | ease in and out |  | How the move speeds up and slows down. `ease in and out` = starts and stops gently; `linear` = constant speed. A spiral eases only its crane: `ease in` = tight turns at the start, wider ones after. |
 | `smooth` | `INT` | Yes | 2 |  | For a followed or ridden path: neighbours each side every wired camera is averaged with. 0 = exactly through them; 2 = steadies a shaky estimate; 8 = a slow glide. Always 0 for a cloud whose frames are kept apart. |
 | `wired_path` | `COMBO` | Yes | carry on from its end | `carry on from its end`, `ride along it` | With a list of cameras wired: `carry on from its end` = the move starts at the last camera; `ride along it` = the move is added to each camera in turn, reshooting a video from an angle that drifts away from its own. |
-| `point_cloud` | `SPLAT` | No |  |  | The cloud the camera moves through, which sets the scale of travel and the centre of an orbit. Unwired = the scene is taken as 1 unit away. |
+| `point_cloud` | `SPLAT` | No |  |  | The cloud the camera moves through, which sets the scale of travel and the centre of an orbit or spiral: what sits in the middle of the view. Unwired = the scene is taken as 1 unit away. |
 | `camera_info` | `LOAD3D_CAMERA` | No |  |  | Where the move starts: a camera, or a path it carries on from or rides along, as wired_path sets. Unwired = at the origin looking down -Z. |
 
 **Outputs**
@@ -1070,6 +1070,7 @@ Turn a point cloud into a sharp Gaussian splat by fitting it to the pictures it 
 | `weight` | `MASK` | No |  |  | How much each pixel counts, one mask per picture or one for all: 1 = fully, 0.5 = half, as for repainted views beside real frames; 0 = ignored. Unwired = fully. |
 | `repainted` | `IMAGE` | No |  |  | Views a model painted from new cameras, such as H3's frames along a camera path, fitted beside the pictures to fill what they never saw. |
 | `repainted_cameras` | `LOAD3D_CAMERA` | No |  |  | The camera of each repainted view, in order: the path the guide render followed. Held exactly; only the pictures' cameras are refined. |
+| `cutout` | `MASK` | No |  |  | The subject in each picture, then in each repainted view when given, such as a person's mask: only it is fitted and everything outside is pushed see-through. Unwired = the whole scene. |
 
 **Outputs**
 
@@ -14962,7 +14963,7 @@ Read the trained step times of the PTD file a MiniMax H3 model carries, for Samp
 <details>
 <summary><b>H3 Reference Token Prune</b></summary>
 
-Make MiniMax H3 skip the parts of its reference videos and pictures that repeat, such as a still background, a plain backdrop or letterbox bars, and optionally work out the rest once and reuse it on later steps. Steps run faster the more of a reference holds still. The map shows what is kept.
+Make MiniMax H3 skip the parts of its reference videos and pictures that repeat, such as a still background or letterbox bars, and optionally reuse the rest between steps. Steps run faster the more of a reference holds still. The map shows each reference's first frame and the frames 25% and 75% in, dropped patches darkened.
 
 | | |
 |---|---|
@@ -15078,7 +15079,7 @@ Put a LoRA on MiniMax H3's sound tokens alone, so the picture keeps the model's 
 <details>
 <summary><b>H3 Sparse Attention</b></summary>
 
-Run MiniMax H3's attention block-sparse with Sol-Attn, SLA or VSA for faster steps, while chosen layers stay dense on the model's own backend. Sparse layers compute in INT8.
+Run MiniMax H3's attention block-sparse with Sol-Attn, Spark-Attn, SLA or VSA for faster steps, while chosen layers stay dense on the model's own backend. Sparse layers compute in INT8.
 
 | | |
 |---|---|
@@ -15089,11 +15090,11 @@ Run MiniMax H3's attention block-sparse with Sol-Attn, SLA or VSA for faster ste
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA. |
-| `method` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `sol-attn` = default, adaptive threshold per head, INT8; `sla` = fixed share of blocks, for SLA-distilled LoRAs; `vsa` = for FastH3 weights. |
-| `layers` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `balanced` = default, layers 39-42 and 49 dense, 2.3x faster steps with sol-attn tau 1 on an RTX 4090; `careful` = 0-1, 37-43 and 49 dense, about 2x; `fastest` = every layer sparse, 2.7x, softest; `manual` = type layer_plan. |
+| `method` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `spark-attn` = default, tokens regrouped by similar keys, a fixed share of blocks exact, the rest summarised per row; `sol-attn` = adaptive threshold per head; `sla` = fixed share of blocks, for SLA-distilled LoRAs; `vsa` = for FastH3 weights. |
+| `layers` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `balanced` = default, layers 39-42 and 49 dense; `careful` = 0-1, 37-43 and 49 dense, closer to dense; `fastest` = every layer sparse; `manual` = type layer_plan. |
 | `start_percent` | `FLOAT` | Yes | 0.2 |  | Point in the schedule sparse attention starts: `0.2` = default, the first fifth of the steps dense; `0` = every step sparse. |
 | `end_percent` | `FLOAT` | Yes | 1.0 |  | Point in the schedule sparse attention stops: `1.0` = the last step. |
-| `sink_conditioning` | `COMBO` | Yes | exact_kv_and_rows | `exact_kv_and_rows`, `exact_kv`, `off` | sol-attn and sla: `exact_kv_and_rows` = default, the prompt, reference and sound rows read exactly and the sound rows run dense; `exact_kv` = read exactly only; `off` = routed like the video. |
+| `sink_conditioning` | `COMBO` | Yes | exact_kv_and_rows | `exact_kv_and_rows`, `text_and_audio`, `exact_kv`, `off` | `exact_kv_and_rows` = default, prompt, reference and sound rows read exactly, sound rows dense (all conditioning rows under spark-attn); `text_and_audio` = the same for prompt and sound, reference pictures and video routed like the video; `exact_kv` = read exactly only; `off` = all routed. |
 | `extra_tokens` | `INT` | Yes | 256 |  | sol-attn and sla: top-scoring tokens each query block reads beyond its chosen blocks: `256` = default, closest to dense; `0` = none, fastest. |
 | `min_tokens` | `INT` | Yes | 12288 |  | Calls with fewer tokens run dense: `12288` = default. 1344x768 at 124 frames is about 38000 tokens; short clips run as fast dense. |
 

@@ -35,9 +35,10 @@ class H3ReferenceTokenPrune(io.ComfyNode):
             category="WAS Suite/Sampling",
             description=(
                 "Make MiniMax H3 skip the parts of its reference videos and pictures that repeat, "
-                "such as a still background, a plain backdrop or letterbox bars, and optionally "
-                "work out the rest once and reuse it on later steps. Steps run faster the more of "
-                "a reference holds still. The map shows what is kept."
+                "such as a still background or letterbox bars, and optionally reuse the rest "
+                "between steps. Steps run faster the more of a reference holds still. The map "
+                "shows each reference's first frame and the frames 25% and 75% in, dropped "
+                "patches darkened."
             ),
             inputs=[
                 io.Model.Input("model", tooltip="The MiniMax H3 model, after any LoRA or patch."),
@@ -164,6 +165,7 @@ class H3ReferenceTokenPrune(io.ComfyNode):
                    if conditioning is not None else "Wire conditioning to see the map."))
             return io.NodeOutput(patched, report)
         lines, sheets, total, left = [], [], 0, 0
+        decoder = prune.preview_decoder() if any(settings.covers(video) for video, _ in found) else None
         for index, (video, latent) in enumerate(found, start=1):
             named = f"{'video' if video else 'picture'} {index}"
             tokens = latent.shape[2] * (latent.shape[3] // 2) * (latent.shape[4] // 2)
@@ -176,11 +178,14 @@ class H3ReferenceTokenPrune(io.ComfyNode):
             kept = int(keep.sum())
             left += kept
             lines.append(f"{named}: {kept} of {tokens} tokens kept ({100.0 * kept / tokens:.0f}%)")
-            sheets.append(prune.sheet(latent, classes, keep, f"{named}, {kept} of {tokens} tokens kept"))
+            sheets.append(prune.sheet(latent, classes, keep, f"{named}, {kept} of {tokens} tokens kept", decoder))
         summary = f"{left} of {total} reference tokens kept, {total - left} dropped ({100.0 * (total - left) / max(1, total):.0f}%)"
         if settings.cache:
             size = prune.cache_bytes(patched.get_model_object("diffusion_model"), left)
             cached += f" About {size / 1024 ** 3:.1f} GB of system memory per prompt, more with reference sound."
+        if sheets and decoder is None:
+            lines.append("Map frames are rough colour previews: the MiniMax H3 preview decoder "
+                         "taeh3.safetensors is not in models/vae_approx.")
         report = "\n".join([summary, cached] + lines)
         logger.info("%s: %s", NODE_NAME, summary)
         if not sheets:

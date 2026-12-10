@@ -17,8 +17,22 @@ KEEP_TIP = (
     "trained at; higher is closer to dense and slower."
 )
 
+#: Tooltip on Spark-Attn's keep_percent.
+SPARK_KEEP_TIP = (
+    "Share of key blocks each query block keeps exactly: `20` = default, Spark-Attn's own "
+    "setting; lower is faster and further from dense. Every block left out reaches each row as "
+    "one weighted summary."
+)
+
+#: The keep_percent a method starts at.
+KEEP_DEFAULTS = {"spark-attn": 20.0, "sla": 10.0, "vsa": 10.0}
+
 #: The selection methods, each with the one setting it reads.
 METHOD_OPTIONS = [
+    io.DynamicCombo.Option(key="spark-attn", inputs=[
+        io.Float.Input("keep_percent", default=KEEP_DEFAULTS["spark-attn"], min=0.5, max=95.0, step=0.5,
+                       tooltip=SPARK_KEEP_TIP),
+    ]),
     io.DynamicCombo.Option(key="sol-attn", inputs=[
         io.Float.Input(
             "tau",
@@ -29,7 +43,7 @@ METHOD_OPTIONS = [
             tooltip=(
                 "Sparsity of each sparse layer: `0` = every block exact, in INT8; `1.0` = "
                 "default, about 16% of key blocks exact; `1.5` = about 7%; `2.0` = about 3%, "
-                "fastest and softest."
+                "fastest and furthest from dense."
             ),
         ),
     ]),
@@ -52,8 +66,8 @@ LAYER_OPTIONS = [
             default=h3_sparse.SENSITIVE,
             tooltip=(
                 "Layers 0 to 49 set apart: `39-42, 49` = those dense; `0-3: 0.5` = layers 0 to 3 "
-                "at tau 0.5, or keep 0.5% under sla and vsa; `20: dense` = one dense. Later "
-                "entries win; empty = every layer sparse."
+                "at tau 0.5 under sol-attn, or keep 0.5% under the other methods; `20: dense` = "
+                "one dense. Later entries win; empty = every layer sparse."
             ),
         ),
     ]),
@@ -73,6 +87,8 @@ class H3SparseAttention(io.ComfyNode):
                 "sparse attention",
                 "sol-attn",
                 "sol attn",
+                "spark-attn",
+                "spark attn",
                 "sla",
                 "vsa",
                 "block sparse attention",
@@ -81,9 +97,9 @@ class H3SparseAttention(io.ComfyNode):
             ],
             category="WAS Suite/Sampling",
             description=(
-                "Run MiniMax H3's attention block-sparse with Sol-Attn, SLA or VSA for faster "
-                "steps, while chosen layers stay dense on the model's own backend. Sparse layers "
-                "compute in INT8."
+                "Run MiniMax H3's attention block-sparse with Sol-Attn, Spark-Attn, SLA or VSA "
+                "for faster steps, while chosen layers stay dense on the model's own backend. "
+                "Sparse layers compute in INT8."
             ),
             inputs=[
                 io.Model.Input("model", tooltip="The MiniMax H3 model, after any LoRA."),
@@ -92,8 +108,10 @@ class H3SparseAttention(io.ComfyNode):
                     options=METHOD_OPTIONS,
                     display_name="method",
                     tooltip=(
-                        "`sol-attn` = default, adaptive threshold per head, INT8; `sla` = fixed "
-                        "share of blocks, for SLA-distilled LoRAs; `vsa` = for FastH3 weights."
+                        "`spark-attn` = default, tokens regrouped by similar keys, a fixed "
+                        "share of blocks exact, the rest summarised per row; `sol-attn` = "
+                        "adaptive threshold per head; `sla` = fixed share of blocks, for "
+                        "SLA-distilled LoRAs; `vsa` = for FastH3 weights."
                     ),
                 ),
                 io.DynamicCombo.Input(
@@ -101,9 +119,8 @@ class H3SparseAttention(io.ComfyNode):
                     options=LAYER_OPTIONS,
                     display_name="layers",
                     tooltip=(
-                        "`balanced` = default, layers 39-42 and 49 dense, 2.3x faster steps "
-                        "with sol-attn tau 1 on an RTX 4090; `careful` = 0-1, 37-43 and 49 "
-                        "dense, about 2x; `fastest` = every layer sparse, 2.7x, softest; "
+                        "`balanced` = default, layers 39-42 and 49 dense; `careful` = 0-1, "
+                        "37-43 and 49 dense, closer to dense; `fastest` = every layer sparse; "
                         "`manual` = type layer_plan."
                     ),
                 ),
@@ -132,9 +149,11 @@ class H3SparseAttention(io.ComfyNode):
                     default=h3_sparse.SINKS[0],
                     advanced=True,
                     tooltip=(
-                        "sol-attn and sla: `exact_kv_and_rows` = default, the prompt, reference "
-                        "and sound rows read exactly and the sound rows run dense; `exact_kv` = "
-                        "read exactly only; `off` = routed like the video."
+                        "`exact_kv_and_rows` = default, prompt, reference and sound rows read "
+                        "exactly, sound rows dense (all conditioning rows under spark-attn); "
+                        "`text_and_audio` = the same for prompt and sound, reference pictures "
+                        "and video routed like the video; `exact_kv` = read exactly only; "
+                        "`off` = all routed."
                     ),
                 ),
                 io.Int.Input(
@@ -183,9 +202,12 @@ class H3SparseAttention(io.ComfyNode):
         Raises:
             ValueError: The model is not MiniMax H3, or layer_plan cannot be read.
         """
-        method = method if isinstance(method, dict) else {"method": method or "sol-attn"}
-        chosen = method.get("method", "sol-attn")
-        value = float(method.get("tau", 1.0) if chosen == "sol-attn" else method.get("keep_percent", 10.0))
+        method = method if isinstance(method, dict) else {"method": method or h3_sparse.DEFAULT_METHOD}
+        chosen = method.get("method", h3_sparse.DEFAULT_METHOD)
+        if chosen == "sol-attn":
+            value = float(method.get("tau", 1.0))
+        else:
+            value = float(method.get("keep_percent", KEEP_DEFAULTS.get(chosen, 10.0)))
         layers = layers if isinstance(layers, dict) else {"layers": layers or "balanced"}
         choice = layers.get("layers", "balanced")
         if choice == h3_sparse.MANUAL:
@@ -196,7 +218,7 @@ class H3SparseAttention(io.ComfyNode):
         patched = h3_sparse.sparse(model, plan, chosen, start_percent, end_percent,
                                    sink_conditioning, extra_tokens, min_tokens)
         report = f"{choice}, {h3_sparse.describe(plan, chosen)}"
-        problem = h3_sparse.kernel_problem()
+        problem = h3_sparse.kernel_problem(method=chosen)
         if problem is not None:
             report = f"{report}. Every layer runs dense here: {problem}."
             logger.warning("%s: %s; every layer runs dense", NODE_NAME, problem)

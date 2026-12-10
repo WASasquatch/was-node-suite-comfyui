@@ -986,7 +986,7 @@ window's reference.
 
 ## MiniMax H3 attention made sparse
 
-**H3 Sparse Attention** runs MiniMax H3's attention block-sparse with Sol-Attn, SLA or VSA,
+**H3 Sparse Attention** runs MiniMax H3's attention block-sparse with Sol-Attn, Spark-Attn, SLA or VSA,
 layer by layer, while the layers H3's video suffers most for stay dense on the model's own
 attention backend. Presets set which layers stay dense, and a written plan gives any layer a
 setting of its own. Sparse layers compute in INT8 and soften fine detail.
@@ -1046,7 +1046,9 @@ tags changed.
 
 **H3 Reference Token Prune** drops the parts of a reference video or picture that repeat, such as
 a still background, so each step is faster and lighter. The rest of each reference is worked out
-on the first step and reused on the steps after, held in system memory.
+on the first step and reused on the steps after, held in system memory. With the prompt wired in,
+the node draws each reference's first frame and the frames 25% and 75% in, with every dropped
+patch darkened and every kept one tinted by why it was kept.
 
 [`NODES.md`](NODES.md) under **WAS Suite/Conditioning/Stems** and **WAS Suite/Sampling**. The
 library, tags, builder window and templates: [`docs/CONDITIONING_STEMS.md`](docs/CONDITIONING_STEMS.md).
@@ -1642,6 +1644,12 @@ and the holes nothing covers. For walking a camera through a place seen in one p
 where it was filmed. MiniMax H3 repaints the views whole, and **Point Cloud Refine** fits those
 repainted views back into a sharp splat, so the world grows with every shot.
 
+A person is captured with an orbit for the whole body and a spiral for the face and the detail: the
+`spiral down` and `spiral up` moves on Point Cloud Camera Path turn at an even pace around whatever
+sits in the middle of the view while the camera cranes down or up it. Point Cloud Refine's `cutout`
+fits only the subject in each view, such as a person's mask, and leaves everything outside it
+see-through.
+
 | Graph | Makes |
 |---|---|
 | [`point-cloud-world.json`](docs/workflows/point-cloud-world.json) | A street photo and a walking video turned into point clouds and splats, flown through and repainted by H3 |
@@ -1649,6 +1657,7 @@ repainted views back into a sharp splat, so the world grows with every shot.
 | [`point-cloud-world-scenes.json`](docs/workflows/point-cloud-world-scenes.json) | Three H3 clips each lifted into a world and flown on past its end |
 | [`point-cloud-reshoot.json`](docs/workflows/point-cloud-reshoot.json) | A walking video reshot from a camera drifting away from the original |
 | [`point-cloud-picture-tour.json`](docs/workflows/point-cloud-picture-tour.json) | An H3 Image scene toured by H3, rebuilt as a splat and finished by Kandinsky 6 Upscale Video |
+| [`point-cloud-person-spiral.json`](docs/workflows/point-cloud-person-spiral.json) | A person orbited by H3, rebuilt alone as a splat, then spiralled from face to shoes and fitted again |
 | [`h3-source-clips-for-worlds.json`](docs/workflows/h3-source-clips-for-worlds.json) | H3 clips made to be grown into worlds |
 
 [`NODES.md`](NODES.md) under **WAS Suite/3D/Point Cloud**. Core splat nodes, camera rigs, limits and

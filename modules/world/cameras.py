@@ -11,7 +11,9 @@ __all__ = [
     "CONTINUE",
     "FOLLOW",
     "MOVES",
+    "SPIRALS",
     "WIRED",
+    "WORLD_UP",
     "along",
     "turn_direction",
     "upright",
@@ -27,6 +29,7 @@ __all__ = [
     "resample",
     "source",
     "view",
+    "with_up",
 ]
 
 import math
@@ -253,8 +256,20 @@ MOVES: dict[str, tuple[tuple[float, float, float], float, float, float]] = {
     "push in and pan left": ((0.0, 0.0, -1.0), 1.0, 0.0, 0.0),
     "push in and pan right": ((0.0, 0.0, -1.0), -1.0, 0.0, 0.0),
     "push in and crane up": ((0.0, 0.6, -1.0), 0.0, -0.4, 0.0),
+    "spiral down": ((0.0, -1.0, 0.0), 0.0, 0.0, 1.0),
+    "spiral up": ((0.0, 1.0, 0.0), 0.0, 0.0, 1.0),
     "static": ((0.0, 0.0, 0.0), 0.0, 0.0, 0.0),
 }
+
+#: Moves whose turn keeps a steady speed while their travel follows the easing.
+SPIRALS = ("spiral down", "spiral up")
+
+
+def _progress(name: str, easing: str, index: int, count: int) -> tuple[float, float]:
+    """The share of travel and of turn made by camera ``index`` of ``count``."""
+    t = index / (count - 1) if count > 1 else 0.0
+    eased = ease(easing, t) if count > 1 else 0.0
+    return eased, (t if name in SPIRALS else eased)
 
 
 def move(start: Mapping, name: str, frames: int, travel: float, angle: float, focus: float,
@@ -269,7 +284,7 @@ def move(start: Mapping, name: str, frames: int, travel: float, angle: float, fo
         angle: Turn made by a pan, tilt or orbit, in degrees.
         focus: Distance in front of ``start`` an orbit circles round, in scene units.
         easing: A key of :data:`EASINGS`.
-        up: Unit world axis an orbit turns about; None = the camera's own up.
+        up: Unit world vertical an orbit turns about and a crane follows; None = the camera's own up.
 
     Returns:
         The cameras, the first equal to ``start``.
@@ -280,7 +295,7 @@ def move(start: Mapping, name: str, frames: int, travel: float, angle: float, fo
     if name not in MOVES:
         raise ValueError(f"unknown camera move {name!r}; pick one of: {', '.join(MOVES)}")
     count = max(1, int(frames))
-    return [_moved(start, name, ease(easing, index / (count - 1)) if count > 1 else 0.0, travel, angle, focus, up)
+    return [_moved(start, name, *_progress(name, easing, index, count), travel, angle, focus, up)
             for index in range(count)]
 
 
@@ -291,31 +306,51 @@ def _spin(axis: torch.Tensor, angle: float) -> torch.Tensor:
     return torch.eye(3, dtype=torch.float64) + math.sin(angle) * skew + (1.0 - math.cos(angle)) * (skew @ skew)
 
 
+#: The key a camera carries the scene's vertical under, as ``{"x", "y", "z"}``.
+WORLD_UP = "world_up"
+
+
 def upright(given: Sequence[Mapping]) -> torch.Tensor | None:
-    """The scene's vertical as the mean up direction of several cameras, or None for fewer than two."""
+    """The scene's vertical: the one the last camera carries, else the mean up of several cameras, else None."""
+    if not given:
+        return None
+    carried = given[-1].get(WORLD_UP)
+    if isinstance(carried, Mapping):
+        axis = torch.tensor(_xyz(carried), dtype=torch.float64)
+        if float(axis.norm()) > 1e-6:
+            return axis / axis.norm()
     if len(given) < 2:
         return None
     ups = torch.stack([pose(item)[1][:, 1] for item in given]).mean(0)
     return ups / ups.norm() if float(ups.norm()) > 1e-6 else None
 
 
-def _moved(start: Mapping, name: str, progress: float, travel: float, angle: float, focus: float,
+def with_up(path: Sequence[Mapping], up: torch.Tensor | None) -> list[dict]:
+    """Copies of ``path`` carrying the scene's vertical ``up``, or ``path`` unchanged when it is None."""
+    if up is None:
+        return [dict(item) for item in path]
+    axis = {"x": float(up[0]), "y": float(up[1]), "z": float(up[2])}
+    return [{**item, WORLD_UP: dict(axis)} for item in path]
+
+
+def _moved(start: Mapping, name: str, progress: float, turned: float, travel: float, angle: float, focus: float,
            up: torch.Tensor | None = None) -> dict:
-    """``start`` after a share ``progress`` of a preset move; an orbit turns about ``up`` when given."""
+    """``start`` after ``progress`` of a move's travel and ``turned`` of its turn, orbiting and craning along ``up``."""
     (dx, dy, dz), yaw, pitch, orbit = MOVES[name]
     position0, rotation0 = pose(start)
     fov = float(start.get("fov") or 0.0) or DEFAULT_FOV
     zoom = float(start.get("zoom") or 1.0)
     turn = math.radians(float(angle))
-    offset = torch.tensor([dx, dy, dz], dtype=torch.float64) * (float(travel) * progress)
-    rotation = rotation0 @ _yaw(yaw * turn * progress) @ _pitch(pitch * turn * progress)
-    position = position0 + rotation0 @ offset
+    share = float(travel) * progress
+    rise = up if up is not None else rotation0[:, 1]
+    rotation = rotation0 @ _yaw(yaw * turn * turned) @ _pitch(pitch * turn * turned)
+    position = position0 + rotation0 @ torch.tensor([dx * share, 0.0, dz * share], dtype=torch.float64) + rise * (dy * share)
     if orbit:
         pivot = position0 - rotation0[:, 2] * float(focus)
         if up is not None:
-            spin = _spin(up, orbit * turn * progress)
+            spin = _spin(up, orbit * turn * turned)
         else:
-            spin = rotation0 @ _yaw(orbit * turn * progress) @ rotation0.T
+            spin = rotation0 @ _yaw(orbit * turn * turned) @ rotation0.T
         position = pivot + spin @ (position - pivot)
         rotation = spin @ rotation
     return camera(position, rotation, fov, zoom)
@@ -350,7 +385,7 @@ def along(given: Sequence[Mapping], name: str, frames: int, travel: float, angle
     base = follow(given, int(frames), int(smooth))
     count = len(base)
     up = upright(given)
-    return [_moved(item, name, ease(easing, index / (count - 1)) if count > 1 else 0.0, travel, angle, focus, up)
+    return [_moved(item, name, *_progress(name, easing, index, count), travel, angle, focus, up)
             for index, item in enumerate(base)]
 
 

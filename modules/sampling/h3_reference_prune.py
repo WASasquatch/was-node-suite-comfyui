@@ -14,8 +14,8 @@ import torch
 from .. import log
 
 __all__ = ["ANCHOR", "CACHED_KINDS", "CHANGED", "CLASS_NAMES", "COPIED", "FLAT", "KEY", "KINDS", "MOVED",
-           "NEW", "Settings", "apply", "cache_bytes", "classify", "counts", "reference_latents",
-           "sheet"]
+           "NEW", "Settings", "apply", "cache_bytes", "classify", "counts", "pixel_frame", "preview_decoder",
+           "reference_latents", "sheet", "sheet_frames"]
 
 logger = log.get_logger("sampling.h3_reference_prune")
 
@@ -43,14 +43,18 @@ CHANGED_SPAN = 2.0
 #: Prepared layouts kept per patched model.
 KEPT = 4
 
-#: Overlay colours of the kept classes, as RGB in 0 to 1.
-COLOURS = {MOVED: (0.89, 0.36, 0.25), CHANGED: (0.27, 0.62, 0.86), NEW: (0.68, 0.36, 0.80)}
+#: Overlay colours of every class, as RGB in 0 to 1.
+COLOURS = {MOVED: (0.89, 0.36, 0.25), CHANGED: (0.27, 0.62, 0.86), NEW: (0.68, 0.36, 0.80),
+           COPIED: (0.05, 0.05, 0.05), FLAT: (0.10, 0.16, 0.24)}
 
-#: Pixels one token covers on a sheet.
-CELL = 14
+#: Overlay strength of kept and dropped tokens on a sheet.
+KEPT_ALPHA, DROPPED_ALPHA = 0.32, 0.78
 
-#: Latent frames one video shows on a sheet.
-SHEET_FRAMES = 4
+#: Least pixels one token covers on a sheet, and the least width of a sheet's frame.
+CELL, SHEET_WIDTH = 14, 640
+
+#: Points through a video a sheet shows, as a share of its length.
+SHEET_POINTS = ((0.0, "first"), (0.25, "25%"), (0.75, "75%"))
 
 #: Packed segment kinds whose rows the cache holds.
 CACHED_KINDS = ("ref_img", "ref_audio")
@@ -154,11 +158,16 @@ def _moved(frame: torch.Tensor, before: torch.Tensor, scale: torch.Tensor, limit
     return found
 
 
-def _period() -> int:
-    """Latent frames in one group of the video VAE, whose slots each hold a different span."""
+def _spans() -> tuple[int, ...]:
+    """Pixel frames each latent frame of one video VAE group holds, by slot."""
     from comfy.ldm.minimax import model
 
-    return max(1, len(getattr(model, "FRAME_PER_TOKEN", (1,))))
+    return tuple(getattr(model, "FRAME_PER_TOKEN", None) or (1,))
+
+
+def _period() -> int:
+    """Latent frames in one group of the video VAE, whose slots each hold a different span."""
+    return len(_spans())
 
 
 def classify(latent: torch.Tensor, settings: Settings) -> tuple[torch.Tensor, torch.Tensor]:
@@ -712,8 +721,8 @@ def apply(model, settings: Settings):
     return patched
 
 
-def _picture(latent: torch.Tensor) -> torch.Tensor:
-    """A rough picture of a latent as ``[T, H, W, 3]`` in 0 to 1."""
+def _rough(latent: torch.Tensor) -> torch.Tensor:
+    """A latent drawn through its RGB factors as ``[T, H, W, 3]`` in 0 to 1."""
     import comfy.latent_formats
 
     form = comfy.latent_formats.MiniMaxH3Video()
@@ -727,55 +736,126 @@ def _picture(latent: torch.Tensor) -> torch.Tensor:
     return ((picture - low) / (top - low).clamp_min(1e-6)).clamp(0.0, 1.0)
 
 
-def sheet(latent: torch.Tensor, classes: torch.Tensor, keep: torch.Tensor, title: str) -> torch.Tensor:
-    """A reference's class map drawn over a rough picture of it.
+def preview_decoder():
+    """Core's preview decoder for MiniMax H3 latents, or None when its file is absent."""
+    import comfy.latent_formats
+    import comfy.sd
+    import comfy.utils
+    import folder_paths
+
+    name = comfy.latent_formats.MiniMaxH3Video.taesd_decoder_name
+    found = next((f for f in folder_paths.get_filename_list("vae_approx") if f.startswith(name)), None)
+    path = folder_paths.get_full_path("vae_approx", found) if found else None
+    if not path:
+        return None
+    decoder = comfy.sd.VAE(sd=comfy.utils.load_torch_file(path, safe_load=True))
+    decoder.first_stage_model.show_progress_bar = False
+    return decoder
+
+
+def pixel_frame(index: int) -> int:
+    """The video frame a latent frame ends on, counted from 0."""
+    spans = _spans()
+    group, slot = divmod(index, len(spans))
+    return group * sum(spans) + sum(spans[:slot + 1]) - 1
+
+
+def sheet_frames(frames: int) -> list[tuple[int, str]]:
+    """The latent frames a sheet shows for a reference ``frames`` long, with their labels."""
+    chosen = {}
+    for share, label in SHEET_POINTS:
+        chosen.setdefault(round(share * (frames - 1)), label)
+    return sorted(chosen.items())
+
+
+def _pictures(latent: torch.Tensor, indexes: list[int], decoder) -> dict[int, torch.Tensor]:
+    """Latent frames as ``[H, W, 3]`` pictures in 0 to 1, decoded by group, else drawn rough."""
+    if decoder is None:
+        rough = _rough(latent)
+        return {i: rough[i] for i in indexes}
+    period = _period()
+    pictures = {}
+    for group in sorted({i // period for i in indexes}):
+        start = group * period
+        part = latent[:1, :, start:start + period]
+        # The decoder trims the end of what it is given, so the group is padded with its last latent.
+        part = torch.cat([part, part[:, :, -1:].expand(-1, -1, period, -1, -1)], dim=2)
+        decoded = decoder.decode(part)
+        decoded = decoded.reshape(-1, *decoded.shape[-3:]).to(torch.float32).cpu()
+        for index in indexes:
+            if index // period == group:
+                at = min(decoded.shape[0] - 1, pixel_frame(index % period))
+                pictures[index] = decoded[at].clamp(0.0, 1.0)
+    return pictures
+
+
+def sheet(latent: torch.Tensor, classes: torch.Tensor, keep: torch.Tensor, title: str,
+          decoder=None) -> torch.Tensor:
+    """A reference's token map drawn over its first frame and the frames 25% and 75% in.
 
     Args:
         latent: ``[1, C, T, H, W]``.
         classes: ``[T, h, w]`` from :func:`classify`.
         keep: ``[T, h, w]`` from :func:`classify`.
-        title: Text opening each tile's caption.
+        title: Text opening the sheet's heading.
+        decoder: From :func:`preview_decoder`; None draws the latent through its RGB factors.
 
     Returns:
-        ``[H, W, 3]`` in 0 to 1: up to four latent frames, each captioned with its share kept,
-        over a legend.
+        ``[H, W, 3]`` in 0 to 1: each chosen frame with its tokens tinted by class, dropped ones
+        darkened, over a legend.
     """
+    import numpy as np
     from PIL import Image, ImageDraw
 
     frames, high, wide = classes.shape
-    chosen = sorted({round(k * (frames - 1) / max(1, SHEET_FRAMES - 1)) for k in range(SHEET_FRAMES)})
-    picture = _picture(latent)
-    tile_w, tile_h, caption = wide * CELL, high * CELL, 18
-    across = 2 if len(chosen) > 1 else 1
-    down = (len(chosen) + across - 1) // across
-    canvas = Image.new("RGB", (across * tile_w, down * (tile_h + caption) + 22), (0, 0, 0))
+    chosen = sheet_frames(frames)
+    pictures = _pictures(latent, [i for i, _ in chosen], decoder)
+    cell = max(CELL, -(-SHEET_WIDTH // wide))
+    tile_w, tile_h, caption = wide * cell, high * cell, 18
+    stacked = wide >= high and len(chosen) > 1
+    across = 1 if stacked else len(chosen)
+    down = len(chosen) if stacked else 1
+    keys = [(kind, f"{CLASS_NAMES[kind]}, {note}") for kind, note in
+            ((MOVED, "kept"), (CHANGED, "kept"), (NEW, "kept"), (COPIED, "dropped"), (FLAT, "dropped"))]
+    measure = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    placed, at, row = [], 8, 0
+    for kind, text in keys:
+        width = 26 + int(measure.textlength(text))
+        if at > 8 and at + width > across * tile_w:
+            at, row = 8, row + 1
+        placed.append((kind, text, at, row))
+        at += width
+    heading, legend = 20, 20 * (row + 1) + 4
+    canvas = Image.new("RGB", (across * tile_w, heading + down * (tile_h + caption) + legend), (0, 0, 0))
     draw = ImageDraw.Draw(canvas)
-    for slot, index in enumerate(chosen):
+    draw.text((4, 4), title, fill=(235, 235, 235))
+    up = lambda t: torch.nn.functional.interpolate(t[None], size=(tile_h, tile_w), mode="nearest")[0]
+    for slot, (index, label) in enumerate(chosen):
         under = torch.nn.functional.interpolate(
-            picture[index].permute(2, 0, 1)[None], size=(tile_h, tile_w), mode="bilinear")[0]
+            pictures[index].permute(2, 0, 1)[None], size=(tile_h, tile_w), mode="bilinear",
+            antialias=True)[0].clamp(0.0, 1.0)
         tint = torch.zeros(3, high, wide)
-        strength = torch.zeros(1, high, wide)
+        alpha = torch.zeros(1, high, wide)
         for kind, colour in COLOURS.items():
             mask = (classes[index] == kind).cpu()
             tint[:, mask] = torch.tensor(colour)[:, None]
-            strength[:, mask] = 0.55
-        dim = (~keep[index].cpu()).float()[None] * 0.45
-        up = lambda t: torch.nn.functional.interpolate(t[None], size=(tile_h, tile_w), mode="nearest")[0]
-        tile = under * (1.0 - up(dim))
-        tile = tile * (1.0 - up(strength)) + up(tint) * up(strength)
+        alpha[:, keep[index].cpu()] = KEPT_ALPHA
+        alpha[:, ~keep[index].cpu()] = DROPPED_ALPHA
+        tile = under * (1.0 - up(alpha)) + up(tint) * up(alpha)
+        tile[:, ::cell, :] *= 0.55
+        tile[:, :, ::cell] *= 0.55
         image = Image.fromarray((tile.permute(1, 2, 0) * 255).round().byte().numpy())
-        left, top = (slot % across) * tile_w, (slot // across) * (tile_h + caption)
+        left = (slot % across) * tile_w
+        top = heading + (slot // across) * (tile_h + caption)
         canvas.paste(image, (left, top + caption))
-        share = 100.0 * float(keep[index].float().mean())
-        draw.text((left + 4, top + 3), f"{title}  latent frame {index}  kept {share:.0f}%", fill=(230, 230, 230))
-    base = canvas.height - 18
-    at = 8
-    for kind in (MOVED, CHANGED, NEW):
+        dropped = int((~keep[index]).sum())
+        where = "picture" if frames == 1 else f"{label}, video frame {pixel_frame(index)}"
+        draw.text((left + 4, top + 3),
+                  f"{where}: {dropped} of {high * wide} tokens dropped ({100.0 * dropped / (high * wide):.0f}%)",
+                  fill=(230, 230, 230))
+    for kind, text, at, row in placed:
+        base = canvas.height - legend + 4 + 20 * row
         colour = tuple(int(c * 255) for c in COLOURS[kind])
-        draw.rectangle((at, base + 2, at + 10, base + 12), fill=colour)
-        draw.text((at + 16, base), CLASS_NAMES[kind], fill=colour)
-        at += 90
-    draw.text((at, base), "dimmed: copied and flat, dropped", fill=(200, 200, 200))
-    import numpy as np
-
+        draw.rectangle((at, base + 2, at + 10, base + 12), fill=colour, outline=(150, 150, 150))
+        draw.text((at + 16, base), text, fill=(220, 220, 220))
     return torch.from_numpy(np.asarray(canvas).copy()).float() / 255.0

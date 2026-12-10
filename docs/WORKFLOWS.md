@@ -1,6 +1,6 @@
 # Workflow index
 
-All 164 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
+All 165 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
 
 | Section | Workflows |
 |---|--:|
@@ -13,7 +13,7 @@ All 164 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 | [MiniMax H3 video](#minimax-h3-video) | 31 |
 | [Kandinsky 6 video](#kandinsky-6-video) | 3 |
 | [Video editing and restoration](#video-editing-and-restoration) | 10 |
-| [3D and Three.js](#3d-and-threejs) | 24 |
+| [3D and Three.js](#3d-and-threejs) | 25 |
 | [Prompts and text](#prompts-and-text) | 9 |
 | [Language models and Llama-Index](#language-models-and-llama-index) | 11 |
 | [Files, datasets and documents](#files-datasets-and-documents) | 7 |
@@ -197,6 +197,7 @@ All 164 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **Three H3 clips grown into worlds** | A cottage, a ruined courtyard and a desert camp: each clip lifted into a world, flown on past its end in two H3 shots, both baked back, then fitted as Gaussians and toured. | [open](workflows/point-cloud-world-scenes.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/point-cloud-world-scenes.json) |
 |  | **H3 clips made to grow into worlds** | Three H3 text to video clips written to lift cleanly into point clouds: slow arcs round still, matte, layered scenes in daylight. Run before Three H3 clips grown into worlds. | [open](workflows/h3-source-clips-for-worlds.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/h3-source-clips-for-worlds.json) |
 |  | **Point cloud: tour a picture, rebuild it as a splat** | H3 Image draws a scene and H3 tours it in a slow frozen arc; Point Cloud From Pictures and Refine rebuild the tour as a Gaussian splat, and Kandinsky 6 Upscale Video finishes its render at twice the size. | [open](workflows/point-cloud-picture-tour.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/point-cloud-picture-tour.json) |
+|  | **Point cloud: a person from an orbit and a spiral** | H3 orbits a person; Depth Anything 3, SAM 3 and Point Cloud Refine's cutout rebuild her alone as a splat, and an H3 spiral from her face to her shoes is fitted back in for close detail. | [open](workflows/point-cloud-person-spiral.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/point-cloud-person-spiral.json) |
 |  | **Blockout shot** | A set blocked out from chained Three Blockout Props, a camera given a push in, a crane and an orbit with Three Camera Move, and MiniMax H3 painting the grey box as a finished shot. | [open](workflows/blockout-shot.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/blockout-shot.json) |
 |  | **Blockout scene filmed by H3, cut to a song** | A local Qwen3 32B writes a Three Blockout Scene from one sentence and Audio Beats' text of a song; the grey box cuts on the beat, and MiniMax H3 Reference to Video films it with the song under it. | [open](workflows/blockout-scene-film.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/blockout-scene-film.json) |
 |  | **Reshoot a video from its blueprint** | Video Blueprint measures a clip's cuts, cameras, people and objects; Gemma 4 12B writes its blockout with a change asked for, and MiniMax H3 Reference to Video films it again. | [open](workflows/video-blueprint-reshoot.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/video-blueprint-reshoot.json) |
