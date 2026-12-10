@@ -437,6 +437,12 @@
       "description": "One MiniMax H3 image to video clip sampled with dense attention and with H3 Sparse Attention, compared side by side."
     },
     {
+      "file": "minimax-h3-stripe-attention.json",
+      "section": "MiniMax H3 video",
+      "title": "H3 stripe attention",
+      "description": "One MiniMax H3 image to video clip sampled with dense PyTorch attention and with H3 Stripe Attention, compared side by side."
+    },
+    {
       "file": "minimax-h3-scene-attention.json",
       "section": "MiniMax H3 video",
       "title": "H3 scene attention",
@@ -897,6 +903,12 @@
       "section": "Files, datasets and documents",
       "title": "Zip archives",
       "description": "Documents added to a zip in folders, an archive opened and its entries picked on the node, and the result saved. Reads review_comments.zip from ComfyUI/input."
+    },
+    {
+      "file": "load-references.json",
+      "section": "Files, datasets and documents",
+      "title": "Load References",
+      "description": "A picture, a trimmed clip and a trimmed sound on Load References cards, brought to one size and handed to Preview Image, Save Video and Preview Audio from their own outputs."
     },
     {
       "file": "app-workflow.json",

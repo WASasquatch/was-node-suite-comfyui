@@ -26,6 +26,7 @@ const NODES = [
   "Write to GIF",
   "Write to Video",
   "WASFastSaveAnimatedWEBP",
+  "WASSaveAnimatedGIF",
   "Create Morph Image",
   "WASH3SaveClip",
   "WASSaveSVG",

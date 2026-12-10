@@ -19,6 +19,9 @@ from ..util import sandbox
 from . import demux
 
 __all__ = [
+    "ALPHA_CODECS",
+    "ALPHA_FORMATS",
+    "ALPHA_OPTIONS",
     "AUDIO_ENCODER",
     "AUDIO_ENCODERS",
     "CODECS",
@@ -28,6 +31,7 @@ __all__ = [
     "blend_frames",
     "ENCODERS",
     "Encoder",
+    "EvenFrames",
     "EXTENSIONS",
     "PIXEL_FORMAT",
     "PIXEL_FORMATS",
@@ -165,6 +169,25 @@ PIXEL_FORMATS = {
     "prores_ks": ("yuv422p10le", "yuv444p10le"),
 }
 
+#: Pixel formats carrying alpha, best first, by encoder. An encoder absent here writes no alpha.
+ALPHA_FORMATS = {
+    "ffv1": ("bgra",),
+    "libvpx-vp9": ("yuva420p",),
+    "prores": ("yuva444p10le",),
+    "prores_aw": ("yuva444p10le",),
+    "prores_ks": ("yuva444p10le",),
+}
+
+#: Encoder options a stream with alpha takes, by encoder.
+ALPHA_OPTIONS = {
+    "prores": {"profile": "4"},
+    "prores_aw": {"profile": "4"},
+    "prores_ks": {"profile": "4444", "alpha_bits": "16"},
+}
+
+#: Codes whose encoder writes alpha, as the ``codec`` widget spells them.
+ALPHA_CODECS = ("VP90", "PRORES", "FFV1")
+
 #: 10-bit pixel formats tried for a 10-bit stream, best first, keyed by the format the encoder
 #: would take at 8 bits. A key absent here tries :data:`DEEP_FALLBACK`.
 DEEP_FORMATS = {
@@ -272,13 +295,14 @@ def container_extensions() -> dict[str, str]:
 
 def write_frames(
     path: str, frames, fps: float, codec: str, audio=None, color: str = SDR_SRGB,
-    crf: float = 0.0, dither: bool = False,
+    crf: float = 0.0, dither: bool = False, alpha=None,
 ) -> str:
     """Encode an image batch to a video file with one of the pack's codecs.
 
     Args:
         path: File to write, without an extension.
-        frames: ``(batch, height, width, channels)`` codes in ``[0, 1]``.
+        frames: ``(batch, height, width, channels)`` codes in ``[0, 1]``. A fourth channel is
+            alpha.
         fps: Rate the frames play at.
         codec: Four-character code from :data:`CODECS`, in any case.
         audio: ``{"waveform", "sample_rate"}`` laid under the frames, or ``None``.
@@ -286,6 +310,9 @@ def write_frames(
         crf: Constant-quality setting for an encoder in :data:`CRF_ENCODERS`, 0 for its default.
         dither: Ordered-dither an 8-bit stream: the converter's own pattern for YUV, the
             :data:`BAYER` thresholds for RGB.
+        alpha: ``(batch, height, width)`` or ``(batch, height, width, 1)`` opacity in
+            ``[0, 1]``, in place of a fourth channel, or ``None``. Written where the codec's
+            encoder is in :data:`ALPHA_FORMATS` and dropped with a warning elsewhere.
 
     Returns:
         The path written, carrying the codec's container extension.
@@ -293,7 +320,8 @@ def write_frames(
     Raises:
         DependencyError: av is not installed.
         ValueError: The codec has no encoder in this build of av, the colour option is
-            unknown or needs more bits than the encoder writes, or the batch is empty.
+            unknown or needs more bits than the encoder writes, alpha is asked for with a
+            10-bit colour option, or the batch is empty.
     """
     from fractions import Fraction
 
@@ -310,8 +338,50 @@ def write_frames(
     if not target.lower().endswith(extensions[code]):
         target += extensions[code]
 
-    height, width = int(frames.shape[1]), int(frames.shape[2])
     rate = Fraction(float(fps)).limit_denominator(65535)
+
+    if alpha is None and int(frames.shape[-1]) == 4:
+        alpha = frames[..., 3]
+    if (int(frames.shape[1]) % 2 or int(frames.shape[2]) % 2) and _subsampled(code, alpha is not None):
+        frames = EvenFrames(frames)
+        alpha = EvenFrames(alpha) if alpha is not None else None
+    height, width = int(frames.shape[1]), int(frames.shape[2])
+    if alpha is not None:
+        encoder_name = require_codec(code).name
+        if encoder_name not in ALPHA_FORMATS:
+            logger.warning(
+                "the %s codec writes no alpha channel, so the transparency is dropped; "
+                "%s keep it", codec.upper(), ", ".join(ALPHA_CODECS),
+            )
+            alpha = None
+        elif COLOR_TAGS[color].bits >= 10:
+            raise ValueError(
+                f"Save Video writes alpha in 8-bit colour options only, and {color} is 10-bit. "
+                f"Pick SDR sRGB, Rec.709 or Display P3, or disconnect the alpha."
+            )
+    if alpha is not None:
+        options = dict(_stream_options(encoder_name, crf, color, frames) or {})
+        options.update(ALPHA_OPTIONS.get(encoder_name, {}))
+        with Encoder(
+            target, code, width, height, rate, audio=audio, options=options or None,
+            color_space="sRGB" if color == SDR_SRGB else color, alpha=True,
+        ) as encoder:
+            threshold = None
+            if dither:
+                threshold = np.tile(BAYER, (height // 8 + 1, width // 8 + 1))[:height, :width, None]
+            for index, frame in enumerate(frames):
+                picture = frame.detach().cpu().numpy() if hasattr(frame, "detach") else np.asarray(frame)
+                picture = np.clip(picture[..., :3], 0.0, 1.0)
+                opacity = alpha[index]
+                opacity = opacity.detach().cpu().numpy() if hasattr(opacity, "detach") else np.asarray(opacity)
+                opacity = np.clip(opacity.reshape(height, width, 1), 0.0, 1.0)
+                if threshold is not None:
+                    codes = np.floor(picture * 255.0 + threshold)
+                else:
+                    codes = np.round(picture * 255.0)
+                packed = np.concatenate([codes, np.round(opacity * 255.0)], axis=-1)
+                encoder.write_rgba(np.clip(packed, 0, 255).astype(np.uint8))
+        return target
 
     if color == SDR_SRGB and not dither and not (crf and crf > 0):
         with Encoder(target, code, width, height, rate, audio=audio, color_space="sRGB") as encoder:
@@ -343,6 +413,44 @@ def write_frames(
             else:
                 encoder.write(np.ascontiguousarray(np.round(picture * 255.0).astype(np.uint8)[..., ::-1]))
     return target
+
+
+def _subsampled(code: str, alpha: bool) -> bool:
+    """Whether the format a code is written in halves chroma across or down."""
+    encoder, pixel_format = _encoder_for(code)
+    if alpha:
+        pixel_format = next(iter(ALPHA_FORMATS.get(encoder.name, ())), pixel_format)
+    return pixel_format.startswith(("yuv420", "yuv422", "yuva420", "yuva422", "nv12", "p010", "p210"))
+
+
+class EvenFrames:
+    """A frame batch read with its last row and column repeated to make both sides even.
+
+    Args:
+        frames: ``(batch, height, width[, channels])`` tensor or array.
+    """
+
+    def __init__(self, frames):
+        self.frames = frames
+        self.rows = int(frames.shape[1]) % 2
+        self.columns = int(frames.shape[2]) % 2
+        self.shape = (
+            int(frames.shape[0]), int(frames.shape[1]) + self.rows, int(frames.shape[2]) + self.columns,
+            *(int(side) for side in frames.shape[3:]),
+        )
+
+    def __len__(self) -> int:
+        return self.shape[0]
+
+    def __getitem__(self, index):
+        frame = self.frames[index]
+        frame = frame.detach().cpu().numpy() if hasattr(frame, "detach") else np.asarray(frame)
+        widths = [(0, self.rows), (0, self.columns)] + [(0, 0)] * (frame.ndim - 2)
+        return np.pad(frame, widths, mode="edge")
+
+    def __iter__(self):
+        for index in range(len(self)):
+            yield self[index]
 
 
 def light_levels(frames) -> tuple[int, int]:
@@ -739,16 +847,18 @@ class Encoder:
             tags, in a 10-bit format where the option needs one; ``None`` leaves the
             converter's default untagged.
         bit_depth: 10 or more writes a 10-bit 4:2:0 stream where the encoder takes one.
+        alpha: Write a pixel format from :data:`ALPHA_FORMATS`, fed by :meth:`write_rgba`.
 
     Raises:
         DependencyError: av is not installed.
         ValueError: The codec has no encoder in this build of av, writes no 10-bit format
-            for an option that needs one, or refuses the frame size.
+            for an option that needs one, writes no alpha format when alpha is asked for, or
+            refuses the frame size.
     """
 
     def __init__(
         self, path: str, codec: str, width: int, height: int, rate, audio=None, options=None,
-        color_space: str | None = None, bit_depth: int = 8,
+        color_space: str | None = None, bit_depth: int = 8, alpha: bool = False,
     ):
         av = deps.require("av")
 
@@ -763,7 +873,16 @@ class Encoder:
         # Resolved before the container is opened, so a codec this build of av cannot write
         # leaves no empty file behind.
         encoder, pixel_format = _encoder_for(codec)
-        if self.tags is not None and self.tags.bits >= 10:
+        if alpha:
+            offered = {entry.name for entry in encoder.video_formats or ()}
+            carrying = [name for name in ALPHA_FORMATS.get(encoder.name, ()) if name in offered]
+            if not carrying:
+                raise ValueError(
+                    f"the {codec.upper()} codec's {encoder.name} encoder writes no alpha format "
+                    f"in this build of av. Pick {', '.join(ALPHA_CODECS)} for transparency."
+                )
+            pixel_format = carrying[0]
+        elif self.tags is not None and self.tags.bits >= 10:
             deep = _deep_format(encoder, pixel_format)
             if deep is None:
                 raise ValueError(
@@ -850,6 +969,10 @@ class Encoder:
         if array.shape[0] != self.height or array.shape[1] != self.width:
             array = resize_frame(array, self.width, self.height)
         self._encode(self.av.VideoFrame.from_ndarray(array, format="bgr24"))
+
+    def write_rgba(self, array: np.ndarray) -> None:
+        """Encode one ``(height, width, 4)`` uint8 RGBA array of the stream's size, alpha straight."""
+        self._encode(self.av.VideoFrame.from_ndarray(np.ascontiguousarray(array), format="rgba"))
 
     def write_rgb(self, array: np.ndarray) -> None:
         """Encode one ``(height, width, 3)`` array of the stream's size, uint8 or uint16 RGB."""

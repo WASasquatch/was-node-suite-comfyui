@@ -38,9 +38,11 @@ const LIBRARY_PATH = "ComfyUI/user/was-node-suite/system_prompts";
 const UI_WIDGET_NAME = "was_system_prompt_ui";
 const UI_WIDGET_TYPE = "was_system_prompt_picker";
 
-// The picker's height on the node in node units, and the narrowest it stays readable at.
-const PANEL_HEIGHT = 420;
+// The picker's height on the node in node units, the narrowest it stays readable at, and the
+// width a new node opens at, room for the folders, the list and the preview side by side.
+const PANEL_HEIGHT = 480;
 const PANEL_MIN_WIDTH = 460;
+const PANEL_OPEN_WIDTH = 560;
 
 // How long a listing stands before a picker asks again on its own.
 const STALE_MS = 3000;
@@ -1721,6 +1723,7 @@ function createPicker(node, { layout = "node", onExpand = null, onDone = null } 
     height: PANEL_HEIGHT,
     maxHeight: Number.MAX_SAFE_INTEGER,
     minWidth: PANEL_MIN_WIDTH,
+    openWidth: layout === "node" ? PANEL_OPEN_WIDTH : undefined,
     node,
     render,
     revealChosen,

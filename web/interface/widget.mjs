@@ -420,10 +420,11 @@ export function dropForeignOutputs(node) {
  * Append an interface to a node as a DOM widget that carries no data.
  *
  * @param {object} node - The node being created.
- * @param {{element: HTMLElement, height: number, maxHeight?: number, minWidth?: number}} panel -
- *   What the interface factory answered: the element to host, the height in node units the widget
- *   opens at, the tallest it grows to as the node is dragged taller, unbounded when left out, and
- *   optionally the node width it opens at. Dragging the node's corner takes a panel down to
+ * @param {{element: HTMLElement, height: number, maxHeight?: number, minWidth?: number,
+ *   openWidth?: number}} panel - What the interface factory answered: the element to host, the
+ *   height in node units the widget opens at, the tallest it grows to as the node is dragged
+ *   taller, unbounded when left out, and optionally the node width it opens at, `minWidth` held
+ *   to `NODE_WIDTH_CAP` and `openWidth` taken as given. Dragging the node's corner takes a panel down to
  *   `PANEL_FLOOR` and the node's narrowest width, its content clipped and its cut edge faded;
  *   the height it is left at is kept on the node.
  * @param {{name: string, type: string}} names - What to call the widget and its type. Both are
@@ -497,8 +498,11 @@ export function appendInterfaceWidget(node, panel, names) {
     ? Number.MAX_SAFE_INTEGER
     : Math.max(height, Number(panel.maxHeight) || 0);
   // The width a panel names is where its node opens, never a floor: `reconcile` holds the panel
-  // to whatever width the node is dragged to, and what no longer fits is clipped.
-  const openWidth = Math.min(Math.max(0, Number(panel.minWidth) || 0), NODE_WIDTH_CAP);
+  // to whatever width the node is dragged to, and what no longer fits is clipped. `openWidth`
+  // is for a panel that cannot be worked at the capped width, and is not capped.
+  const openWidth = Number(panel.openWidth) > 0
+    ? Number(panel.openWidth)
+    : Math.min(Math.max(0, Number(panel.minWidth) || 0), NODE_WIDTH_CAP);
   const floor = Math.min(height, PANEL_FLOOR);
 
   // Appended after every schema widget and never inserted: `serialize` writes `widgets_values`

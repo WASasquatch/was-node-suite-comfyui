@@ -390,7 +390,7 @@ def to_video(
 
     Args:
         images: An ``IMAGE`` batch, ``(frames, height, width, channels)``. A fourth channel
-            is dropped, since a video carries no transparency.
+            is carried as the video's alpha.
         fps: Frames per second the batch plays at.
         audio: The ``AUDIO`` to carry, or ``None`` for a silent video.
         bit_depth: Bits per colour component to report, which is what a save node encodes
@@ -402,11 +402,13 @@ def to_video(
     from comfy_api.latest import InputImpl, Types
 
     colour = images[..., :3] if images.shape[-1] > 3 else images
+    alpha = images[..., 3:4] if images.shape[-1] > 3 else None
     return InputImpl.VideoFromComponents(
         Types.VideoComponents(
             images=colour,
             audio=audio,
             frame_rate=Fraction(max(fps, 1e-6)).limit_denominator(100000),
+            alpha=alpha,
         ),
         bit_depth=max(int(bit_depth), DEFAULT_BIT_DEPTH),
     )
@@ -712,10 +714,47 @@ def audio_span(path: str, begin: float, seconds: float) -> dict | None:
     """
     av = deps.require("av")
 
+    if seconds <= 0:
+        return None
+    answer = _audio_blocks(av, str(path), begin, seconds, seek=begin > 0)
+    if answer is None and begin > 0:
+        answer = _audio_blocks(av, str(path), begin, seconds, seek=False)
+    if answer is None:
+        return None
+    blocks, head, rate = answer
+    if not blocks:
+        return None
+    data = np.concatenate(blocks, axis=1)
+    # The first block kept can start before the span does, so its own time decides how many
+    # samples are trimmed off the front.
+    started = begin if head is None else head
+    offset = max(0, int(round((begin - started) * rate)))
+    data = data[:, offset : offset + max(1, int(round(seconds * rate)))]
+    if data.shape[1] == 0:
+        return None
+    waveform = torch.from_numpy(np.ascontiguousarray(data)).unsqueeze(0).float()
+    return {"waveform": waveform, "sample_rate": rate}
+
+
+def _audio_blocks(av, path: str, begin: float, seconds: float, seek: bool):
+    """The decoded blocks covering one span of a file's first decodable audio stream.
+
+    Args:
+        av: The PyAV module.
+        path: The file.
+        begin: Where the span starts, in seconds.
+        seconds: How long it runs, above 0.
+        seek: Jump to the span before decoding rather than decoding from the start.
+
+    Returns:
+        ``(blocks, time of the first block kept or None, sample rate)``, ``([], None, 0)`` where
+        there is no decodable audio stream, or None where a seek left blocks with no timestamp,
+        which only a decode from the start can place.
+    """
     blocks: list[np.ndarray] = []
     head: float | None = None
     done = False
-    with av.open(str(path), mode="r", container_options=demux.OPTIONS) as container:
+    with av.open(path, mode="r", container_options=demux.OPTIONS) as container:
         # A stream FFmpeg has no decoder for carries no codec context, and decoding its
         # packets takes the process down with it.
         stream = next(
@@ -723,8 +762,13 @@ def audio_span(path: str, begin: float, seconds: float) -> dict | None:
             None,
         )
         rate = int(stream.sample_rate or 0) if stream is not None else 0
-        if not rate or seconds <= 0:
-            return None
+        if not rate:
+            return [], None, 0
+        if seek and stream.time_base:
+            try:
+                container.seek(int(begin / stream.time_base), stream=stream, backward=True)
+            except av.error.FFmpegError:
+                return None
 
         finish = begin + seconds
         resampler = av.audio.resampler.AudioResampler(format="fltp")
@@ -732,6 +776,8 @@ def audio_span(path: str, begin: float, seconds: float) -> dict | None:
             for frame in container.decode(stream):
                 for block in resampler.resample(frame):
                     when = float(block.time) if block.time is not None else None
+                    if when is None and seek:
+                        return None
                     if when is not None:
                         if when + block.samples / rate <= begin:
                             continue
@@ -747,16 +793,4 @@ def audio_span(path: str, begin: float, seconds: float) -> dict | None:
                 blocks += [block.to_ndarray() for block in resampler.resample(None)]
         except av.error.FFmpegError as error:
             logger.warning("the audio stream stopped decoding, keeping what was read: %s", error)
-
-    if not blocks:
-        return None
-    data = np.concatenate(blocks, axis=1)
-    # The first block kept can start before the span does, so its own time decides how many
-    # samples are trimmed off the front.
-    started = begin if head is None else head
-    offset = max(0, int(round((begin - started) * rate)))
-    data = data[:, offset : offset + max(1, int(round(seconds * rate)))]
-    if data.shape[1] == 0:
-        return None
-    waveform = torch.from_numpy(np.ascontiguousarray(data)).unsqueeze(0).float()
-    return {"waveform": waveform, "sample_rate": rate}
+    return blocks, head, rate

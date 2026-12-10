@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **818** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **822** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-731 of them load in a fresh install. The other 87 wait behind a switch that starts off.
+734 of them load in a fresh install. The other 88 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,9 +12,10 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 569 |
+| [Always loaded](#always-loaded) | always on | 572 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
+| [`features.triton`](#featurestriton) | off | 1 |
 | [`legacy.cache`](#legacycache) | off | 2 |
 | [`legacy.debug`](#legacydebug) | off | 2 |
 | [`legacy.dupes`](#legacydupes) | off | 1 |
@@ -41,13 +42,13 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-569 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+572 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
 - [WAS Suite/3D/Model](#was-suite3dmodel) (6)
 - [WAS Suite/3D/Point Cloud](#was-suite3dpoint-cloud) (6)
-- [WAS Suite/Animation](#was-suiteanimation) (36)
+- [WAS Suite/Animation](#was-suiteanimation) (37)
 - [WAS Suite/Archive](#was-suitearchive) (9)
 - [WAS Suite/Conditioning](#was-suiteconditioning) (7)
 - [WAS Suite/Conditioning/Stems](#was-suiteconditioningstems) (5)
@@ -55,7 +56,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Debug](#was-suitedebug) (4)
 - [WAS Suite/Document](#was-suitedocument) (6)
 - [WAS Suite/History](#was-suitehistory) (2)
-- [WAS Suite/IO](#was-suiteio) (21)
+- [WAS Suite/IO](#was-suiteio) (23)
 - [WAS Suite/Image](#was-suiteimage) (12)
 - [WAS Suite/Image/Adjustment](#was-suiteimageadjustment) (11)
 - [WAS Suite/Image/Analyze](#was-suiteimageanalyze) (10)
@@ -1416,6 +1417,49 @@ Shake a clip the way a handheld camera does: sway, roll and a little zoom breath
 | Name | Type | What it is |
 |---|---|---|
 | `video` | `VIDEO` | The shaken clip: same size, length, frame rate and audio. |
+
+</details>
+
+<a id="node-wasvideocolorkey"></a>
+<details>
+<summary><b>Video Color Key</b></summary>
+
+Find one colour in a clip, with its shadows and highlights, and recolour it keeping its shading, cut it out to transparency, or put a background behind it. For effects a model will not draw, such as blood: generate them in a stand-in colour like green and recolour them here.
+
+| | |
+|---|---|
+| Node id | `WASVideoColorKey` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `video` | `VIDEO` | Yes |  |  | The clip holding the colour to key. |
+| `mode` | `COMBO` | Yes | recolor | `recolor`, `transparent`, `background` | `recolor` = keyed area turns replace_color, keeping its shading and texture; `transparent` = keyed area becomes see-through, for a WebM, ProRes, WebP or GIF; `background` = background, or replace_color, shows through. |
+| `detect` | `COMBO` | Yes | near key_color | `near key_color`, `exact key_color`, `dominant color` | `near key_color` = finds the clip's own shade of key_color, so plain #00FF00 locks onto the green actually on screen; `exact key_color` = keys key_color as typed; `dominant color` = keys the clip's strongest colour, ignoring key_color. |
+| `key_color` | `STRING` | Yes | #00FF00 |  | The colour to key, as hex or a name: `#00FF00` or `green`, `#0000FF` or `blue`. |
+| `replace_color` | `STRING` | Yes | #8A0303 |  | What the keyed colour becomes in `recolor`, and the backdrop in `background` with no picture wired. `#8A0303` = blood red; `#000000` = black. |
+| `hue_range` | `FLOAT` | Yes | 0.0 |  | Degrees of hue either side of the key that still key: 0 = measured from the clip, out to where the next colour starts, so a red key stops short of skin; 10 = that hue only; 30 = a broad family. |
+| `tone_range` | `FLOAT` | Yes | 0.5 |  | Which tones of the key's hue key: 0 = the exact shade only; 0.5 = its shadows, highlights and weaker tints; 1 = every lightness and strength of that hue. |
+| `softness` | `FLOAT` | Yes | 0.3 |  | How gradually keyed meets kept: 0 = hard cut; 0.3 = default; 1 = wide blend, for smoke, motion blur and translucent edges. |
+| `track_key` | `BOOLEAN` | Yes | True |  | `true` = the key follows the colour as lighting or the model drifts it through the clip; `false` = one key for every frame. |
+| `temporal_smooth` | `INT` | Yes | 2 |  | Frames either side the matte is steadied over, where the picture holds still: 0 = each frame alone; 2 = default, stops edge flicker; 6 = noisy footage. |
+| `clean` | `INT` | Yes | 1 |  | Pixels of specks removed and pinholes filled in the matte: 0 = none; 1 = default; 4 = grainy or compressed footage. |
+| `grow` | `INT` | Yes | 0 |  | Pixels the keyed area is widened by: -2 = keeps more of the edge; 0 = as found; 2 = takes in a fringe. |
+| `feather` | `FLOAT` | Yes | 1.0 |  | Blur of the matte's edge in pixels: 0 = none; 1 = default; 4 = soft. |
+| `refine_edges` | `BOOLEAN` | Yes | True |  | `true` = the matte's edges are fitted to the picture's own edges, for hair and fine detail; `false` = edges as the colour match drew them. |
+| `despill` | `FLOAT` | Yes | 1.0 |  | How much of the key's cast is taken off what stays: 0 = none; 1 = a green screen's glow gone from skin and hair. In `recolor` it reaches only the edges around the keyed area. |
+| `background` | `IMAGE` | No |  |  | Picture or clip shown through the key in `background` mode, scaled to cover the frame. A clip shorter than the video holds its last frame. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `video` | `VIDEO` | The keyed clip, same length, rate and audio. In `transparent` it carries an alpha channel for Save Video with VP90, PRORES or FFV1. |
+| `images` | `IMAGE` | The keyed frames. In `transparent` they are RGBA, for Fast Save Animated WEBP, Save Animated GIF or Image Save as PNG. |
+| `matte` | `MASK` | White where the key colour was found, one mask per frame. |
+| `key_color` | `STRING` | The key colour found, as hex, averaged over the clip: `#3FB24A`. |
 
 </details>
 
@@ -3863,6 +3907,70 @@ Load a numbered image sequence from a folder as one batch, in filename order, re
 
 </details>
 
+<a id="node-wasloadreferences"></a>
+<details>
+<summary><b>Load References</b></summary>
+
+Pick reference pictures, clips and sounds on cards, trimming each clip or sound by dragging its edges. Every picture and clip frame is brought to one size rule, and each card fills an image, video or audio output of its own.
+
+| | |
+|---|---|
+| Node id | `WASLoadReferences` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `max_megapixels` | `FLOAT` | Yes | 1.0 |  | Largest area of a picture or clip frame, in megapixels of 1024x1024. 0 = each file's own size; 1.0 = 1024x1024 or its equal at another shape. A smaller file is kept at its size unless scale_up is on. |
+| `aspect_ratio` | `COMBO` | Yes | source | `source`, `1:1`, `1:1.43`, `1:1.66`, `1:1.85`, `1:2`, `1:2.2`, `1:2.39`, `1:3`, `1.43:1`, `1.66:1`, `1.85:1` and 16 more | Shape every picture and clip is brought to. `source` = each file keeps its own; `16:9`, `1:1` = one shape for all, reached by resize_mode. |
+| `resize_mode` | `COMBO` | Yes | fit and pad | `fit and pad`, `fill and crop`, `stretch`, `crop or pad` | How a file meets a different shape. `fit and pad` keeps all of it inside bars; `fill and crop` fills the shape and trims the overhang; `stretch` distorts; `crop or pad` never resamples. |
+| `scale_up` | `BOOLEAN` | Yes | False |  | On = a file smaller than max_megapixels is enlarged to it, so every picture at one aspect_ratio comes out the same size. Off = small files keep their size. |
+| `multiple_of` | `INT` | Yes | 16 |  | Step both sides land on. 16 suits most image and video models; 64 for older ones; 1 = no rounding, which with `source` and 0 megapixels keeps each file exactly as it is. |
+| `frame_rate` | `FLOAT` | Yes | 0.0 |  | Rate clips are read at. 0 = each clip's own; 24 = every clip at 24 fps, dropping or repeating frames so it runs as long as its trim. |
+| `interpolation` | `COMBO` | Yes | lanczos | `lanczos`, `nearest`, `bilinear`, `bicubic` | Resampling filter. `lanczos` is the sharpest for a downscale. |
+| `align` | `COMBO` | Yes | middle center | `top left`, `top center`, `top right`, `middle left`, `middle center`, `middle right`, `bottom left`, `bottom center`, `bottom right` | Which part of a file survives a crop, and which side carries the wider bar of a pad. `middle center` keeps the centre; `top left` keeps the top left corner and pads right and below. |
+| `pad_color` | `STRING` | Yes | #000000 |  | Fill for the bars `fit and pad` and `crop or pad` add, as `#000000` or `white`. |
+| `references` | `STRING` | Yes |  |  | The cards, written by the panel as JSON such as `[{"file": "clip.mp4 [input]", "start": 1.5, "end": 4}]`. Times are seconds; no `end` = the file's end. On a card: drag an edge to trim, drag the middle to move, double-click to reset. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `image_1` | `IMAGE` | The first picture card at the size rule. Blocked while no picture card fills it. |
+| `image_2` | `IMAGE` | The second picture card at the size rule. Blocked while no picture card fills it. |
+| `image_3` | `IMAGE` | The third picture card at the size rule. Blocked while no picture card fills it. |
+| `image_4` | `IMAGE` | The fourth picture card at the size rule. Blocked while no picture card fills it. |
+| `image_5` | `IMAGE` | The fifth picture card at the size rule. Blocked while no picture card fills it. |
+| `image_6` | `IMAGE` | The sixth picture card at the size rule. Blocked while no picture card fills it. |
+| `image_7` | `IMAGE` | The seventh picture card at the size rule. Blocked while no picture card fills it. |
+| `image_8` | `IMAGE` | The eighth picture card at the size rule. Blocked while no picture card fills it. |
+| `image_9` | `IMAGE` | The ninth picture card at the size rule. Blocked while no picture card fills it. |
+| `image_10` | `IMAGE` | The tenth picture card at the size rule. Blocked while no picture card fills it. |
+| `image_11` | `IMAGE` | The eleventh picture card at the size rule. Blocked while no picture card fills it. |
+| `image_12` | `IMAGE` | The twelfth picture card at the size rule. Blocked while no picture card fills it. |
+| `image_13` | `IMAGE` | The thirteenth picture card at the size rule. Blocked while no picture card fills it. |
+| `image_14` | `IMAGE` | The fourteenth picture card at the size rule. Blocked while no picture card fills it. |
+| `image_15` | `IMAGE` | The fifteenth picture card at the size rule. Blocked while no picture card fills it. |
+| `image_16` | `IMAGE` | The sixteenth picture card at the size rule. Blocked while no picture card fills it. |
+| `video_1` | `VIDEO` | The first clip card's kept span, every frame at the size rule, with its sound. Blocked while no clip card fills it. |
+| `video_2` | `VIDEO` | The second clip card's kept span, every frame at the size rule, with its sound. Blocked while no clip card fills it. |
+| `video_3` | `VIDEO` | The third clip card's kept span, every frame at the size rule, with its sound. Blocked while no clip card fills it. |
+| `video_4` | `VIDEO` | The fourth clip card's kept span, every frame at the size rule, with its sound. Blocked while no clip card fills it. |
+| `video_5` | `VIDEO` | The fifth clip card's kept span, every frame at the size rule, with its sound. Blocked while no clip card fills it. |
+| `video_6` | `VIDEO` | The sixth clip card's kept span, every frame at the size rule, with its sound. Blocked while no clip card fills it. |
+| `video_7` | `VIDEO` | The seventh clip card's kept span, every frame at the size rule, with its sound. Blocked while no clip card fills it. |
+| `video_8` | `VIDEO` | The eighth clip card's kept span, every frame at the size rule, with its sound. Blocked while no clip card fills it. |
+| `audio_1` | `AUDIO` | The first sound card's kept span. Blocked while no sound card fills it. |
+| `audio_2` | `AUDIO` | The second sound card's kept span. Blocked while no sound card fills it. |
+| `audio_3` | `AUDIO` | The third sound card's kept span. Blocked while no sound card fills it. |
+| `audio_4` | `AUDIO` | The fourth sound card's kept span. Blocked while no sound card fills it. |
+| `audio_5` | `AUDIO` | The fifth sound card's kept span. Blocked while no sound card fills it. |
+| `audio_6` | `AUDIO` | The sixth sound card's kept span. Blocked while no sound card fills it. |
+| `audio_7` | `AUDIO` | The seventh sound card's kept span. Blocked while no sound card fills it. |
+| `audio_8` | `AUDIO` | The eighth sound card's kept span. Blocked while no sound card fills it. |
+
+</details>
+
 <a id="node-wasloadsvg"></a>
 <details>
 <summary><b>Load SVG</b></summary>
@@ -4125,6 +4233,38 @@ Check whether a file or folder is on disk before anything reads or writes it, wi
 
 </details>
 
+<a id="node-wassaveanimatedgif"></a>
+<details>
+<summary><b>Save Animated GIF</b></summary>
+
+Write a batch of images as one looping animated GIF, with the frames reduced to 256 colours side by side on every core. RGBA frames keep their transparency, so a clip cut out by Video Color Key plays over any page.
+
+| | |
+|---|---|
+| Node id | `WASSaveAnimatedGIF` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `images` | `IMAGE` | Yes |  |  | The frames of the animation, in order, RGB or RGBA. |
+| `root` | `COMBO` | Yes |  |  | Which folder the file lands in: ComfyUI's own 'output' or 'temp', or any folder added under paths.allow_write in config.yaml. |
+| `filename_prefix` | `STRING` | Yes | ComfyUI |  | The file's name before its number, such as `renders/walk` for a subfolder. |
+| `fps` | `FLOAT` | Yes | 12.0 |  | Frames per second, held to whole hundredths of a second per frame: `12` = smooth loop; `24` = film; `50` = the fastest GIF plays. |
+| `loop` | `INT` | Yes | 0 |  | Plays before it stops: `0` = forever; `1` = once. |
+| `palette_mode` | `COMBO` | Yes | global | `per_frame`, `global` | `global` = one palette for the whole clip, so still areas hold steady; `per_frame` = a palette fitted to each frame, truer colour that can shimmer. |
+| `dither` | `BOOLEAN` | Yes | True |  | `true` = fine speckle instead of bands in gradients; `false` = flat colour areas and a smaller file. |
+| `alpha_threshold` | `INT` | Yes | 128 |  | Opacity at or above which an RGBA pixel is drawn, the rest transparent: `128` = half; `32` = keeps soft edges; `250` = only solid pixels. Unused on RGB frames. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `images` | `IMAGE` | The frames, passed through unchanged. |
+
+</details>
+
 <a id="node-wassavesvg"></a>
 <details>
 <summary><b>Save SVG</b></summary>
@@ -4195,8 +4335,8 @@ Write a video file from an image batch or a video, with an optional sound track.
 | `filename_number_padding` | `INT` | Yes | 4 |  | Digits the number is padded to. 4 gives 0001. |
 | `container` | `COMBO` | Yes | mp4 |  | File container, read only on the two ComfyUI codecs: `mp4`, or `auto`, which also writes mp4. The other codecs each bring their own: mkv for FFV1 and H264, mov for PRORES, webm for VP90, mp4 for the rest. |
 | `codec` | `COMBO` | Yes | ComfyUI H264 |  | `ComfyUI H264` = H.264, copying H.264 video; `ComfyUI Auto` = any wired video copied as is; `AVC1`/`H264` = H.264 in mp4/mkv; `MP4V` = MPEG-4; `FFV1` = lossless; `PRORES` = 10-bit; `AV01`/`VP90` = smallest; `H265`/`HEVC` = small, rare in browsers. Firefox shows no H.264 above 4096x2304. |
-| `images` | `IMAGE` | No |  |  | Frames to encode, in order, at the rate below. Leave unconnected when a video is wired instead. |
-| `video` | `VIDEO` | No |  |  | A whole video to write out. Used in preference to images when both are wired. |
+| `images` | `IMAGE` | No |  |  | Frames to encode, in order, at the rate below. RGBA frames keep their transparency with the VP90, PRORES and FFV1 codecs. Leave unconnected when a video is wired instead. |
+| `video` | `VIDEO` | No |  |  | A whole video to write out. Used in preference to images when both are wired. A video with alpha keeps it with VP90, PRORES and FFV1. |
 | `audio` | `AUDIO` | No |  |  | Sound laid under the frames. Read only when images are encoded, since a video already carries its own. |
 | `crf` | `FLOAT` | No | 0.0 |  | Quality for H.264, H.265, AV1 and VP9, lower is better and larger. 0 leaves the encoder's default; 18 is near-lossless, 23 typical, 28 small. |
 | `overwrite` | `BOOLEAN` | No | False |  | Write prefix.mp4 every run instead of a new number, so the file is replaced rather than added to. |
@@ -20938,6 +21078,49 @@ Raise a video's resolution and restore the fine detail a plain resize cannot, ha
 | Name | Type | What it is |
 |---|---|---|
 | `images` | `IMAGE` | The frames at the new size, detail restored. |
+
+</details>
+
+---
+
+## `features.triton`
+
+1 nodes. Off in a fresh install: set `features.triton: true` in `config.yaml` and restart ComfyUI to load these.
+
+### WAS Suite/Sampling
+
+<a id="node-wash3stripeattention"></a>
+<details>
+<summary><b>H3 Stripe Attention</b></summary>
+
+Speed up full-precision MiniMax H3 video on PyTorch attention, with nothing quantised. Each video token reads its own horizontal stripe in every frame, the whole frames beside it and a few regions picked by the sound, the prompt and the picture. On Comfy Kitchen attention it is no faster than dense.
+
+| | |
+|---|---|
+| Node id | `WASH3StripeAttention` |
+| Enable with | `features.triton: true` in `config.yaml` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA. Set Model Attention Backend to `pytorch attention` on it so the dense steps stay full precision too. |
+| `stripes` | `INT` | Yes | 8 |  | Horizontal stripes each frame is cut into; a token reads its own stripe in every frame: `8` = default; higher is faster and reads less of distant frames. |
+| `window` | `INT` | Yes | 1 |  | Frames on each side of a token's own frame read whole: `1` = default, three frames; `0` = its own frame only; higher is slower and closer to dense. |
+| `routing_percent` | `FLOAT` | Yes | 4.0 |  | Share of the video, in 64-token regions, every video token also reads, picked anew each layer and step: `4` = default; `0` = none, fastest. |
+| `anchor_percent` | `FLOAT` | Yes | 25.0 |  | Share of the routed regions placed at even spacing across the clip instead of by score: `25` = default; `100` = all evenly spaced; `0` = all by score. |
+| `audio_weight` | `FLOAT` | Yes | 0.4 |  | Weight of the sound's vote on the routed regions: `0.4` = default. The three weights are scaled to sum to 1; `0` = that vote is left out. |
+| `text_weight` | `FLOAT` | Yes | 0.3 |  | Weight of the prompt's vote on the routed regions: `0.3` = default. The three weights are scaled to sum to 1; `0` = that vote is left out. |
+| `video_weight` | `FLOAT` | Yes | 0.3 |  | Weight of the picture's vote on the routed regions: `0.3` = default. The three weights are scaled to sum to 1; `0` = that vote is left out. |
+| `start_percent` | `FLOAT` | Yes | 0.2 |  | Point in the schedule sparse attention starts; earlier steps run dense on the model's attention backend: `0.2` = default; `0` = every step sparse, the published schedule, under which long clips drift and morph. |
+| `end_percent` | `FLOAT` | Yes | 1.0 |  | Point in the schedule sparse attention stops: `1.0` = default, the last step. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model with StripeAttn on every layer, for a guider or sampler. |
+| `plan` | `STRING` | The stripes, window, routing and steps the model runs under. |
 
 </details>
 

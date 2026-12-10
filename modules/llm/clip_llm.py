@@ -95,7 +95,8 @@ class Family:
     Attributes:
         kind: :data:`CHATML`, :data:`MISTRAL` or :data:`TEMPLATE`.
         think: ``"open"`` where thinking opens the block in the prompt, ``"hybrid"`` where the
-            model opens it, ``""`` where the model has no thinking switch.
+            model opens it, ``"effort"`` where a system line sets the reasoning effort and the
+            prompt opens the block, ``""`` where the model has no thinking switch.
         vision: True when the model reads pictures.
         many: True when more than one picture can be handed over at once.
         name: The tokenizer's model name, such as ``"qwen3_4b"``.
@@ -394,7 +395,9 @@ def family_of(clip) -> Family:
     template = str(getattr(tokenizer, "llama_template", "") or "")
     sees = _model_sees(clip)
     if "<|im_start|>" in template or lowered.startswith("qwen"):
-        if lowered.startswith("qwen35"):
+        if lowered.startswith("qwen4"):
+            think = "effort"
+        elif lowered.startswith("qwen35"):
             think = "open"
         elif lowered.startswith("qwen3") and not lowered.startswith("qwen3vl"):
             think = "hybrid"
@@ -609,21 +612,35 @@ def render_chatml(system: str, turns: list[Turn], family: Family, thinking: bool
     Returns:
         ``(text, opened)``, ``opened`` True when the text ends inside a thinking block.
     """
-    parts = [f"<|im_start|>system\n{system}<|im_end|>\n"] if system else []
+    effort = family.think == "effort"
+    parts = [f"<|im_start|>system\nReasoning effort is set to {'high' if thinking else 'off'}.<|im_end|>\n"] if effort else []
+    if system:
+        parts.append(f"<|im_start|>system\n{system}<|im_end|>\n")
     for turn in turns:
         if turn.role == ASSISTANT:
-            parts.append(f"<|im_start|>assistant\n{turn.text}<|im_end|>\n")
+            closed = "<think></think>" if effort else ""
+            parts.append(f"<|im_start|>assistant\n{closed}{turn.text}<|im_end|>\n")
+        elif turn.role == TOOL and effort:
+            parts.append(f"<|im_start|>tool\n{turn.text}\n<|im_end|>\n")
         elif turn.role == TOOL:
             parts.append(f"<|im_start|>user\n<tool_response>\n{turn.text}\n</tool_response><|im_end|>\n")
         else:
-            if family.vision:
+            if family.vision and len(turn.pictures) > 1:
+                # Several pictures are numbered so the model can tell them apart.
+                slots = "".join(
+                    f"Picture {number}: {VISION_BLOCK}\n" for number in range(1, len(turn.pictures) + 1)
+                )
+            elif family.vision:
                 slots = VISION_BLOCK * len(turn.pictures)
             else:
                 slots = "[picture] " * len(turn.pictures)
             parts.append(f"<|im_start|>user\n{slots}{turn.text}<|im_end|>\n")
     parts.append("<|im_start|>assistant\n")
     opened = False
-    if family.think == "open":
+    if effort:
+        parts.append("<think>" if thinking else "<think></think>")
+        opened = thinking
+    elif family.think == "open":
         parts.append("<think>\n" if thinking else EMPTY_THINK)
         opened = thinking
     elif family.think == "hybrid" and not thinking:

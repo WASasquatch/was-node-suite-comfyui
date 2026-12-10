@@ -93,6 +93,9 @@ features:                # optional node groups
   chroma:      false     #  0 nodes: lets LLM Vector Store keep indexes in Chroma folders and
                          #           servers
                          #           pip install -r requirements/chroma.txt
+  triton:      false     #  1 node:  H3 Stripe Attention, whose GPU kernel Triton compiles.
+                         #           NVIDIA only. Linux has Triton with PyTorch
+                         #           pip install -r requirements/triton.txt
 
                          # extras and viewer are the nodes of two other WAS packs. Set either
                          # to false to run the standalone pack instead.

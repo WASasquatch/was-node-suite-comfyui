@@ -315,6 +315,7 @@ saved: [`docs/LLM.md`](LLM.md).
 | `features.llm` | the llama-index packages and their providers<br>`pip install -r requirements/llm.txt`<br>GGUF also needs a `llama-cpp-python` build, see [`docs/LLM.md`](LLM.md) | off | Every node under **WAS Suite/LLM**: models, documents, indexes, retrieval, query and chat engines, memory, agents and evaluation |
 | `features.vector_stores` | LanceDB, FAISS and the Postgres client<br>`pip install -r requirements/vector_stores.txt` | off | No nodes. Lets **LLM Vector Store** keep an index in LanceDB or FAISS on this machine, or on a Postgres server |
 | `features.chroma` | Chroma, with kubernetes, OpenTelemetry, onnxruntime and gRPC<br>`pip install -r requirements/chroma.txt` | off | No nodes. Lets **LLM Vector Store** keep an index in Chroma on this machine or on a Chroma server |
+| `features.triton` | Triton, which PyTorch's Linux builds already install<br>`pip install -r requirements/triton.txt` | off | `H3 Stripe Attention`, on NVIDIA GPUs |
 | `features.audio` | none. Runs on torch and scipy, which ComfyUI already installs | **on** | Every node under **WAS Suite/Audio**: editing, mixing, metering and effects |
 | `features.threejs` | none. three.js ships with the pack, and the browser fetches it only when a scene runs | **on** | The 44 `Three` nodes |
 | `features.extras` | none | **on** | The 27 WAS_Extras nodes |

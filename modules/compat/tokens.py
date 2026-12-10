@@ -38,6 +38,7 @@ LITERAL_INPUTS = {
     "WASImageCurves": ("curve_points",),
     "WASLayersArrange": ("arrangement",),
     "WASImageEditRegions": ("edits", "names"),
+    "WASLoadReferences": ("references",),
     "WASVideoSubtitles": ("subtitle_text", "text_color", "outline_color", "shadow_color", "box_color"),
     "WASVideoTimecode": ("start", "text_color", "box_color"),
     "WASVideoLowerThird": ("accent_color", "text_color", "bar_color"),

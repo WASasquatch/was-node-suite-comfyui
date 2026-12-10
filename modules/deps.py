@@ -37,6 +37,7 @@ PIP_NAMES = {
     "git": "GitPython",
     "huggingface_hub": "huggingface-hub",
     "psycopg2": "psycopg2-binary",
+    "triton": "triton-windows",
 }
 
 _loaded: dict[str, ModuleType] = {}

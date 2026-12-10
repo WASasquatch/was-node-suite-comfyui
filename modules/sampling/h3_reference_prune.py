@@ -71,6 +71,7 @@ MEMORY_RESERVE = 8 * 1024 ** 3
 #: Nodes whose patches change what a cached step attends to, by the module the patch comes from.
 CONFLICTS = {
     "h3_sparse_attention": "H3 Sparse Attention",
+    "h3_stripe_attention": "H3 Stripe Attention",
     "h3_scene_attention": "H3 Scene Attention",
     "h3_window_chain": "MiniMax H3 Context Window Prompts",
     "spectrum": "Spectrum Forecast",

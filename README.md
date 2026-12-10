@@ -4,7 +4,7 @@
 
 # WAS Node Suite v3
 
-**817 nodes for ComfyUI. Image, video, 3D, language models and the plumbing between them.**<br>
+**822 nodes for ComfyUI. Image, video, 3D, language models and the plumbing between them.**<br>
 MIT since 2023 · over a million downloads · nothing installed, nothing fetched unless you ask
 
 ![ComfyUI](https://img.shields.io/badge/ComfyUI-Custom_Node-blue) [![Open Manager](https://img.shields.io/badge/Open_Manager-Compatible-yellow)](https://github.com/WASasquatch/open-manager-comfyui) ![License](https://img.shields.io/badge/License-MIT-green) [![Discord](https://img.shields.io/badge/Discord-Open_Nodes-5865F2?logo=discord&logoColor=white)](https://discord.gg/y7FRDaNNun) [![Donate](https://img.shields.io/badge/Donate-PayPal-blue.svg)](https://paypal.me/ThompsonJordan?country.x=US&locale.x=en_US)
@@ -102,7 +102,7 @@ Filters and optics, layer stacks, layered PSD and TIFF, ControlNet preprocessors
 
 **MiniMax H3 video**<br>
 The Prompt Timeline, long videos built a segment at a time, ad spots from a brief, upscaling, sparse attention, Pika H3 Flex.<br>
-<sub>[31 example workflows](docs/WORKFLOWS.md#minimax-h3-video)</sub>
+<sub>[32 example workflows](docs/WORKFLOWS.md#minimax-h3-video)</sub>
 
 </td>
 <td valign="top">
@@ -161,8 +161,8 @@ Local and hosted models, documents, indexes, retrieval, chat, memory, tools and 
 <img src="docs/images/readme/icons/files-card.png" width="74" align="left">
 
 **Files, datasets and documents**<br>
-Archives, folders, captioned training sets checked and fixed, a pose library, document export.<br>
-<sub>[7 example workflows](docs/WORKFLOWS.md#files-datasets-and-documents)</sub>
+Archives, folders, captioned training sets checked and fixed, a pose library, document export, reference pictures, clips and sounds on cards.<br>
+<sub>[8 example workflows](docs/WORKFLOWS.md#files-datasets-and-documents)</sub>
 
 </td>
 <td valign="top">
@@ -201,7 +201,7 @@ Since 2023, over a million downloads on Comfy Registry alone, and in daily use b
 
 ### 🎬 The whole pipeline in one pack
 Write it with a language model, generate it, edit it, grade it, film it, upscale it, cut it to
-music and save it, without leaving ComfyUI. 817 nodes, 164 example workflows ready to open.
+music and save it, without leaving ComfyUI. 822 nodes, 167 example workflows ready to open.
 
 </td>
 <td width="50%" valign="top">
@@ -301,7 +301,7 @@ git clone https://github.com/WASasquatch/was-node-suite-comfyui.git
 
 Requires **ComfyUI 0.14.0+** and **Python 3.10+**. That is the whole basic default install.
 
-Four optional groups need packages and start off: `llm`, `vector_stores`, `chroma` and
+Five optional groups need packages and start off: `llm`, `vector_stores`, `chroma`, `triton` and
 `document_export`. Install their requirements file, then turn the group on in `config.yaml`:
 **[docs/CONFIG.md](docs/CONFIG.md#features)**. Open Manager installs them from the pack's
 **Optional** tab.

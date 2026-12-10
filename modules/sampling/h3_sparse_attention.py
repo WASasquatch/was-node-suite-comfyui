@@ -461,7 +461,15 @@ class _State:
         if problem is not None:
             self.report(("kernel",), "warning", "H3 Sparse Attention runs dense: %s.", problem)
             return "without the kernel"
+        if self.method == "spark-attn" and self.regroup_from(layout, x.device, tokens) >= tokens:
+            return "with no rows past the exact conditioning blocks"
         return None
+
+    def regroup_from(self, layout, device, tokens: int) -> int:
+        """The first row Spark-Attn regroups by key: the end of the exact conditioning blocks."""
+        order = self.exact_first(layout, device, tokens)
+        keys = self.sinks(layout, tokens)[0] if order is None else self.spans(order["exact"], order["sound"])[0]
+        return keys[1] * BLOCK
 
     def sinks(self, layout, tokens: int) -> tuple[tuple[int, int], tuple[int, int]]:
         """Key blocks every query reads exactly, and query blocks run dense, as block spans."""
@@ -600,7 +608,7 @@ class _SparseBlock:
                 keys, queries = state.spans(order["exact"], order["sound"])
             if state.method == "spark-attn":
                 # Rows after the exact conditioning blocks are regrouped by their keys, head by head.
-                extra = {"key_order_from": keys[1] * BLOCK}
+                extra = {"key_order_from": state.regroup_from(layout, h.device, tokens)}
         top = 0.0 if state.method == "sol-attn" else self.setting / 100.0
         key = (self.layer, rows, tuple((options or {}).get("uuids", ())))
         held = state.stats.get(key)

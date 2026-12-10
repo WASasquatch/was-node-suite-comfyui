@@ -1,0 +1,4 @@
+# features.triton: the GPU kernel of H3 Stripe Attention, compiled on first use. NVIDIA only.
+#
+# PyTorch's Linux builds install Triton themselves, so this installs nothing there.
+triton-windows; sys_platform == "win32"       # H3 Stripe Attention

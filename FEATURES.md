@@ -649,7 +649,7 @@ under **WAS Suite/LLM**. Keys, folders and servers: [`docs/LLM.md`](docs/LLM.md)
 
 ## Files, folders and archives
 
-34 nodes. **Load Image Batch** and **Load Image Sequence** answer a paired `image_list` and
+40 nodes. **Load Image Batch** and **Load Image Sequence** answer a paired `image_list` and
 `filename_list`. Wired into **Image Save**'s `filenames`, the second saves every result under
 the name it came in with, and text wired into `captions` is written beside each image under
 the same name, `cat.png` with `cat.txt`, a captioned training set in one node. Both take one
@@ -686,6 +686,23 @@ an archive or a document directly.
 [`image-save-captions.json`](docs/workflows/image-save-captions.json),
 [`zip-archives.json`](docs/workflows/zip-archives.json),
 [`document-export.json`](docs/workflows/document-export.json).
+
+---
+
+## Reference pictures, clips and sounds on one node
+
+**Load References** holds a grid of cards, one per picture, clip or sound, each added with the
++ card, the picker or a file dropped on the node. Every card opens its own output: `image_1` to
+`image_16`, `video_1` to `video_8` and `audio_1` to `audio_8`, revealed as cards are added. One
+size rule covers every picture and clip frame: a megapixel cap, an aspect ratio or each file's
+own, and fit and pad, fill and crop, stretch, or crop or pad. Clips are also read at one frame
+rate when one is set. A clip or sound is trimmed on its card by dragging either edge of its
+filmstrip or waveform, and the kept part is dragged to move it.
+
+For gathering the pictures, clips and sounds a reference-driven model takes, in one place and at
+one size. Example: [`load-references.json`](docs/workflows/load-references.json).
+
+[`NODES.md`](NODES.md) under **WAS Suite/IO**.
 
 ---
 
@@ -995,6 +1012,17 @@ For faster, lighter H3 sampling where the speed is worth some softness.
 
 [`NODES.md`](NODES.md) under **WAS Suite/Sampling**. Graph:
 [`minimax-h3-sparse-attention.json`](docs/workflows/minimax-h3-sparse-attention.json).
+
+**H3 Stripe Attention** runs StripeAttn: each video token reads its own horizontal stripe in every
+frame, the whole frames beside it and a few regions picked by the sound, the prompt and the picture,
+in full precision. The first fifth of the steps run dense. It needs `features.triton` and an NVIDIA
+GPU.
+
+For faster MiniMax H3 sampling on PyTorch attention with nothing quantised. On Comfy Kitchen
+attention it is no faster than dense.
+
+[`NODES.md`](NODES.md) under **WAS Suite/Sampling**. Graph:
+[`minimax-h3-stripe-attention.json`](docs/workflows/minimax-h3-stripe-attention.json).
 
 ---
 

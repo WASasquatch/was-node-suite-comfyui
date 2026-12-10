@@ -24,6 +24,7 @@ const NODES = [
   "WASVideoTemporalUpscale",
   "WASVideoStabilize",
   "WASVideoMotionMask",
+  "WASVideoColorKey",
   "WASVideoMotionTrails",
   "WASVideoDatamosh",
   "WASVideoCameraShake",

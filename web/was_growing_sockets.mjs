@@ -8,8 +8,10 @@
 import { drawnGroups, growSockets } from "./interface/grow_sockets.mjs";
 import { foldedOnPlacing, placedStandIn } from "./interface/node_preview.mjs";
 import { registerExtension } from "./interface/loader.mjs";
+import { OUTPUT_NAMES, readCards } from "./interface/references.mjs";
 
 const EXT_NAME = "WASNodeSuite.GrowingSockets";
+
 
 const SLOTS = 8;
 
@@ -229,7 +231,25 @@ const INDEX_SWITCH_SLOTS = Array.from({ length: 26 }, (unused, index) => [
 // Node id -> the slots that may come and go, in declared order. `growSockets` fits whichever
 // side actually declares each name. An entry may be a bare array, or an object naming the
 // widgets that decide the count.
+/**
+ * Which of Load References' outputs its cards fill: one per card, by kind and position.
+ *
+ * @param {object} node - The node.
+ * @returns {number[]} Indexes into `OUTPUT_NAMES`.
+ */
+function referenceSlots(node) {
+  const widget = node?.widgets?.find((candidate) => candidate.name === "references");
+  const { cards } = readCards(widget?.value);
+  return cards.map((card) => OUTPUT_NAMES.indexOf(`${card.kind}_${card.slot}`)).filter((index) => index >= 0);
+}
+
 const GROWING = {
+  // One output per card, so the cards decide which are drawn rather than the wiring.
+  WASLoadReferences: {
+    slots: OUTPUT_NAMES.map((name) => [name]),
+    watch: ["references"],
+    select: (node) => referenceSlots(node),
+  },
   // Blends any number of conditionings; the slots are sockets, counted from what is wired.
   WASConditioningBlend: CONDITIONING_SLOTS,
   // One name output per switched-on row, counted from the row widgets rather than from wiring,
@@ -377,6 +397,52 @@ function foldedSlots(entry, definition) {
   };
 }
 
+/**
+ * The node a prompt id names, following a `3:1` path into subgraphs.
+ *
+ * @param {object} app - The ComfyUI app.
+ * @param {string} id - The id as the prompt carries it.
+ * @returns {object|null} The node on the canvas, or null.
+ */
+function promptNode(app, id) {
+  let graph = app?.rootGraph ?? app?.graph;
+  let node = null;
+  const parts = String(id).split(":");
+  for (const [index, part] of parts.entries()) {
+    node = graph?.getNodeById?.(part) ?? graph?.getNodeById?.(Number(part)) ?? null;
+    if (!node) return null;
+    if (index < parts.length - 1) graph = node.subgraph;
+  }
+  return node;
+}
+
+/**
+ * Renumber every link leaving a grown node from its drawn slot to its declared output.
+ *
+ * @param {object} app - The ComfyUI app.
+ * @param {{output: object}} prompt - What `graphToPrompt` returned, changed in place.
+ */
+function declaredOutputSlots(app, prompt) {
+  const output = prompt?.output;
+  if (!output) return;
+  const tables = new Map();
+  for (const [id, entry] of Object.entries(output)) {
+    if (!GROWING[entry?.class_type]) continue;
+    const node = promptNode(app, id);
+    const declared = node?.constructor?.nodeData?.output_name;
+    if (!node?.outputs || !declared?.length) continue;
+    tables.set(id, node.outputs.map((socket) => declared.indexOf(socket?.name)));
+  }
+  if (!tables.size) return;
+  for (const entry of Object.values(output)) {
+    for (const [name, value] of Object.entries(entry?.inputs ?? {})) {
+      if (!Array.isArray(value) || value.length !== 2 || !Number.isInteger(value[1])) continue;
+      const slot = tables.get(String(value[0]))?.[value[1]];
+      if (slot !== undefined && slot >= 0) entry.inputs[name] = [value[0], slot];
+    }
+  }
+}
+
 for (const [nodeId, declared] of Object.entries(GROWING)) {
   const entry = Array.isArray(declared) ? { slots: declared } : declared;
   foldedOnPlacing(nodeId, (definition) => foldedSlots(entry, definition));
@@ -384,6 +450,22 @@ for (const [nodeId, declared] of Object.entries(GROWING)) {
 
 registerExtension({
   name: EXT_NAME,
+
+  setup(app) {
+    const original = app?.graphToPrompt;
+    if (typeof original !== "function" || original.__was_growing_sockets_wrapped) return;
+    const wrapped = async function (...args) {
+      const prompt = await original.apply(this, args);
+      try {
+        declaredOutputSlots(app, prompt);
+      } catch (error) {
+        console.error(`[${EXT_NAME}] Failed to number grown outputs:`, error);
+      }
+      return prompt;
+    };
+    wrapped.__was_growing_sockets_wrapped = true;
+    app.graphToPrompt = wrapped;
+  },
 
   beforeRegisterNodeDef(nodeType, nodeData) {
     const declared = GROWING[nodeData?.name];

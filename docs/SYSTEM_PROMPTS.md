@@ -136,6 +136,8 @@ Most take the idea as it is typed. These want something more:
 | MiniMax H3 Image Prompt Enhancer | The idea as typed, on a model that reasons with `thinking` on. On LLM Query Engine, the skill's `documents` go into an LLM index and `Built-in/MiniMax H3/MiniMax H3 Image Caption Brief.md` into `qa_prompt` |
 | MiniMax H3 Image Source Survey | `Describe this picture.`, then any notes from the person who supplied it, with the picture on the generating node's `image` input |
 | MiniMax H3 Image Edit Prompt Writer | `Built-in/MiniMax H3/MiniMax H3 Image Edit Brief.md` through LLM Prompt Template: `value_a` the skill's documents found by LLM Retrieve for the goal plus the Source Survey's description, `value_b` that description, `value_c` the edit goal naming `<Picture 1>`, `value_d` the supplier's notes. `thinking` off, 1536 tokens |
+| MiniMax H3 Prompt Writer, MiniMax H3 Director | `Built-in/MiniMax H3/MiniMax H3 Prompt Brief.md`, or for the Director `Built-in/MiniMax H3/MiniMax H3 Director Brief.md`, through LLM Prompt Template: `value_a` the skill's documents found by LLM Retrieve for the idea plus the Reference Survey's description, `value_b` that description, or `No pictures are attached.`, `value_c` the idea, saying what each picture is for, `value_d` the length in seconds. The pictures go on LLM Complete's `image` input, in order. The Director writes 50 to 80 words a second of clip, so its LLM Complete takes 4096 tokens |
+| MiniMax H3 Reference Survey | `Describe each picture.`, with the pictures on the generating node's `image` input, in order |
 | MAGI-2 Prompt Writer | What happens, with any spoken lines and on-screen text quoted, the length in seconds and the aspect ratio, such as `12 seconds, 9:16`. A first frame or reference pictures go on the generating node's `image` input, named in the request as `Image 1`, `Image 2`. `thinking` on, 8000 tokens |
 | MAGI-2 Chinese Translation | The English prompt from MAGI-2 Prompt Writer, alone. `thinking` off, 8000 tokens |
 
@@ -274,6 +276,8 @@ Most take the idea as it is typed. These want something more:
 
 | Prompt | Writes | From |
 |---|---|---|
+| MiniMax H3 Director Brief | The request side of the MiniMax H3 Director skill, for LLM Prompt Template, with its directing rules repeated in the request | the pack |
+| MiniMax H3 Director (skill) | Writes one MiniMax H3 video prompt directed beat by beat in every H3 mode: the world as built, each movement on a timeline with its start, path and end, the camera's framing stated, held or moved, and each sound on the action that makes it. Its documents cover world building, cast, timed beats, body mechanics, fights, transformations, camera, continuity, speech, sound, style and H3's habits | the pack |
 | MiniMax H3 First and Last Frame | Writes one MiniMax H3 prompt that moves from a first frame to a last frame, with the alignment line and the three fields H3 reads | the pack |
 | MiniMax H3 Image Caption Brief | The request side of the MiniMax H3 Image Prompt Enhancer skill, for LLM Query Engine's `qa_prompt` | the pack |
 | MiniMax H3 Image Prompt Enhancer (skill) | Turns a short idea into the long, literal caption MiniMax H3 Image renders best and picks its aspect ratio, as one JSON object. Its documents cover people, light, motion, hands, lettering and designed pages | the pack |
@@ -282,6 +286,9 @@ Most take the idea as it is typed. These want something more:
 | MiniMax H3 Image Source Survey | Describes a picture as the real things it depicts, in one paragraph, for the Edit Prompt Writer's search and brief | the pack |
 | MiniMax H3 Image to Video | Writes one MiniMax H3 prompt that starts from a first frame and develops it forward, with the alignment line and the three fields H3 reads | the pack |
 | MiniMax H3 Last Frame | Writes one MiniMax H3 prompt that builds up to a given last frame, with the alignment line and the three fields H3 reads | the pack |
+| MiniMax H3 Prompt Brief | The request side of the MiniMax H3 Prompt Writer skill, for LLM Prompt Template | the pack |
+| MiniMax H3 Prompt Writer (skill) | Writes one MiniMax H3 video prompt from an idea and any reference pictures, choosing text to video, first frame, first and last frame, last frame or full reference, in the fields and order H3 reads. Its documents cover each mode, subjects and retention, video and audio references, shots and timing, camera, action, speech, sound, style and on-screen text | the pack |
+| MiniMax H3 Reference Survey | Describes each attached reference picture in a numbered paragraph, for the Prompt Writer's search and brief | the pack |
 | MiniMax H3 Reference to Video | Writes one MiniMax H3 full-reference prompt, the six sections H3 reads when pictures, videos or audio define the people, places and sound | the pack |
 | MiniMax H3 Text to Video | Writes one MiniMax H3 text-to-video prompt with picture, dialogue and sound, in the three fields H3 reads, from a short idea and a length in seconds | the pack |
 

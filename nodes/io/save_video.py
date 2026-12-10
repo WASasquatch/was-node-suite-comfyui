@@ -69,7 +69,8 @@ class SaveVideo(io.ComfyNode):
                     "images",
                     optional=True,
                     tooltip=(
-                        "Frames to encode, in order, at the rate below. Leave unconnected "
+                        "Frames to encode, in order, at the rate below. RGBA frames keep their "
+                        "transparency with the VP90, PRORES and FFV1 codecs. Leave unconnected "
                         "when a video is wired instead."
                     ),
                 ),
@@ -78,7 +79,7 @@ class SaveVideo(io.ComfyNode):
                     optional=True,
                     tooltip=(
                         "A whole video to write out. Used in preference to images when both "
-                        "are wired."
+                        "are wired. A video with alpha keeps it with VP90, PRORES and FFV1."
                     ),
                 ),
                 io.Audio.Input(
@@ -287,6 +288,10 @@ class SaveVideo(io.ComfyNode):
         target = sandbox.resolve_write_file(destination, name)
 
         if through_comfy:
+            from ...modules.media.temp_video import even_sided
+
+            # An odd side gets its last row or column repeated.
+            written = even_sided(written)
             written.save_to(
                 str(target),
                 format=VideoContainer(container),
@@ -295,7 +300,7 @@ class SaveVideo(io.ComfyNode):
                 crf=float(crf) if crf and crf > 0 else None,
             )
         else:
-            frames, sound, rate = images, audio, float(fps)
+            frames, sound, rate, alpha = images, audio, float(fps), None
             if frames is None:
                 rate = float(written.get_frame_rate())
                 lazy = getattr(written, "lazy_frames", None)
@@ -306,9 +311,10 @@ class SaveVideo(io.ComfyNode):
                 else:
                     parts = written.get_components()
                     frames, sound = parts.images, (sound if sound is not None else parts.audio)
+                    alpha = getattr(parts, "alpha", None)
             encoding.write_frames(
                 str(target), frames, rate, codec, audio=sound, color=color_space,
-                crf=float(crf or 0.0), dither=bool(dither),
+                crf=float(crf or 0.0), dither=bool(dither), alpha=alpha,
             )
             if images is None and hasattr(written, "saved"):
                 written.saved()

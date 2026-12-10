@@ -106,7 +106,7 @@ No other Python code here is an HTTP client: nothing else imports `requests`, `h
 page tool or a Three.js scene names, with `socket.getaddrinfo`, only while `features.network`
 is on, and connects to nothing. Three related names do appear, and none of them reaches the
 network. `aiohttp.web` serves
-this pack's own inbound routes in 22 modules, one of which only adds `Cache-Control: no-cache` to
+this pack's own inbound routes in 23 modules, one of which only adds `Cache-Control: no-cache` to
 the pack's scripts, and its client half is never used.
 `urllib.parse` reads strings in eleven files: it decodes a `data:` URI and a picture's name in
 the document exporter, unescapes the file names a 3D model refers to, splits the address Three
@@ -334,6 +334,7 @@ folder that is refused if it would leave it. None takes a path to open.
 | `GET`, `POST /was/interface/api/llm_sessions` | conversation name, a new name | the `llm/sessions` folder in the state directory, registered only while `features.llm` is on. GET lists 500 conversations at most, or reads one by name; POST renames or deletes one by name. A name is 1 to 64 letters, digits, spaces, dots, dashes and underscores and is refused otherwise. Read and changed off the server's event loop |
 | `GET /was/interface/api/compare_file` | a kept file's name | the `compare` folder in the state directory; a name other than 32 hex digits and `.mp4`, `.png`, `.wav` or `.json`, or a link, reads nothing |
 | `GET /was/interface/api/video_probe` | menu label | the file listing of video files, then the allowlist; read off the server's event loop |
+| `GET /was/interface/api/media_card` | menu label, a tile count, a height | the file listing of picture, video and sound files, then the allowlist; a picture's size, or a clip's or sound's length, 24 frames 160 pixels high at most and the loudness of its first hour in 480 bins. Read off the server's event loop, two files at once |
 | `GET`, `POST /was/interface/api/pause` | node id, client id, value | an in-memory hold. GET lists only the holds queued under the asking client id, and POST releases a hold only for that id |
 | `POST /was/interface/api/image_library` | menu labels, prompt text, search settings | the folder listing, then the allowlist; each folder's picture names, captions and index state, and up to 64 matches ranked from vectors already saved in `ComfyUI/user/was-node-suite/image_library`. A body over 256 KB is refused before it is read, a wired path is refused, nothing is embedded and no model is downloaded |
 | `GET /was/interface/api/app_exposure` | saved workflow name | the asking user's workflows folder, `ComfyUI/user/<user>/workflows`, where `--multi-user` takes the user from the `Comfy-User` header and an unknown user reads nothing. A name leaving it is refused before it is read. A file over 16 MB, a subgraph holding itself, nesting past 32 levels or more than 20000 nodes is refused with fixed text, and the work runs off the server's event loop |

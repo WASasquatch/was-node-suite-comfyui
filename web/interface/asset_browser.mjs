@@ -276,6 +276,8 @@ function createKindPill(label, hint, onPress) {
  * @param {(entry: object) => void} [options.onDragStart] - Called as a tile is dragged out.
  * @param {() => void} [options.onDragEnd] - Called when that drag ends, dropped or not.
  * @param {boolean} [options.acceptFiles] - Whether files dropped on the grid are uploaded.
+ * @param {boolean} [options.pickOnPress] - Whether pressing a tile picks it at once, calling
+ *   `onChoose` with an empty role, rather than opening the "Use as" menu.
  * @returns {{element: HTMLElement, refresh: () => Promise<void>,
  *   setRoles: (roles: Array<{id: string, label: string}>) => void,
  *   setKinds: (kinds: string[]) => void, upload: (files: File[]) => Promise<object[]>,
@@ -289,6 +291,7 @@ export function createAssetBrowser(options = {}) {
   const onDragStart = typeof options.onDragStart === "function" ? options.onDragStart : null;
   const onDragEnd = typeof options.onDragEnd === "function" ? options.onDragEnd : null;
   const acceptFiles = options.acceptFiles === true;
+  const pickOnPress = options.pickOnPress === true;
   const thumbWidth = Number(options.thumbWidth) > 0 ? Number(options.thumbWidth) : THUMB_WIDTH;
   const thumbHeight = Number(options.thumbHeight) > 0 ? Number(options.thumbHeight) : THUMB_HEIGHT;
 
@@ -752,7 +755,8 @@ export function createAssetBrowser(options = {}) {
     };
     tile.addEventListener("click", () => {
       select(index);
-      openMenu(index);
+      if (pickOnPress) choose(index, "");
+      else openMenu(index);
       try {
         onSelect?.({ ...entry });
       } catch (error) {
@@ -1056,7 +1060,8 @@ export function createAssetBrowser(options = {}) {
         if (selected < 0) return;
         event.preventDefault();
         event.stopPropagation();
-        openMenu(selected);
+        if (pickOnPress) choose(selected, "");
+        else openMenu(selected);
         return;
       default:
         return;

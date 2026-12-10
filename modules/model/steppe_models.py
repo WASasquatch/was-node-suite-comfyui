@@ -7,6 +7,7 @@ translators turn MiniMax H3 Image latents into FLUX.2 latents.
 from __future__ import annotations
 
 import dataclasses
+import importlib
 import os
 from pathlib import Path
 
@@ -42,6 +43,39 @@ __all__ = [
 ]
 
 logger = log.get_logger("steppe")
+
+
+#: The error for a pack whose own Steppe code cannot be imported.
+MISSING = (
+    "WAS Node Suite could not import its own Steppe code from the folder modules/vendor/steppe "
+    "inside the pack ({error}). Steppe needs nothing but this pack: update or reinstall WAS Node "
+    "Suite so that folder is restored, then restart ComfyUI."
+)
+
+
+def _steppe(module: str, *names: str):
+    """Attributes of one module of the vendored Steppe package.
+
+    Args:
+        module: The module under ``modules/vendor/steppe``, such as ``model``.
+        *names: Attribute names to read from it.
+
+    Returns:
+        The one attribute, or a tuple of them in order.
+
+    Raises:
+        ModelUnavailable: The vendored package is missing from this install.
+    """
+    target = f"{__package__.rpartition('.')[0]}.vendor.steppe.{module}"
+    try:
+        loaded = importlib.import_module(target)
+    except ModuleNotFoundError as error:
+        missing = str(error.name or "")
+        if not missing.startswith(target.rpartition(".steppe.")[0]):
+            raise
+        raise ModelUnavailable(MISSING.format(error=f"no module {missing.rpartition('.modules.')[2]}")) from error
+    values = tuple(getattr(loaded, name) for name in names)
+    return values[0] if len(values) == 1 else values
 
 #: ``folder_paths`` key, and the directory it names under ``models``.
 FOLDER = "latent_upscale_models"
@@ -117,7 +151,7 @@ def _catalog(kind: str) -> dict:
 
 def _info(path, kind: str):
     """The Steppe metadata of a file of ``kind``, or ``None`` for any other file."""
-    from ..vendor.steppe.model import parse_model_info, read_metadata
+    parse_model_info, read_metadata = _steppe("model", "parse_model_info", "read_metadata")
 
     try:
         info = parse_model_info(str(path), read_metadata(str(path)))
@@ -127,6 +161,17 @@ def _info(path, kind: str):
     if info is None or info.is_translator != (kind == TRANSLATOR):
         return None
     return info
+
+
+_reported: set = set()
+
+
+def _report_missing(error: ModelUnavailable) -> None:
+    """Log a missing vendored package once per process."""
+    text = str(error)
+    if text not in _reported:
+        _reported.add(text)
+        logger.error("%s", text)
 
 
 def available(kind: str = TRANSLATOR) -> list[str]:
@@ -139,10 +184,14 @@ def available(kind: str = TRANSLATOR) -> list[str]:
         Names relative to whichever model directory holds them.
     """
     found = []
-    for name in model_files(FOLDER, suffixes=SUFFIXES):
-        path = model_file_path(FOLDER, name)
-        if path is not None and _info(path, kind) is not None:
-            found.append(name)
+    try:
+        for name in model_files(FOLDER, suffixes=SUFFIXES):
+            path = model_file_path(FOLDER, name)
+            if path is not None and _info(path, kind) is not None:
+                found.append(name)
+    except ModelUnavailable as error:
+        _report_missing(error)
+        return []
     order = list(_catalog(kind))
     return sorted(found, key=lambda name: (order.index(Path(name).name) if Path(name).name in order
                                            else len(order), name))
@@ -253,7 +302,7 @@ def _wrong_kind(path: Path, kind: str) -> ValueError:
     """The error for a file that is not a Steppe file of ``kind``."""
     other = TRANSLATOR if kind == UPSCALER else UPSCALER
     loader = "Load Steppe Translator" if other == TRANSLATOR else "Load Steppe Upscaler"
-    from ..vendor.steppe.model import parse_model_info, read_metadata
+    parse_model_info, read_metadata = _steppe("model", "parse_model_info", "read_metadata")
 
     try:
         info = parse_model_info(str(path), read_metadata(str(path)))
@@ -279,7 +328,7 @@ def load_upscaler(name: str, dtype: str = "auto", device: str | None = None) -> 
         ModelUnavailable: The file is not on disk and could not be fetched.
         ValueError: The file is not a Steppe upscaler.
     """
-    from ..vendor.steppe.model import SteppeUpscaler, load_upscaler_file
+    SteppeUpscaler, load_upscaler_file = _steppe("model", "SteppeUpscaler", "load_upscaler_file")
 
     path = resolve(name)
     info = _info(path, UPSCALER)
@@ -307,7 +356,7 @@ def load_translator(name: str, dtype: str = "auto", device: str | None = None) -
         ModelUnavailable: The file is not on disk and could not be fetched.
         ValueError: The file is not a Steppe translator.
     """
-    from ..vendor.steppe.translation import SteppeTranslator, load_translator_file
+    SteppeTranslator, load_translator_file = _steppe("translation", "SteppeTranslator", "load_translator_file")
 
     path = resolve(name)
     info = _info(path, TRANSLATOR)
@@ -329,7 +378,7 @@ def describe(loaded) -> dict:
     Returns:
         ``file``, ``kind``, ``latent`` and ``parameters``, plus ``version`` where the file names one.
     """
-    from ..vendor.steppe.latent_spaces import LATENT_SPACES
+    LATENT_SPACES = _steppe("latent_spaces", "LATENT_SPACES")
 
     model = getattr(loaded, "translator", None) or getattr(loaded, "upscaler", None)
     info = model.info
@@ -362,7 +411,7 @@ def _matches(samples, space) -> bool:
 
 def _hint(samples, expected) -> str:
     """Advice for a latent of another latent space than ``expected``, or an empty string."""
-    from ..vendor.steppe.latent_spaces import LATENT_SPACES
+    LATENT_SPACES = _steppe("latent_spaces", "LATENT_SPACES")
 
     if samples.ndim not in (4, 5):
         return ""
@@ -430,7 +479,9 @@ def upscale(loaded, latent: dict, settings) -> tuple[dict, dict]:
     """
     import comfy.model_management
 
-    from ..vendor.steppe.sampling import count_model_passes, count_temporal_windows, target_size_of
+    count_model_passes, count_temporal_windows, target_size_of = _steppe(
+        "sampling", "count_model_passes", "count_temporal_windows", "target_size_of"
+    )
 
     upscaler = loaded.upscaler
     space = upscaler.latent_space
@@ -479,7 +530,7 @@ def translate(loaded, latent: dict, settings) -> tuple[dict, dict]:
     """
     import comfy.model_management
 
-    from ..vendor.steppe.translation import count_model_passes
+    count_model_passes = _steppe("translation", "count_model_passes")
 
     translator = loaded.translator
     source, target = translator.source_space, translator.target_space
@@ -523,7 +574,7 @@ def measure_hff(image) -> tuple[float, list[float]]:
         ``(mean, per_frame)``: the value of the batch's mean raw estimate, rounded to three
         places, and each frame's own value.
     """
-    from ..vendor.steppe.hff import compute_raw_immerkaer, quantile_normalize
+    compute_raw_immerkaer, quantile_normalize = _steppe("hff", "compute_raw_immerkaer", "quantile_normalize")
 
     frames = image[..., :3].movedim(-1, 1).float()
     raw = compute_raw_immerkaer(frames)

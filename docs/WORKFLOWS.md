@@ -1,6 +1,6 @@
 # Workflow index
 
-All 165 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
+All 167 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
 
 | Section | Workflows |
 |---|--:|
@@ -10,13 +10,13 @@ All 165 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 | [Colour, HDR and scopes](#colour-hdr-and-scopes) | 6 |
 | [Masks, regions and subjects](#masks-regions-and-subjects) | 7 |
 | [Filters, layers and preprocessors](#filters-layers-and-preprocessors) | 10 |
-| [MiniMax H3 video](#minimax-h3-video) | 31 |
+| [MiniMax H3 video](#minimax-h3-video) | 32 |
 | [Kandinsky 6 video](#kandinsky-6-video) | 3 |
 | [Video editing and restoration](#video-editing-and-restoration) | 10 |
 | [3D and Three.js](#3d-and-threejs) | 25 |
 | [Prompts and text](#prompts-and-text) | 9 |
 | [Language models and Llama-Index](#language-models-and-llama-index) | 11 |
-| [Files, datasets and documents](#files-datasets-and-documents) | 7 |
+| [Files, datasets and documents](#files-datasets-and-documents) | 8 |
 | [Logic, loops and apps](#logic-loops-and-apps) | 10 |
 
 ---
@@ -141,6 +141,7 @@ All 165 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **De-RoPE a text to video clip** | A MiniMax H3 clip generated from text, then stretched, refined and recovered by the De-RoPE nodes, compared with the plain render. | [open](workflows/minimax-h3-derope-t2v.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-derope-t2v.json) |
 |  | **Ad spot from a brief** | A vertical 8 second advert with sound from a few lines of text: logo, product and actor drawn by MiniMax H3 Image, the shot planned and filmed by MiniMax H3, then captions, brand text and a logo card. | [open](workflows/minimax-h3-ad-spot.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-ad-spot.json) |
 |  | **H3 sparse attention** | One MiniMax H3 image to video clip sampled with dense attention and with H3 Sparse Attention, compared side by side. | [open](workflows/minimax-h3-sparse-attention.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-sparse-attention.json) |
+|  | **H3 stripe attention** | One MiniMax H3 image to video clip sampled with dense PyTorch attention and with H3 Stripe Attention, compared side by side. | [open](workflows/minimax-h3-stripe-attention.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-stripe-attention.json) |
 |  | **H3 scene attention** | A three-shot MiniMax H3 clip sampled with full attention and with H3 Scene Attention, each shot reading its own text, compared side by side. | [open](workflows/minimax-h3-scene-attention.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-scene-attention.json) |
 |  | **H3 World actions** | A first frame driven like a game with H3 World: walking forward, then strafing left, with a pan to the right, set on H3 World Actions' timeline. | [open](workflows/minimax-h3-world.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-world.json) |
 |  | **Structure video rendered with H3** | A grey-box square turning around a standing figure, rendered in Three, then turned into finished MiniMax H3 footage in four steps with H3 Structure Video and H3 Structure Renderer. | [open](workflows/minimax-h3-solar-renderer.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-solar-renderer.json) |
@@ -264,6 +265,7 @@ All 165 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **Content Viewer** | Content Viewer showing a picture, its statistics, a loaded document, rich text and an exported document, each in the view that suits it. | [open](workflows/content-viewer.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/content-viewer.json) |
 |  | **Document export** | Text and metadata saved as a document in .wasdoc, .docx and .odt, with each file's metadata read back. .docx and .odt need the document_export group. | [open](workflows/document-export.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/document-export.json) |
 |  | **Zip archives** | Documents added to a zip in folders, an archive opened and its entries picked on the node, and the result saved. Reads review_comments.zip from ComfyUI/input. | [open](workflows/zip-archives.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/zip-archives.json) |
+|  | **Load References** | A picture, a trimmed clip and a trimmed sound on Load References cards, brought to one size and handed to Preview Image, Save Video and Preview Audio from their own outputs. | [open](workflows/load-references.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/load-references.json) |
 
 ---
 

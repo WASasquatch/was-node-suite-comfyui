@@ -61,13 +61,7 @@ export function executionId(node) {
     }
     return false;
   };
-  // Measured both ways a subgraph gets placed twice, rather than assumed. Copying a subgraph node
-  // clones its definition, and inserting the same *published blueprint* twice from the node search
-  // deserialises a fresh one: in both cases the two placements hold separate inner nodes with
-  // separate ids, and the string composed here is exactly what `graphToPrompt` sends for them,
-  // `3:1` and `6:4` for a copy, `5:2` and `7:6` for two blueprint insertions. Each instance's
-  // interface reads its own run.
-  //
+  // The outer ids and the node's own, joined as `graphToPrompt` writes them, such as `3:1`.
   return walk(root) ? [...path, id].join(":") : id;
 }
 

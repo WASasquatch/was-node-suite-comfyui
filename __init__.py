@@ -192,6 +192,12 @@ def register_interface_routes() -> None:
     else:
         register_thumbnails()
     try:
+        from .modules.interface.media_card import register_routes as register_media_cards
+    except Exception as error:
+        logger.debug("the interface reference card channel is unavailable (%s)", error)
+    else:
+        register_media_cards()
+    try:
         from .modules.interface.segment_preview import register_routes as register_segment_previews
     except Exception as error:
         logger.debug("the interface segment preview channel is unavailable (%s)", error)

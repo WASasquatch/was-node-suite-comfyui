@@ -25,3 +25,4 @@
 -r requirements/llm.txt
 -r requirements/vector_stores.txt
 -r requirements/chroma.txt
+-r requirements/triton.txt

@@ -22,6 +22,7 @@ __all__ = [
     "delta_optimal_transitions",
     "fit_power_spectrum",
     "parse_scales",
+    "renoise",
     "stepped_transitions",
     "spatial_axes_or_refuse",
     "validate_scales",
@@ -489,6 +490,27 @@ def _grow(
     return grown * spectral.kappa(t, ratio), align_timestep(t, ratio)
 
 
+def renoise(x: torch.Tensor, sigma: float, target: float, seed: int) -> torch.Tensor:
+    """Carry a flow-matching latent from ``sigma`` up to the noisier ``target`` along the forward process.
+
+    Args:
+        x: The latent at ``sigma``, as ``(1 - sigma) * clean + sigma * noise``.
+        sigma: Its current sigma.
+        target: The sigma to carry it to, at or above ``sigma``.
+        seed: Seed for the noise added.
+
+    Returns:
+        The latent at ``target``, or ``x`` itself where ``target`` is not above ``sigma``.
+    """
+    if not target > sigma or sigma >= 1.0:
+        return x
+    keep = (1.0 - target) / (1.0 - sigma)
+    added = math.sqrt(max(target * target - (keep * sigma) ** 2, 0.0))
+    generator = torch.Generator(device="cpu").manual_seed(int(seed) & 0xFFFFFFFF)
+    noise = torch.randn(x.shape, generator=generator, dtype=torch.float32).to(device=x.device, dtype=x.dtype)
+    return x * keep + noise * added
+
+
 def _rebased(callback, offset: int):
     """Shift a step callback so one segment reports against the whole schedule."""
     if callback is None:
@@ -610,15 +632,24 @@ class _Held:
         fitted = {**entry, "model_conds": model_conds}
         blocks = entry.get("minimax_keyframes")
         if blocks:
-            # H3 lays keyframe rows out on the video's own grid.
+            # H3 lays keyframe rows out on the video's own grid, padded to whole patches as the video is.
             resized = []
             for block in blocks:
                 latent = block.get("latent") if isinstance(block, dict) else None
                 if torch.is_tensor(latent) and tuple(latent.shape[-2:]) == (self.height, self.width):
-                    block = {**block, "latent": spectral.downscale(latent, scale) * ratio}
+                    block = {**block, "latent": self._patched(spectral.downscale(latent, scale) * ratio)}
                 resized.append(block)
             fitted["minimax_keyframes"] = resized
         return fitted
+
+    def _patched(self, latent: torch.Tensor) -> torch.Tensor:
+        """A condition latent padded to whole patches the way the model pads the latent it samples."""
+        patch = getattr(getattr(self.base, "diffusion_model", None), "patch_size", None)
+        if not isinstance(patch, (tuple, list)) or len(patch) != latent.ndim - 2:
+            return latent
+        import comfy.ldm.common_dit
+
+        return comfy.ldm.common_dit.pad_to_patch_size(latent, tuple(int(side) for side in patch))
 
     def fit(self, scale: float, x: torch.Tensor) -> None:
         """Fit everything held to the grid ``scale`` makes, or restore it at 1.0.
@@ -841,11 +872,16 @@ def sample_speed(
                 parts[0], before, after, at_time, transform,
                 seed + (index + 1) * 10000, height, width,
             )
-            x = repack(parts, shapes)
-            held.fit(after, x)
             # Only the sigma at the transition moves: the trajectory either side of it is
             # unchanged, and the realigned time is where the grown latent actually sits.
-            sigmas[step] = sigma_of(realigned, shift)
+            moved = sigma_of(realigned, shift)
+            parts[1:] = [
+                renoise(part, float(sigmas[step]), moved, seed + (index + 1) * 10000 + number)
+                for number, part in enumerate(parts[1:], start=1)
+            ]
+            x = repack(parts, shapes)
+            held.fit(after, x)
+            sigmas[step] = moved
     finally:
         held.restore()
 

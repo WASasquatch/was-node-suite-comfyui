@@ -1,7 +1,7 @@
 [project]
 name = "was-node-suite-comfyui"
 description = "WAS-NS reborn; Tools for image processing, filters, masking, text, logic, numbers, latents, files, 3D scenes, animation, and Llama-Index in ComfyUI: language models, documents, retrieval, chat, memory and agents as nodes."
-version = "3.18.4"
+version = "3.18.5"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 
@@ -21,6 +21,9 @@ vector_stores = [  # LanceDB, FAISS and Postgres on LLM Vector Store
 chroma = [  # Chroma on LLM Vector Store
     "llama-index-vector-stores-chroma>=0.6,<0.7",
     "chromadb>=1.5",
+]
+triton = [  # the GPU kernel of H3 Stripe Attention
+    'triton-windows; sys_platform == "win32"',  # PyTorch's Linux builds install Triton themselves
 ]
 llm = [  # the LLM nodes, on llama-index
     "llama-index-core>=0.14.25,<0.15",
@@ -79,6 +82,7 @@ all = [
     "lancedb>=0.40",
     "pandas>=2.2",
     "psycopg2-binary>=2.9",
+    'triton-windows; sys_platform == "win32"',
 ]
 
 [project.urls]

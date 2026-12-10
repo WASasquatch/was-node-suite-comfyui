@@ -1,7 +1,7 @@
 """Animated GIF, APNG and WebP writing.
 
-Two writers, both taking PIL images. :data:`FORMATS` maps a ``filetype`` to its Pillow
-format, suffix and save options.
+Writers taking PIL images: a morph between stills, and :func:`encode_animation` for a clip.
+:data:`FORMATS` maps a ``filetype`` to its Pillow format, suffix and save options.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from PIL import Image
 from .. import log
 from ..util import sandbox
 
-__all__ = ["FORMATS", "GifMorphWriter", "canvas_size", "morph_images"]
+__all__ = ["FORMATS", "GifMorphWriter", "canvas_size", "encode_animation", "morph_images"]
 
 logger = log.get_logger("media.gif")
 
@@ -388,3 +388,102 @@ class GifMorphWriter:
             frame = Image.blend(start_frame, end_image, weight)
             frames.append(frame)
         return frames
+
+
+#: Palette index left for transparent pixels in :func:`encode_animation`.
+TRANSPARENT_INDEX = 255
+
+#: Most frames quantised at once by :func:`encode_animation`.
+MAX_WORKERS = 8
+
+
+def encode_animation(
+    frames: list[Image.Image],
+    duration_ms: int,
+    loop: int = 0,
+    palette_mode: str = "global",
+    dither: bool = True,
+    alpha_threshold: int = 128,
+    workers: int | None = None,
+) -> bytes:
+    """Encode PIL frames as one animated GIF, RGBA frames with their transparency.
+
+    Args:
+        frames: ``RGB`` or ``RGBA`` images, all the same size.
+        duration_ms: How long each frame shows, in milliseconds.
+        loop: Plays before stopping, 0 for forever.
+        palette_mode: A value from :data:`PALETTE_MODES`.
+        dither: Spread the quantisation error between neighbouring pixels.
+        alpha_threshold: Opacity, 0 to 255, at or above which an RGBA pixel is drawn; below it
+            the pixel is transparent.
+        workers: Frames quantised at once, a value chosen from the CPU count when None.
+
+    Returns:
+        The file's bytes.
+    """
+    import io as bytes_io
+    from concurrent.futures import ThreadPoolExecutor
+
+    import numpy as np
+
+    transparent = any(frame.mode == "RGBA" for frame in frames)
+    colors = MAX_COLORS - 1 if transparent else MAX_COLORS
+    spread = Image.Dither.FLOYDSTEINBERG if dither else Image.Dither.NONE
+    threshold = max(0, min(255, int(alpha_threshold)))
+
+    def opaque(frame: Image.Image):
+        """The frame's colours with hidden pixels filled, and which pixels show, or None for all."""
+        if frame.mode != "RGBA":
+            return frame.convert("RGB"), None
+        pixels = np.asarray(frame)
+        shown = pixels[..., 3] >= threshold
+        colours = pixels[..., :3].copy()
+        if shown.any() and not shown.all():
+            colours[~shown] = colours[shown].mean(axis=0).astype(np.uint8)
+        return Image.fromarray(colours, "RGB"), shown
+
+    shared = None
+    if palette_mode == "global":
+        width, height = frames[0].size
+        scale = min(1.0, PALETTE_SAMPLE / max(width, height))
+        size = (max(1, int(width * scale)), max(1, int(height * scale)))
+        montage = Image.new("RGB", (size[0], size[1] * len(frames)))
+        for index, frame in enumerate(frames):
+            montage.paste(opaque(frame)[0].resize(size, Image.Resampling.BILINEAR), (0, size[1] * index))
+        shared = montage.convert("P", palette=Image.Palette.ADAPTIVE, colors=colors)
+        entries = shared.getpalette()[: 3 * colors]
+        shared.putpalette(entries + entries[:3] * (MAX_COLORS - colors))
+
+    def reduce(frame: Image.Image) -> Image.Image:
+        """One frame as a ``P`` image, hidden pixels on :data:`TRANSPARENT_INDEX`."""
+        colours, shown = opaque(frame)
+        if shared is not None:
+            reduced = colours.quantize(palette=shared, dither=spread)
+        else:
+            reduced = colours.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=spread)
+        if not transparent:
+            return reduced
+        palette = reduced.getpalette()[: 3 * colors]
+        palette += palette[:3] * (MAX_COLORS - len(palette) // 3)
+        indices = np.asarray(reduced).copy()
+        indices[indices >= colors] = 0
+        if shown is not None:
+            indices[~shown] = TRANSPARENT_INDEX
+        result = Image.fromarray(indices, "P")
+        result.putpalette(palette)
+        result.info["transparency"] = TRANSPARENT_INDEX
+        return result
+
+    count = workers or max(1, min(len(frames), os.cpu_count() or 1, MAX_WORKERS))
+    if count > 1:
+        with ThreadPoolExecutor(max_workers=count) as pool:
+            reduced = list(pool.map(reduce, frames))
+    else:
+        reduced = [reduce(frame) for frame in frames]
+
+    options = {"save_all": True, "append_images": reduced[1:], "duration": int(duration_ms), "loop": int(loop)}
+    if transparent:
+        options.update(transparency=TRANSPARENT_INDEX, disposal=2)
+    buffer = bytes_io.BytesIO()
+    reduced[0].save(buffer, format="GIF", **options)
+    return buffer.getvalue()

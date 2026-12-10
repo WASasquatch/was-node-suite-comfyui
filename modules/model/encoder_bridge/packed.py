@@ -6,6 +6,7 @@ The encoder's tensors keep their names and bytes. The bridge's or key's tensors 
 
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import shutil
@@ -233,10 +234,14 @@ def _packed_clip(path: str, embedding_directory, model_options: dict):
     metadata = {name: value for name, value in (metadata or {}).items() if name != META}
     if model_options.get("custom_operations", None) is None:
         state, metadata = comfy.utils.convert_old_quants(state, model_prefix="", metadata=metadata)
-    tokenizer_data = {name: value for name, value in (metadata or {}).items() if name.endswith("_tokenizer_json")}
+    options = {}
+    if "tokenizer_data" in inspect.signature(comfy.sd.load_text_encoder_state_dicts).parameters:
+        options["tokenizer_data"] = {
+            name: value for name, value in (metadata or {}).items() if name.endswith("_tokenizer_json")
+        }
     clip = comfy.sd.load_text_encoder_state_dicts(
         [state], embedding_directory=embedding_directory, clip_type=comfy.sd.CLIPType.STABLE_DIFFUSION,
-        model_options=model_options, tokenizer_data=tokenizer_data,
+        model_options=model_options, **options,
     )
     clip.patcher.cached_patcher_init = (_packed_patcher, (path, embedding_directory, model_options))
     return clip
