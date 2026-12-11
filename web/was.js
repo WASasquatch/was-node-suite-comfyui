@@ -327,6 +327,7 @@ const ON_DEMAND = {
     "WASH3LoadClip",
     "WASH3PlanTransitions",
     "WASH3PromptRewrite",
+    "WASH3Ref2VAPatch",
     "WASH3SceneWriter",
     "WASH3SkipBlocks",
     "WASH3SoundLoRA",

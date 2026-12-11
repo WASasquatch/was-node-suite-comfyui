@@ -20,6 +20,7 @@ const NODES = [
   "WASPikaH3FlexLoRA", "WASPikaH3FlexSampling", "WASPikaH3FlexCanvas", "WASH3HiresLatent",
   "WASH3SoundLoRA", "WASH3World", "WASH3StructureVideo",
   "WASH3StructureRenderer", "WASH3StructureContextWindows", "WASH3SkipBlocks", "WASH3ImageUpscale",
+  "WASH3Ref2VAPatch",
 ];
 
 // Height of the panel in node units: the summary line, three figures and three fact rows.

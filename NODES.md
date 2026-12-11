@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **822** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **823** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-734 of them load in a fresh install. The other 88 wait behind a switch that starts off.
+735 of them load in a fresh install. The other 88 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 572 |
+| [Always loaded](#always-loaded) | always on | 573 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`features.triton`](#featurestriton) | off | 1 |
@@ -42,7 +42,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-572 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+573 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
@@ -86,7 +86,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Logic/Switch](#was-suitelogicswitch) (9)
 - [WAS Suite/Number](#was-suitenumber) (5)
 - [WAS Suite/Number/Operations](#was-suitenumberoperations) (21)
-- [WAS Suite/Sampling](#was-suitesampling) (43)
+- [WAS Suite/Sampling](#was-suitesampling) (44)
 - [WAS Suite/Text](#was-suitetext) (14)
 - [WAS Suite/Text/Dictionary](#was-suitetextdictionary) (7)
 - [WAS Suite/Text/List](#was-suitetextlist) (12)
@@ -15096,6 +15096,32 @@ Read the trained step times of the PTD file a MiniMax H3 model carries, for Samp
 |---|---|---|
 | `sigmas` | `SIGMAS` | The file's trained step times: `0.999, 0.947, 0.857, 0.667, 0` for fl2va 4 step, `1.0, 0.973, 0.923, 0.8, 0` for Ref2VA 4 step. |
 | `steps` | `INT` | Steps the file was trained for: `4`, `6` or `8`. |
+
+</details>
+
+<a id="node-wash3ref2vapatch"></a>
+<details>
+<summary><b>H3 Ref2VA Patch</b></summary>
+
+Turn a MiniMax H3 fl2va transformer into one that reads <Picture>, <Video> and audio references like Ref2VA while keeping fl2va's motion, from a patch file instead of a second checkpoint. The DopeRef patch reproduces the DopeRef checkpoint exactly on the bf16 fl2va.
+
+| | |
+|---|---|
+| Node id | `WASH3Ref2VAPatch` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | MiniMax H3 fl2va from Load Diffusion Model, pruned or not, bf16, int8 or w6a8. Add LoRAs after this node so they apply on the patched weights. |
+| `patch_name` | `COMBO,STRING` | Yes |  |  | Patch in models/model_patches, such as `minimax_h3_ref2va_patch_doperef.safetensors`. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
+| `strength` | `FLOAT` | Yes | 1.0 |  | `1.0` = the patched model as built; `0.5` = halfway between fl2va and it; `0` = fl2va unchanged. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The fl2va transformer reading references as Ref2VA does. |
 
 </details>
 

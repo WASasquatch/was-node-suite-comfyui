@@ -509,6 +509,12 @@
       "description": "PikaTD files through H3 PTD Patch: a first frame to video, a clip from one reference picture, and text to video with speech, each in four steps with sound."
     },
     {
+      "file": "minimax-h3-ref2va-patch.json",
+      "section": "MiniMax H3 video",
+      "title": "Ref2VA patch on fl2va",
+      "description": "H3 Ref2VA Patch turns the fl2va transformer into DopeRef from a 2.4 GB patch, rendering a two-picture reference clip beside the DopeRef checkpoint at the same seed."
+    },
+    {
       "file": "affine-minimax-h3-example.json",
       "section": "MiniMax H3 video",
       "title": "Affine texture on H3 image to video",
