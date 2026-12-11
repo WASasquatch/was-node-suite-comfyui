@@ -192,6 +192,12 @@ def register_interface_routes() -> None:
     else:
         register_thumbnails()
     try:
+        from .modules.interface.file_media import register_routes as register_media_files
+    except Exception as error:
+        logger.debug("the interface clip and sound channel is unavailable (%s)", error)
+    else:
+        register_media_files()
+    try:
         from .modules.interface.media_card import register_routes as register_media_cards
     except Exception as error:
         logger.debug("the interface reference card channel is unavailable (%s)", error)

@@ -1,7 +1,8 @@
-"""MiniMax H3 Ref2VA patches: Ref2VA's reference reading carried onto an fl2va transformer.
+"""MiniMax H3 Ref2VA patches: Ref2VA's reference reading carried onto an fl2va transformer, after
+DopeRef by Dopamine (CCP6), https://huggingface.co/CCP6/DopeRef.
 
-Tensor names follow ComfyUI's MiniMax H3 state dict keys behind the prefixes below. The metadata
-carries ``was_patch = h3_ref2va`` and the recipe as JSON.
+Tensor names are ComfyUI's MiniMax H3 keys behind the prefixes below; metadata holds
+``was_patch = h3_ref2va`` and the recipe JSON.
 """
 
 from __future__ import annotations

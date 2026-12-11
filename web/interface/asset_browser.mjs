@@ -18,6 +18,7 @@ const LOG_NAME = "WASNodeSuite.AssetBrowser";
 // The routes the browser reads, and the one it uploads through.
 const LISTING_ROUTE = "/was/interface/api/file_listing";
 const THUMBNAIL_ROUTE = "/was/interface/api/file_thumbnail";
+const MEDIA_ROUTE = "/was/interface/api/file_media";
 const UPLOAD_ROUTE = "/upload/image";
 
 // Entries one listing asks for.
@@ -30,6 +31,18 @@ const TILE_CAP = 600;
 const THUMB_WIDTH = 120;
 const THUMB_HEIGHT = 90;
 const THUMB_EDGE = 192;
+
+// The edges a thumbnail is asked for at, smallest first; the route draws 512 at most.
+const THUMB_EDGES = Object.freeze([192, 320, 512]);
+
+// Tile scales the size slider reaches, its step, and the localStorage key it is kept under.
+const SCALE_MIN = 0.6;
+const SCALE_MAX = 2.6;
+const SCALE_STEP = 0.05;
+const SCALE_KEY = "was_asset_browser_tile_scale";
+
+// Milliseconds a pointer rests on a clip or sound tile before it plays.
+const HOVER_PLAY_MS = 220;
 
 /** The drag data type a tile's label is carried under. */
 export const DRAG_TYPE = "application/x-was-file";
@@ -127,13 +140,39 @@ function dateOf(mtime) {
  * The thumbnail route for one entry, stamped with its modification time.
  *
  * @param {object} entry - A row of the listing.
+ * @param {number} [edge] - Pixels a side the picture is drawn inside, 192 by default.
  * @returns {string} The URL an image element loads.
  */
-export function thumbnailUrl(entry) {
+export function thumbnailUrl(entry, edge = THUMB_EDGE) {
   const stamp = encodeURIComponent(String(entry.mtime ?? ""));
   return api.apiURL(
-    `${THUMBNAIL_ROUTE}?label=${encodeURIComponent(entry.label)}&edge=${THUMB_EDGE}&stamp=${stamp}`,
+    `${THUMBNAIL_ROUTE}?label=${encodeURIComponent(entry.label)}&edge=${edge}&stamp=${stamp}`,
   );
+}
+
+/**
+ * The route a clip or sound plays from.
+ *
+ * @param {string} label - The file's menu label.
+ * @returns {string} The URL a video or audio element loads.
+ */
+export function mediaUrl(label) {
+  return api.apiURL(`${MEDIA_ROUTE}?label=${encodeURIComponent(String(label ?? ""))}`);
+}
+
+/**
+ * The tile scale kept from the last session.
+ *
+ * @returns {number} The scale, 1 where none was kept.
+ */
+function keptScale() {
+  try {
+    const value = Number(localStorage.getItem(SCALE_KEY));
+    if (value >= SCALE_MIN && value <= SCALE_MAX) return value;
+  } catch {
+    // Storage may be blocked; the default scale is used.
+  }
+  return 1;
 }
 
 /**
@@ -270,14 +309,18 @@ function createKindPill(label, hint, onPress) {
  * @param {string[]} [options.kinds] - Which of `picture`, `clip` and `sound` are listed. All
  *   three by default.
  * @param {string} [options.logName] - The prefix a failure is logged under.
- * @param {number} [options.thumbWidth] - The narrowest a tile's picture is drawn, 120 by default.
- * @param {number} [options.thumbHeight] - The height of a tile's picture, 90 by default.
+ * @param {number} [options.thumbWidth] - The narrowest a tile's picture is drawn at a tile size
+ *   of 1, 120 by default; the size slider scales it.
+ * @param {number} [options.thumbHeight] - The height of a tile's picture at a tile size of 1,
+ *   90 by default.
  * @param {(entry: object) => void} [options.onSelect] - Called with the entry of a tile pressed.
  * @param {(entry: object) => void} [options.onDragStart] - Called as a tile is dragged out.
  * @param {() => void} [options.onDragEnd] - Called when that drag ends, dropped or not.
  * @param {boolean} [options.acceptFiles] - Whether files dropped on the grid are uploaded.
  * @param {boolean} [options.pickOnPress] - Whether pressing a tile picks it at once, calling
  *   `onChoose` with an empty role, rather than opening the "Use as" menu.
+ * @param {(entries: object[]) => void} [options.onUpload] - Called with the entries of the files
+ *   one upload sent, in the order sent, once they are drawn first in the grid and selected.
  * @returns {{element: HTMLElement, refresh: () => Promise<void>,
  *   setRoles: (roles: Array<{id: string, label: string}>) => void,
  *   setKinds: (kinds: string[]) => void, upload: (files: File[]) => Promise<object[]>,
@@ -290,6 +333,7 @@ export function createAssetBrowser(options = {}) {
   const onSelect = typeof options.onSelect === "function" ? options.onSelect : null;
   const onDragStart = typeof options.onDragStart === "function" ? options.onDragStart : null;
   const onDragEnd = typeof options.onDragEnd === "function" ? options.onDragEnd : null;
+  const onUpload = typeof options.onUpload === "function" ? options.onUpload : null;
   const acceptFiles = options.acceptFiles === true;
   const pickOnPress = options.pickOnPress === true;
   const thumbWidth = Number(options.thumbWidth) > 0 ? Number(options.thumbWidth) : THUMB_WIDTH;
@@ -311,7 +355,14 @@ export function createAssetBrowser(options = {}) {
   let rootTag = "";
   let controller = null;
   let searchTimer = 0;
-  let uploading = false;
+  let uploads = Promise.resolve();
+  let waiting = 0;
+  let fresh = [];
+  let showFresh = false;
+  let scale = keptScale();
+  let drawnEdge = THUMB_EDGE;
+  let hoverTimer = 0;
+  let playing = null;
   let disposed = false;
 
   const root = document.createElement("div");
@@ -357,10 +408,28 @@ export function createAssetBrowser(options = {}) {
   fileInput.style.cssText = "display:none";
 
   const uploadChip = button("Upload", () => {
-    if (!uploading) fileInput.click();
-  }, { kind: "tool", hint: "Add files to the input folder", logName });
+    fileInput.click();
+  },{ kind: "tool", hint: "Add files to the input folder", logName });
 
-  toolbar.append(search, chipRow, rootMenu, refreshChip, uploadChip, fileInput);
+  const sizer = document.createElement("label");
+  sizer.title = "Tile size";
+  sizer.style.cssText = "flex:0 1 150px;min-width:90px;display:flex;align-items:center;gap:6px;"
+    + `color:${LOOK.muted};font:11px ${SANS}`;
+  const sizeGlyph = document.createElement("span");
+  sizeGlyph.textContent = "Size";
+  sizeGlyph.setAttribute("aria-hidden", "true");
+  sizeGlyph.style.cssText = "flex:0 0 auto";
+  const sizeSlider = document.createElement("input");
+  sizeSlider.type = "range";
+  sizeSlider.min = String(SCALE_MIN);
+  sizeSlider.max = String(SCALE_MAX);
+  sizeSlider.step = String(SCALE_STEP);
+  sizeSlider.value = String(scale);
+  sizeSlider.setAttribute("aria-label", "Tile size");
+  sizeSlider.style.cssText = `flex:1 1 auto;min-width:0;margin:0;accent-color:${LOOK.accent};cursor:pointer`;
+  sizer.append(sizeGlyph, sizeSlider);
+
+  toolbar.append(search, chipRow, rootMenu, sizer, refreshChip, uploadChip, fileInput);
 
   const grid = document.createElement("div");
   grid.tabIndex = 0;
@@ -371,9 +440,29 @@ export function createAssetBrowser(options = {}) {
 
   const cells = document.createElement("div");
   cells.style.cssText = "display:grid;"
-    + `grid-template-columns:repeat(auto-fill,minmax(${thumbWidth}px,1fr));`
+    + "grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--was-tile-width)),1fr));"
     + `gap:${TILE_GAP}px;align-content:start`;
   grid.appendChild(cells);
+
+  /**
+   * The edge thumbnails are asked for at, for the tile size and the screen's pixel density.
+   *
+   * @returns {number} One of the edges the route draws.
+   */
+  function thumbEdge() {
+    const wanted = Math.max(thumbWidth, thumbHeight) * scale * (window.devicePixelRatio || 1);
+    return THUMB_EDGES.find((edge) => edge >= wanted) ?? THUMB_EDGES[THUMB_EDGES.length - 1];
+  }
+
+  /**
+   * Size the tiles for the slider.
+   *
+   * @returns {void}
+   */
+  function applyScale() {
+    root.style.setProperty("--was-tile-width", `${Math.round(thumbWidth * scale)}px`);
+    root.style.setProperty("--was-tile-height", `${Math.round(thumbHeight * scale)}px`);
+  }
 
   const status = document.createElement("div");
   status.setAttribute("role", "status");
@@ -420,7 +509,34 @@ export function createAssetBrowser(options = {}) {
       text = `${entries.length} files · showing the first ${shown.length} of ${passing}`;
     } else text = `${entries.length} files · showing ${shown.length}`;
     if (truncated) text += ` · listing cut at ${LISTING_LIMIT} files`;
+    if (fresh.length) text = `${fresh.length} uploaded, first and selected · ${text}`;
     setStatus(text);
+  }
+
+  /**
+   * Whether one tile draws a file the last upload sent.
+   *
+   * @param {number} index - The tile.
+   * @returns {boolean} True for an uploaded file.
+   */
+  function isFresh(index) {
+    const label = shown[index]?.label;
+    return Boolean(label) && fresh.some((entry) => entry.label === label);
+  }
+
+  /**
+   * Draw one tile as selected or not.
+   *
+   * @param {number} index - The tile.
+   * @param {boolean} on - Whether it is drawn selected.
+   * @returns {void}
+   */
+  function paintSelected(index, on) {
+    const tile = tiles[index];
+    if (!tile) return;
+    tile.style.outline = on ? `2px solid ${LOOK.accent}` : "none";
+    tile.setAttribute("aria-selected", on ? "true" : "false");
+    if (pluses[index]) pluses[index].style.display = on || index === menuFor ? "flex" : "none";
   }
 
   /**
@@ -484,18 +600,11 @@ export function createAssetBrowser(options = {}) {
    * @returns {void}
    */
   function select(index) {
-    const previous = tiles[selected];
-    if (previous && selected !== index) {
-      previous.style.outline = "none";
-      previous.setAttribute("aria-selected", "false");
-      if (selected !== menuFor) pluses[selected].style.display = "none";
-    }
+    if (tiles[selected] && selected !== index) paintSelected(selected, isFresh(selected));
     const tile = tiles[index];
     selected = tile ? index : -1;
     if (!tile) return;
-    tile.style.outline = `2px solid ${LOOK.accent}`;
-    tile.setAttribute("aria-selected", "true");
-    pluses[index].style.display = "flex";
+    paintSelected(index, true);
     tile.scrollIntoView?.({ block: "nearest" });
   }
 
@@ -614,7 +723,7 @@ export function createAssetBrowser(options = {}) {
     document.removeEventListener("pointerdown", onDocumentPress, true);
     menu.style.display = "none";
     menu.replaceChildren();
-    if (pluses[was] && was !== selected) pluses[was].style.display = "none";
+    if (pluses[was] && was !== selected && !isFresh(was)) pluses[was].style.display = "none";
     if (refocus && !disposed) grid.focus({ preventScroll: true });
   }
 
@@ -647,6 +756,73 @@ export function createAssetBrowser(options = {}) {
   }
 
   /**
+   * Stop the clip or sound a hovered tile is playing.
+   *
+   * @returns {void}
+   */
+  function stopPlaying() {
+    const state = playing;
+    if (!state) return;
+    playing = null;
+    cancelAnimationFrame(state.frame);
+    state.media.pause();
+    state.media.removeAttribute("src");
+    state.media.load();
+    state.media.remove();
+    state.bar.remove();
+  }
+
+  /**
+   * Play a clip, muted, over its tile's picture, or a sound, with its progress along the foot.
+   *
+   * @param {HTMLElement} thumb - The tile's picture box.
+   * @param {object} entry - The tile's entry.
+   * @returns {void}
+   */
+  function playOn(thumb, entry) {
+    if (disposed || !thumb.isConnected) return;
+    stopPlaying();
+    const clip = entry.kind === "clip";
+    const media = document.createElement(clip ? "video" : "audio");
+    media.loop = true;
+    media.preload = "auto";
+    if (clip) {
+      media.muted = true;
+      media.playsInline = true;
+      media.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;"
+        + "opacity:0;transition:opacity 120ms;pointer-events:none";
+      thumb.prepend(media);
+    }
+    const bar = document.createElement("div");
+    bar.style.cssText = "position:absolute;left:0;bottom:0;height:3px;width:0;"
+      + `background:${LOOK.accent};pointer-events:none`;
+    thumb.appendChild(bar);
+    const state = { thumb, media, bar, frame: 0 };
+    playing = state;
+    const tick = () => {
+      if (playing !== state) return;
+      if (!thumb.isConnected) {
+        stopPlaying();
+        return;
+      }
+      const length = media.duration;
+      if (length > 0 && Number.isFinite(length)) bar.style.width = `${(media.currentTime / length) * 100}%`;
+      state.frame = requestAnimationFrame(tick);
+    };
+    media.addEventListener("playing", () => {
+      media.style.opacity = "1";
+    }, { once: true });
+    media.addEventListener("error", () => {
+      if (playing === state) stopPlaying();
+    });
+    media.src = mediaUrl(entry.label);
+    media.play().catch((error) => {
+      if (error?.name !== "AbortError" && playing === state) stopPlaying();
+    });
+    state.frame = requestAnimationFrame(tick);
+  }
+
+  /**
    * One tile.
    *
    * @param {object} entry - The entry it draws.
@@ -668,7 +844,7 @@ export function createAssetBrowser(options = {}) {
     thumb.style.cssText = [
       "position:relative",
       "width:100%",
-      `height:${thumbHeight}px`,
+      "height:var(--was-tile-height)",
       "border-radius:5px",
       "overflow:hidden",
       "display:flex",
@@ -695,7 +871,7 @@ export function createAssetBrowser(options = {}) {
       image.onload = () => {
         if (!image.naturalWidth) fallBack();
       };
-      image.src = thumbnailUrl(entry);
+      image.src = thumbnailUrl(entry, thumbEdge());
       thumb.appendChild(image);
     }
 
@@ -748,10 +924,16 @@ export function createAssetBrowser(options = {}) {
     tile.onmouseenter = () => {
       plus.style.display = "flex";
       tile.style.background = LOOK.hover;
+      if (entry.kind === "clip" || entry.kind === "sound") {
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => playOn(thumb, entry), HOVER_PLAY_MS);
+      }
     };
     tile.onmouseleave = () => {
       tile.style.background = LOOK.surface;
-      if (index !== selected && index !== menuFor) plus.style.display = "none";
+      if (index !== selected && index !== menuFor && !isFresh(index)) plus.style.display = "none";
+      clearTimeout(hoverTimer);
+      if (playing?.thumb === thumb) stopPlaying();
     };
     tile.addEventListener("click", () => {
       select(index);
@@ -799,6 +981,9 @@ export function createAssetBrowser(options = {}) {
    */
   function renderTiles() {
     closeMenu(false);
+    clearTimeout(hoverTimer);
+    stopPlaying();
+    drawnEdge = thumbEdge();
     const keep = selected >= 0 ? shown[selected] : null;
     const keptLabel = keep ? keep.label : "";
     selected = -1;
@@ -812,23 +997,37 @@ export function createAssetBrowser(options = {}) {
       fragment.appendChild(tile);
     });
     cells.replaceChildren(fragment);
-    const again = keptLabel ? shown.findIndex((entry) => entry.label === keptLabel) : -1;
-    if (again >= 0) select(again);
+    tiles.forEach((unused, index) => {
+      if (isFresh(index)) paintSelected(index, true);
+    });
+    if (showFresh && isFresh(0)) {
+      showFresh = false;
+      grid.scrollTop = 0;
+      select(0);
+    } else {
+      const again = keptLabel ? shown.findIndex((entry) => entry.label === keptLabel) : -1;
+      if (again >= 0) select(again);
+    }
     describe();
   }
 
   /**
-   * Keep the entries matching the search, the chips and the folder, and draw them.
+   * Keep the entries matching the search, the chips and the folder, and draw them, the last
+   * upload first whatever the chips and the folder say.
    *
    * @returns {void}
    */
   function applyFilter() {
     const needle = query.trim().toLowerCase();
-    const kept = entries.filter((entry) => enabled.has(entry.kind)
+    const named = (entry) => !needle || entry.label.toLowerCase().includes(needle);
+    const pinned = fresh.filter((entry) => kinds.includes(entry.kind) && named(entry));
+    const sent = new Set(fresh.map((entry) => entry.label));
+    const kept = entries.filter((entry) => !sent.has(entry.label)
+      && enabled.has(entry.kind)
       && (!rootTag || entry.tag === rootTag)
-      && (!needle || entry.label.toLowerCase().includes(needle)));
-    passing = kept.length;
-    shown = kept.slice(0, TILE_CAP);
+      && named(entry));
+    passing = pinned.length + kept.length;
+    shown = [...pinned, ...kept].slice(0, TILE_CAP);
     renderTiles();
   }
 
@@ -854,6 +1053,9 @@ export function createAssetBrowser(options = {}) {
         kind,
       });
     }
+    // An upload the listing has not reached yet keeps the entry it was given when sent.
+    const listed = new Map(entries.map((entry) => [entry.label, entry]));
+    fresh = fresh.map((entry) => listed.get(entry.label) ?? entry);
     const named = Array.isArray(answer?.roots) ? answer.roots : [];
     roots = named.map((one) => ({ tag: String(one?.tag ?? ""), files: Number(one?.files) || 0 }))
       .filter((one) => one.tag);
@@ -884,6 +1086,7 @@ export function createAssetBrowser(options = {}) {
     } catch (error) {
       if (mine.signal.aborted || disposed) return;
       console.error(`[${logName}] Failed to read the file listing:`, error);
+      if (fresh.length) applyFilter();
       setStatus("the file list could not be read", true);
     } finally {
       if (controller === mine) controller = null;
@@ -891,29 +1094,26 @@ export function createAssetBrowser(options = {}) {
   }
 
   /**
-   * Send the pictures, clips and sounds among some files to the input folder, then read the
-   * listing again.
+   * Send the pictures, clips and sounds among some files to the input folder, and draw them
+   * first in the grid, selected.
    *
    * @param {File[]} chosen - What to send. Files of any other kind are left out.
    * @returns {Promise<object[]>} One `{label, kind}` per file sent, once every file has been
    *   sent or refused.
    */
-  async function upload(chosen) {
-    if (!chosen.length || uploading || disposed) return [];
+  async function send(chosen) {
+    if (disposed) return [];
     const files = chosen.filter((file) => kindOf({ relative: file.name }));
     if (!files.length) {
       setStatus("only pictures, clips and sounds can be uploaded", true);
       return [];
     }
-    uploading = true;
-    uploadChip.disabled = true;
     const failed = chosen.filter((file) => !files.includes(file)).map((file) => file.name);
-    const skipped = failed.length;
     const placed = [];
-    let sent = 0;
-    for (const file of files) {
+    const sentEntries = [];
+    for (const [at, file] of files.entries()) {
       if (disposed) return placed;
-      setStatus(`uploading ${file.name} (${sent + failed.length - skipped + 1} of ${files.length})`);
+      setStatus(`uploading ${file.name} (${at + 1} of ${files.length})`);
       try {
         const body = new FormData();
         body.append("image", file, file.name);
@@ -924,22 +1124,63 @@ export function createAssetBrowser(options = {}) {
           UPLOAD_ROUTE, { method: "POST", body, cache: "no-store" }, UPLOAD_TIMEOUT,
         );
         if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-        const label = uploadedLabel(await response.json());
-        placed.push({ label, kind: kindOf({ label }) });
-        sent += 1;
+        const answer = await response.json();
+        const label = uploadedLabel(answer);
+        const kind = kindOf({ label });
+        placed.push({ label, kind });
+        sentEntries.push({
+          label,
+          relative: label.replace(/\s\[[^\]]*\]$/, ""),
+          tag: String(answer?.type || "input"),
+          size: Number(file.size) || 0,
+          mtime: Date.now() / 1000,
+          kind,
+        });
       } catch (error) {
         console.error(`[${logName}] Failed to upload ${file.name}:`, error);
         failed.push(file.name);
       }
     }
-    uploading = false;
-    uploadChip.disabled = false;
+    if (sentEntries.length) {
+      fresh = sentEntries;
+      showFresh = true;
+    }
     await refresh();
-    if (disposed || !failed.length) return placed;
-    setStatus(failed.length === 1
-      ? `${failed[0]} could not be uploaded`
-      : `${failed.length} files could not be uploaded`, true);
+    if (disposed) return placed;
+    if (sentEntries.length && onUpload) {
+      try {
+        onUpload(fresh.map((entry) => ({ ...entry })));
+      } catch (error) {
+        console.error(`[${logName}] The upload handler failed:`, error);
+      }
+    }
+    if (failed.length) {
+      setStatus(failed.length === 1
+        ? `${failed[0]} could not be uploaded`
+        : `${failed.length} files could not be uploaded`, true);
+    }
     return placed;
+  }
+
+  /**
+   * Upload some files once any upload already running has finished.
+   *
+   * @param {File[]} chosen - What to send. Files of any other kind are left out.
+   * @returns {Promise<object[]>} One `{label, kind}` per file sent, once every file has been
+   *   sent or refused.
+   */
+  function upload(chosen) {
+    const list = Array.from(chosen ?? []);
+    if (!list.length || disposed) return Promise.resolve([]);
+    waiting += 1;
+    if (waiting > 1) {
+      setStatus(`${list.length} file${list.length === 1 ? "" : "s"} queued behind the upload running`);
+    }
+    const run = uploads.then(() => send(list)).finally(() => {
+      waiting -= 1;
+    });
+    uploads = run.catch(() => []);
+    return run;
   }
 
   /**
@@ -978,6 +1219,8 @@ export function createAssetBrowser(options = {}) {
   function dispose() {
     if (disposed) return;
     closeMenu(false);
+    clearTimeout(hoverTimer);
+    stopPlaying();
     disposed = true;
     clearTimeout(searchTimer);
     controller?.abort();
@@ -992,6 +1235,19 @@ export function createAssetBrowser(options = {}) {
       query = search.value;
       applyFilter();
     }, SEARCH_SETTLE_MS);
+  });
+
+  sizeSlider.addEventListener("input", () => {
+    scale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, Number(sizeSlider.value) || 1));
+    applyScale();
+  });
+  sizeSlider.addEventListener("change", () => {
+    try {
+      localStorage.setItem(SCALE_KEY, String(scale));
+    } catch {
+      // Storage may be blocked; the size holds for this window only.
+    }
+    if (thumbEdge() > drawnEdge) renderTiles();
   });
 
   rootMenu.addEventListener("change", () => {
@@ -1093,6 +1349,7 @@ export function createAssetBrowser(options = {}) {
     closeMenu(true);
   });
 
+  applyScale();
   renderChips();
   renderRoots();
   describe();

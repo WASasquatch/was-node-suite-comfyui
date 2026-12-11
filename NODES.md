@@ -15103,7 +15103,7 @@ Read the trained step times of the PTD file a MiniMax H3 model carries, for Samp
 <details>
 <summary><b>H3 Ref2VA Patch</b></summary>
 
-Turn a MiniMax H3 fl2va transformer into one that reads <Picture>, <Video> and audio references like Ref2VA while keeping fl2va's motion, from a patch file instead of a second checkpoint. The DopeRef patch reproduces the DopeRef checkpoint exactly on the bf16 fl2va.
+Turn a MiniMax H3 fl2va transformer into one that reads <Picture>, <Video> and audio references like Ref2VA while keeping fl2va's motion, from a patch file instead of a second checkpoint. The DopeRef patch reproduces Dopamine's DopeRef checkpoint exactly on the bf16 fl2va.
 
 | | |
 |---|---|

@@ -106,7 +106,7 @@ No other Python code here is an HTTP client: nothing else imports `requests`, `h
 page tool or a Three.js scene names, with `socket.getaddrinfo`, only while `features.network`
 is on, and connects to nothing. Three related names do appear, and none of them reaches the
 network. `aiohttp.web` serves
-this pack's own inbound routes in 23 modules, one of which only adds `Cache-Control: no-cache` to
+this pack's own inbound routes in 24 modules, one of which only adds `Cache-Control: no-cache` to
 the pack's scripts, and its client half is never used.
 `urllib.parse` reads strings in eleven files: it decodes a `data:` URI and a picture's name in
 the document exporter, unescapes the file names a 3D model refers to, splits the address Three
@@ -325,6 +325,7 @@ folder that is refused if it would leave it. None takes a path to open.
 | `GET /was/interface/api/font` | font name | the font catalog |
 | `GET /was/interface/api/file_listing` | suffixes, a count | names, sizes and times of files in the permitted folders, 5000 at most. Symlinks and Windows junctions are not followed |
 | `GET /was/interface/api/file_thumbnail` | menu label, a size | the file listing, then the allowlist; a picture of the file or a video's first frame, 512 pixels a side at most. A source over 64 megapixels is refused before it is decoded |
+| `GET /was/interface/api/file_media` | menu label | the file listing, then the allowlist; the bytes of one clip or sound file, in the ranges the browser asks for. A picture or any other kind of file is refused |
 | `GET /was/interface/api/refmods` | nothing | names of the `.safetensors` files ComfyUI lists in the `refmods` model folders, 2000 at most, and what each header states it holds; read off the server's event loop |
 | `GET /was/interface/api/refmod_thumbnail` | RefMod name, a size | a name ComfyUI lists in the `refmods` model folders, and nothing else; the picture saved beside it or the first frame it stores, 512 pixels a side at most. A picture over 256 megapixels is refused before it is decoded |
 | `GET /was/interface/api/segment_preview`, `/segment_preview/index` | node id, segment, client id | an in-memory store of preview frames, 384 MB at most, served to the client that queued the run, or to any client for a run queued without one |

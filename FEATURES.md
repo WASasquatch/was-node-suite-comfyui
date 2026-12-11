@@ -691,13 +691,17 @@ an archive or a document directly.
 
 ## Reference pictures, clips and sounds on one node
 
-**Load References** holds a grid of cards, one per picture, clip or sound, each added with the
-+ card, the picker or a file dropped on the node. Every card opens its own output: `image_1` to
+**Load References** holds a grid of cards, one per picture, clip or sound, each added with
+the + card, the picker or a file dropped on the node. Every card opens its own output: `image_1` to
 `image_16`, `video_1` to `video_8` and `audio_1` to `audio_8`, revealed as cards are added. One
 size rule covers every picture and clip frame: a megapixel cap, an aspect ratio or each file's
 own, and fit and pad, fill and crop, stretch, or crop or pad. Clips are also read at one frame
 rate when one is set. A clip or sound is trimmed on its card by dragging either edge of its
-filmstrip or waveform, and the kept part is dragged to move it.
+filmstrip or waveform, and the kept part is dragged to move it. Resting the pointer on a clip or
+sound card plays its kept part on a loop, a clip muted in a small window above the card and a
+sound aloud, and a trim plays the new part as soon as it is let go. Files uploaded from the picker
+are added as cards at once and shown first in the picker, selected. In the picker, a clip or sound
+plays while the pointer rests on it, and the Size slider makes the tiles larger or smaller.
 
 For gathering the pictures, clips and sounds a reference-driven model takes, in one place and at
 one size. Example: [`load-references.json`](docs/workflows/load-references.json).

@@ -4,7 +4,7 @@
  */
 
 import { app } from "../../scripts/app.js";
-import { DRAG_TYPE, createAssetBrowser, thumbnailUrl, uploadedLabel } from "./interface/asset_browser.mjs";
+import { DRAG_TYPE, createAssetBrowser, mediaUrl, thumbnailUrl, uploadedLabel } from "./interface/asset_browser.mjs";
 import { findWidget, writeWidget } from "./interface/audio_view.mjs";
 import { CARD_LOOK, CHIP_TONES, cardChip, cardRule } from "./interface/card.mjs";
 import { createFloatingWindow } from "./interface/floating_window.mjs";
@@ -18,7 +18,7 @@ import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import { onThemeChange, readTheme, themeVar } from "./interface/theme.mjs";
 import { setWidgetHidden } from "./interface/visibility.mjs";
 import { appendInterfaceWidget, chainWidgetCallback, graphLoading } from "./interface/widget.mjs";
-import { SANS, el } from "./interface/window_kit.mjs";
+import { FLOATING_PANEL, SANS, el } from "./interface/window_kit.mjs";
 
 const EXT_NAME = "WASNodeSuite.LoadReferencesUI";
 const NODE_ID = "WASLoadReferences";
@@ -46,6 +46,14 @@ const STRIP_HEIGHT = 72;
 
 // Pixels either side of a trim edge that grab it.
 const HANDLE_REACH = 7;
+
+// Milliseconds a pointer rests on a clip or sound card before its kept span plays.
+const HOVER_PLAY_MS = 220;
+
+// The width a clip's hover popup is drawn at, in CSS pixels, and its gap from the card.
+const POP_MIN = 220;
+const POP_MAX = 360;
+const POP_GAP = 8;
 
 // Drag data type a card being reordered carries.
 const CARD_DRAG = "application/x-was-reference-card";
@@ -201,7 +209,24 @@ function createPanel(node, openPicker) {
   let dragging = null;
   let disposed = false;
   let frame = 0;
+  let hover = null;
+  let hoverWait = 0;
+  let replayCard = -1;
+  let pointer = null;
   const views = [];
+
+  /**
+   * Stop the span a hovered card is playing, and any wait to start one.
+   *
+   * @returns {void}
+   */
+  function stopHover() {
+    clearTimeout(hoverWait);
+    hoverWait = 0;
+    const playing = hover;
+    hover = null;
+    playing?.stop();
+  }
 
   const root = el("div", "height:100%;display:flex;flex-direction:column;gap:6px;padding:8px 9px 9px;"
     + `box-sizing:border-box;min-height:0;font:12px/1.4 ${SANS};color:${CARD_LOOK.text}`);
@@ -390,6 +415,92 @@ function createPanel(node, openPicker) {
 
     let read = null;
     let span = null;
+    let playhead = null;
+
+    /**
+     * Loop the span the card keeps: a clip muted in a popup above the card, a sound aloud, and
+     * a playhead across the well.
+     *
+     * @returns {void}
+     */
+    function startPlayback() {
+      const length = Number(read?.duration) || 0;
+      if (disposed || dragging || !(length > 0) || !element.isConnected) return;
+      stopHover();
+      const [first, last] = spanOf(card.start, card.end, length);
+      const clip = card.kind === "video";
+      const media = el(clip ? "video" : "audio");
+      media.preload = "auto";
+      media.loop = true;
+      let pop = null;
+      if (clip) {
+        media.muted = true;
+        media.playsInline = true;
+        media.style.cssText = "display:block;width:100%;border-radius:5px;background:#000";
+        const across = Math.min(POP_MAX, Math.max(POP_MIN, well.getBoundingClientRect().width * 1.6));
+        const caption = el("div", `padding:4px 2px 0;font:11px/1.3 ${SANS};color:${CARD_LOOK.muted};`
+          + "font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis",
+        `${nameOf(card.file)} · ${clock(first)} to ${clock(last)}`);
+        pop = el("div", `position:fixed;z-index:10000;width:${Math.round(across)}px;padding:5px;`
+          + `box-sizing:border-box;pointer-events:none;${FLOATING_PANEL}`);
+        if (read.width && read.height) media.style.aspectRatio = `${read.width} / ${read.height}`;
+        pop.append(media, caption);
+        pop.style.visibility = "hidden";
+        document.body.appendChild(pop);
+      }
+      const state = { index, frame: 0, stop: null };
+      const place = () => {
+        const box = element.getBoundingClientRect();
+        const wide = pop.offsetWidth;
+        const high = pop.offsetHeight;
+        const left = Math.min(window.innerWidth - wide - 4, Math.max(4, box.left + box.width / 2 - wide / 2));
+        let top = box.top - high - POP_GAP;
+        if (top < 4) top = Math.min(window.innerHeight - high - 4, box.bottom + POP_GAP);
+        pop.style.left = `${Math.round(left)}px`;
+        pop.style.top = `${Math.round(top)}px`;
+      };
+      const tick = () => {
+        if (hover !== state) return;
+        const box = element.getBoundingClientRect();
+        const inside = pointer && pointer.x >= box.left && pointer.x <= box.right
+          && pointer.y >= box.top && pointer.y <= box.bottom;
+        if (!element.isConnected || !inside) {
+          stopHover();
+          return;
+        }
+        if (media.readyState >= 1) {
+          if (media.currentTime >= last - 0.02 || media.currentTime < first - 0.25) media.currentTime = first;
+          playhead = media.currentTime;
+          repaint();
+        }
+        if (pop) place();
+        state.frame = requestAnimationFrame(tick);
+      };
+      state.stop = () => {
+        cancelAnimationFrame(state.frame);
+        media.pause();
+        media.removeAttribute("src");
+        media.load();
+        pop?.remove();
+        playhead = null;
+        if (!disposed && element.isConnected) repaint();
+      };
+      hover = state;
+      media.addEventListener("loadedmetadata", () => {
+        media.currentTime = first;
+      }, { once: true });
+      media.addEventListener("playing", () => {
+        if (pop) pop.style.visibility = "visible";
+      }, { once: true });
+      media.addEventListener("error", () => {
+        if (hover === state) stopHover();
+      });
+      media.src = mediaUrl(card.file);
+      media.play().catch((error) => {
+        if (error?.name !== "AbortError" && hover === state) stopHover();
+      });
+      state.frame = requestAnimationFrame(tick);
+    }
 
     /**
      * Draw the well: the crop over a picture, or the strip or waveform and the trim.
@@ -512,6 +623,10 @@ function createPanel(node, openPicker) {
         context.fillStyle = theme.fg;
         context.fillRect(x - 2, height / 2 - 9, 4, 18);
       }
+      if (playhead !== null && !span) {
+        context.fillStyle = theme.accent ?? theme.fg;
+        context.fillRect((playhead / length) * width - 1, 0, 2, height);
+      }
       if (span && read.stripImage && read.tiles && dragging?.edge !== "both") {
         const at = dragging?.edge === "end" ? last : first;
         const tiles = Number(read.tiles);
@@ -564,7 +679,7 @@ function createPanel(node, openPicker) {
     }
 
     if (card.kind !== "image") {
-      well.title = "Drag edges to trim";
+      well.title = "Hover plays, edges trim";
       well.addEventListener("pointerdown", (event) => {
         if (event.button === 1) {
           app.canvas?.processMouseDown?.(event);
@@ -574,6 +689,7 @@ function createPanel(node, openPicker) {
         if (!grip) return;
         event.preventDefault();
         event.stopPropagation();
+        stopHover();
         const { edge, at, first, last } = grip;
         well.style.cursor = edge === "both" ? "grabbing" : "ew-resize";
         dragging = { edge, grab: at, first, last, pointer: event.pointerId, card: index };
@@ -614,8 +730,10 @@ function createPanel(node, openPicker) {
         const next = cards.map((entry) => ({ ...entry }));
         next[index].start = first <= 0.0005 ? 0 : first;
         next[index].end = last >= length - 0.0005 ? null : last;
-        if (next[index].start !== cards[index].start || next[index].end !== cards[index].end) commit(next);
-        else repaint();
+        if (next[index].start !== cards[index].start || next[index].end !== cards[index].end) {
+          replayCard = index;
+          commit(next);
+        } else startPlayback();
       };
       well.addEventListener("pointermove", move);
       well.addEventListener("pointerleave", () => { if (!dragging) well.style.cursor = ""; });
@@ -627,7 +745,21 @@ function createPanel(node, openPicker) {
         const next = cards.map((entry) => ({ ...entry }));
         next[index].start = 0;
         next[index].end = null;
+        replayCard = index;
         commit(next);
+      });
+      // A pointer resting on the card plays its span; one arriving by a redraw starts it on a move.
+      const wait = () => {
+        if (dragging || hover?.index === index || hoverWait) return;
+        hoverWait = setTimeout(() => {
+          hoverWait = 0;
+          startPlayback();
+        }, HOVER_PLAY_MS);
+      };
+      element.addEventListener("pointerenter", wait);
+      element.addEventListener("pointermove", wait);
+      element.addEventListener("pointerleave", () => {
+        if (hover?.index === index || hoverWait) stopHover();
       });
     } else {
       well.title = "Double-click to pick another picture";
@@ -660,6 +792,10 @@ function createPanel(node, openPicker) {
         return;
       }
       repaint();
+      if (replayCard === index) {
+        replayCard = -1;
+        startPlayback();
+      }
     });
     return { element, repaint };
   }
@@ -691,6 +827,7 @@ function createPanel(node, openPicker) {
    */
   function render() {
     if (disposed) return;
+    stopHover();
     const read = readCards(findWidget(node, CARDS_WIDGET)?.value);
     cards = read.cards;
     readable = read.readable;
@@ -733,6 +870,12 @@ function createPanel(node, openPicker) {
     const before = grid.scrollTop;
     grid.scrollTop += wheelPixels(event, grid).y;
     return grid.scrollTop !== before;
+  });
+  root.addEventListener("pointermove", (event) => {
+    pointer = { x: event.clientX, y: event.clientY };
+  });
+  root.addEventListener("pointerleave", () => {
+    pointer = null;
   });
   root.addEventListener("contextmenu", (event) => event.preventDefault());
   root.addEventListener("pointerdown", (event) => {
@@ -786,6 +929,7 @@ function createPanel(node, openPicker) {
     replaceFile,
     refresh: () => render(),
     dispose() {
+      stopHover();
       disposed = true;
       if (frame) cancelAnimationFrame(frame);
       resize.disconnect();
@@ -839,6 +983,15 @@ function openPicker(node, panel, mode) {
           return;
         }
         panel.addFiles([chosen.label]);
+      },
+      onUpload: (sent) => {
+        const current = pickers.get(node);
+        if (current?.mode.replace !== null && current?.mode.replace !== undefined) {
+          panel.replaceFile(current.mode.replace, sent[0].label);
+          current.window.close();
+          return;
+        }
+        panel.addFiles(sent.map((entry) => entry.label));
       },
     });
     browser.element.style.flex = "1 1 auto";

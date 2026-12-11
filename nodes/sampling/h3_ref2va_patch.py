@@ -1,4 +1,5 @@
-"""Carry Ref2VA's reference reading onto a MiniMax H3 fl2va transformer from a patch file."""
+"""Carry Ref2VA's reference reading onto a MiniMax H3 fl2va transformer from a patch file, after
+DopeRef by Dopamine (CCP6)."""
 
 from __future__ import annotations
 
@@ -67,8 +68,8 @@ class H3Ref2VAPatch(io.ComfyNode):
             description=(
                 "Turn a MiniMax H3 fl2va transformer into one that reads <Picture>, <Video> and "
                 "audio references like Ref2VA while keeping fl2va's motion, from a patch file "
-                "instead of a second checkpoint. The DopeRef patch reproduces the DopeRef "
-                "checkpoint exactly on the bf16 fl2va."
+                "instead of a second checkpoint. The DopeRef patch reproduces "
+                "Dopamine's DopeRef checkpoint exactly on the bf16 fl2va."
             ),
             inputs=[
                 io.Model.Input(
