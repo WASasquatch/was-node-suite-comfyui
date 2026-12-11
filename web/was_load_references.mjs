@@ -4,7 +4,9 @@
  */
 
 import { app } from "../../scripts/app.js";
-import { DRAG_TYPE, createAssetBrowser, mediaUrl, thumbnailUrl, uploadedLabel } from "./interface/asset_browser.mjs";
+import {
+  DRAG_TYPE, THUMB_EDGES, createAssetBrowser, mediaUrl, thumbnailUrl, uploadedLabel,
+} from "./interface/asset_browser.mjs";
 import { findWidget, writeWidget } from "./interface/audio_view.mjs";
 import { CARD_LOOK, CHIP_TONES, cardChip, cardRule } from "./interface/card.mjs";
 import { createFloatingWindow } from "./interface/floating_window.mjs";
@@ -39,6 +41,12 @@ const OPEN_WIDTH = 470;
 // The narrowest a card is laid out, in CSS pixels, and the shape of its picture well.
 const CARD_MIN = 148;
 const WELL_RATIO = "16 / 10";
+
+// The widths the size slider sets a card's narrowest at, its step, and the node property it is saved in.
+const CARD_WIDTH_MIN = 110;
+const CARD_WIDTH_MAX = 640;
+const CARD_WIDTH_STEP = 2;
+const CARD_WIDTH_PROPERTY = "was_card_width";
 
 // Frames a filmstrip asks for, and how tall each is drawn by the server.
 const STRIP_TILES = 10;
@@ -242,11 +250,38 @@ function createPanel(node, openPicker) {
   addButton.addEventListener("click", () => openPicker({ replace: null }));
   addButton.onmouseenter = () => { addButton.style.borderColor = CARD_LOOK.rule; };
   addButton.onmouseleave = () => { addButton.style.borderColor = CARD_LOOK.edge; };
-  header.append(title, summary, addButton);
+
+  const saved = Number(node.properties?.[CARD_WIDTH_PROPERTY]);
+  let cardWidth = saved >= CARD_WIDTH_MIN && saved <= CARD_WIDTH_MAX ? saved : CARD_MIN;
+  const sizer = el("label", "flex:0 1 140px;min-width:84px;display:flex;align-items:center;gap:6px;"
+    + `color:${CARD_LOOK.muted};font:11px ${SANS}`);
+  sizer.title = "Card size";
+  const sizeWord = el("span", "flex:0 0 auto", "Size");
+  sizeWord.setAttribute("aria-hidden", "true");
+  const sizeSlider = el("input", `flex:1 1 auto;min-width:0;margin:0;accent-color:${CHIP_TONES.accent.color};cursor:pointer`);
+  sizeSlider.type = "range";
+  sizeSlider.min = String(CARD_WIDTH_MIN);
+  sizeSlider.max = String(CARD_WIDTH_MAX);
+  sizeSlider.step = String(CARD_WIDTH_STEP);
+  sizeSlider.value = String(cardWidth);
+  sizeSlider.setAttribute("aria-label", "Card size");
+  sizer.append(sizeWord, sizeSlider);
+  header.append(title, summary, sizer, addButton);
 
   const grid = el("div", "flex:1 1 auto;min-height:0;overflow:auto;display:grid;align-content:start;gap:8px;"
-    + `grid-template-columns:repeat(auto-fill,minmax(min(100%,${CARD_MIN}px),1fr));padding:1px;`
+    + "grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--was-card-width)),1fr));padding:1px;"
     + `scrollbar-width:thin;scrollbar-color:${CARD_LOOK.muted} transparent`);
+  grid.style.setProperty("--was-card-width", `${cardWidth}px`);
+
+  sizeSlider.addEventListener("input", () => {
+    cardWidth = Math.min(CARD_WIDTH_MAX, Math.max(CARD_WIDTH_MIN, Number(sizeSlider.value) || CARD_MIN));
+    grid.style.setProperty("--was-card-width", `${cardWidth}px`);
+  });
+  sizeSlider.addEventListener("change", () => {
+    node.properties ??= {};
+    node.properties[CARD_WIDTH_PROPERTY] = cardWidth;
+    node.setDirtyCanvas?.(true, true);
+  });
 
   const status = el("div", `flex:0 0 auto;min-height:0;font-size:11px;color:${CARD_LOOK.muted};`
     + "overflow:hidden;text-overflow:ellipsis;white-space:nowrap");
@@ -380,11 +415,24 @@ function createPanel(node, openPicker) {
     const canvas = el("canvas", "position:absolute;inset:0;width:100%;height:100%;display:block");
     well.appendChild(canvas);
     let picture = null;
+    let pictureEdge = 0;
+    /**
+     * Load the picture at the smallest thumbnail edge covering `pixels`, never a smaller one than shown.
+     *
+     * @param {number} pixels - Device pixels the well's longer side is drawn at.
+     * @returns {void}
+     */
+    const showPicture = (pixels) => {
+      const edge = THUMB_EDGES.find((size) => size >= pixels) ?? THUMB_EDGES[THUMB_EDGES.length - 1];
+      if (!picture || edge <= pictureEdge) return;
+      pictureEdge = edge;
+      picture.src = thumbnailUrl({ label: card.file, mtime: "" }, edge);
+    };
     if (card.kind === "image") {
       picture = el("img", "position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block");
       picture.alt = nameOf(card.file);
       picture.draggable = false;
-      picture.src = thumbnailUrl({ label: card.file, mtime: "" });
+      showPicture(cardWidth);
       picture.addEventListener("load", () => repaint());
       well.insertBefore(picture, canvas);
     }
@@ -513,6 +561,7 @@ function createPanel(node, openPicker) {
       const height = Math.max(1, well.clientHeight);
       const wide = Math.max(1, Math.round(width * ratio));
       const high = Math.max(1, Math.round(height * ratio));
+      if (width > 1) showPicture(Math.max(wide, high));
       if (canvas.width !== wide || canvas.height !== high) {
         canvas.width = wide;
         canvas.height = high;

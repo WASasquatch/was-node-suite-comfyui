@@ -9,6 +9,7 @@ import { api } from "../../../scripts/api.js";
 import { elementPoint } from "./pointer.mjs";
 import { readableBytes } from "./report_panel.mjs";
 import { UPLOAD_TIMEOUT, fetchWithin } from "./request.mjs";
+import { contentRatio, surfaceRatio, watchSurfaceRatio } from "./resolution.mjs";
 import {
   FIELD, FLOATING_PANEL, LABEL, LOOK, SANS, SCROLLBARS, button, focusRing,
 } from "./window_kit.mjs";
@@ -32,8 +33,8 @@ const THUMB_WIDTH = 120;
 const THUMB_HEIGHT = 90;
 const THUMB_EDGE = 192;
 
-// The edges a thumbnail is asked for at, smallest first; the route draws 512 at most.
-const THUMB_EDGES = Object.freeze([192, 320, 512]);
+// The edges a thumbnail is asked for at, smallest first; the route draws 1024 at most.
+export const THUMB_EDGES = Object.freeze([192, 320, 512, 768, 1024]);
 
 // Tile scales the size slider reaches, its step, and the localStorage key it is kept under.
 const SCALE_MIN = 0.6;
@@ -445,12 +446,15 @@ export function createAssetBrowser(options = {}) {
   grid.appendChild(cells);
 
   /**
-   * The edge thumbnails are asked for at, for the tile size and the screen's pixel density.
+   * The edge thumbnails are asked for at, for the tile size and the pixels a tile is drawn at.
    *
    * @returns {number} One of the edges the route draws.
    */
   function thumbEdge() {
-    const wanted = Math.max(thumbWidth, thumbHeight) * scale * (window.devicePixelRatio || 1);
+    const tile = cells.firstElementChild;
+    // A tile not laid out yet is sized for the screen alone.
+    const ratio = tile?.offsetWidth > 0 ? surfaceRatio(tile) : contentRatio(grid);
+    const wanted = Math.max(thumbWidth, thumbHeight) * scale * ratio;
     return THUMB_EDGES.find((edge) => edge >= wanted) ?? THUMB_EDGES[THUMB_EDGES.length - 1];
   }
 
@@ -1222,6 +1226,7 @@ export function createAssetBrowser(options = {}) {
     clearTimeout(hoverTimer);
     stopPlaying();
     disposed = true;
+    unwatchRatio();
     clearTimeout(searchTimer);
     controller?.abort();
     controller = null;
@@ -1248,6 +1253,11 @@ export function createAssetBrowser(options = {}) {
       // Storage may be blocked; the size holds for this window only.
     }
     if (thumbEdge() > drawnEdge) renderTiles();
+  });
+
+  // Zooming in past the drawn thumbnails asks for larger ones.
+  const unwatchRatio = watchSurfaceRatio(grid, () => {
+    if (!disposed && thumbEdge() > drawnEdge) renderTiles();
   });
 
   rootMenu.addEventListener("change", () => {

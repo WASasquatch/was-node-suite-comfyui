@@ -35,7 +35,7 @@ EXTENSIONS = (*ALLOWED_EXT, *VIDEO_EXTENSIONS)
 #: Pixels a side a picture is fitted inside: the default, and the bounds a request is held to.
 DEFAULT_EDGE = 192
 MIN_EDGE = 32
-MAX_EDGE = 512
+MAX_EDGE = 1024
 
 #: How many pictures are held, and how many bytes of them.
 MAX_ENTRIES = 512

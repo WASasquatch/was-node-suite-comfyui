@@ -14,7 +14,8 @@ import torch
 from .. import log
 
 __all__ = ["ANCHOR", "CACHED_KINDS", "CHANGED", "CLASS_NAMES", "COPIED", "FLAT", "KEY", "KINDS", "MOVED",
-           "NEW", "Settings", "apply", "cache_bytes", "classify", "counts", "pixel_frame", "preview_decoder",
+           "NEW", "Settings", "apply", "cache_bytes", "classify", "counts", "pixel_frame", "pixel_tokens",
+           "preview_decoder",
            "reference_latents", "sheet", "sheet_frames"]
 
 logger = log.get_logger("sampling.h3_reference_prune")
@@ -53,6 +54,12 @@ KEPT_ALPHA, DROPPED_ALPHA = 0.32, 0.78
 #: Least pixels one token covers on a sheet, and the least width of a sheet's frame.
 CELL, SHEET_WIDTH = 14, 640
 
+#: Pixels on each side a token's decoded patch is pooled to for the flat test.
+POOL = 4
+
+#: Least pixel contrast, in 0 to 1, a reference's flat test is scaled by.
+LEAST_CONTRAST = 0.02
+
 #: Points through a video a sheet shows, as a share of its length.
 SHEET_POINTS = ((0.0, "first"), (0.25, "25%"), (0.75, "75%"))
 
@@ -87,7 +94,8 @@ class Settings(NamedTuple):
         motion: Distance under which a token repeats the last kept token at its position and
             slot of the VAE's frame group, as a share of the clip's token size. 0 keeps every
             token.
-        flat: Distance under which a token repeats all its neighbours. 0 keeps every token.
+        flat: Distance under which a token's decoded pixels repeat all its neighbours', as a
+            share of the reference's pixel contrast. 0 keeps every token.
         anchor: Spacing of the grid on which flat tokens are kept.
         kinds: One of :data:`KINDS`.
         cache: Whether reference rows are computed on a full step and reused on the steps after.
@@ -171,12 +179,14 @@ def _period() -> int:
     return len(_spans())
 
 
-def classify(latent: torch.Tensor, settings: Settings) -> tuple[torch.Tensor, torch.Tensor]:
+def classify(latent: torch.Tensor, settings: Settings, looks=None) -> tuple[torch.Tensor, torch.Tensor]:
     """Class every token of a reference latent and mark the ones kept.
 
     Args:
         latent: ``[1, C, T, H, W]``, a picture where ``T`` is 1.
         settings: The thresholds.
+        looks: ``(tokens, contrast)`` from :func:`pixel_tokens`, judging flat areas on decoded
+            pixels; None judges them on the latent.
 
     Returns:
         ``(classes, keep)``: ``[T, h, w]`` uint8 of :data:`CLASS_NAMES` indexes, and
@@ -185,6 +195,8 @@ def classify(latent: torch.Tensor, settings: Settings) -> tuple[torch.Tensor, to
     rows = _rows(latent)
     frames, high, wide, _ = rows.shape
     scale = rows.pow(2).mean().sqrt().clamp_min(1e-6)
+    if looks is not None:
+        looks = (looks[0].to(rows.device), torch.as_tensor(looks[1], device=rows.device))
     classes = torch.full((frames, high, wide), NEW, dtype=torch.uint8, device=rows.device)
     anchor = torch.zeros(high, wide, dtype=torch.bool, device=rows.device)
     anchor[::max(1, settings.anchor), ::max(1, settings.anchor)] = True
@@ -205,7 +217,8 @@ def classify(latent: torch.Tensor, settings: Settings) -> tuple[torch.Tensor, to
             classes[index][copied] = COPIED
             held[slot] = torch.where(copied.unsqueeze(-1), held[slot], frame)
         if settings.flat > 0.0:
-            flat = _flat(frame, scale, settings.flat) & ~anchor & (classes[index] != COPIED)
+            view, spread = (frame, scale) if looks is None else (looks[0][index], looks[1])
+            flat = _flat(view, spread, settings.flat) & ~anchor & (classes[index] != COPIED)
             classes[index][flat] = FLAT
     keep = classes >= MOVED
     keep[0, 0, 0] = True
@@ -259,6 +272,20 @@ class _Holder:
         self.prepared: list = []
         self.said: set = set()
         self.runs: dict = {}
+        self.looked = False
+        self.decoder = None
+
+    def preview(self):
+        """The preview decoder the flat test reads pixels with, or None, warning once when it is absent."""
+        if not self.looked:
+            self.looked = True
+            self.decoder = preview_decoder()
+            if self.decoder is None:
+                logger.warning(
+                    "H3 Reference Token Prune: taeh3.safetensors is not in models/vae_approx, so flat "
+                    "areas are judged on the latent, where grain or a faint gradient keeps a plain "
+                    "background from counting as flat. Put taeh3.safetensors in models/vae_approx.")
+        return self.decoder
 
     def say(self, key, level: str, text: str, *values) -> None:
         """Logs a line once per key."""
@@ -316,8 +343,15 @@ def _drop(layout, kept: torch.Tensor, empty=()):
     return out
 
 
-def _prune(payload: dict, signature: tuple, settings: Settings):
-    """A payload's pruned layout and condition latents, or None where nothing is dropped."""
+def _prune(payload: dict, signature: tuple, settings: Settings, decoder=None):
+    """A payload's pruned layout and condition latents, or None where nothing is dropped.
+
+    Args:
+        payload: The call's MiniMax H3 payload.
+        signature: The call's layout signature.
+        settings: The thresholds.
+        decoder: From :func:`preview_decoder`, for the flat test; None judges it on the latent.
+    """
     layout = _layout(payload, signature)
     latents = list(payload.get("cond_video_latents") or ())
     blocks = [block for block in payload.get("refs") or () if "latent" in block]
@@ -331,7 +365,10 @@ def _prune(payload: dict, signature: tuple, settings: Settings):
         latent = latents[first + index]
         if not settings.covers(block.get("kind") != "image"):
             continue
-        keep = classify(latent, settings)[1].reshape(-1).cpu()
+        looks = None
+        if decoder is not None and settings.flat > 0.0:
+            looks = pixel_tokens(latent, decoder, latent.device)[:2]
+        keep = classify(latent, settings, looks)[1].reshape(-1).cpu()
         if keep.numel() != b - a or bool(keep.all()):
             continue
         kept[a:b] = keep
@@ -654,7 +691,8 @@ def _diffusion_wrapper(executor, x, timestep, context, transformer_options=None,
             latents = list(payload.get("cond_video_latents") or ())
             found = holder.find(signature, latents)
             if found is None:
-                found = _prune(payload, signature, holder.settings) or ()
+                decoder = holder.preview() if holder.settings.flat > 0.0 else None
+                found = _prune(payload, signature, holder.settings, decoder) or ()
                 holder.keep(signature, latents, found)
                 if found:
                     holder.say(signature, "info",
@@ -737,21 +775,50 @@ def _rough(latent: torch.Tensor) -> torch.Tensor:
     return ((picture - low) / (top - low).clamp_min(1e-6)).clamp(0.0, 1.0)
 
 
+#: Loaded preview decoders, by file path.
+_DECODERS: dict = {}
+
+
 def preview_decoder():
-    """Core's preview decoder for MiniMax H3 latents, or None when its file is absent."""
+    """Core's preview decoder for MiniMax H3 latents as a module in system memory, or None when its file is absent."""
     import comfy.latent_formats
-    import comfy.sd
     import comfy.utils
     import folder_paths
+    from comfy.taesd.taehv import TAEHV
 
     name = comfy.latent_formats.MiniMaxH3Video.taesd_decoder_name
     found = next((f for f in folder_paths.get_filename_list("vae_approx") if f.startswith(name)), None)
     path = folder_paths.get_full_path("vae_approx", found) if found else None
     if not path:
         return None
-    decoder = comfy.sd.VAE(sd=comfy.utils.load_torch_file(path, safe_load=True))
-    decoder.first_stage_model.show_progress_bar = False
-    return decoder
+    if path not in _DECODERS:
+        weights = comfy.utils.load_torch_file(path, safe_load=True)
+        decoder = TAEHV(latent_channels=int(weights["decoder.1.weight"].shape[1]), latent_format=None)
+        missing = [key for key in decoder.load_state_dict(weights, strict=False).missing_keys
+                   if key.startswith("decoder.")]
+        if missing:
+            raise RuntimeError(
+                f"The MiniMax H3 preview decoder {found} lacks {len(missing)} decoder weights, so it "
+                "cannot draw the reference map or find flat areas. Download taeh3.safetensors again "
+                "into models/vae_approx.")
+        decoder.show_progress_bar = False
+        _DECODERS.clear()
+        _DECODERS[path] = decoder.eval().requires_grad_(False).float()
+    return _DECODERS[path]
+
+
+def _decode(decoder, part: torch.Tensor, device) -> torch.Tensor:
+    """A latent decoded by a preview decoder on ``device``, as ``[frames, H, W, 3]`` float32 in system memory."""
+    device = torch.device(device)
+    dtype = torch.float16 if device.type == "cuda" else torch.float32
+    decoder.to(device=device, dtype=dtype)
+    try:
+        with torch.no_grad():
+            out = decoder.decode(part.to(device=device, dtype=dtype))
+    finally:
+        decoder.to(device="cpu", dtype=torch.float32)
+    out = out.movedim(1, -1)
+    return out.reshape(-1, *out.shape[-3:]).to("cpu", torch.float32)
 
 
 def pixel_frame(index: int) -> int:
@@ -769,29 +836,62 @@ def sheet_frames(frames: int) -> list[tuple[int, str]]:
     return sorted(chosen.items())
 
 
-def _pictures(latent: torch.Tensor, indexes: list[int], decoder) -> dict[int, torch.Tensor]:
-    """Latent frames as ``[H, W, 3]`` pictures in 0 to 1, decoded by group, else drawn rough."""
-    if decoder is None:
-        rough = _rough(latent)
-        return {i: rough[i] for i in indexes}
+def _decoded(latent: torch.Tensor, indexes, decoder, device=None):
+    """Latent frames as ``(index, [H, W, 3])`` pictures in 0 to 1, decoded one frame group at a time."""
+    import comfy.model_management
+
+    device = device if device is not None else comfy.model_management.get_torch_device()
     period = _period()
-    pictures = {}
     for group in sorted({i // period for i in indexes}):
         start = group * period
         part = latent[:1, :, start:start + period]
         # The decoder trims the end of what it is given, so the group is padded with its last latent.
         part = torch.cat([part, part[:, :, -1:].expand(-1, -1, period, -1, -1)], dim=2)
-        decoded = decoder.decode(part)
-        decoded = decoded.reshape(-1, *decoded.shape[-3:]).to(torch.float32).cpu()
+        decoded = _decode(decoder, part, device)
         for index in indexes:
             if index // period == group:
                 at = min(decoded.shape[0] - 1, pixel_frame(index % period))
-                pictures[index] = decoded[at].clamp(0.0, 1.0)
-    return pictures
+                yield index, decoded[at].clamp(0.0, 1.0)
+
+
+def _pictures(latent: torch.Tensor, indexes: list[int], decoder) -> dict[int, torch.Tensor]:
+    """Latent frames as ``[H, W, 3]`` pictures in 0 to 1, decoded by group, else drawn rough."""
+    if decoder is None:
+        rough = _rough(latent)
+        return {i: rough[i] for i in indexes}
+    return dict(_decoded(latent, indexes, decoder))
+
+
+def pixel_tokens(latent: torch.Tensor, decoder, device=None, shown=()):
+    """Every token of a reference latent as its decoded patch, pooled to :data:`POOL` pixels a side.
+
+    Args:
+        latent: ``[1, C, T, H, W]``.
+        decoder: From :func:`preview_decoder`.
+        device: Where the decoder runs; None runs it on ComfyUI's device.
+        shown: Latent frames whose decoded pictures are returned too.
+
+    Returns:
+        ``(tokens, contrast, pictures)``: ``[T, h, w, 3 * POOL * POOL]`` float32, the pooled
+        pixels' standard deviation over the whole reference, and ``{index: [H, W, 3]}`` for
+        ``shown``.
+    """
+    _, _, frames, high, wide = latent.shape
+    high, wide = high // 2, wide // 2
+    tokens = torch.empty(frames, high, wide, 3 * POOL * POOL)
+    shown = set(shown)
+    pictures = {}
+    for index, picture in _decoded(latent, range(frames), decoder, device):
+        pooled = torch.nn.functional.interpolate(
+            picture.permute(2, 0, 1)[None], size=(high * POOL, wide * POOL), mode="area")[0]
+        tokens[index] = pooled.reshape(3, high, POOL, wide, POOL).permute(1, 3, 0, 2, 4).reshape(high, wide, -1)
+        if index in shown:
+            pictures[index] = picture
+    return tokens, tokens.std().clamp_min(LEAST_CONTRAST), pictures
 
 
 def sheet(latent: torch.Tensor, classes: torch.Tensor, keep: torch.Tensor, title: str,
-          decoder=None) -> torch.Tensor:
+          decoder=None, pictures=None) -> torch.Tensor:
     """A reference's token map drawn over its first frame and the frames 25% and 75% in.
 
     Args:
@@ -800,6 +900,7 @@ def sheet(latent: torch.Tensor, classes: torch.Tensor, keep: torch.Tensor, title
         keep: ``[T, h, w]`` from :func:`classify`.
         title: Text opening the sheet's heading.
         decoder: From :func:`preview_decoder`; None draws the latent through its RGB factors.
+        pictures: ``{index: [H, W, 3]}`` already decoded for the frames of :func:`sheet_frames`.
 
     Returns:
         ``[H, W, 3]`` in 0 to 1: each chosen frame with its tokens tinted by class, dropped ones
@@ -810,7 +911,8 @@ def sheet(latent: torch.Tensor, classes: torch.Tensor, keep: torch.Tensor, title
 
     frames, high, wide = classes.shape
     chosen = sheet_frames(frames)
-    pictures = _pictures(latent, [i for i, _ in chosen], decoder)
+    if pictures is None or any(i not in pictures for i, _ in chosen):
+        pictures = _pictures(latent, [i for i, _ in chosen], decoder)
     cell = max(CELL, -(-SHEET_WIDTH // wide))
     tile_w, tile_h, caption = wide * cell, high * cell, 18
     stacked = wide >= high and len(chosen) > 1

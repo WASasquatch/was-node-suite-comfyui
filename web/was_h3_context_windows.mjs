@@ -1,6 +1,6 @@
 /**
- * The window chart drawn on MiniMax H3 Context Window Prompts: the prompts along the clip, and
- * each context window under them in the colour of the prompt it takes.
+ * The window chart drawn on MiniMax H3 Context Window Prompts and MiniMax H3 Context Windows: the
+ * prompts or sampled spans along the clip, and each context window under them.
  */
 
 import { CARD_LOOK } from "./interface/card.mjs";
@@ -8,7 +8,7 @@ import { appendInterfaceWidget, chainWidgetCallback } from "./interface/widget.m
 import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.H3ContextWindows";
-const NODE_ID = "WASMiniMaxH3ContextWindowPrompts";
+const NODE_IDS = new Set(["WASMiniMaxH3ContextWindowPrompts", "WASMiniMaxH3ContextWindows"]);
 
 // The key a run hands its plan over under, and the node property it is kept in.
 const PLAN_KEY = "was_h3_windows";
@@ -73,7 +73,7 @@ function clock(frame) {
  * A plan a run handed over, if it is one the chart can draw.
  *
  * @param {unknown} value - What arrived.
- * @returns {{frames: number, windows: number[][], prompts: number[][], unused: number[]}|null} The layout.
+ * @returns {{frames: number, windows: number[][], prompts: number[][], unused: number[], noun: string}|null} The layout.
  */
 function readPlan(value) {
   const frames = Number(value?.frames);
@@ -84,6 +84,7 @@ function readPlan(value) {
     windows: value.windows.filter(triple).map((row) => row.map(Number)),
     prompts: value.prompts.filter(triple).map((row) => row.map(Number)),
     unused: Array.isArray(value.unused) ? value.unused.map(Number) : [],
+    noun: typeof value.noun === "string" && value.noun ? value.noun : "",
   };
 }
 
@@ -111,8 +112,12 @@ function createPanel(node) {
       return;
     }
     const share = (frame) => `${(frame / plan.frames) * 100}%`;
+    // A plan with a noun of its own draws spans of the clip, not prompts, all in one colour.
+    const noun = plan.noun || "prompt";
+    const tint = (index) => COLOURS[plan.noun ? 0 : index % COLOURS.length];
+    const named = noun.charAt(0).toUpperCase() + noun.slice(1);
     summary.textContent = `${plan.windows.length} window${plan.windows.length === 1 ? "" : "s"} · `
-      + `${plan.prompts.length} prompt${plan.prompts.length === 1 ? "" : "s"} · ${plan.frames} frames · ${clock(plan.frames)}`;
+      + `${plan.prompts.length} ${noun}${plan.prompts.length === 1 ? "" : "s"} · ${plan.frames} frames · ${clock(plan.frames)}`;
     note.textContent = plan.unused.length ? `Prompt ${plan.unused.join(", ")} has no window` : "";
     note.style.color = plan.unused.length ? "#e0795a" : CARD_LOOK.muted;
 
@@ -123,8 +128,8 @@ function createPanel(node) {
       const part = el("div", `position:absolute;top:0;bottom:0;left:${share(start)};width:${share(end - start)};`
         + `box-sizing:border-box;border-right:1px solid ${CARD_LOOK.surface};display:flex;align-items:center;`
         + `justify-content:center;overflow:hidden;font:600 11px system-ui,sans-serif;color:#111;`
-        + `background:${COLOURS[index % COLOURS.length]};opacity:${used ? 1 : 0.35}`, String(index + 1));
-      part.title = `Prompt ${index + 1}: ${clock(start)} to ${clock(end)}, frames ${start} to ${end - 1}`
+        + `background:${tint(index)};opacity:${used ? 1 : 0.35}`, String(index + 1));
+      part.title = `${named} ${index + 1}: ${clock(start)} to ${clock(end)}, frames ${start} to ${end - 1}`
         + `${used ? "" : "\nNo window is centred on it"}`;
       band.append(part);
     });
@@ -143,7 +148,8 @@ function createPanel(node) {
         ? `linear-gradient(${after ? "90deg" : "270deg"}, ${tone} ${Math.round((1 - mix) * 100)}%, `
           + `color-mix(in srgb, ${COLOURS[second % COLOURS.length]} 70%, transparent))`
         : tone;
-      bar.title = `Window ${index + 1}: ${clock(start)} to ${clock(end)}, frames ${start} to ${end - 1}\nTakes prompt ${row + 1}`
+      bar.title = `Window ${index + 1}: ${clock(start)} to ${clock(end)}, frames ${start} to ${end - 1}`
+        + `${plan.noun ? "" : `\nTakes prompt ${row + 1}`}`
         + `${blended ? `, blended ${Math.round(mix * 100)}% toward prompt ${second + 1}` : ""}`
         + `${cut > 0 ? `\nCuts to its scene at ${clock(start + cut)}` : ""}`;
       if (cut > 0 && end > start) {
@@ -167,7 +173,7 @@ registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {
-    if (nodeData?.name !== NODE_ID) return;
+    if (!NODE_IDS.has(nodeData?.name)) return;
     const proto = nodeType.prototype;
     if (proto.__was_h3_context_windows_wrapped) return;
     proto.__was_h3_context_windows_wrapped = true;

@@ -993,6 +993,11 @@ marks on the Prompt Timeline, show where every window falls.
 **MiniMax H3 Conditioning Upscale** resizes the first frame a conditioning carries to a latent that
 was upscaled after it was encoded, so a second pass samples the bigger latent with the same prompts.
 
+**MiniMax H3 Context Windows** samples any H3 latent too long for one pass, such as an upscaled clip
+on its second pass, in the same chained windows, each continuing from the finished frames of the one
+before. Frames its noise mask holds stay as they are, and its chart shows the windows over the spans
+being sampled.
+
 For a minute or more of one continuous scene, such as a dialogue, without stitching clips.
 
 [`docs/H3_COND_TIMELINE.md`](docs/H3_COND_TIMELINE.md#rows-for-context-windows) for row lengths and
@@ -1077,7 +1082,7 @@ One MOSS-Image portrait with a look typed, as a look stem with a lighting stem, 
 tags changed.
 
 **H3 Reference Token Prune** drops the parts of a reference video or picture that repeat, such as
-a still background, so each step is faster and lighter. The rest of each reference is worked out
+a still background or the plain backdrop of a character sheet, so each step is faster and lighter. The rest of each reference is worked out
 on the first step and reused on the steps after, held in system memory. With the prompt wired in,
 the node draws each reference's first frame and the frames 25% and 75% in, with every dropped
 patch darkened and every kept one tinted by why it was kept.

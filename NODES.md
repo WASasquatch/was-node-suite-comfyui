@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **823** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **824** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-735 of them load in a fresh install. The other 88 wait behind a switch that starts off.
+736 of them load in a fresh install. The other 88 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 573 |
+| [Always loaded](#always-loaded) | always on | 574 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`features.triton`](#featurestriton) | off | 1 |
@@ -42,7 +42,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-573 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+574 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
@@ -77,7 +77,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Latent](#was-suitelatent) (4)
 - [WAS Suite/Latent/Generate](#was-suitelatentgenerate) (1)
 - [WAS Suite/Latent/Transform](#was-suitelatenttransform) (5)
-- [WAS Suite/Latent/Video](#was-suitelatentvideo) (33)
+- [WAS Suite/Latent/Video](#was-suitelatentvideo) (34)
 - [WAS Suite/LoRA](#was-suitelora) (1)
 - [WAS Suite/Loaders](#was-suiteloaders) (13)
 - [WAS Suite/Logic](#was-suitelogic) (6)
@@ -11895,6 +11895,40 @@ Make one long MiniMax H3 clip in a single sampling pass with context windows. Ta
 
 </details>
 
+<a id="node-wasminimaxh3contextwindows"></a>
+<details>
+<summary><b>MiniMax H3 Context Windows</b></summary>
+
+Sample a MiniMax H3 latent too long for one pass in overlapping windows, each continuing from the finished frames of the one before. Wire the latent the sampler will take, such as an upscaled clip for a second pass, and the model out to the guider or sampler.
+
+| | |
+|---|---|
+| Node id | `WASMiniMaxH3ContextWindows` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 model the latent is sampled with. |
+| `latent` | `LATENT` | Yes |  |  | The H3 video and sound latent the sampler takes; windows are laid over its length. |
+| `context_length` | `INT` | Yes | 158 |  | Frames in one window, on `17n + 5`: `158` = default, 6.6 s, as trained; `192` = 8 s, fewer joins and more memory. A latent no longer than this samples in one pass. |
+| `context_overlap` | `INT` | Yes | 22 |  | Frames a window keeps from the one before, on `17n + 5`: `22` = default; `39` = a longer run-in. |
+| `chain_until` | `FLOAT` | Yes | 0.0 |  | Noise level down to which windows are sampled one after another, each continuing the last; below it they are sampled together: `0` = default, every step chained; `1` = never. |
+| `fuse_method` | `COMBO` | Yes | handover | `handover`, `pyramid`, `relative`, `flat`, `overlap-linear` | Who draws shared frames in the steps sampled together: `handover` = default, the earlier window alone; `pyramid` = both, strongest at each centre; `flat` = an even average. |
+| `anchor_frame` | `BOOLEAN` | Yes | False |  | `false` = default, a window sees only the frames it keeps from the one before; `true` = each window also opens on the clip's first frame, held. |
+| `carry_noise` | `FLOAT` | Yes | 0.0 |  | Share of each chained step's noise put back on the frames a window keeps from the one before: `0` = default, kept as made; `1` = the farthest kept frame drawn afresh. |
+| `clip_in_ram` | `BOOLEAN` | Yes | False |  | `false` = default, the whole latent stays on the GPU; `true` = it waits in system RAM and only the window being sampled is on the GPU. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model set to sample in these windows. |
+| `report` | `STRING` | Each window's frames and time, one a line. |
+
+</details>
+
 <a id="node-wash3plantransitions"></a>
 <details>
 <summary><b>MiniMax H3 Plan Transitions</b></summary>
@@ -15141,8 +15175,8 @@ Make MiniMax H3 skip the parts of its reference videos and pictures that repeat,
 |---|---|---|---|---|---|
 | `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA or patch. |
 | `motion_threshold` | `FLOAT` | Yes | 0.3 |  | How alike a patch and the last kept one at its place must be to count as unchanged: `0` = keep every frame; `0.3` = default, a still background in filmed footage; `0.5` = slow drift dropped too. |
-| `flat_threshold` | `FLOAT` | Yes | 0.1 |  | How alike a patch and all its neighbours must be to count as flat: `0` = keep flat areas whole; `0.1` = default, plain colour only; `0.3` = soft gradients and blur too. |
-| `references` | `COMBO` | Yes | videos and pictures | `videos and pictures`, `videos`, `pictures` | `videos and pictures` = default, both pruned; `videos` or `pictures` = that kind alone. A picture loses only flat areas. First and last frames are never pruned. |
+| `flat_threshold` | `FLOAT` | Yes | 0.1 |  | How alike a patch's pixels and all its neighbours' must be to count as flat: `0` = keep flat areas whole; `0.1` = default, plain backdrops even with grain; `0.3` = soft gradients and blur too. Needs taeh3.safetensors in models/vae_approx. |
+| `references` | `COMBO` | Yes | videos and pictures | `videos and pictures`, `videos`, `pictures` | `videos and pictures` = default, both pruned; `videos` or `pictures` = that kind alone. A picture loses only flat areas. First and last frame keyframes are never pruned. |
 | `anchor_spacing` | `INT` | Yes | 4 |  | Flat areas keep one patch in this many each way: `4` = default, 1 in 16; `1` = all of them; `8` = 1 in 64. |
 | `cache_references` | `BOOLEAN` | Yes | True |  | `true` = default, kept reference tokens are worked out on the first step and reused after, about 1.4 GB of system memory per 1000 tokens; `false` = every step. Ignored with H3 Sparse Attention, Scene Attention or Spectrum Forecast. |
 | `refresh_steps` | `INT` | Yes | 0 |  | With cache_references on, steps between the ones that work the reference tokens out again: `0` = default, the first step only; `4` = every fourth step, closer to uncached and slower. |

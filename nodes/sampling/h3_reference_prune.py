@@ -69,9 +69,10 @@ class H3ReferenceTokenPrune(io.ComfyNode):
                     max=2.0,
                     step=0.01,
                     tooltip=(
-                        "How alike a patch and all its neighbours must be to count as flat: "
-                        "`0` = keep flat areas whole; `0.1` = default, plain colour only; `0.3` "
-                        "= soft gradients and blur too."
+                        "How alike a patch's pixels and all its neighbours' must be to count as "
+                        "flat: `0` = keep flat areas whole; `0.1` = default, plain backdrops even "
+                        "with grain; `0.3` = soft gradients and blur too. Needs taeh3.safetensors "
+                        "in models/vae_approx."
                     ),
                 ),
                 io.Combo.Input(
@@ -80,8 +81,8 @@ class H3ReferenceTokenPrune(io.ComfyNode):
                     default=prune.KINDS[0],
                     tooltip=(
                         "`videos and pictures` = default, both pruned; `videos` or `pictures` = "
-                        "that kind alone. A picture loses only flat areas. First and last frames "
-                        "are never pruned."
+                        "that kind alone. A picture loses only flat areas. First and last frame "
+                        "keyframes are never pruned."
                     ),
                 ),
                 io.Int.Input(
@@ -174,18 +175,25 @@ class H3ReferenceTokenPrune(io.ComfyNode):
                 left += tokens
                 lines.append(f"{named}: {tokens} tokens, not pruned")
                 continue
-            classes, keep = prune.classify(latent, settings)
+            looks, pictures = None, None
+            if decoder is not None and settings.flat > 0.0:
+                shown = [i for i, _ in prune.sheet_frames(latent.shape[2])]
+                pixels, contrast, pictures = prune.pixel_tokens(latent, decoder, shown=shown)
+                looks = (pixels, contrast)
+            classes, keep = prune.classify(latent, settings, looks)
             kept = int(keep.sum())
             left += kept
             lines.append(f"{named}: {kept} of {tokens} tokens kept ({100.0 * kept / tokens:.0f}%)")
-            sheets.append(prune.sheet(latent, classes, keep, f"{named}, {kept} of {tokens} tokens kept", decoder))
+            sheets.append(prune.sheet(latent, classes, keep, f"{named}, {kept} of {tokens} tokens kept",
+                                      decoder, pictures))
         summary = f"{left} of {total} reference tokens kept, {total - left} dropped ({100.0 * (total - left) / max(1, total):.0f}%)"
         if settings.cache:
             size = prune.cache_bytes(patched.get_model_object("diffusion_model"), left)
             cached += f" About {size / 1024 ** 3:.1f} GB of system memory per prompt, more with reference sound."
         if sheets and decoder is None:
-            lines.append("Map frames are rough colour previews: the MiniMax H3 preview decoder "
-                         "taeh3.safetensors is not in models/vae_approx.")
+            lines.append("Map frames are rough colour previews, and flat areas are judged on the latent, "
+                         "where grain keeps a plain background from counting as flat: the MiniMax H3 "
+                         "preview decoder taeh3.safetensors is not in models/vae_approx.")
         report = "\n".join([summary, cached] + lines)
         logger.info("%s: %s", NODE_NAME, summary)
         if not sheets:

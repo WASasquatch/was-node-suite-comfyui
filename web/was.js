@@ -312,6 +312,7 @@ const ON_DEMAND = {
   ],
   "was_h3_context_windows.mjs": [
     "WASMiniMaxH3ContextWindowPrompts",
+    "WASMiniMaxH3ContextWindows",
   ],
   "was_h3_prompt_timeline.mjs": [
     "Seed",

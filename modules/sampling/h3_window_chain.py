@@ -57,7 +57,6 @@ class Settings(NamedTuple):
         back: Hold the scene's first window's last single frame after the end of its later
             windows.
         finish: Hand every window's finished frames to the next, not its last estimate.
-        voice: Hold the sound of the scene's first window after the end of its later windows.
         carry_noise: Share of each step's noise the held frames are given, 0 to 1.
         carry_spread: One of :data:`SPREADS`.
         balance: How many times the anchor frames outweigh the held frames in attention; 1
@@ -693,6 +692,11 @@ def install(model, settings: Settings):
         handler = extra_args.get("model_options", {}).get("context_handler")
         steps = len(sigmas) - 1
         chained = sum(1 for step in range(steps) if float(sigmas[step]) > settings.chain_until + 1e-6)
+        if handler is not None and shapes and len(shapes) > 1 and int(shapes[0][TIME]) != int(settings.latents):
+            logger.warning(
+                "H3 window chain: the windows were laid out for %d video latents and the sampler was handed %d, "
+                "so this run's steps are sampled over all windows together. Wire the latent the sampler takes "
+                "into the context windows node.", int(settings.latents), int(shapes[0][TIME]))
         if (handler is None or not shapes or len(shapes) < 2 or chained < 1
                 or int(shapes[0][TIME]) != int(settings.latents)
                 or not isinstance(inner.model_sampling, comfy.model_sampling.CONST)):
