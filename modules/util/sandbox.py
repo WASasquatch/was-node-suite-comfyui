@@ -71,6 +71,7 @@ PRIVATE = {
     "was_history.json*": "v2 file history",
     "file_menus.json*": "file menu listing",
     "image_library*": "picture library vectors",
+    "civitai_cache*": "Civitai lookups of LoRA files",
 }
 
 #: Characters of a refused value repeated in the refusal.

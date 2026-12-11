@@ -1,9 +1,9 @@
 /**
- * The tone curve editor drawn on a node.
+ * The tone curve editor.
  *
  * `mountCurveEditor` attaches a grid of control points and writes them as
- * `rgb:0,0;255,255|r:...` on the 0 to 255 scale `modules/image/curves.py` reads. On
- * `channels: false` it draws one curve, written as `0,0;255,255`.
+ * `rgb:0,0;255,255|r:...` on the 0 to 255 scale `modules/image/curves.py` reads, or
+ * `0,0;255,255` on `channels: false`. The identity curve is written as an empty string.
  */
 
 import { app } from "../../../scripts/app.js";
@@ -53,6 +53,11 @@ const MIN_UI_WIDTH = 220;
 const TAB_HEIGHT = 22;
 const FOOTER_HEIGHT = 16;
 const PAD = 10;
+
+// Room the axis numbers and titles take beside and under the plot, when axes are named.
+const AXIS_TICK_WIDTH = 30;
+const AXIS_TITLE_SIZE = 14;
+const AXIS_TICK_HEIGHT = 14;
 
 // How near the pointer has to come to a point, in plot pixels, to take hold of it.
 const GRAB_RADIUS = 9;
@@ -113,9 +118,11 @@ function straightLine() {
  * Sort points by input, drop duplicate inputs and hold them on scale.
  *
  * @param {Array<Array<number>>} points - Control points, in any order.
+ * @param {Array<Array<number>>} [fallback] - What fewer than two readable points answer, the
+ *   straight line by default.
  * @returns {Array<Array<number>>} At least two points, at most `MAX_POINTS`.
  */
-function cleanPoints(points) {
+function cleanPoints(points, fallback = null) {
   const seen = new Map();
   for (const pair of Array.isArray(points) ? points : []) {
     const x = Math.round(Number(pair?.[0]));
@@ -123,8 +130,20 @@ function cleanPoints(points) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     seen.set(clamp(x, 0, MAX_LEVEL), clamp(y, 0, MAX_LEVEL));
   }
-  if (seen.size < MIN_POINTS) return straightLine();
+  if (seen.size < MIN_POINTS) return fallback ? fallback.map((pair) => [...pair]) : straightLine();
   return [...seen.entries()].sort((a, b) => a[0] - b[0]).slice(0, MAX_POINTS);
+}
+
+/**
+ * Whether two lists of control points are the same points.
+ *
+ * @param {Array<Array<number>>} a - Clean control points.
+ * @param {Array<Array<number>>} b - Clean control points.
+ * @returns {boolean} True when both hold the same points in the same order.
+ */
+function samePoints(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  return a.every((pair, index) => pair[0] === b[index][0] && pair[1] === b[index][1]);
 }
 
 /**
@@ -146,13 +165,16 @@ function isLine(points) {
  * Read `0,0;128,200;255,255` into control points.
  *
  * @param {string} body - Points separated by `;`, each `input,output`.
+ * @param {Array<Array<number>>} [fallback] - What text with fewer than two readable points
+ *   answers, the straight line by default.
  * @returns {Array<Array<number>>} At least two points.
  */
-function parsePoints(body) {
+function parsePoints(body, fallback = null) {
   return cleanPoints(
     String(body ?? "")
       .split(";")
       .map((item) => item.split(",").map((part) => Number(part.trim()))),
+    fallback,
   );
 }
 
@@ -174,17 +196,20 @@ function blockChannel(block) {
  *
  * @param {string} text - `rgb:0,0;255,255|r:...`, or `0,0;255,255` on one curve.
  * @param {boolean} [channels] - False to answer the one curve under `SINGLE`.
+ * @param {Array<Array<number>>} [identity] - The one curve empty text stands for, the straight
+ *   line by default.
  * @returns {object} Every key the mode holds, each with at least two points.
  */
-function parseCurves(text, channels = true) {
+function parseCurves(text, channels = true, identity = null) {
   const raw = String(text ?? "");
   if (!channels) {
+    const flat = () => cleanPoints(identity ?? straightLine());
     const blocks = raw.split("|");
     if (!blocks.some((block) => blockChannel(block))) {
-      return { [SINGLE]: raw.trim() ? parsePoints(raw) : straightLine() };
+      return { [SINGLE]: raw.trim() ? parsePoints(raw, identity) : flat() };
     }
     const named = blocks.find((block) => blockChannel(block) === CHANNELS[0]);
-    return { [SINGLE]: named ? parsePoints(named.slice(named.indexOf(":") + 1)) : straightLine() };
+    return { [SINGLE]: named ? parsePoints(named.slice(named.indexOf(":") + 1), identity) : flat() };
   }
   const curves = {};
   for (const name of CHANNELS) curves[name] = straightLine();
@@ -214,10 +239,25 @@ function serialiseCurves(curves, channels = true) {
  *
  * @param {object} curves - Control points per channel.
  * @param {boolean} [channels] - False to look at the one curve under `SINGLE`.
+ * @param {Array<Array<number>>} [identity] - The one curve that counts as no curve, the
+ *   straight line by default.
  * @returns {boolean} True when the node would pass its input through untouched.
  */
-function isIdentity(curves, channels = true) {
+function isIdentity(curves, channels = true, identity = null) {
+  if (!channels && identity) return samePoints(cleanPoints(curves?.[SINGLE], identity), cleanPoints(identity));
   return (channels ? CHANNELS : [SINGLE]).every((name) => isLine(curves?.[name]));
+}
+
+/**
+ * Read one curve's text into control points.
+ *
+ * @param {string} text - `0,0;255,255`, or an empty string for the identity.
+ * @param {Array<Array<number>>} [identity] - The curve empty text stands for, the straight line
+ *   by default.
+ * @returns {Array<Array<number>>} At least two points on the 0 to 255 scale.
+ */
+export function parseCurvePoints(text, identity = null) {
+  return parseCurves(text, false, identity)[SINGLE];
 }
 
 /**
@@ -261,7 +301,7 @@ function slopes(xs, ys) {
  * @param {number} samples - How many outputs to answer.
  * @returns {Array<number>} Outputs on a 0-255 scale, one per evenly spaced input.
  */
-function curveSamples(points, samples) {
+export function curveSamples(points, samples) {
   const cleaned = cleanPoints(points);
   const xs = cleaned.map(([x]) => x);
   const ys = cleaned.map(([, y]) => y);
@@ -309,15 +349,19 @@ function curveSamples(points, samples) {
  * @param {number} width - Element width in pixels.
  * @param {number} height - Element height in pixels.
  * @param {boolean} [tabs] - False to give the channel row's band to the plot.
- * @returns {object} Pixel geometry of the three bands.
+ * @param {object} [bands] - The other bands.
+ * @param {boolean} [bands.footer] - False to give the footer's band to the plot.
+ * @param {boolean} [bands.axes] - Leave room for axis numbers and titles.
+ * @returns {object} Pixel geometry of the bands.
  */
-function computeLayout(width, height, tabs = true) {
+function computeLayout(width, height, tabs = true, { footer = true, axes = false } = {}) {
   const tabY = PAD;
   const plotY = tabs ? tabY + TAB_HEIGHT + 6 : tabY;
-  const footerY = Math.max(plotY, height - PAD - FOOTER_HEIGHT);
-  const plotSize = Math.max(0, footerY - plotY - 4);
-  const plotX = PAD;
-  const plotWidth = Math.max(0, width - PAD * 2);
+  const footerY = footer ? Math.max(plotY, height - PAD - FOOTER_HEIGHT) : Math.max(plotY, height - PAD + 4);
+  const under = axes ? AXIS_TICK_HEIGHT + AXIS_TITLE_SIZE : 0;
+  const plotSize = Math.max(0, footerY - plotY - 4 - under);
+  const plotX = PAD + (axes ? AXIS_TITLE_SIZE + AXIS_TICK_WIDTH : 0);
+  const plotWidth = Math.max(0, width - plotX - PAD);
   return { width, height, tabY, plotX, plotY, plotWidth, plotSize, footerY };
 }
 
@@ -336,6 +380,17 @@ function computeLayout(width, height, tabs = true) {
  * @param {number} [options.height] - Height in node units the panel opens at.
  * @param {number} [options.maxHeight] - Height it grows to as the node is dragged taller.
  * @param {number} [options.minWidth] - The narrowest the panel is drawn in.
+ * @param {Array<Array<number>>} [options.identity] - With `channels: false`, the points that
+ *   count as no curve: written as an empty string, read back from one, drawn dashed behind the
+ *   curve and restored by a double click. The diagonal `0,0;255,255` where left out.
+ * @param {object} [options.axes] - Numbers and a title on each axis, as `{x: {title, format},
+ *   y: {title, format}}`, where `format` takes a level from 0 to 255 and answers its text. The
+ *   footer then names the point in the same words.
+ * @param {boolean} [options.footer] - False to give the footer's band to the plot.
+ * @param {boolean} [options.inWindow] - True for an editor drawn in a floating window, which
+ *   hands neither the wheel nor the middle button to the graph.
+ * @param {(point: {index: number, x: number, y: number}|null) => void} [options.onSelect] -
+ *   Called whenever the point held, selected or under the pointer changes, with its levels.
  * @returns {object} A panel for `appendInterfaceWidget`, with the hooks the node chains onto.
  */
 export function createCurveEditor(node, options = {}) {
@@ -346,6 +401,14 @@ export function createCurveEditor(node, options = {}) {
   const height = Number(options.height) > 0 ? Number(options.height) : UI_HEIGHT;
   const maxHeight = Number(options.maxHeight) > 0 ? Number(options.maxHeight) : MAX_UI_HEIGHT;
   const minWidth = Number(options.minWidth) > 0 ? Number(options.minWidth) : MIN_UI_WIDTH;
+  const identity = !hasChannels && Array.isArray(options.identity)
+    ? cleanPoints(options.identity)
+    : null;
+  const axes = options.axes?.x && options.axes?.y ? options.axes : null;
+  const hasFooter = options.footer !== false;
+  const inWindow = options.inWindow === true;
+  const onSelect = typeof options.onSelect === "function" ? options.onSelect : null;
+  const bands = { footer: hasFooter, axes: Boolean(axes) };
 
   const element = document.createElement("div");
   element.style.cssText = "width:100%;height:100%;position:relative;overflow:hidden;";
@@ -356,18 +419,39 @@ export function createCurveEditor(node, options = {}) {
 
   const state = {
     channel: hasChannels ? CHANNELS[0] : SINGLE,
-    curves: parseCurves(findWidget(node, pointsWidget)?.value ?? "", hasChannels),
+    curves: parseCurves(findWidget(node, pointsWidget)?.value ?? "", hasChannels, identity),
+    written: String(findWidget(node, pointsWidget)?.value ?? ""),
     dragging: -1,
+    selected: -1,
     pointer: -1,
     hover: -1,
     disposed: false,
     painting: false,
     writing: false,
     histogram: null,
+    reported: undefined,
   };
 
   let releaseRatio = null;
   let releaseRun = null;
+
+  /**
+   * The points that count as no curve, as a fresh copy.
+   *
+   * @returns {Array<Array<number>>} The identity, or the straight line.
+   */
+  function identityPoints() {
+    return identity ? identity.map((pair) => [...pair]) : straightLine();
+  }
+
+  /**
+   * The editor's geometry at its current size.
+   *
+   * @returns {object} Pixel geometry from `computeLayout`.
+   */
+  function layoutNow() {
+    return computeLayout(element.clientWidth, element.clientHeight, hasChannels, bands);
+  }
 
   /**
    * The channel the plot is drawing.
@@ -395,9 +479,13 @@ export function createCurveEditor(node, options = {}) {
    * @returns {void}
    */
   function syncFromWidget() {
-    state.curves = parseCurves(findWidget(node, pointsWidget)?.value ?? "", hasChannels);
+    const text = String(findWidget(node, pointsWidget)?.value ?? "");
+    state.curves = parseCurves(text, hasChannels, identity);
     state.dragging = -1;
     state.hover = -1;
+    // A selection counts into the text this editor last wrote, and means nothing in any other.
+    if (text !== state.written) state.selected = -1;
+    state.written = text;
   }
 
   /**
@@ -408,9 +496,10 @@ export function createCurveEditor(node, options = {}) {
   function commitPoints() {
     const widget = findWidget(node, pointsWidget);
     if (!widget) return;
-    const next = isIdentity(state.curves, hasChannels)
+    const next = isIdentity(state.curves, hasChannels, identity)
       ? ""
       : serialiseCurves(state.curves, hasChannels);
+    state.written = next;
     if (widget.value === next) return;
     // The widget's callback is chained to `handlePointsChanged`, which resyncs from the
     // widget. Held off while the editor is the one writing.
@@ -517,10 +606,91 @@ export function createCurveEditor(node, options = {}) {
     ctx.clearRect(0, 0, width, down);
 
     const theme = readTheme();
-    const layout = computeLayout(width, down, hasChannels);
+    const layout = computeLayout(width, down, hasChannels, bands);
     if (hasChannels) drawChannelRow(ctx, layout, theme);
     drawPlot(ctx, layout, theme);
-    drawFooter(ctx, layout, theme);
+    if (axes) drawAxes(ctx, layout, theme);
+    if (hasFooter) drawFooter(ctx, layout, theme);
+    reportSelection();
+  }
+
+  /**
+   * The point a readout names: the one held, else the one selected, else the one under the
+   * pointer.
+   *
+   * @returns {number} Index into the curve's points, or -1.
+   */
+  function focusIndex() {
+    if (state.dragging >= 0) return state.dragging;
+    if (state.selected >= 0) return state.selected;
+    return state.hover;
+  }
+
+  /**
+   * Tell `onSelect` about the point a readout names, when it moved since the last report.
+   *
+   * @returns {void}
+   */
+  function reportSelection() {
+    if (!onSelect) return;
+    const points = cleanPoints(state.curves[currentChannel()], identity);
+    const index = focusIndex();
+    const point = index >= 0 && points[index] ? { index, x: points[index][0], y: points[index][1] } : null;
+    const key = point ? `${point.index}:${point.x},${point.y}` : "";
+    if (key === state.reported) return;
+    state.reported = key;
+    try {
+      onSelect(point);
+    } catch (error) {
+      console.error(`[${logName}] The selection handler failed:`, error);
+    }
+  }
+
+  /**
+   * Draw the numbers along each axis and the axis titles.
+   *
+   * @param {CanvasRenderingContext2D} ctx - Where to draw.
+   * @param {object} layout - Geometry from `computeLayout`.
+   * @param {object} theme - Tokens from `readTheme`.
+   * @returns {void}
+   */
+  function drawAxes(ctx, layout, theme) {
+    if (!(layout.plotWidth > 0) || !(layout.plotSize > 0)) return;
+    const label = (format, level) => {
+      try {
+        return String(format?.(level) ?? level);
+      } catch {
+        return String(level);
+      }
+    };
+    ctx.save();
+    ctx.font = "10px sans-serif";
+    ctx.fillStyle = theme.descripText ?? theme.fg ?? "#999999";
+    const below = layout.plotY + layout.plotSize + 3;
+    ctx.textBaseline = "top";
+    for (let step = 0; step <= GRID_STEPS; step += 1) {
+      const level = (MAX_LEVEL * step) / GRID_STEPS;
+      const x = layout.plotX + (layout.plotWidth * step) / GRID_STEPS;
+      ctx.textAlign = step === 0 ? "left" : step === GRID_STEPS ? "right" : "center";
+      ctx.fillText(label(axes.x.format, level), x, below);
+    }
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (let step = 0; step <= GRID_STEPS; step += 1) {
+      const level = (MAX_LEVEL * step) / GRID_STEPS;
+      const y = layout.plotY + layout.plotSize - (layout.plotSize * step) / GRID_STEPS;
+      ctx.fillText(label(axes.y.format, level), layout.plotX - 4, y);
+    }
+    ctx.fillStyle = theme.fg ?? "#cccccc";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(String(axes.x.title ?? ""), layout.plotX + layout.plotWidth / 2,
+      layout.plotY + layout.plotSize + AXIS_TICK_HEIGHT + AXIS_TITLE_SIZE);
+    ctx.translate(PAD + AXIS_TITLE_SIZE / 2, layout.plotY + layout.plotSize / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(axes.y.title ?? ""), 0, 0);
+    ctx.restore();
   }
 
   /**
@@ -586,14 +756,23 @@ export function createCurveEditor(node, options = {}) {
     ctx.strokeStyle = theme.border ?? "#333333";
     ctx.setLineDash([3, 3]);
     ctx.beginPath();
-    const start = toPixels(layout, 0, 0);
-    const end = toPixels(layout, MAX_LEVEL, MAX_LEVEL);
-    ctx.moveTo(start.x, start.y);
-    ctx.lineTo(end.x, end.y);
+    if (identity) {
+      const flat = curveSamples(identity, 64);
+      flat.forEach((value, i) => {
+        const at = toPixels(layout, (i / (flat.length - 1)) * MAX_LEVEL, clamp(value, 0, MAX_LEVEL));
+        if (i === 0) ctx.moveTo(at.x, at.y);
+        else ctx.lineTo(at.x, at.y);
+      });
+    } else {
+      const start = toPixels(layout, 0, 0);
+      const end = toPixels(layout, MAX_LEVEL, MAX_LEVEL);
+      ctx.moveTo(start.x, start.y);
+      ctx.lineTo(end.x, end.y);
+    }
     ctx.stroke();
     ctx.setLineDash([]);
 
-    const points = cleanPoints(state.curves[front]);
+    const points = cleanPoints(state.curves[front], identity);
     const samples = Math.max(2, Math.round(layout.plotWidth));
     const values = curveSamples(points, samples);
     ctx.strokeStyle = CHANNEL_STROKE[front] ?? theme.accent ?? "#4a9eff";
@@ -608,7 +787,7 @@ export function createCurveEditor(node, options = {}) {
 
     points.forEach(([x, y], index) => {
       const at = toPixels(layout, x, y);
-      const held = index === state.dragging || index === state.hover;
+      const held = index === state.dragging || index === state.hover || index === state.selected;
       ctx.beginPath();
       ctx.arc(at.x, at.y, held ? POINT_RADIUS + 1.5 : POINT_RADIUS, 0, Math.PI * 2);
       ctx.fillStyle = held ? theme.accent ?? "#4a9eff" : theme.bg ?? "#1a1a1a";
@@ -670,15 +849,18 @@ export function createCurveEditor(node, options = {}) {
    * @returns {void}
    */
   function drawFooter(ctx, layout, theme) {
-    const points = cleanPoints(state.curves[currentChannel()]);
+    const points = cleanPoints(state.curves[currentChannel()], identity);
     ctx.font = "10px sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillStyle = theme.descripText ?? theme.fg ?? "#999999";
     const held = state.dragging >= 0 ? state.dragging : state.hover;
-    const text = held >= 0 && points[held]
-      ? `in ${points[held][0]}  out ${points[held][1]}`
-      : `${points.length} points`;
+    let text = `${points.length} points`;
+    if (held >= 0 && points[held]) {
+      text = axes
+        ? `${axes.x.title} ${axes.x.format(points[held][0])}  ${axes.y.title} ${axes.y.format(points[held][1])}`
+        : `in ${points[held][0]}  out ${points[held][1]}`;
+    }
     ctx.fillText(text, layout.plotX, layout.footerY + FOOTER_HEIGHT / 2);
   }
 
@@ -690,7 +872,7 @@ export function createCurveEditor(node, options = {}) {
    * @returns {number} Index into the channel's points, or -1.
    */
   function pointAt(layout, at) {
-    const points = cleanPoints(state.curves[currentChannel()]);
+    const points = cleanPoints(state.curves[currentChannel()], identity);
     let best = -1;
     let bestDistance = GRAB_RADIUS;
     points.forEach(([x, y], index) => {
@@ -768,10 +950,10 @@ export function createCurveEditor(node, options = {}) {
   const onPointerDown = (event) => {
     // Middle button panning belongs to the canvas underneath.
     if (event.button === 1) {
-      app.canvas?.processMouseDown?.(event);
+      if (!inWindow) app.canvas?.processMouseDown?.(event);
       return;
     }
-    const layout = computeLayout(element.clientWidth, element.clientHeight, hasChannels);
+    const layout = layoutNow();
     const at = elementPoint(element, event);
 
     const channel = channelAt(layout, at);
@@ -785,7 +967,7 @@ export function createCurveEditor(node, options = {}) {
     if (!insidePlot(layout, at)) return;
 
     const front = currentChannel();
-    const points = cleanPoints(state.curves[front]);
+    const points = cleanPoints(state.curves[front], identity);
     const index = pointAt(layout, at);
 
     if (event.button === 2) {
@@ -796,6 +978,7 @@ export function createCurveEditor(node, options = {}) {
         // The held index counts into the list this drops a point from.
         state.dragging = -1;
         state.hover = -1;
+        state.selected = -1;
         commitPoints();
         schedulePaint();
       }
@@ -809,10 +992,12 @@ export function createCurveEditor(node, options = {}) {
     } else if (points.length < MAX_POINTS) {
       const added = toLevels(layout, at.x, at.y);
       points.push(added);
-      const sorted = cleanPoints(points);
+      const sorted = cleanPoints(points, identity);
       state.curves[front] = sorted;
       state.dragging = sorted.findIndex(([x]) => x === added[0]);
     }
+    // Only an editor with a readout keeps a point selected once it is let go.
+    if (onSelect) state.selected = state.dragging;
     state.pointer = event.pointerId;
     element.setPointerCapture?.(event.pointerId);
     event.stopPropagation();
@@ -821,7 +1006,7 @@ export function createCurveEditor(node, options = {}) {
   };
 
   const onPointerMove = (event) => {
-    const layout = computeLayout(element.clientWidth, element.clientHeight, hasChannels);
+    const layout = layoutNow();
     const at = elementPoint(element, event);
 
     if (state.dragging < 0) {
@@ -841,7 +1026,7 @@ export function createCurveEditor(node, options = {}) {
     }
 
     const front = currentChannel();
-    const points = cleanPoints(state.curves[front]);
+    const points = cleanPoints(state.curves[front], identity);
     const moved = toLevels(layout, at.x, at.y);
     const last = points.length - 1;
     // The ends keep their input level, so the curve always spans the whole range and the
@@ -878,19 +1063,20 @@ export function createCurveEditor(node, options = {}) {
   };
 
   const onDoubleClick = (event) => {
-    const layout = computeLayout(element.clientWidth, element.clientHeight, hasChannels);
+    const layout = layoutNow();
     const at = elementPoint(element, event);
     if (!insidePlot(layout, at)) return;
-    state.curves[currentChannel()] = straightLine();
+    state.curves[currentChannel()] = hasChannels ? straightLine() : identityPoints();
     state.dragging = -1;
     state.hover = -1;
+    state.selected = -1;
     commitPoints();
     schedulePaint();
     event.preventDefault();
   };
 
   const onContextMenu = (event) => {
-    const layout = computeLayout(element.clientWidth, element.clientHeight, hasChannels);
+    const layout = layoutNow();
     const at = elementPoint(element, event);
     if (insidePlot(layout, at)) event.preventDefault();
   };
@@ -904,14 +1090,17 @@ export function createCurveEditor(node, options = {}) {
   element.addEventListener("dblclick", onDoubleClick);
   element.addEventListener("contextmenu", onContextMenu);
   // The editor scrolls nothing of its own, so it takes every wheel gesture over it and the
-  // graph zooms from the canvas around the node.
-  const releaseWheel = captureWheel(element);
+  // graph zooms from the canvas around the node. A window over the page leaves the wheel alone.
+  const releaseWheel = inWindow ? () => {} : captureWheel(element);
 
   try {
     releaseRatio = watchSurfaceRatio(element, schedulePaint);
   } catch (error) {
     console.error(`[${logName}] Failed to watch the drawing resolution:`, error);
   }
+  // Repaints at the new size when the node or the window it sits in is resized.
+  const sizeWatch = typeof ResizeObserver === "function" ? new ResizeObserver(() => schedulePaint()) : null;
+  sizeWatch?.observe(element);
   // The curve is drawn into a canvas, which takes literal colours, so a palette change repaints.
   let releaseTheme = onThemeChange(schedulePaint);
   if (wantsHistogram) {
@@ -945,6 +1134,7 @@ export function createCurveEditor(node, options = {}) {
       element.removeEventListener("dblclick", onDoubleClick);
       element.removeEventListener("contextmenu", onContextMenu);
       releaseWheel();
+      sizeWatch?.disconnect();
       try {
         releaseRatio?.();
         releaseRun?.();

@@ -1,19 +1,41 @@
 /**
- * Adding, removing and clearing the LoRA rows on the two Power LoRA nodes.
+ * Adding, removing and clearing the rows on the two Power LoRA nodes, and the loader's per-row
+ * strength curves.
+ *
+ * A row's `lora_<n>_curve` and `lora_<n>_blocks` widgets are hidden, move with their row, and are
+ * drawn small on its header.
  */
 
 import { app } from "../../scripts/app.js";
 import { addButton, addSectionHeader, refreshButtons } from "./interface/decoration.mjs";
+import {
+  closeLoraWindow,
+  curveMark,
+  followRows,
+  hasBlockWeights,
+  hasCurves,
+  openLoraWindow,
+  parkedBlocks,
+  parkedCurve,
+  refreshLoraWindow,
+  setParkedBlocks,
+  setParkedCurve,
+} from "./interface/lora_info_window.mjs";
 import { withGraphChange } from "./interface/region.mjs";
 import {
+  addHeaderBadge,
   addHeaderEntries,
   menuOpener,
   menuText,
   rowColour,
+  rowFolded,
   rowName,
   setRowColours,
+  setRowFolded,
   setRowNames,
 } from "./interface/row_headers.mjs";
+import { setWidgetHidden } from "./interface/visibility.mjs";
+import { graphLoading } from "./interface/widget.mjs";
 import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.PowerLoraRows";
@@ -30,7 +52,8 @@ const REFRESH_COMMAND = "Comfy.RefreshNodeDefinitions";
 // What a row's file widget holds when the row carries no LoRA.
 const EMPTY = "None";
 
-const DEFAULT_ROW = { on: true, name: EMPTY, weight: 1.0 };
+// A row with no LoRA: on, full weight, and full strength at every step and on every block.
+const DEFAULT_ROW = { on: true, name: EMPTY, weight: 1.0, curve: "", parked: "", blocks: "", blocksParked: "" };
 
 // The Power LoRA Merger input whose LoRAs replace the rows while it is wired.
 const STACK_INPUT = "stack_data";
@@ -84,17 +107,21 @@ function widget(node, name) {
 }
 
 /**
- * The three widgets making up one row.
+ * The widgets making up one row: the switch, the file, the strength and, on the loader, the
+ * strength curve and block weights.
  *
  * @param {object} node - The node the row is on.
  * @param {number} index - The row's number, from one.
- * @returns {{on: object, name: object, weight: object}} The row's widgets.
+ * @returns {{on: object, name: object, weight: object, curve: object|null, blocks: object|null}}
+ *   The row's widgets.
  */
 function rowWidgets(node, index) {
   return {
     on: widget(node, `lora_${index}_enabled`),
     name: widget(node, `lora_${index}`),
     weight: widget(node, `lora_${index}_weight`),
+    curve: widget(node, `lora_${index}_curve`),
+    blocks: widget(node, `lora_${index}_blocks`),
   };
 }
 
@@ -102,8 +129,10 @@ function rowWidgets(node, index) {
  * Every row carrying a LoRA, in the order they are drawn.
  *
  * @param {object} node - The node to read.
- * @returns {Array<{on: boolean, name: string, weight: number, colour: string|null,
- *   title: string|null}>} The rows in use, each with its header colour and name.
+ * @returns {Array<{on: boolean, name: string, weight: number, curve: string, parked: string,
+ *   blocks: string, blocksParked: string, colour: string|null, title: string|null, from: number}>}
+ *   The rows in use, each with its curve and block weights and what each held before being
+ *   switched off this session, its header colour and name, and the row number it was read from.
  */
 function readRows(node) {
   const rows = [];
@@ -115,8 +144,14 @@ function readRows(node) {
       on: row.on?.value ?? true,
       name,
       weight: row.weight?.value ?? 1.0,
+      curve: String(row.curve?.value ?? ""),
+      parked: row.curve ? parkedCurve(node, index) : "",
+      blocks: String(row.blocks?.value ?? ""),
+      blocksParked: row.blocks ? parkedBlocks(node, index) : "",
       colour: rowColour(node, index),
       title: rowName(node, index),
+      folded: rowFolded(node, index),
+      from: index,
     });
   }
   return rows;
@@ -183,28 +218,43 @@ function nothingToClear(node) {
 }
 
 /**
- * Lay a list of LoRAs back over the rows, packed to the top, each header's colour and name with
- * its LoRA.
+ * Lay LoRAs back over the rows, packed to the top, each curve, block weights, header colour and
+ * name with its LoRA, the open window following.
  *
  * @param {object} node - The node to write to.
- * @param {Array<{on: boolean, name: string, weight: number, colour: string|null,
- *   title: string|null}>} rows - The LoRAs to keep.
+ * @param {Array<{on: boolean, name: string, weight: number, curve?: string, parked?: string,
+ *   blocks?: string, blocksParked?: string, colour: string|null, title: string|null,
+ *   folded?: boolean, from?: number}>} rows - The LoRAs to keep.
  * @returns {void}
  */
 function writeRows(node, rows) {
   const colours = {};
   const titles = {};
+  const folds = {};
+  const moves = {};
   for (let index = 1; index <= MAX_ROWS; index += 1) {
     const row = rowWidgets(node, index);
     const wanted = rows[index - 1] ?? DEFAULT_ROW;
     if (row.on) row.on.value = wanted.on;
     if (row.name) row.name.value = wanted.name;
     if (row.weight) row.weight.value = wanted.weight;
+    if (row.curve) {
+      row.curve.value = wanted.curve ?? "";
+      setParkedCurve(node, index, wanted.parked ?? "");
+    }
+    if (row.blocks) {
+      row.blocks.value = wanted.blocks ?? "";
+      setParkedBlocks(node, index, wanted.blocksParked ?? "");
+    }
+    if (Number.isFinite(wanted.from)) moves[String(wanted.from)] = index;
     colours[index] = wanted.colour ?? null;
     titles[index] = wanted.title ?? null;
+    folds[index] = wanted.folded === true;
   }
   setRowColours(node, colours);
   setRowNames(node, titles);
+  setRowFolded(node, folds);
+  followRows(node, moves);
 }
 
 /**
@@ -395,11 +445,13 @@ function queueButtonRefresh(node) {
     node.__was_buttons_queued = false;
     applyStackState(node);
     refreshButtons(node);
+    refreshLoraWindow(node);
   }, 0);
 }
 
 /**
- * Entries a row header's menu takes: removing that row.
+ * Entries a row header's menu takes: the row's strength curve, block weights and LoRA info on the
+ * loader, then removing the row.
  *
  * @param {object} node - The node the header belongs to.
  * @param {number|string} row - The header's row number, from one.
@@ -408,13 +460,39 @@ function queueButtonRefresh(node) {
  */
 function headerEntries(node, row, label) {
   const index = Number(row);
-  return [
-    {
-      content: menuText(`➖ Remove ${label}`),
-      disabled: !canRemoveAt(node, index),
-      callback: () => removeAt(node, index),
-    },
-  ];
+  const entries = [];
+  if (hasCurves(node)) {
+    const filled = rowFilled(node, index);
+    const curved = String(rowWidgets(node, index).curve?.value ?? "").trim() !== "";
+    entries.push(
+      {
+        content: menuText(`📈 Strength Curve…${curved ? " ✓" : ""}`),
+        disabled: !filled && !curved,
+        callback: () => openLoraWindow(node, index, "curve"),
+      },
+    );
+    if (hasBlockWeights(node)) {
+      const weighted = String(rowWidgets(node, index).blocks?.value ?? "").trim() !== "";
+      entries.push({
+        content: menuText(`📊 Block Weights…${weighted ? " ✓" : ""}`),
+        disabled: !filled && !weighted,
+        callback: () => openLoraWindow(node, index, "blocks"),
+      });
+    }
+    entries.push(
+      {
+        content: "ℹ️ LoRA Info…",
+        disabled: !filled,
+        callback: () => openLoraWindow(node, index, "overview"),
+      },
+    );
+  }
+  entries.push({
+    content: menuText(`➖ Remove ${label}`),
+    disabled: !canRemoveAt(node, index),
+    callback: () => removeAt(node, index),
+  });
+  return entries;
 }
 
 registerExtension({
@@ -487,6 +565,16 @@ registerExtension({
           onClick: refreshCatalog,
         });
         addHeaderEntries(this, headerEntries);
+        if (hasCurves(this)) {
+          // Each row's curve and block weights are edited in the LoRA info window and drawn small
+          // on its header.
+          for (let index = 1; index <= MAX_ROWS; index += 1) {
+            const row = rowWidgets(this, index);
+            setWidgetHidden(row.curve, true);
+            if (row.blocks) setWidgetHidden(row.blocks, true);
+          }
+          addHeaderBadge(this, curveMark);
+        }
         // Picking, switching or wiring a row changes what the buttons can do.
         for (let index = 1; index <= MAX_ROWS; index += 1) {
           for (const row of Object.values(rowWidgets(this, index))) {
@@ -517,6 +605,18 @@ registerExtension({
     proto.onConfigure = function () {
       const result = originalOnConfigure?.apply(this, arguments);
       queueButtonRefresh(this);
+      return result;
+    };
+
+    const originalOnRemoved = proto.onRemoved;
+    proto.onRemoved = function () {
+      const result = originalOnRemoved?.apply(this, arguments);
+      try {
+        // Closes the window on a real removal, and not while a graph load swaps the nodes.
+        if (!graphLoading()) closeLoraWindow(this);
+      } catch (error) {
+        console.error(`[${EXT_NAME}] Failed to close the LoRA info window:`, error);
+      }
       return result;
     };
   },

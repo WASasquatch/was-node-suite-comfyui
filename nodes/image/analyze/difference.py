@@ -16,9 +16,6 @@ PREFIX = "was.difference"
 PREFIX_A = "was.difference.a"
 PREFIX_B = "was.difference.b"
 
-#: The kinds each input takes.
-MEDIA = [io.Image, io.Mask, io.Video, io.Audio]
-
 
 def _kind(value, side: str) -> str:
     """Which kind of media an input holds: ``image``, ``mask``, ``video`` or ``audio``.
@@ -78,7 +75,7 @@ class Difference(io.ComfyNode):
             inputs=[
                 io.MultiType.Input(
                     "a",
-                    MEDIA,
+                    [io.Image, io.Mask, io.Video, io.Audio],
                     tooltip=(
                         "The first side: IMAGE, MASK, VIDEO or AUDIO. The pictures are drawn at "
                         "its size, and a VIDEO gives the video output its frame rate and sound."
@@ -86,7 +83,7 @@ class Difference(io.ComfyNode):
                 ),
                 io.MultiType.Input(
                     "b",
-                    MEDIA,
+                    [io.Image, io.Mask, io.Video, io.Audio],
                     tooltip=(
                         "The second side: any picture kind against a picture, AUDIO against AUDIO. "
                         "A different size is resized to a's; a shorter batch holds its last frame."

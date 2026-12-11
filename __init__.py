@@ -258,6 +258,18 @@ def register_interface_routes() -> None:
     else:
         register_image_library()
     try:
+        from .modules.interface.lora_info import register_routes as register_lora_info
+    except Exception as error:
+        logger.debug("the LoRA info channel is unavailable (%s)", error)
+    else:
+        register_lora_info()
+    try:
+        from .modules.interface.civitai import register_routes as register_civitai
+    except Exception as error:
+        logger.debug("the Civitai lookup channel is unavailable (%s)", error)
+    else:
+        register_civitai()
+    try:
         from .modules.interface.edit_regions import register_routes as register_edit_regions
     except Exception as error:
         logger.debug("the edit regions channel is unavailable (%s)", error)

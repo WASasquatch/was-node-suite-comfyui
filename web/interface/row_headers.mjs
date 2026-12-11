@@ -17,6 +17,9 @@ export const ROW_COLOURS_KEY = "was_row_colours";
 // Property holding each renamed header's name, as `{ "<row or label key>": "<name>" }`.
 export const ROW_NAMES_KEY = "was_row_names";
 
+// Property holding each folded row, as `{ "<row>": true }`.
+export const ROW_FOLDED_KEY = "was_row_folded";
+
 // Colours a row header may take, in menu order.
 export const ROW_PALETTE = {
   red: { label: "Red", fill: "rgba(200, 70, 70, 0.38)", stripe: "#d65a5a", text: "#ffe8e8" },
@@ -101,6 +104,30 @@ export function menuOpener({ content, title, disabled = false, entries }) {
  */
 export function addHeaderEntries(node, entries) {
   if (node) node.__was_header_entries = entries;
+}
+
+/**
+ * Draw a mark at the right end of every row header on a node.
+ *
+ * @param {object} node - The node whose row headers take the mark.
+ * @param {(node: object, row: number) => object|null} mark - Called on every draw with the row
+ *   number; answers the mark as `addSectionHeader`'s `badge` takes it, or null for none.
+ * @returns {void}
+ */
+export function addHeaderBadge(node, mark) {
+  if (node) node.__was_header_badge = mark;
+}
+
+/**
+ * The mark a node draws on one row header.
+ *
+ * @param {object} node - The node the header belongs to.
+ * @param {number} row - The row number, from one.
+ * @returns {object|null} The mark, or null where the node draws none.
+ */
+function headerBadge(node, row) {
+  const mark = node?.__was_header_badge;
+  return typeof mark === "function" ? mark(node, row) ?? null : null;
 }
 
 /**
@@ -212,6 +239,44 @@ export function colourEntries(node, row) {
  */
 export function menuText(value) {
   return String(value ?? "").replaceAll("<", "\u2039");
+}
+
+/**
+ * Whether a row is folded to its header.
+ *
+ * @param {object} node - The node the row belongs to.
+ * @param {number|string} row - Row number from 1.
+ * @returns {boolean} True where the row's widgets are folded away.
+ */
+export function rowFolded(node, row) {
+  return node?.properties?.[ROW_FOLDED_KEY]?.[String(row)] === true;
+}
+
+/**
+ * Fold or open several rows at once, leaving every other row as it is.
+ *
+ * @param {object} node - The node the rows belong to.
+ * @param {Object<string, boolean>} folds - True to fold, false to open, by row number.
+ * @returns {void}
+ */
+export function setRowFolded(node, folds) {
+  if (!node) return;
+  withGraphChange(() => {
+    node.properties ??= {};
+    const stored = { ...(node.properties[ROW_FOLDED_KEY] ?? {}) };
+    for (const [row, fold] of Object.entries(folds ?? {})) {
+      if (fold === true) stored[String(row)] = true;
+      else delete stored[String(row)];
+    }
+    if (Object.keys(stored).length) node.properties[ROW_FOLDED_KEY] = stored;
+    else delete node.properties[ROW_FOLDED_KEY];
+  });
+  node.__was_refold?.();
+  const computed = node.computeSize?.();
+  if (computed) node.setSize?.([node.size[0], computed[1]]);
+  redrawHeaders(node);
+  node.setDirtyCanvas?.(true, true);
+  node.graph?.setDirtyCanvas?.(true, true);
 }
 
 /**
@@ -421,6 +486,9 @@ export function addRowHeaders(node, { groups, name, title, noun, before = 0, tin
         return ROW_PALETTE[rowColour(shown, row)] ?? tint?.(shown, row) ?? null;
       },
       onClick: (host, event) => askHeader(host, entry, event),
+      badge: (host) => headerBadge(host ?? node, row),
+      folded: (host) => rowFolded(host ?? node, row),
+      onFold: (host) => setRowFolded(host ?? node, { [row]: !rowFolded(host ?? node, row) }),
     });
     if (entry.widget) remember(node, entry);
   });

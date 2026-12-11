@@ -81,11 +81,14 @@ and document text in the workflows also links to this pack's GitHub repository a
 and the setup notes in the Tripo workflows link to Tripo's API platform at
 `platform.tripo3d.ai` and to the `polyhaven.com` pages of the panoramas the HDRI showcase and the
 cave scene are lit by.
-Nothing fetches those links either. No other outside address appears in the pack's own
-browser code or in a shipped workflow.
+Nothing fetches those links either. The Power LoRA Loader's LoRA window shows an Open on Civitai
+link to the model page a Civitai Lookup returned, drawn only when it begins
+`https://civitai.com/models/` and opened in a new tab without an opener when clicked; the window
+fetches nothing from Civitai itself, and its pictures come from the pack's own route. No other
+outside address appears in the pack's own browser code or in a shipped workflow.
 
-Two modules are HTTP clients, both loaded only with `features.llm` on and both refusing every
-request while `features.network` is off. `modules/llm/documents.py` fetches a web page for LLM
+Three modules are HTTP clients, each refusing every request while `features.network` is off; the
+first two load only with `features.llm` on. `modules/llm/documents.py` fetches a web page for LLM
 Load Web Page and for the web page tool an agent calls, through `http.client` and
 `socket.create_connection`: `http` and `https` only, refusing a host any of whose addresses is
 loopback, private, link-local, multicast, reserved, unspecified, `168.63.129.16` or on a network
@@ -97,8 +100,17 @@ Wikipedia's search and page summary API, Tavily's search API with the key in
 `TAVILY_API_KEY`, Brave Search's API with the key in `BRAVE_API_KEY`, and Monid at
 `https://api.monid.ai` with the key in `MONID_API_KEY`, which runs Context.dev's web search,
 bills per call and is read back at `https://api.monid.ai/v1/runs/<id>` while a search is still
-going. The hosted language and embedding models reach their providers through those
-providers' own libraries, as [Language models](#language-models) lists.
+going. `modules/interface/civitai.py` answers the Civitai Lookup button of the Power LoRA Loader's
+LoRA window through `http.client`, and only when it is pressed: one `GET` of
+`https://civitai.com/api/v1/model-versions/by-hash/<SHA-256 of the file>`, sending nothing of the
+file but that hash, one `GET` of `https://civitai.com/api/v1/models/<the id that answer names>` for
+the model's description, tags, creator and versions, then for at most four previews whose address is on
+`https://image.civitai.com`, a 450 pixel still and, for a video, a 450 pixel MP4, each following
+at most one redirect and only to `https` on `civitai.com` or a name under it, reading at most
+4 MB of answer, 8 MB a still and 16 MB a clip, and keeping a still only when its first bytes are
+JPEG, PNG or WebP and a clip only when they are an MP4's. The hosted
+language and embedding models reach their providers through those providers' own libraries, as
+[Language models](#language-models) lists.
 
 No other Python code here is an HTTP client: nothing else imports `requests`, `httpx`,
 `urllib.request`, `http.client`, `urllib3` or `websockets`, and nothing else opens a socket.
@@ -106,10 +118,10 @@ No other Python code here is an HTTP client: nothing else imports `requests`, `h
 page tool or a Three.js scene names, with `socket.getaddrinfo`, only while `features.network`
 is on, and connects to nothing. Three related names do appear, and none of them reaches the
 network. `aiohttp.web` serves
-this pack's own inbound routes in 24 modules, one of which only adds `Cache-Control: no-cache` to
+this pack's own inbound routes in 26 modules, one of which only adds `Cache-Control: no-cache` to
 the pack's scripts, and its client half is never used.
-`urllib.parse` reads strings in eleven files: it decodes a `data:` URI and a picture's name in
-the document exporter, unescapes the file names a 3D model refers to, splits the address Three
+`urllib.parse` reads strings in twelve files: it decodes a `data:` URI and a picture's name in
+the document exporter, checks the host of each preview picture Civitai Lookup takes, unescapes the file names a 3D model refers to, splits the address Three
 Texture URL is given and every address the public-address check reads, and splits the addresses the LLM nodes fetch or call and the servers
 `llm.endpoints`, `llm.mcp_servers` and `llm.vector_stores` name.
 `socket.gethostname()` fills the `[hostname]` token. Tokens are not expanded in the address
@@ -257,7 +269,7 @@ also reads it as a single-file container.
 
 No node reads or writes the pack's settings. In the state directory, every file whose name
 begins `config.yaml`, `config.json`, `was_state.db`, `was_suite_config.json`,
-`was_suite_settings.json`, `was_history.json`, `file_menus.json` or `image_library` is refused as a read and a
+`was_suite_settings.json`, `was_history.json`, `file_menus.json`, `image_library` or `civitai_cache` is refused as a read and a
 write target. So are
 the config file in use and the one `WAS_CONFIG` names, with every file beside them whose name
 begins with theirs, and the `viewer-extensions/` folder as a write target. Names are compared
@@ -298,6 +310,7 @@ folder, and the temporary folder the ODT export makes for itself.
 | `modules/model/encoder_bridge/packed.py` | The `.part` file Save Packed Text Encoder writes in the first `text_encoders` model folder, renamed over the packed encoder once complete or removed when the write fails. A file of that name the pack did not pack is refused before anything is written |
 | `modules/interface/preview.py` | Mask editor uploads in `input/clipspace/` written in the last ten minutes, as the route table below states |
 | `modules/util/file_listing.py` | Its own `file_menus.json` in `ComfyUI/user/was-node-suite`, replaced through a `.tmp` file beside it, and that `.tmp` file when the write fails |
+| `modules/interface/civitai.py` | Its own files in `ComfyUI/user/was-node-suite/civitai_cache`: a file's earlier preview still or clip, named by 64 hex digits, its index and `.jpg`, `.png`, `.webp` or `.mp4`, before the new one is written, and its JSON files, each replaced through a `.tmp` file beside it |
 | `modules/image/image_library.py` | Its own vector files in `ComfyUI/user/was-node-suite/image_library`, named by 24 hex digits and `-text.npz` or `-picture.npz`, each replaced through a `.tmp` file beside it, and that `.tmp` file when the write fails |
 | `modules/interface/compare_files.py` | Files it kept for the compare panels in `ComfyUI/user/was-node-suite/compare`, named by 32 hex digits and `.mp4`, `.png`, `.wav` or `.json`, least recently used first once the folder holds more than 2 GB or 2000 of them, and its own `.part` files there older than an hour. A file is kept through a `.part` file renamed over its name |
 | `modules/viewer/parsers/canvas_parser.py` | The `.part` file the Content Viewer writes a picture into, renamed to `input/was_viewer/<md5>.png` once complete |
@@ -342,6 +355,9 @@ folder that is refused if it would leave it. None takes a path to open.
 | `GET /was/threejs/api/asset` | key | an in-memory store |
 | `GET`, `POST /was/threejs/api/render` | client id, token, frames | an in-memory job queue |
 | `GET /was/threejs/api/module` | menu label | the file listing, then the allowlist; refused while `threejs.allow_scripts` is off. A module that cannot be read is answered with fixed text naming no path |
+| `GET /was/lora/info` | LoRA name | a name ComfyUI lists in the `loras` model folders, or a wired path inside them, and nothing else; what that file's safetensors header states, its header 100 MB and its metadata 60 entries of 400 characters at most. No tensor is read and no path is answered. A name outside those folders is refused before a file is opened. Read off the server's event loop |
+| `GET /was/lora/civitai`, `POST /was/lora/civitai` | LoRA name | a name ComfyUI lists in the `loras` model folders, or a wired path inside them, and nothing else. GET answers the lookup saved in `ComfyUI/user/was-node-suite/civitai_cache`, reaching no network; POST, refused while `features.network` is off, hashes the file and asks Civitai as the paragraph on HTTP clients says. A body without a declared length or over 4 KB is refused before it is read. Hashed and asked off the server's event loop. The answer names the file as given and no path |
+| `GET /was/lora/civitai_image` | LoRA name, an index 0 to 3, whether the clip is wanted | a preview still or clip saved by that file's lookup in `ComfyUI/user/was-node-suite/civitai_cache`, and nothing else |
 | `GET /was/interface/api/disabled_nodes` | nothing | the node ids held back at startup by a group turned off, by `nodes.disable` or by a failed import, the install command of each group that needs a package, and the config file's name; paths are relative to ComfyUI's folder |
 
 Messages the pack sends over ComfyUI's socket about a run (tile captions, segment previews, held

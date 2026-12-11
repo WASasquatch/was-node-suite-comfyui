@@ -1,7 +1,7 @@
 """Reading a Power LoRA node's slots out of the values it is sent.
 
-Each slot arrives as ``lora_<n>``, ``lora_<n>_enabled`` and ``lora_<n>_weight``, numbered
-from 1 and declared by the node, so an API call fills them as readily as the editor.
+Slots arrive as ``lora_<n>``, ``lora_<n>_enabled``, ``lora_<n>_weight`` and, where declared,
+``lora_<n>_curve`` and ``lora_<n>_blocks``, numbered from 1.
 """
 
 from __future__ import annotations
@@ -16,6 +16,12 @@ ENABLED_KEY = re.compile(r"lora_(\d+)_enabled")
 
 #: ``lora_3_weight`` -> slot 3.
 WEIGHT_KEY = re.compile(r"lora_(\d+)_weight")
+
+#: ``lora_3_curve`` -> slot 3.
+CURVE_KEY = re.compile(r"lora_(\d+)_curve")
+
+#: ``lora_3_blocks`` -> slot 3.
+BLOCKS_KEY = re.compile(r"lora_(\d+)_blocks")
 
 #: ``lora_3`` -> slot 3. The file name widget itself.
 NAME_KEY = re.compile(r"lora_(\d+)")
@@ -36,22 +42,29 @@ class Row:
             for an empty slot.
         weight: Multiplier applied to this LoRA's contribution, or a list of them, one per
             sampling step.
+        curve: The row's strength curve as the curve editor writes it, empty for flat.
+        blocks: The row's block weight rules, empty for every block at 1.
     """
 
-    __slots__ = ("on", "lora", "weight")
+    __slots__ = ("on", "lora", "weight", "curve", "blocks")
 
-    def __init__(self, on: bool = True, lora: str | None = None, weight: float | list[float] = 1.0):
+    def __init__(self, on: bool = True, lora: str | None = None, weight: float | list[float] = 1.0,
+                 curve: str = "", blocks: str = ""):
         self.on = on
         self.lora = lora
         self.weight = weight
+        self.curve = curve
+        self.blocks = blocks
 
     def __repr__(self) -> str:
-        return f"Row(on={self.on!r}, lora={self.lora!r}, weight={self.weight!r})"
+        return (f"Row(on={self.on!r}, lora={self.lora!r}, weight={self.weight!r}, curve={self.curve!r}, "
+                f"blocks={self.blocks!r})")
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Row):
             return NotImplemented
-        return (self.on, self.lora, self.weight) == (other.on, other.lora, other.weight)
+        return ((self.on, self.lora, self.weight, self.curve, self.blocks)
+                == (other.on, other.lora, other.weight, other.curve, other.blocks))
 
 
 def to_bool(value: Any, default: bool = True) -> bool:
@@ -85,6 +98,8 @@ def _widget_rows(values: Mapping[str, Any]) -> list[Row]:
     enabled: dict[int, bool] = {}
     names: dict[int, str | None] = {}
     weights: dict[int, float | list[float]] = {}
+    curves: dict[int, str] = {}
+    rule_texts: dict[int, str] = {}
 
     for key, value in values.items():
         if not isinstance(key, str):
@@ -110,6 +125,16 @@ def _widget_rows(values: Mapping[str, Any]) -> list[Row]:
                 weights[slot] = 1.0
             continue
 
+        match = BLOCKS_KEY.fullmatch(name)
+        if match:
+            rule_texts[int(match.group(1))] = value if isinstance(value, str) else ""
+            continue
+
+        match = CURVE_KEY.fullmatch(name)
+        if match:
+            curves[int(match.group(1))] = value if isinstance(value, str) else ""
+            continue
+
         match = NAME_KEY.fullmatch(name)
         if match:
             usable = isinstance(value, str) and value and value != "None"
@@ -122,6 +147,8 @@ def _widget_rows(values: Mapping[str, Any]) -> list[Row]:
                 on=to_bool(enabled.get(slot, True), default=True),
                 lora=names.get(slot, None),
                 weight=weights.get(slot, 1.0),
+                curve=curves.get(slot, ""),
+                blocks=rule_texts.get(slot, ""),
             )
         )
     return rows

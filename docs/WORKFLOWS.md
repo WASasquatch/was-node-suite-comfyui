@@ -1,6 +1,6 @@
 # Workflow index
 
-All 168 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
+All 169 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
 
 | Section | Workflows |
 |---|--:|
@@ -10,7 +10,7 @@ All 168 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 | [Colour, HDR and scopes](#colour-hdr-and-scopes) | 6 |
 | [Masks, regions and subjects](#masks-regions-and-subjects) | 7 |
 | [Filters, layers and preprocessors](#filters-layers-and-preprocessors) | 10 |
-| [MiniMax H3 video](#minimax-h3-video) | 33 |
+| [MiniMax H3 video](#minimax-h3-video) | 34 |
 | [Kandinsky 6 video](#kandinsky-6-video) | 3 |
 | [Video editing and restoration](#video-editing-and-restoration) | 10 |
 | [3D and Three.js](#3d-and-threejs) | 25 |
@@ -154,6 +154,7 @@ All 168 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **Pika H3 Flex in two passes** | Pika H3 Flex image to video at 480p in six steps, then refined at 768p from a later knot through H3 Hires Latent. | [open](workflows/minimax-h3-pika-flex.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-pika-flex.json) |
 |  | **PikaTD in four steps** | PikaTD files through H3 PTD Patch: a first frame to video, a clip from one reference picture, and text to video with speech, each in four steps with sound. | [open](workflows/minimax-h3-pikatd.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-pikatd.json) |
 |  | **Ref2VA patch on fl2va** | H3 Ref2VA Patch turns the fl2va transformer into DopeRef from a 2.4 GB patch, rendering a two-picture reference clip beside the DopeRef checkpoint at the same seed. | [open](workflows/minimax-h3-ref2va-patch.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-ref2va-patch.json) |
+|  | **Power LoRA Loader on MiniMax H3** | The Turbo 8-step LoRA and a style LoRA trained on the pruned transformer, through ComfyUI's LoRA loaders, through Power LoRA Loader, and through Power LoRA Loader with the style's strength on a curve, with two compare panels. | [open](workflows/power-lora-h3-curves.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/power-lora-h3-curves.json) |
 |  | **Affine texture on H3 image to video** | MiniMax H3 image to video with Custom Sampler Affine Advanced and Temporal Noise Hold, with a switch for a Lightning LoRA and its step count. | [open](workflows/affine-minimax-h3-example.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/affine-minimax-h3-example.json) |
 |  | **Affine texture on an H3 extend loop** | A hand-drawn anime MiniMax H3 video built in a While Loop, every segment sampled by Custom Sampler Affine Advanced, joined by cuts and carries. | [open](workflows/affine-minimax-h3-extend-loop.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/affine-minimax-h3-extend-loop.json) |
 |  | **Affine H3 text to video with cuts** | The affine extend loop's anime video, its scenes opened on cuts and continued by carries, each segment sampled with the affine transform. | [open](workflows/affine-minimax-h3-t2va-cuts-loop.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/affine-minimax-h3-t2va-cuts-loop.json) |

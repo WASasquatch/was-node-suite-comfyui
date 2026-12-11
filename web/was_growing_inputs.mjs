@@ -8,7 +8,7 @@
 import { foldedGroups, growWidgets } from "./interface/grow.mjs";
 import { foldedOnPlacing } from "./interface/node_preview.mjs";
 import { sceneTint } from "./interface/h3_timeline.mjs";
-import { addLabelHeader, addRowHeaders, rowColourMenu, rowName } from "./interface/row_headers.mjs";
+import { addLabelHeader, addRowHeaders, rowColourMenu, rowFolded, rowName } from "./interface/row_headers.mjs";
 import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.GrowingInputs";
@@ -296,12 +296,14 @@ registerExtension({
       try {
         for (const label of labels) addLabelHeader(this, label);
         let grown = groups;
+        let settings = options;
         if (rowHeaders) {
           // Each header joins its row's group, after the widget that decides it, to fold with it.
           const names = addRowHeaders(this, { groups, ...rowHeaders });
           grown = groups.map((group, index) => [...group, names[index]]);
+          settings = { ...options, folded: (node, index) => rowFolded(node, index + 1) };
         }
-        this.__was_refold = growWidgets(this, grown, options);
+        this.__was_refold = growWidgets(this, grown, settings);
       } catch (error) {
         console.error(`[${EXT_NAME}] Failed to grow ${nodeData.name}:`, error);
       }

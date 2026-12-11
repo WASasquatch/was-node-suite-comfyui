@@ -121,6 +121,56 @@ class MiniMaxH3ContextWindows(io.ComfyNode):
                         "RAM and only the window being sampled is on the GPU."
                     ),
                 ),
+                io.Boolean.Input(
+                    "back_anchor", default=False,
+                    tooltip=(
+                        "`false` = default; `true` = each window is also shown the last frame of the first "
+                        "window after its own end, held and then dropped. Acts in the chained steps."
+                    ),
+                ),
+                io.Boolean.Input(
+                    "voice_anchor", default=False,
+                    tooltip=(
+                        "`false` = default; `true` = each window also hears the sound of the first window "
+                        "after its own end, held and then dropped, so voices stay the same. Acts in the "
+                        "chained steps."
+                    ),
+                ),
+                io.Float.Input(
+                    "anchor_attention", default=1.0, min=1.0, max=100.0, step=0.5,
+                    tooltip=(
+                        "How many times the anchor frames outweigh the frames kept from the window before "
+                        "in attention: `1` = default, off; `4` = gentle; `10` = strong. Needs anchor_frame "
+                        "or back_anchor."
+                    ),
+                ),
+                io.Combo.Input(
+                    "carry_spread", options=list(h3_window_chain.SPREADS), default=h3_window_chain.SPREADS[0],
+                    tooltip=(
+                        "Where carry_noise goes: `fade to the join` = default, most on the farthest kept "
+                        "frame and none beside the new frames; `even` = the same on every kept frame."
+                    ),
+                ),
+                io.Float.Input(
+                    "tone_hold", default=0.0, min=0.0, max=1.0, step=0.05,
+                    tooltip=(
+                        "How far each window's closing frames are drawn back to the brightness of the first "
+                        "window, eased in across its new frames: `0` = default, off; `1` = matched to it. "
+                        "Acts in the chained steps."
+                    ),
+                ),
+                io.Boolean.Input(
+                    "finished_handoff", default=True, advanced=True,
+                    tooltip=(
+                        "`true` = default, a window continues from the finished frames of the one before, "
+                        "sampled to the end for the purpose; `false` = from its last unfinished estimate, "
+                        "which saves those steps and softens every later window."
+                    ),
+                ),
+                io.String.Input(
+                    "anchor_attention_blocks", default=h3_window_chain.BLOCKS, advanced=True,
+                    tooltip="The model blocks anchor_attention acts in, as numbers and ranges: `31-33, 36-44, 47` = default.",
+                ),
             ],
             outputs=[
                 io.Model.Output(display_name="model", tooltip="The model set to sample in these windows."),
@@ -131,7 +181,9 @@ class MiniMaxH3ContextWindows(io.ComfyNode):
     @classmethod
     def execute(cls, model, latent, context_length=158, context_overlap=22, chain_until=0.0,
                 fuse_method=FUSE_METHODS[0], anchor_frame=False, carry_noise=0.0,
-                clip_in_ram=False) -> io.NodeOutput:
+                clip_in_ram=False, back_anchor=False, voice_anchor=False, anchor_attention=1.0,
+                carry_spread=h3_window_chain.SPREADS[0], tone_hold=0.0, finished_handoff=True,
+                anchor_attention_blocks=h3_window_chain.BLOCKS) -> io.NodeOutput:
         """Lay the windows over the latent and set the model to chain them.
 
         Raises:
@@ -153,7 +205,10 @@ class MiniMaxH3ContextWindows(io.ComfyNode):
         if chained:
             h3_window_chain.install(windowed, h3_window_chain.Settings(
                 latents=latents, chain_until=float(chain_until), opening={0: 0}, front=bool(anchor_frame),
-                finish=True, carry_noise=float(carry_noise), in_ram=bool(clip_in_ram)))
+                back=bool(back_anchor), finish=bool(finished_handoff), carry_noise=float(carry_noise),
+                carry_spread=carry_spread if carry_spread in h3_window_chain.SPREADS else h3_window_chain.SPREADS[0],
+                balance=float(anchor_attention), blocks=anchor_attention_blocks, voice=bool(voice_anchor),
+                tone=float(tone_hold), in_ram=bool(clip_in_ram)))
 
         spans = [(h3_windows.frames_in(first), h3_windows.frames_in(end))
                  for first, end in sampled_spans(latent, latents)]
@@ -170,6 +225,11 @@ class MiniMaxH3ContextWindows(io.ComfyNode):
             lines.append(("every step chained" if float(chain_until) <= 0
                           else f"chained down to noise level {float(chain_until):g}")
                          + (", anchored on the first frame" if anchor_frame else "")
+                         + (", first window's last frame held after each window" if back_anchor else "")
+                         + (f", attention x{float(anchor_attention):g}"
+                            if (anchor_frame or back_anchor) and float(anchor_attention) > 1 else "")
+                         + (", voices held from the first window" if voice_anchor else "")
+                         + (f", tone held {float(tone_hold):g}" if float(tone_hold) > 0 else "")
                          + (f", carry noise {float(carry_noise):g}" if float(carry_noise) > 0 else "")
                          + (", clip in RAM" if clip_in_ram else ""))
         elif len(plan.windows) > 1:

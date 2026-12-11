@@ -1525,10 +1525,18 @@ side.
 ## Models and LoRA
 
 16 nodes. **Power LoRA Loader** stacks LoRAs on one node, **Power LoRA Merger** bakes a stack
-into a model, and **Apply Reweighted LoRA** reweights one. A list on Power LoRA Loader's
-strength or on one row's weight, such as Number Sequence's, sets it at every sampling step, for
-a LoRA that fades out once the layout is set, comes in only for the detail, or hands over to
-another LoRA partway through. Graph:
+into a model, and **Apply Reweighted LoRA** reweights one. Each Power LoRA Loader row has a
+strength curve over sampling, drawn in its LoRA window, for a LoRA that fades out once the
+layout is set, comes in only for the detail, or hands over to another LoRA partway through; a
+list on strength or on a row's weight, such as Number Sequence's, sets it per step as well. The
+window's Blocks tab weights a row per model block, and its Overview reads the file's metadata
+and, with Civitai Lookup and `features.network` on, its Civitai page, trigger words and previews.
+Rows fold under their headers. `apply_mode` adds a LoRA at run time on quantized layers and
+wherever merging would round its change away, which is most of a MiniMax H3 LoRA even on bf16,
+and the loader's run-time LoRAs are held where ComfyUI counts their memory. On MiniMax H3 the
+loader reads Diffusers and PEFT names, Acc LoRAs with their PDD head banks, and LoRAs trained on
+the pruned or the unpruned transformer on either. Graphs:
+[`power-lora-h3-curves.json`](docs/workflows/power-lora-h3-curves.json),
 [`number-sequence-lora-schedule.json`](docs/workflows/number-sequence-lora-schedule.json). Power LoRA Loader
 hands its rows on a LoRA stack wire, and Power LoRA Merger merges a stack from that wire, from the loader's model
 output or from another pack's stack nodes in place of its own rows. All three take LoKr files
@@ -1536,9 +1544,8 @@ too, such as MOSS character LoKrs. Power LoRA Merger keeps a LoKr as a LoKr wher
 covers a layer and writes the layer whole where it meets another LoKr or LoRA, so the merged
 file holds every source exactly; `lokr_layers` on Power LoRA Merger Options writes those layers
 as one smaller fitted LoKr, or as a LoRA, instead. The pack's LoRA nodes leave
-out any part of a LoRA that does not fit the model, with one line in the console naming it: a
-LoRA trained on a pruned MiniMax H3 applies to an unpruned one without its time modulation, and
-the reverse. **BLIP Analyze Image** captions,
+out any part of a LoRA that does not fit the model, with one line in the console naming it.
+**BLIP Analyze Image** captions,
 **MiDaS Depth Approximation** estimates depth, **Image Remove Background** cuts a subject out
 and hands on its mask for compositing, and **CLIPSeg Model Loader** and **SAM Model Loader** feed the masking nodes. **Model Info**
 reports what a loaded model is.

@@ -9,7 +9,13 @@ const LOG_NAME = "WASNodeSuite.Decoration";
 const HEADER_INSET = 15;
 
 // A header bar stands as tall as a widget row.
-const HEADER_HEIGHT = 22;
+const HEADER_HEIGHT = 24;
+
+// Width at a header's left end that folds its section rather than opening its menu.
+const FOLD_ZONE = 22;
+
+// Corner radius of a header bar.
+const HEADER_RADIUS = 6;
 
 // Node -> the decorations on it, in no particular order.
 const DECORATIONS = new WeakMap();
@@ -315,9 +321,55 @@ function fitted(ctx, text, room) {
  */
 function barRoom(ctx, host, width) {
   const given = Math.max(0, Number(width) || 0);
-  if (ctx?.canvas?.closest?.("[data-node-id]")) return given;
+  // Only the graph canvas draws a node's widgets at the node's own width; a Nodes 2.0 node and
+  // the properties panel each hand the widget a canvas of its own, filled across.
+  if (ctx?.canvas !== app?.canvas?.canvas) return given;
   const node = Number(host?.size?.[0]);
   return Number.isFinite(node) && node > 0 ? Math.min(given, node) : given;
+}
+
+/**
+ * Trace a rectangle with rounded corners as the current path.
+ *
+ * @param {CanvasRenderingContext2D} ctx - The context to trace on.
+ * @param {number} x - Left edge.
+ * @param {number} y - Top edge.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {number} radius - Corner radius.
+ * @returns {void}
+ */
+function roundedPath(ctx, x, y, width, height, radius) {
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function") ctx.roundRect(x, y, width, height, radius);
+  else ctx.rect(x, y, width, height);
+}
+
+/**
+ * Draw a fold arrow pointing down when open, right when folded.
+ *
+ * @param {CanvasRenderingContext2D} ctx - The context to draw on.
+ * @param {number} cx - Centre across.
+ * @param {number} cy - Centre down.
+ * @param {boolean} open - True for open.
+ * @param {string} colour - Fill colour.
+ * @returns {void}
+ */
+function drawChevron(ctx, cx, cy, open, colour) {
+  const s = 3.6;
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  if (open) {
+    ctx.moveTo(cx - s, cy - s * 0.55);
+    ctx.lineTo(cx + s, cy - s * 0.55);
+    ctx.lineTo(cx, cy + s * 0.75);
+  } else {
+    ctx.moveTo(cx - s * 0.55, cy - s);
+    ctx.lineTo(cx + s * 0.75, cy);
+    ctx.lineTo(cx - s * 0.55, cy + s);
+  }
+  ctx.closePath();
+  ctx.fill();
 }
 
 /**
@@ -333,18 +385,52 @@ function barRoom(ctx, host, width) {
  *   `{fill, stripe, text}` CSS colours, or null for the plain bar.
  * @param {Function} [header.onClick] - Called with the node and the pointer event when the bar
  *   is pressed.
+ * @param {Function} [header.badge] - Called with the node on every draw; answers a mark drawn
+ *   at the bar's right end as `{key, width, draw(ctx, x, y, width, height, tint), onClick(node,
+ *   event, fromRight)}`, or null for none. `key` changes whenever the mark would look different,
+ *   and a press over the mark goes to its `onClick` rather than the bar's, with the press's
+ *   distance from the bar's right end in canvas units.
+ * @param {Function} [header.folded] - Called with the node on every draw; answers true for a
+ *   folded section, false for an open one, or null for a bar that does not fold.
+ * @param {Function} [header.onFold] - Called with the node when the fold arrow is pressed.
  * @returns {object|null} The widget added, or null when there was nowhere to put it.
  */
-export function addSectionHeader(node, { name, title, before, colour, onClick }) {
+export function addSectionHeader(node, { name, title, before, colour, onClick, badge, folded, onFold }) {
   const text = (host) => {
     const value = typeof title === "function" ? title(host) : title;
     return String(value ?? "");
   };
+  let badgeFailed = false;
+  const badgeOf = (host) => {
+    if (typeof badge !== "function") return null;
+    try {
+      const mark = badge(host);
+      return mark && Number(mark.width) > 0 && typeof mark.draw === "function" ? mark : null;
+    } catch (error) {
+      if (!badgeFailed) {
+        badgeFailed = true;
+        console.error(`[${LOG_NAME}] Failed to read ${name}'s mark:`, error);
+      }
+      return null;
+    }
+  };
+  const foldOf = (host) => {
+    if (typeof folded !== "function") return null;
+    try {
+      const answer = folded(host);
+      return answer === true || answer === false ? answer : null;
+    } catch {
+      return null;
+    }
+  };
   const look = (host) => {
     const label = text(host);
     const tint = typeof colour === "function" ? colour(host) : null;
-    const key = [label, tint?.fill ?? "", tint?.stripe ?? "", tint?.text ?? ""].join("\u0000");
-    return { label, tint, key };
+    const mark = badgeOf(host);
+    const fold = foldOf(host);
+    const key = [label, tint?.fill ?? "", tint?.stripe ?? "", tint?.text ?? "", mark?.key ?? "", String(fold)]
+      .join("\u0000");
+    return { label, tint, mark, fold, key };
   };
   const widget = {
     name,
@@ -367,23 +453,55 @@ export function addSectionHeader(node, { name, title, before, colour, onClick })
         const room = barRoom(ctx, shown, width);
         const inset = Math.min(HEADER_INSET, room / 2);
         const bar = Math.max(0, room - inset * 2);
-        const { label, tint, key } = look(shown);
+        const { label, tint, mark, fold, key } = look(shown);
         PAINTED.set(widget, key);
         ctx.save();
         saved = true;
         ctx.globalAlpha = 1.0;
+        const top = y + 1;
+        const tall = Math.max(0, h - 2);
+        const radius = Math.min(HEADER_RADIUS, tall / 2, bar / 2);
+        // The card look: the bar's colour over a light-to-dark sheen, a hairline edge.
+        roundedPath(ctx, inset, top, bar, tall, radius);
         ctx.fillStyle = tint?.fill ?? HEADER_FILL;
-        ctx.fillRect(inset, y, bar, h);
-        let at = inset + 6;
+        ctx.fill();
+        const sheen = ctx.createLinearGradient(0, top, 0, top + tall);
+        sheen.addColorStop(0, "rgba(255, 255, 255, 0.10)");
+        sheen.addColorStop(1, "rgba(0, 0, 0, 0.18)");
+        ctx.fillStyle = sheen;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.10)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        let at = inset + 8;
         if (tint?.stripe) {
+          ctx.save();
+          roundedPath(ctx, inset, top, bar, tall, radius);
+          ctx.clip();
           ctx.fillStyle = tint.stripe;
-          ctx.fillRect(inset, y, Math.min(HEADER_STRIPE, bar), h);
+          ctx.fillRect(inset, top, Math.min(HEADER_STRIPE, bar), tall);
+          ctx.restore();
           at += HEADER_STRIPE;
         }
+        if (fold !== null) {
+          drawChevron(ctx, at + 4, top + tall / 2, !fold, tint?.text ?? HEADER_TEXT);
+          at += 14;
+        }
+        let markRoom = 0;
+        const markWidth = mark ? Math.min(Number(mark.width), bar - 48) : 0;
+        if (markWidth >= 12) {
+          ctx.save();
+          try {
+            mark.draw(ctx, inset + bar - markWidth - 4, y + 3, markWidth, Math.max(0, h - 6), tint);
+          } finally {
+            ctx.restore();
+          }
+          markRoom = markWidth + 8;
+        }
         ctx.fillStyle = tint?.text ?? HEADER_TEXT;
-        ctx.font = "12px sans-serif";
+        ctx.font = "600 12px sans-serif";
         ctx.textBaseline = "middle";
-        ctx.fillText(fitted(ctx, label, Math.max(0, bar - (at - inset) - 6)), at, y + h / 2);
+        ctx.fillText(fitted(ctx, label, Math.max(0, bar - (at - inset) - 6 - markRoom)), at, y + h / 2);
       } catch (error) {
         // Once, not per frame.
         if (!widget.drawFailed) {
@@ -395,12 +513,23 @@ export function addSectionHeader(node, { name, title, before, colour, onClick })
       }
     },
   };
-  if (typeof onClick === "function") {
+  if (typeof onClick === "function" || typeof badge === "function" || typeof onFold === "function") {
     widget.mouse = (event, pos, host) => {
       if (event?.type !== "pointerdown" && event?.type !== "mousedown") return false;
       const shown = liveNode(host ?? node);
+      const mark = badgeOf(shown);
+      const x = Number(pos?.[0]);
+      const right = Number(shown?.size?.[0]) - HEADER_INSET;
+      // The mark sits at the bar's right end, measured from the node's right edge.
+      const onMark = typeof mark?.onClick === "function" && Number.isFinite(x) && Number.isFinite(right)
+        && x >= right - Number(mark.width) - 8;
+      // The fold arrow sits at the bar's left end, past any colour stripe.
+      const onArrow = typeof onFold === "function" && foldOf(shown) !== null && Number.isFinite(x)
+        && x <= HEADER_INSET + HEADER_STRIPE + FOLD_ZONE;
       try {
-        onClick(shown, event);
+        if (onMark) mark.onClick(shown, event, right - x);
+        else if (onArrow) onFold(shown, event);
+        else onClick?.(shown, event);
       } catch (error) {
         console.error(`[${LOG_NAME}] ${name} failed:`, error);
       }

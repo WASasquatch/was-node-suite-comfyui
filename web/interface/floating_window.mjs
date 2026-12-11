@@ -469,6 +469,24 @@ export function createFloatingWindow(options = {}) {
   }
 
   /**
+   * Stand the window beside an area of the page, right of it where there is room, else left.
+   *
+   * @param {{left: number, top: number, right: number}} area - Viewport pixels to stand beside.
+   * @returns {void}
+   */
+  function placeBeside(area) {
+    if (maximized || !area || !Number.isFinite(area.right)) return;
+    const gap = 14;
+    const viewWidth = Math.max(0, window.innerWidth || 0);
+    rect.left = area.right + gap + rect.width <= viewWidth || area.left - gap - rect.width < 0
+      ? area.right + gap
+      : area.left - gap - rect.width;
+    rect.top = area.top;
+    place();
+    remember();
+  }
+
+  /**
    * Store the geometry under the storage key.
    *
    * @returns {void}
@@ -837,6 +855,7 @@ export function createFloatingWindow(options = {}) {
     setTitle,
     setBadge,
     open,
+    placeBeside,
     close,
     toggle,
     isOpen,

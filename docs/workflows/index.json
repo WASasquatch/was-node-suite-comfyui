@@ -515,6 +515,12 @@
       "description": "H3 Ref2VA Patch turns the fl2va transformer into DopeRef from a 2.4 GB patch, rendering a two-picture reference clip beside the DopeRef checkpoint at the same seed."
     },
     {
+      "file": "power-lora-h3-curves.json",
+      "section": "MiniMax H3 video",
+      "title": "Power LoRA Loader on MiniMax H3",
+      "description": "The Turbo 8-step LoRA and a style LoRA trained on the pruned transformer, through ComfyUI's LoRA loaders, through Power LoRA Loader, and through Power LoRA Loader with the style's strength on a curve, with two compare panels."
+    },
+    {
       "file": "affine-minimax-h3-example.json",
       "section": "MiniMax H3 video",
       "title": "Affine texture on H3 image to video",

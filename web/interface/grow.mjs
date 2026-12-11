@@ -95,9 +95,12 @@ function linked(node, name) {
  * @param {object} node - The node to fold.
  * @param {string[][]} groups - Widget names, one array per group, in the order they are drawn.
  * @param {number} minVisible - How many groups are drawn however empty.
+ * @param {Set<string>|null} empty - Values that count as empty.
+ * @param {number|null} decidesAt - Position of the widget deciding whether a group is in use.
+ * @param {Function|null} folded - Answers true for a group, by index, folded to its last widget.
  * @returns {void}
  */
-function fold(node, groups, minVisible, empty, decidesAt) {
+function fold(node, groups, minVisible, empty, decidesAt, folded) {
   const widgets = new Map((node.widgets ?? []).map((widget) => [widget.name, widget]));
   const drawn = drawnGroupCount(
     groups,
@@ -108,10 +111,13 @@ function fold(node, groups, minVisible, empty, decidesAt) {
 
   let changed = false;
   groups.forEach((names, index) => {
-    const hide = index >= drawn;
-    for (const name of names) {
+    const unused = index >= drawn;
+    // A folded group keeps its last widget, its header, and anything wired.
+    const shut = !unused && typeof folded === "function" && folded(node, index) === true;
+    names.forEach((name, place) => {
+      const hide = unused || (shut && place !== names.length - 1 && !linked(node, name));
       if (setWidgetHidden(widgets.get(name), hide)) changed = true;
-    }
+    });
   });
   if (!changed) return;
 
@@ -131,6 +137,8 @@ function fold(node, groups, minVisible, empty, decidesAt) {
  * @param {number} [options.decidesAt] - Position within a group of the one widget that says
  *   whether the group is in use. Every widget in the group votes by default, which is wrong
  *   where a group carries a switch or a number that is never empty.
+ * @param {Function} [options.folded] - Called with the node and a group's index; answers true
+ *   for a group drawn as its last widget alone, as a row folded to its header.
  * @returns {() => void} A function that folds again, for a caller with its own reason to.
  *   Set `node.__was_forced_groups` first to hold that many groups open regardless of content.
  */
@@ -138,11 +146,12 @@ export function growWidgets(node, groups, options = {}) {
   const minVisible = Number.isFinite(options.minVisible) ? options.minVisible : MIN_VISIBLE;
   const empty = options.empty ? new Set(options.empty) : null;
   const decidesAt = Number.isFinite(options.decidesAt) ? options.decidesAt : null;
+  const folded = typeof options.folded === "function" ? options.folded : null;
   const names = new Set(groups.flat());
 
   const refold = () => {
     try {
-      fold(node, groups, minVisible, empty, decidesAt);
+      fold(node, groups, minVisible, empty, decidesAt, folded);
     } catch (error) {
       console.error(`[${LOG_NAME}] Failed to fold ${node?.type}:`, error);
     }
