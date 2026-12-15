@@ -459,12 +459,13 @@ class _Deferred:
 
 
 @contextlib.contextmanager
-def _forward_swapped(module, replacement):
+def _forward_swapped(module, replacement, hooks: bool = True):
     """A module's forward replaced for the length of the block.
 
     Args:
         module: A torch module.
         replacement: The callable run in place of its forward.
+        hooks: Whether the module's forward and pre-forward hooks run around the replacement.
 
     Yields:
         The forward the module had.
@@ -472,9 +473,16 @@ def _forward_swapped(module, replacement):
     had = "forward" in module.__dict__
     stock = module.forward
     module.forward = replacement
+    held = None
+    if not hooks:
+        held = (module._forward_hooks, module._forward_pre_hooks)
+        module._forward_hooks = type(held[0])()
+        module._forward_pre_hooks = type(held[1])()
     try:
         yield stock
     finally:
+        if held is not None:
+            module._forward_hooks, module._forward_pre_hooks = held
         if had:
             module.forward = stock
         else:
@@ -900,7 +908,7 @@ def _streamed(block, stock, size: int, scale_shift, gate):
                 del part
             attend = block.attn if attention is None else attention
             heard = _Deferred()
-            with _forward_swapped(block.attn.out_proj, heard), \
+            with _forward_swapped(block.attn.out_proj, heard, hooks=False), \
                     _forward_swapped(block.attn.qkv_proj, _sliced(block.attn.qkv_proj.forward, slice_size)):
                 mixed = attend(normed, rope_freqs=rope_freqs, transformer_options=transformer_options)
             _measure(transformer_options)

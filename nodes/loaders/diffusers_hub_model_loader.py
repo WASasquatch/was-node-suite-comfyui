@@ -8,7 +8,7 @@ from pathlib import Path
 
 from comfy_api.latest import io
 
-from ...modules import deps, log
+from ...modules import log
 from ...modules.util import sandbox
 
 REQUIRES = "diffusers"
@@ -239,7 +239,7 @@ class DiffusersHubModelLoader(io.ComfyNode):
         import comfy.diffusers_load
         import folder_paths
 
-        from ...modules.model import ModelUnavailable, NETWORK_FEATURE, network_enabled
+        from ...modules.model import ModelUnavailable, NETWORK_FEATURE, fetch_repository, network_enabled
 
         repo_id = (repo_id or "").strip().strip("/")
         if not repo_id:
@@ -250,15 +250,10 @@ class DiffusersHubModelLoader(io.ComfyNode):
         if os.path.isfile(os.path.join(target, "model_index.json")):
             logger.info("%s is on disk at %s, so the hub is not contacted", repo_id, target)
         elif network_enabled():
-            hub = deps.require("huggingface_hub", feature=FEATURE)
-            logger.info("downloading %s into %s", repo_id, target)
-            hub.snapshot_download(
-                repo_id=repo_id,
-                repo_type="model",
-                local_dir=target,
-                revision=commit,
-                token=False,
-                allow_patterns=ALLOW_PATTERNS,
+            fetch_repository(
+                repo_id, target, allow_patterns=ALLOW_PATTERNS, revision=commit,
+                what=f"The diffusers model {repo_id}",
+                advice=f"Put the repository at {target} by hand and run this node again.",
             )
         elif os.path.isdir(target):
             logger.info(

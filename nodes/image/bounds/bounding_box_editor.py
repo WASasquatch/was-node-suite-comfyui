@@ -146,8 +146,8 @@ class BoundingBoxEditor(io.ComfyNode):
                 io.Array.Output(
                     display_name="elements",
                     tooltip=(
-                        "Prompt elements for MOSS-Image Layout Prompt and FLUX 3 Image Layout "
-                        "Prompt, numbered back to front as the preview shows."
+                        "Prompt elements for MOSS-Image Layout Prompt, FLUX 3 Image Layout Prompt and "
+                        "the Ideogram 4 JSON prompt, numbered back to front as the preview shows."
                     ),
                 ),
                 io.Int.Output(

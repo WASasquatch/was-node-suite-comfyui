@@ -40,6 +40,19 @@ HEAD_CHANNELS = 64
 MAX_PERIOD = 10000
 
 
+_vae_attention_function = None
+
+
+def _vae_attention():
+    """ComfyUI's autoencoder attention, taking and answering ``(batch, channels, samples)``."""
+    global _vae_attention_function
+    if _vae_attention_function is None:
+        import comfy.ldm.modules.diffusionmodules.model as autoencoder
+
+        _vae_attention_function = autoencoder.vae_attention()
+    return _vae_attention_function
+
+
 def group_norm(channels: int, eps: float) -> nn.GroupNorm:
     """A group normalisation over :data:`NORM_GROUPS` groups.
 
@@ -253,17 +266,13 @@ class Attention(nn.Module):
         Returns:
             ``(batch, tokens, channels)``.
         """
+        import comfy.ldm.modules.attention as attention
+
         source = x if context is None else context
-        batch = x.shape[0]
         query = self.to_q(x)
         key = self.to_k(source)
         value = self.to_v(source)
-        width = key.shape[-1] // self.heads
-        query = query.view(batch, -1, self.heads, width).transpose(1, 2)
-        key = key.view(batch, -1, self.heads, width).transpose(1, 2)
-        value = value.view(batch, -1, self.heads, width).transpose(1, 2)
-        attended = functional.scaled_dot_product_attention(query, key, value)
-        attended = attended.transpose(1, 2).reshape(batch, -1, self.heads * width)
+        attended = attention.optimized_attention_for_device(query.device)(query, key, value, self.heads)
         return self.to_out[0](attended.to(query.dtype))
 
 
@@ -294,11 +303,10 @@ class SpatialAttention(nn.Module):
         batch, channels, height, width = x.shape
         tokens = x.view(batch, channels, height * width).transpose(1, 2)
         tokens = self.group_norm(tokens.transpose(1, 2)).transpose(1, 2)
-        query = self.to_q(tokens).view(batch, -1, 1, channels).transpose(1, 2)
-        key = self.to_k(tokens).view(batch, -1, 1, channels).transpose(1, 2)
-        value = self.to_v(tokens).view(batch, -1, 1, channels).transpose(1, 2)
-        attended = functional.scaled_dot_product_attention(query, key, value)
-        attended = attended.transpose(1, 2).reshape(batch, -1, channels)
+        query = self.to_q(tokens).transpose(1, 2)
+        key = self.to_k(tokens).transpose(1, 2)
+        value = self.to_v(tokens).transpose(1, 2)
+        attended = _vae_attention()(query, key, value).transpose(1, 2)
         attended = self.to_out[0](attended.to(query.dtype))
         return attended.transpose(-1, -2).reshape(batch, channels, height, width) + x
 

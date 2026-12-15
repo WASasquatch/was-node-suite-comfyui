@@ -10,6 +10,7 @@ import torch
 from torch.nn import functional
 
 from . import matting
+from .parallel import frame_progress
 
 __all__ = ["BACKGROUNDS", "compose", "mattes", "refine", "tidy"]
 
@@ -88,10 +89,12 @@ def refine(
     Raises:
         ArithmeticError: The solve did not settle. The message names the remedy.
     """
+    advance = frame_progress(len(images))
     solved = []
     for frame, one in zip(images, rough):
         band = matting.trimap(one, foreground_threshold, background_threshold, erode)
         solved.append(matting.alpha(frame[..., :3], band).unsqueeze(0))
+        advance()
     return torch.cat(solved, dim=0)
 
 

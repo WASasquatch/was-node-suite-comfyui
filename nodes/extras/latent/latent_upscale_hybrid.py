@@ -17,6 +17,7 @@ from ....modules.image.convolve import (
     gaussian_blur,
     luminance,
 )
+from ....modules.image.parallel import frame_progress
 
 REQUIRES = "extras"
 
@@ -356,6 +357,7 @@ def decode_video_latent_lazy_tiled(
 
         output = None
         weights = None
+        advance = frame_progress(vertical_tiles * horizontal_tiles)
 
         for vv in range(vertical_tiles):
             for hh in range(horizontal_tiles):
@@ -454,6 +456,7 @@ def decode_video_latent_lazy_tiled(
 
                 output[:, :, out_h_start:out_h_end, out_w_start:out_w_end, :] += decoded_for_add * tile_weights
                 weights[:, :, out_h_start:out_h_end, out_w_start:out_w_end, :] += tile_weights
+                advance()
 
         output = output / (weights + 1e-8)
 

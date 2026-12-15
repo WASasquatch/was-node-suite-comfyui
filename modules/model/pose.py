@@ -134,7 +134,7 @@ def _backend(transformers, repo_id: str, class_name: str, device, key: str):
             pretrained, cache_dir=cache_dir, token=False
         )
         model = getattr(transformers, class_name).from_pretrained(
-            pretrained, cache_dir=cache_dir, token=False
+            pretrained, cache_dir=cache_dir, token=False, use_safetensors=True
         )
         return processor, model
 
@@ -143,7 +143,7 @@ def _backend(transformers, repo_id: str, class_name: str, device, key: str):
 
 def _released(transformers, name: str, spec: Spec, device):
     """Build or return the cached backend for one original release."""
-    import torch
+    import comfy.utils
 
     path = published_checkpoint(
         FOLDER,
@@ -170,7 +170,7 @@ def _released(transformers, name: str, spec: Spec, device):
             num_labels=spec.keypoints,
         )
         model = transformers.VitPoseForPoseEstimation(config)
-        stored = torch.load(path, map_location="cpu", weights_only=True)
+        stored =comfy.utils.load_torch_file(path, safe_load=True)
         model.load_state_dict(remap(stored.get("state_dict", stored), spec))
         model.eval()
         return processor, model

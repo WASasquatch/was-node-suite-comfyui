@@ -209,17 +209,18 @@ class PSSRSuperResolution(io.ComfyNode):
         supplied = pssr.dit_state_dict(model)
         context = pssr.conditioning_tensor(positive).detach().to("cpu", copy=True)
         against = pssr.conditioning_tensor(negative).detach().to("cpu", copy=True)
-        pssr.release_comfy_models()
         # Built pipelines are reused while this fingerprint of the weights matches.
         key = pssr.fingerprint(supplied)
         base, draft = pssr.load_pipelines(
-            root, torch.bfloat16, device, k_select=1.5, dit_state=supplied, dit_key=key,
+            root, cls.pick_dtype(device), device, k_select=1.5, dit_state=supplied, dit_key=key,
         )
+        del supplied
+        pssr.make_room(device)
         # The wired conditioning stands in for the pipelines' own prompt encoding.
         with pssr.supplied_conditioning((base, draft), context, against):
             restored = cls.with_a_tile_that_fits(
                 pssr, base, draft, target, seed, window_frames, overlap_frames,
-                tile_size, tile_overlap, detail_strength,
+                tile_size, tile_overlap, detail_strength, device,
             )
         size_report.publish(images, restored, action="restored", requested=target)
         return io.NodeOutput(restored)
@@ -233,6 +234,20 @@ class PSSRSuperResolution(io.ComfyNode):
             return str(comfy.model_management.get_torch_device())
         except Exception:
             return "cuda" if torch.cuda.is_available() else "cpu"
+
+    @staticmethod
+    def pick_dtype(device: str) -> torch.dtype:
+        """The working dtype for ``device``: bfloat16 where it computes in it, else float16, else float32."""
+        try:
+            import comfy.model_management as management
+        except ImportError:
+            return torch.float32
+        target = torch.device(device)
+        if management.should_use_bf16(target):
+            return torch.bfloat16
+        if management.should_use_fp16(target):
+            return torch.float16
+        return torch.float32
 
     @staticmethod
     def resize(frames: torch.Tensor, scale: float, interpolation: str) -> torch.Tensor:
@@ -250,6 +265,7 @@ class PSSRSuperResolution(io.ComfyNode):
         Raises:
             MemoryError: Neither free memory nor a scratch drive has room for the batch.
         """
+        import comfy.utils
         import torch.nn.functional as functional
 
         from ...modules.image import scratch
@@ -268,7 +284,8 @@ class PSSRSuperResolution(io.ComfyNode):
         )
         for index in range(count):
             if lanczos:
-                resized[index] = PSSRSuperResolution.lanczos(frames[index], target_h, target_w)
+                plane = frames[index : index + 1].float().clamp(0, 1).movedim(-1, 1)
+                resized[index] = comfy.utils.lanczos(plane, target_w, target_h)[0].movedim(0, -1)
             else:
                 plane = frames[index : index + 1].permute(0, 3, 1, 2)
                 resized[index] = functional.interpolate(
@@ -277,28 +294,9 @@ class PSSRSuperResolution(io.ComfyNode):
             resized[index].clamp_(0, 1)
         return resized
 
-    @staticmethod
-    def lanczos(frame: torch.Tensor, height: int, width: int) -> torch.Tensor:
-        """Resize one frame with a Lanczos kernel, through PIL.
-
-        Args:
-            frame: ``(height, width, channels)`` in 0 to 1.
-            height: Target height.
-            width: Target width.
-
-        Returns:
-            A float32 ``(height, width, channels)`` frame.
-        """
-        import numpy as np
-        from PIL import Image
-
-        array = (frame.clamp(0, 1) * 255).round().to(torch.uint8).cpu().numpy()
-        resized = Image.fromarray(array).resize((width, height), Image.LANCZOS)
-        return torch.from_numpy(np.asarray(resized, dtype=np.float32) / 255.0)
-
     @classmethod
     def with_a_tile_that_fits(
-        cls, pssr, base, draft, frames, seed, window, overlap, tile, tile_overlap, strength,
+        cls, pssr, base, draft, frames, seed, window, overlap, tile, tile_overlap, strength, device,
     ) -> torch.Tensor:
         """Run at the largest tile the card accepts, halving whenever it refuses.
 
@@ -313,6 +311,7 @@ class PSSRSuperResolution(io.ComfyNode):
             tile: Longest side to try first, or 0 to begin with the whole frame.
             tile_overlap: Pixels shared between neighbouring patches.
             strength: How much of the sharp pass to blend in.
+            device: The device the pipelines run on.
 
         Returns:
             The restored batch.
@@ -334,7 +333,7 @@ class PSSRSuperResolution(io.ComfyNode):
             except torch.OutOfMemoryError:
                 if attempt <= 256:
                     raise
-                pssr.release_comfy_models()
+                pssr.make_room(device)
                 attempt = max(256, (attempt // 2 // 16) * 16)
                 logger.warning(
                     "PS-SR: out of memory, retrying with a %d tile. Tiling averages the "

@@ -307,60 +307,6 @@ def register_interface_routes() -> None:
         register_disabled_nodes()
 
 
-def register_loop_errors() -> None:
-    """Make a failure inside a loop's pass name the node that raised it."""
-    # Imported inside the call and guarded: load_custom_node turns anything escaping
-    # comfy_entrypoint into zero registered nodes.
-    try:
-        from .modules.logic.loop_errors import register
-    except Exception as error:
-        logger.debug("loop error reports are unavailable (%s)", error)
-    else:
-        register()
-
-
-def register_models() -> None:
-    """Teach ComfyUI's model loaders the architectures the pack adds."""
-    # Imported inside the call and guarded: load_custom_node turns anything escaping
-    # comfy_entrypoint into zero registered nodes.
-    try:
-        from .modules.model.kandinsky6 import register
-        register()
-    except Exception as error:
-        logger.warning("Kandinsky 6 checkpoints will not load (%s)", error)
-        logger.debug("%s", traceback.format_exc())
-    try:
-        from .modules.model.fibo2 import register as register_fibo2
-        register_fibo2()
-    except Exception as error:
-        logger.warning("Fibo 2.0 checkpoints will not load (%s)", error)
-        logger.debug("%s", traceback.format_exc())
-    try:
-        from .modules.model.ptd import register as register_ptd
-        register_ptd()
-    except Exception as error:
-        logger.warning("Load Model Patch will not load PTD files (%s)", error)
-        logger.debug("%s", traceback.format_exc())
-    try:
-        from .modules.model.qwen4 import register as register_qwen4
-        register_qwen4()
-    except Exception as error:
-        logger.warning("Qwen4 text encoders will not load (%s)", error)
-        logger.debug("%s", traceback.format_exc())
-
-
-def register_schedulers() -> None:
-    """Add the pack's noise schedules to every scheduler menu."""
-    # Imported inside the call and guarded: load_custom_node turns anything escaping
-    # comfy_entrypoint into zero registered nodes.
-    try:
-        from .modules.sampling.schedules import register
-        register()
-    except Exception as error:
-        logger.warning("shifted_tangent will not appear in scheduler menus (%s)", error)
-        logger.debug("%s", traceback.format_exc())
-
-
 def register_viewer_nodes(config: Mapping, reserved: set[str]) -> None:
     """Register the nodes shipped by installed view extensions, when that group is on.
 
@@ -749,9 +695,6 @@ else:
                 rich=setting(self.config, "logging", "rich", True),
             )
             register_interface_routes()
-            register_loop_errors()
-            register_models()
-            register_schedulers()
             await register_replacements()
 
         async def get_node_list(self) -> list[type[io.ComfyNode]]:

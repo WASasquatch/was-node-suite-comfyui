@@ -36,7 +36,7 @@ class H3PTDPatch(io.ComfyNode):
             category="WAS Suite/Sampling",
             description=(
                 "Make MiniMax H3 generate video and sound in 4 to 8 steps from a PTD file loaded "
-                "with Load Model Patch, on the Ref2VA or fl2va transformer the file was trained "
+                "with Load PTD Patch, on the Ref2VA or fl2va transformer the file was trained "
                 "on. Sample with euler, scheduler simple, cfg 1 and the steps shown, or with this "
                 "node's sigmas. LoRAs still apply."
             ),
@@ -51,8 +51,8 @@ class H3PTDPatch(io.ComfyNode):
                 io.ModelPatch.Input(
                     "model_patch",
                     tooltip=(
-                        "A PTD file from Load Model Patch, kept in ComfyUI/models/model_patches "
-                        "or ComfyUI/models/ptd: bf16 or int8, Ref2VA or fl2va."
+                        "A PTD file from Load PTD Patch, kept in ComfyUI/models/ptd or "
+                        "ComfyUI/models/model_patches: bf16 or int8, Ref2VA or fl2va."
                     ),
                 ),
                 io.Float.Input(
@@ -108,8 +108,8 @@ class H3PTDPatch(io.ComfyNode):
         bank = getattr(model_patch, "model", None)
         if not isinstance(bank, ptd.Bank):
             raise ValueError(
-                "H3 PTD Patch takes a PTD file from Load Model Patch. The model patch connected "
-                "is another kind; pick a PTD file in Load Model Patch.")
+                "H3 PTD Patch takes a PTD file from Load PTD Patch. The model patch connected "
+                "is another kind; load a PTD file with Load PTD Patch.")
         patched, notes = ptd.apply(model, bank, sound_mix, sound_text)
         facts = ptd.describe(bank, sound_mix, sound_text)
         facts["base"] = "; ".join(notes)

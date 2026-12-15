@@ -1,7 +1,8 @@
 """Holding a run still until the browser that queued it resumes it.
 
 ``POST /was/interface/api/pause`` takes ``node_id``, ``action`` (``resume`` or ``cancel``),
-``value`` and the ``client_id`` the run was queued under. ``GET`` lists the waiting nodes.
+``value``, the ``client_id`` the run was queued under and optionally ``workflow``. ``GET``
+lists the waiting nodes.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ import threading
 import time
 
 from .. import log
+from .channel import executing_workflow_id, scoped_key, workflow_param
 
 __all__ = [
     "ROUTE",
@@ -36,7 +38,8 @@ RESUMED = "resumed"
 CANCELLED = "cancelled"
 TIMED_OUT = "timed out"
 
-#: Node id -> what it is waiting for, while it waits. Guarded by ``_lock``.
+#: Node id scoped by the workflow it runs in -> what it is waiting for, while it waits.
+#: Guarded by ``_lock``.
 _holds: dict[str, dict] = {}
 _lock = threading.Lock()
 
@@ -51,22 +54,48 @@ def waiting(client: str) -> list[dict]:
             is left out, and an empty id gets nothing.
 
     Returns:
-        One entry per held node, each ``{"node_id", "message", "kind", "content", "timeout",
-        "waited"}``.
+        One entry per held node, each ``{"node_id", "workflow", "message", "kind", "content",
+        "timeout", "waited"}``, ``workflow`` None for a run queued without one.
     """
     asking = str(client or "").strip()
     if not asking:
         return []
     now = time.monotonic()
     with _lock:
-        current = [(node_id, hold) for node_id, hold in _holds.items() if hold.get("client") == asking]
+        current = [hold for hold in _holds.values() if hold.get("client") == asking]
     return [
-        {"node_id": node_id, "message": hold.get("message", ""),
+        {"node_id": hold["node_id"], "workflow": hold.get("workflow"),
+         "message": hold.get("message", ""),
          "kind": hold.get("kind", "none"), "content": hold.get("content", ""),
          "timeout": hold.get("timeout", 0.0),
          "waited": round(now - hold["started"], 1)}
-        for node_id, hold in current
+        for hold in current
     ]
+
+
+def _find(node_id: str, workflow: str | None, asking: str) -> dict | None:
+    """The hold a release names, with ``_lock`` held by the caller.
+
+    Args:
+        node_id: The held node's id.
+        workflow: The workflow id the request names, or None.
+        asking: The client id of the browser asking.
+
+    Returns:
+        With a workflow, the hold under the node in that workflow, else the one under the bare
+        node id of a run queued without a workflow. Without one, the hold under the bare node
+        id, else the hold of that node id in any workflow, the asking tab's first. None where
+        there is none.
+    """
+    if workflow:
+        return _holds.get(scoped_key(node_id, workflow)) or _holds.get(node_id)
+    hold = _holds.get(node_id)
+    if hold is not None:
+        return hold
+    matches = [hold for hold in _holds.values() if hold["node_id"] == node_id]
+    if len(matches) > 1:
+        matches = [hold for hold in matches if hold.get("client") == asking] or matches[:1]
+    return matches[0] if len(matches) == 1 else None
 
 
 def held_id(unique_id, dynprompt=None) -> str:
@@ -164,25 +193,27 @@ def wait_for_resume(
     """
     import comfy.model_management
 
-    key = str(node_id)
+    shown = str(node_id)
+    workflow = executing_workflow_id()
+    key = scoped_key(shown, workflow)
     client = _queued_client()
     if not client:
         if not timeout:
             raise ValueError(
-                f"Node {key} would hold this run with no time limit, but the run was queued "
+                f"Node {shown} would hold this run with no time limit, but the run was queued "
                 f"without a client id, so no browser tab can resume it. Queue it from the "
                 f"ComfyUI page, send the prompt with the client_id of an open tab, or give "
                 f"the hold a timeout."
             )
         logger.warning(
             "%s is holding a run queued without a client id, so no browser tab can resume "
-            "it; it carries on after %gs", key, timeout,
+            "it; it carries on after %gs", shown, timeout,
         )
     with _lock:
-        _holds[key] = {"started": time.monotonic(), "message": message,
-                       "kind": kind, "content": content, "timeout": timeout,
+        _holds[key] = {"node_id": shown, "workflow": workflow, "started": time.monotonic(),
+                       "message": message, "kind": kind, "content": content, "timeout": timeout,
                        "client": client, "action": None, "value": ""}
-    _announce(key, message, timeout, kind, client)
+    _announce(shown, message, timeout, kind, client)
     told = False
     try:
         while True:
@@ -194,31 +225,31 @@ def wait_for_resume(
                 return RESUMED, ""
             action = hold.get("action")
             if action == CANCELLED:
-                _released(key, CANCELLED, client)
+                _released(shown, CANCELLED, client)
                 told = True
                 raise comfy.model_management.InterruptProcessingException()
             if action == RESUMED:
-                _released(key, RESUMED, client)
+                _released(shown, RESUMED, client)
                 told = True
                 return RESUMED, hold.get("value") or ""
             if timeout and (time.monotonic() - hold["started"]) >= timeout:
-                logger.info("%s waited %.0fs and carried on", key, timeout)
-                _released(key, TIMED_OUT, client)
+                logger.info("%s waited %.0fs and carried on", shown, timeout)
+                _released(shown, TIMED_OUT, client)
                 told = True
                 return TIMED_OUT, ""
             time.sleep(TICK)
     except comfy.model_management.InterruptProcessingException:
-        logger.info("%s was cancelled, so the hold ended and the run stopped", key)
+        logger.info("%s was cancelled, so the hold ended and the run stopped", shown)
         raise
     finally:
         with _lock:
             _holds.pop(key, None)
         # Tells the browser the hold ended, where nothing above already has.
         if not told:
-            _released(key, CANCELLED, client)
+            _released(shown, CANCELLED, client)
 
 
-def release(node_id: str, action: str, value: str = "", client: str = "") -> bool:
+def release(node_id: str, action: str, value: str = "", client: str = "", workflow=None) -> bool:
     """Let a held node carry on.
 
     Args:
@@ -226,6 +257,7 @@ def release(node_id: str, action: str, value: str = "", client: str = "") -> boo
         action: ``"resumed"`` or ``"cancelled"``.
         value: What the user edited, for a node that asked for one.
         client: The ComfyUI client id of the browser asking.
+        workflow: The workflow id the node runs in, or None to find the hold by node id.
 
     Returns:
         True when a node was waiting under that id.
@@ -235,7 +267,7 @@ def release(node_id: str, action: str, value: str = "", client: str = "") -> boo
     """
     asking = str(client or "").strip()
     with _lock:
-        hold = _holds.get(str(node_id))
+        hold = _find(str(node_id), workflow_param(workflow), asking)
         if hold is None:
             return False
         owner = hold.get("client") or ""
@@ -290,9 +322,11 @@ def register_routes() -> bool:
                                          status=400, headers=NO_STORE)
             action = CANCELLED if body.get("action") == "cancel" else RESUMED
             client = str(body.get("client_id") or request.query.get("client_id") or "")
+            workflow = body.get("workflow") or request.query.get("workflow")
             try:
                 released = release(
-                    body.get("node_id", ""), action, str(body.get("value") or ""), client
+                    body.get("node_id", ""), action, str(body.get("value") or ""), client,
+                    workflow,
                 )
             except PermissionError as error:
                 return web.json_response(

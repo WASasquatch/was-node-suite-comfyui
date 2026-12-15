@@ -8,6 +8,7 @@ import torch
 from comfy_api.latest import io
 
 from ...modules.compat.types import FILE_3D, FILE_3D_FBX, FILE_3D_GLB, FILE_3D_GLTF, FILE_3D_OBJ, MODEL_3D
+from ...modules.interface.progress import progress_bar
 from ...modules.mesh import bake as mesh_bake
 from ...modules.mesh import raster
 from ...modules.mesh import unwrap as mesh_unwrap
@@ -18,6 +19,29 @@ LAYOUT_SIDE = 1024
 
 #: Grey of the atlas where no chart lies.
 LAYOUT_BACKGROUND = 0.12
+
+#: Steps the progress bar of each stage, the unwrap and the texture bake, is divided into.
+PROGRESS_STEPS = 100
+
+
+def _stage_progress():
+    """A callable taking the share of a stage done, 0 to 1, that steps a fresh bar and stops a cancelled run."""
+    bar = progress_bar(PROGRESS_STEPS)
+    shown = [0]
+    try:
+        from comfy.model_management import throw_exception_if_processing_interrupted
+    except ImportError:
+        throw_exception_if_processing_interrupted = None
+
+    def advance(fraction: float) -> None:
+        if throw_exception_if_processing_interrupted is not None:
+            throw_exception_if_processing_interrupted()
+        step = int(round(min(max(fraction, 0.0), 1.0) * PROGRESS_STEPS))
+        if step > shown[0]:
+            bar.update(step - shown[0])
+            shown[0] = step
+
+    return advance
 
 
 def _layout(result: mesh_unwrap.Unwrapped, side: int) -> torch.Tensor:
@@ -134,7 +158,8 @@ class MeshUnwrap(io.ComfyNode):
         settings = mesh_unwrap.UnwrapSettings(chart_angle=float(chart_angle), resolution=int(resolution),
                                               padding=int(padding), quality=quality)
         vertices_before = sum(model.parts[index].vertex_count for index in chosen)
-        result = mesh_unwrap.unwrap_parts([model.parts[index] for index in chosen], settings)
+        result = mesh_unwrap.unwrap_parts([model.parts[index] for index in chosen], settings,
+                                          progress=_stage_progress())
         for index, part in zip(chosen, result.parts):
             model.parts[index] = part
 
@@ -147,8 +172,11 @@ class MeshUnwrap(io.ComfyNode):
         carried = ""
         if keep_textures and slots:
             maps = tuple(name for name in mesh_bake.MAPS if name in slots)
+            advance = _stage_progress()
             baked = mesh_bake.bake(new_parts, None, mesh_bake.BakeSettings(
-                resolution=int(resolution), maps=maps, samples=1, padding=max(2, int(padding)), ao_rays=0))
+                resolution=int(resolution), maps=maps, samples=1, padding=max(2, int(padding)), ao_rays=0),
+                progress=advance)
+            advance(1.0)
             for index in chosen:
                 model.parts[index].material = baked.material
             carried = ", ".join(maps)

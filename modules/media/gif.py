@@ -422,9 +422,10 @@ def encode_animation(
         The file's bytes.
     """
     import io as bytes_io
-    from concurrent.futures import ThreadPoolExecutor
 
     import numpy as np
+
+    from ..image.parallel import map_frames
 
     transparent = any(frame.mode == "RGBA" for frame in frames)
     colors = MAX_COLORS - 1 if transparent else MAX_COLORS
@@ -475,11 +476,7 @@ def encode_animation(
         return result
 
     count = workers or max(1, min(len(frames), os.cpu_count() or 1, MAX_WORKERS))
-    if count > 1:
-        with ThreadPoolExecutor(max_workers=count) as pool:
-            reduced = list(pool.map(reduce, frames))
-    else:
-        reduced = [reduce(frame) for frame in frames]
+    reduced = map_frames(reduce, frames, parallel=count > 1, limit=count)
 
     options = {"save_all": True, "append_images": reduced[1:], "duration": int(duration_ms), "loop": int(loop)}
     if transparent:

@@ -438,19 +438,25 @@ def _with_lse(q, k, v, scale):
     return torch.cat(outs, dim=2), torch.cat(lses, dim=2)
 
 
-def routed_attention(q, k, v, routing: Routing):
+def routed_attention(q, k, v, routing: Routing, attend=None):
     """Attention where each sentence is read only by itself and its own video latent.
 
     Args:
         q, k, v: ``[B, H, S, D]``, rope applied.
         routing: Where the rows sit.
+        attend: The ComfyUI attention function for the masked sentence rows, called as
+            ``attend(q, k, v, heads, mask=, skip_reshape=True, skip_output_reshape=True, scale=)``.
+            ``None`` uses ``comfy.ldm.modules.attention.optimized_attention_masked``.
 
     Returns:
         ``[B, S, H * D]``.
     """
     import torch
-    import torch.nn.functional as F
 
+    if attend is None:
+        import comfy.ldm.modules.attention as attention
+
+        attend = attention.optimized_attention_masked
     b, heads, s, d = q.shape
     scale = d ** -0.5
     a0, a1, v0, fr, latents = (routing.head_end, routing.text_end, routing.video_start,
@@ -466,7 +472,7 @@ def routed_attention(q, k, v, routing: Routing):
         if hi > lo:
             out[:, :, lo:hi] = _merged(q[:, :, lo:hi], (before, after), scale)
 
-    rows_of, pad, readable = _tables(routing, s, q.device)
+    rows_of, pad, bias = _tables(routing, s, q.device, q.dtype)
     longest = rows_of.shape[1]
     step = max(1, min(latents, CHUNK_ROWS * HEAD_BUDGET // max(1, heads) // max(1, fr)))
     for first in range(0, latents, step):
@@ -491,27 +497,30 @@ def routed_attention(q, k, v, routing: Routing):
         out[:, :, rows] = own.view(b, heads, n * fr, d).to(q.dtype)
 
     # Sentence rows: one masked call, each reading the shared rows, itself and its own latent.
-    out[:, :, a0:a1] = F.scaled_dot_product_attention(q[:, :, a0:a1], k, v, attn_mask=readable, scale=scale)
+    out[:, :, a0:a1] = attend(q[:, :, a0:a1], k, v, heads, mask=bias, skip_reshape=True,
+                              skip_output_reshape=True, scale=scale)
 
     return out.transpose(1, 2).reshape(b, s, heads * d)
 
 
-def _tables(routing: Routing, tokens: int, device):
-    """Index and mask tables for one routing, made once per device and sequence length.
+def _tables(routing: Routing, tokens: int, device, dtype):
+    """Index and mask tables for one routing, made once per device, dtype and sequence length.
 
     Args:
         routing: Where the rows sit.
         tokens: Rows in the packed sequence.
         device: The device the tables live on.
+        dtype: The score bias dtype.
 
     Returns:
-        ``(rows, pad, readable)``: ``[latents, longest]`` sentence row indices, padding repeating
-        a span's first row; the matching padding mask; and the ``[sentence rows, tokens]`` mask
-        of what each sentence row reads.
+        ``(rows, pad, bias)``: ``[latents, longest]`` sentence row indices, padding repeating
+        a span's first row; the matching padding mask; and the ``[sentence rows, tokens]``
+        additive score bias, 0 where a sentence row reads a key and a quarter of the dtype's
+        lowest value elsewhere.
     """
     import torch
 
-    key = (str(device), int(tokens))
+    key = (str(device), int(tokens), str(dtype))
     held = routing.__dict__.get("_was_tables")
     if held is not None and held[0] == key:
         return held[1]
@@ -528,7 +537,10 @@ def _tables(routing: Routing, tokens: int, device):
         for i, (lo, hi) in enumerate(routing.spans):
             readable[lo - a0:hi - a0, lo:hi] = True
             readable[lo - a0:hi - a0, v0 + i * fr:v0 + (i + 1) * fr] = True
-    tables = (rows, pad, readable)
+        bias = torch.zeros(readable.shape, dtype=dtype, device=device)
+        bias.masked_fill_(~readable, torch.finfo(dtype).min / 4)
+        del readable
+    tables = (rows, pad, bias)
     object.__setattr__(routing, "_was_tables", (key, tables))
     return tables
 
@@ -589,7 +601,7 @@ def attention_override(previous=None):
         q = args[0] if args else None
         if (routing is not None and kwargs.get("skip_reshape") and kwargs.get("mask") is None
                 and getattr(q, "dim", lambda: 0)() == 4 and q.shape[2] == layout.seq_len):
-            return routed_attention(args[0], args[1], args[2], routing)
+            return routed_attention(args[0], args[1], args[2], routing, func)
         if previous is not None:
             return previous(func, *args, **kwargs)
         return func(*args, **kwargs)

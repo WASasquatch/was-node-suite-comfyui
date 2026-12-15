@@ -332,10 +332,12 @@ def load(device: str | None = None) -> Network:
 
 def _build() -> Network:
     """Read the checkpoint and load it into a freshly built network."""
+    import comfy.utils
+
     path = published_checkpoint(
         FOLDER, REPO_ID, FILENAME, feature=FEATURE, what="The pixel difference network"
     )
-    checkpoint = torch.load(path, map_location="cpu", weights_only=True)
+    checkpoint = comfy.utils.load_torch_file(path, safe_load=True)
     # The published file wraps the weights and carries a DataParallel prefix on every key.
     state = checkpoint.get("state_dict", checkpoint)
     network = Network()

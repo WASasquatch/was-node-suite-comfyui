@@ -59,11 +59,7 @@ class UpscaleModelLoader(io.ComfyNode):
 
     @classmethod
     def execute(cls, model_name) -> io.NodeOutput:
-        import comfy.utils
-        import folder_paths
-        from spandrel import ModelLoader
+        from comfy_extras.nodes_upscale_model import UpscaleModelLoader as CoreLoader
 
         model_name = picker.model_name(model_name, ("upscale_models",))
-        model_path = folder_paths.get_full_path_or_raise("upscale_models", model_name)
-        state_dict = comfy.utils.load_torch_file(model_path, safe_load=True)
-        return io.NodeOutput(ModelLoader().load_from_state_dict(state_dict).eval(), model_name)
+        return io.NodeOutput(CoreLoader.execute(model_name).result[0], model_name)

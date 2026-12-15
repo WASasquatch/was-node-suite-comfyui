@@ -355,24 +355,22 @@ def _fetched(repo_id: str, patterns: tuple = DOWNLOAD_FILES) -> str:
     Raises:
         ModelUnavailable: It is not on this machine and ``features.network`` is off.
     """
-    from ..model import ModelUnavailable, model_directories, network_enabled, resolve
+    from ..model import ModelUnavailable, fetch_repository, model_directories, network_enabled, resolve
 
     pretrained, cache_dir = resolve(FOLDER, repo_id, feature=FEATURE)
     if cache_dir is None:
         return pretrained
-    if not network_enabled():
+    roots = model_directories(FOLDER)
+    if not network_enabled() or not roots:
         raise ModelUnavailable(
             f"{repo_id} is not in models/LLM, and features.network is off. Set features.network to "
             f"true in config.yaml to fetch it, or put the folder in models/LLM."
         )
-    hub = deps.require("huggingface_hub")
-    roots = model_directories(FOLDER)
     owner, _, name = repo_id.partition("/")
-    target = os.path.join(str(roots[0]), owner, name) if roots else None
-    logger.info("downloading the embedding model %s", repo_id)
-    return hub.snapshot_download(
-        repo_id, local_dir=target, allow_patterns=list(patterns), token=False,
-    )
+    return str(fetch_repository(
+        repo_id, roots[0] / owner / name, allow_patterns=patterns, what=f"The embedding model {repo_id}",
+        advice=f"Download it from https://huggingface.co/{repo_id} into models/LLM/{owner}/{name} by hand.",
+    ))
 
 
 def _require_safetensors(folder: str, label: str, node: str) -> None:
@@ -423,13 +421,15 @@ def _backend(folder: str, device):
         import torch
 
         transformers = deps.require("transformers", feature=FEATURE)
+        import comfy.model_management as management
+
         target = compute_device(device)
-        if target.type == "cpu":
-            dtype = torch.float32
-        elif target.type == "cuda" and torch.cuda.is_bf16_supported():
+        if management.should_use_bf16(target):
             dtype = torch.bfloat16
-        else:
+        elif management.should_use_fp16(target):
             dtype = torch.float16
+        else:
+            dtype = torch.float32
         tokenizer = transformers.AutoTokenizer.from_pretrained(
             folder, token=False, trust_remote_code=False, local_files_only=True,
         )
@@ -469,7 +469,7 @@ def dense_layers(folder: str) -> list:
     Raises:
         ValueError: A layer's weights are not safetensors, or it names another activation.
     """
-    from safetensors.torch import load_file
+    import comfy.utils
 
     from ..util.sandbox import leaves_folder
 
@@ -497,7 +497,7 @@ def dense_layers(folder: str) -> list:
                 f"The embedding model's {path} layer uses the {activation[:40]} activation, which is "
                 f"not read. Pick another model."
             )
-        tensors = load_file(weights)
+        tensors = comfy.utils.load_torch_file(weights, safe_load=True)
         layers.append((tensors["linear.weight"].float(), tensors.get("linear.bias"), activation))
     _dense[held] = layers
     return layers
@@ -744,7 +744,9 @@ def _llama_cpp():
 
 
 def _open_gguf(path: str, context: int, pooling: str):
-    """A llama.cpp model opened for embeddings."""
+    """A llama.cpp model opened for embeddings, and whether its layers went to the GPU."""
+    from ..model.held import gpu_allowed
+
     llama_cpp = _llama_cpp()
     kinds = {
         "auto": llama_cpp.LLAMA_POOLING_TYPE_UNSPECIFIED,
@@ -752,12 +754,48 @@ def _open_gguf(path: str, context: int, pooling: str):
         "cls": llama_cpp.LLAMA_POOLING_TYPE_CLS,
         "last token": llama_cpp.LLAMA_POOLING_TYPE_LAST,
     }
-    offload = -1 if llama_cpp.llama_supports_gpu_offload() else 0
+    offload = -1 if llama_cpp.llama_supports_gpu_offload() and gpu_allowed() else 0
     return llama_cpp.Llama(
         model_path=path, embedding=True, n_ctx=context, n_batch=context, n_ubatch=context,
         pooling_type=kinds.get(pooling, llama_cpp.LLAMA_POOLING_TYPE_UNSPECIFIED),
         n_gpu_layers=offload, verbose=False,
-    )
+    ), offload != 0
+
+
+class _HeldGGUF:
+    """A GGUF embedding model in the model cache, unloaded by ComfyUI like its own models."""
+
+    def __init__(self, key: tuple, path: str, context: int, pooling: str):
+        from ..model.held import hold
+
+        self.key = key
+        self.llama = None
+        self.held = hold(f"GGUF {os.path.basename(path)}", self.release)
+        self.held.claim(os.path.getsize(path))
+        try:
+            self.llama, offloaded = _open_gguf(path, context, pooling)
+        except Exception:
+            self.held.forget()
+            raise
+        if offloaded:
+            self.held.loaded()
+        else:
+            self.held.forget()
+
+    @property
+    def patcher(self):
+        """The ComfyUI entry while the model is resident, for the model cache to unload."""
+        return self.held.patcher if self.held.alive else None
+
+    def release(self) -> None:
+        """Close the model and drop it from the model cache."""
+        from ..model import forget
+
+        llama, self.llama = self.llama, None
+        forget(self.key)
+        close = getattr(llama, "close", None)
+        if callable(close):
+            close()
 
 
 def _one_vector(result, pooling: str) -> list[float]:
@@ -796,10 +834,14 @@ def _gguf_class():
 
         def llama(self):
             """The opened llama.cpp model, shared through the model cache."""
-            from ..model import cached
+            from ..model import cached, forget
 
             key = ("llm-embedding-gguf", os.path.normcase(self.file), self.context, self.pooling)
-            return cached(key, lambda: _open_gguf(self.file, self.context, self.pooling))
+            held = cached(key, lambda: _HeldGGUF(key, self.file, self.context, self.pooling))
+            if held.llama is None:
+                forget(key)
+                held = cached(key, lambda: _HeldGGUF(key, self.file, self.context, self.pooling))
+            return held.llama
 
         def vectors(self, texts: list[str]) -> list[list[float]]:
             """Embed texts one at a time.

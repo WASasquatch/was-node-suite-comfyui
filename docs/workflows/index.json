@@ -119,6 +119,12 @@
       "description": "One prompt sampled four ways: plain, with Spectrum Forecast, with Adaptive Detail, and with both, each pair compared."
     },
     {
+      "file": "liteca-feature-cache.json",
+      "section": "Image generation and sampling",
+      "title": "LiteCa Feature Cache",
+      "description": "One Qwen-Image prompt sampled twice on the same seed: 50 steps in full, and LiteCa Feature Cache taking 38 of them from its caches, with the two pictures compared."
+    },
+    {
       "file": "fast-samplers-and-savers.json",
       "section": "Image generation and sampling",
       "title": "Fast KSampler and fast savers",
@@ -347,6 +353,18 @@
       "description": "Marigold v2 normals and albedo at 768 and depth at 1280, with the model and VAEs loaded on their own loaders."
     },
     {
+      "file": "minimax-h3-ramp.json",
+      "section": "MiniMax H3 video",
+      "title": "MiniMax H3 per-reference strength with RAMP",
+      "description": "Two picture references through MiniMax H3 Reference To Video, the hero left unchanged and the kaiju turned down to 0.5 with H3 RAMP Reference and H3 Apply RAMP, whose panel lists what each tag found."
+    },
+    {
+      "file": "minimax-h3-ramp-mask.json",
+      "section": "MiniMax H3 video",
+      "title": "MiniMax H3 reference kept to one side with a RAMP mask",
+      "description": "The same two references with the kaiju at strength 0 on the left half of the frame and 1 on the right, so the boy holds the left of the shot and the kaiju takes the right."
+    },
+    {
       "file": "minimax-h3-prompt-timeline.json",
       "section": "MiniMax H3 video",
       "title": "Prompt Timeline video",
@@ -357,6 +375,12 @@
       "section": "MiniMax H3 video",
       "title": "Long video in one pass with context windows",
       "description": "A one minute MiniMax H3 dialogue scene in one pass with no loop: a distilled LoRA draws all eight context windows fast, then the base model finishes them over the same windows, with the opening frame and the voices held."
+    },
+    {
+      "file": "minimax-h3-window-director.json",
+      "section": "MiniMax H3 video",
+      "title": "A long take made one window a run",
+      "description": "A gondola down a Venice canal in three MiniMax H3 context windows, each made by its own run, looked at on the Window Director's panel, approved or made again, then blended into one clip."
     },
     {
       "file": "minimax-h3-haunted-hall.json",
@@ -573,6 +597,12 @@
       "section": "Video editing and restoration",
       "title": "Edit and titles",
       "description": "Three clips joined with transitions, a day to night grade eased in over the last shot, then subtitles, a lower third and timecode, saved with the sound."
+    },
+    {
+      "file": "duration-frames.json",
+      "section": "Video editing and restoration",
+      "title": "Duration and frames",
+      "description": "A song's length turned into a 4n + 1 frame count that never plays shorter than the sound, then that count timed back from an image batch and from the number, as seconds, a clock time and timecode."
     },
     {
       "file": "lower-third-styles.json",

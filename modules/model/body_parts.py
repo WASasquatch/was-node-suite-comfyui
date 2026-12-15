@@ -41,7 +41,7 @@ def load(device: str | None = None):
 
     def build():
         model = transformers.SegformerForSemanticSegmentation.from_pretrained(
-            pretrained, cache_dir=cache_dir, token=False
+            pretrained, cache_dir=cache_dir, token=False, use_safetensors=True
         )
         return None, model
 

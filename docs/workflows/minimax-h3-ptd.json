@@ -73,7 +73,7 @@
     },
     {
       "id": 2,
-      "type": "ModelPatchLoader",
+      "type": "WASLoadPTDPatch",
       "pos": [
         0,
         190
@@ -111,7 +111,7 @@
           "widget_ue_connectable": {},
           "input_ue_unconnectable": {}
         },
-        "Node name for S&R": "ModelPatchLoader",
+        "Node name for S&R": "WASLoadPTDPatch",
         "models": [
           {
             "name": "ptd_h3_4step_int8.safetensors",
@@ -1123,7 +1123,7 @@
     },
     {
       "id": 19,
-      "type": "ModelPatchLoader",
+      "type": "WASLoadPTDPatch",
       "pos": [
         0,
         1290
@@ -1161,7 +1161,7 @@
           "widget_ue_connectable": {},
           "input_ue_unconnectable": {}
         },
-        "Node name for S&R": "ModelPatchLoader",
+        "Node name for S&R": "WASLoadPTDPatch",
         "models": [
           {
             "name": "ptd_h3_ref2va_4step_int8.safetensors",

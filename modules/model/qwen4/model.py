@@ -313,6 +313,31 @@ def _rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor
     return torch.cat((head * cos + turned * sin, rest), dim=-1)
 
 
+def _attend(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
+    """ComfyUI's language model attention over ``(b, heads, t, dim)`` tensors.
+
+    Args:
+        q, k, v: Queries, keys and values with the same head count.
+        mask: Boolean ``(..., t, keys)``, True where a query reads a key, or None to read every key.
+
+    Returns:
+        ``(b, heads, t, dim)``.
+    """
+    import comfy.ldm.modules.attention as attention
+
+    bias = None
+    if mask is not None:
+        bias = torch.zeros(mask.shape, dtype=q.dtype, device=q.device)
+        bias.masked_fill_(~mask, torch.finfo(q.dtype).min / 4)
+    attend = attention.optimized_attention_for_device(q.device, mask=bias is not None, small_input=True)
+    return attend(q, k, v, q.shape[1], mask=bias, skip_reshape=True, skip_output_reshape=True)
+
+
+def _causal(queries: int, keys: int, device) -> torch.Tensor:
+    """Boolean ``(queries, keys)``, True where a query reads a key, the queries being the last positions."""
+    return torch.ones(queries, keys, dtype=torch.bool, device=device).tril_(keys - queries)
+
+
 #: Query rows whose attention mask is built at once on a prompt past the indexer budget.
 INDEXED_ROWS = 1024
 
@@ -427,7 +452,7 @@ class Attention(nn.Module):
         if t > self.budget:
             out = torch.empty_like(q)
             for rows, mask in self.indexer(x, cos, sin):
-                out[:, :, rows] = F.scaled_dot_product_attention(q[:, :, rows], k, v, attn_mask=mask)
+                out[:, :, rows] = _attend(q[:, :, rows], k, v, mask)
         else:
             out = F.scaled_dot_product_attention(q, k, v, is_causal=True)
         out = out.transpose(1, 2).reshape(b, t, -1) * torch.sigmoid(gate)
@@ -451,14 +476,13 @@ class Attention(nn.Module):
             pooled = cache.pooled(self.indexer)
             out = torch.empty_like(q)
             for rows, mask in self.indexer.select(index_q, past, total, pooled):
-                out[:, :, rows] = F.scaled_dot_product_attention(q[:, :, rows], k, v, attn_mask=mask)
+                out[:, :, rows] = _attend(q[:, :, rows], k, v, mask)
         elif past == 0:
             out = F.scaled_dot_product_attention(q, k, v, is_causal=True)
         elif t == 1:
-            out = F.scaled_dot_product_attention(q, k, v)
+            out = _attend(q, k, v)
         else:
-            mask = torch.arange(total, device=x.device)[None] <= torch.arange(past, total, device=x.device)[:, None]
-            out = F.scaled_dot_product_attention(q, k, v, attn_mask=mask)
+            out = _attend(q, k, v, _causal(t, total, x.device))
         out = out.transpose(1, 2).reshape(b, t, -1) * torch.sigmoid(gate)
         return self.o_proj(out)
 

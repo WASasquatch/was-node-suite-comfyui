@@ -9,7 +9,8 @@ from __future__ import annotations
 import io
 import os
 import struct
-from concurrent.futures import ThreadPoolExecutor
+
+from ..image.parallel import map_frames
 
 #: The most frames encoded at once.
 MAX_WORKERS = 8
@@ -92,11 +93,7 @@ def encode(frames, duration_ms: int, lossless: bool = True, quality: int = 80,
         return _frame_chunks(buffer.getvalue())
 
     count = workers or max(1, min(len(frames), os.cpu_count() or 1, MAX_WORKERS))
-    if count > 1:
-        with ThreadPoolExecutor(max_workers=count) as pool:
-            encoded = list(pool.map(still, frames))
-    else:
-        encoded = [still(frame) for frame in frames]
+    encoded = map_frames(still, frames, parallel=count > 1, limit=count)
 
     if exif.startswith(b"Exif\0\0"):
         exif = exif[6:]

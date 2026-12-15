@@ -198,10 +198,9 @@ folder LM Studio downloads models into: the pack reads LM Studio's home pointer 
 `downloadsFolder` value of its `settings.json`, each at most 1 MB, and nothing else LM Studio
 keeps. A folder either names on another machine is not listed.
 
-The pack teaches ComfyUI's Load Model Patch node one more kind of file: a safetensors file whose
-header, read up to 64 MB and never past the file's size, names a Parametric Trajectory
-Distillation release. It loads with `safe_load`, and every other file goes to ComfyUI's own
-loader unchanged.
+Load PTD Patch reads one kind of file: a safetensors file whose header, read up to 64 MB and never
+past the file's size, names a Parametric Trajectory Distillation release. It loads with
+`safe_load`, and refuses every other file.
 
 A text encoder bridge in `models/text_encoder_bridges` names the tokenizer of the encoder it
 answers as. The pack builds that tokenizer only when the name is a tokenizer class defined in a
@@ -294,8 +293,7 @@ over a file the pack ships.
 ### Deleting files
 
 Files are deleted, moved or renamed over in these modules and no others. No folder is removed
-with its contents except a checkpoint's download folder, which the fetch made inside the model
-folder, and the temporary folder the ODT export makes for itself.
+with its contents except a download folder, which the fetch made inside the model folder, and the temporary folder the ODT export makes for itself.
 
 | Module | What it removes |
 |---|---|
@@ -303,6 +301,7 @@ folder, and the temporary folder the ODT export makes for itself.
 | `modules/media/video.py` | The video Write to Video adds a frame to, replaced by the copy holding that frame |
 | `modules/media/temporal_upscale.py` | The files in `temp/` a failed Video Temporal Upscale run was writing |
 | `modules/archive/save.py` | The `.part` file Zip Save writes, renamed over the archive once complete or removed when the write fails, and a leftover `.part` of the same name |
+| `modules/archive/extract.py` | The hidden `.part` file Zip Extract writes each entry into beside its target, renamed over the target once complete or removed when the write fails or the run is cancelled |
 | `modules/latent/h3_clip_file.py` | The `.part` file H3 Save Clip writes, renamed over the clip once complete |
 | `modules/latent/conditioning_stems.py` | The `.part` file Save Conditioning Stem writes in the stem library, renamed over the stem once complete or removed when the write fails |
 | `modules/latent/h3_refmods.py` | The `.part` file MiniMax H3 Save RefMod writes in `models/refmods`, renamed over the RefMod once complete or removed when the write fails. A file of that name the pack did not write is refused before anything is written |
@@ -314,8 +313,9 @@ folder, and the temporary folder the ODT export makes for itself.
 | `modules/image/image_library.py` | Its own vector files in `ComfyUI/user/was-node-suite/image_library`, named by 24 hex digits and `-text.npz` or `-picture.npz`, each replaced through a `.tmp` file beside it, and that `.tmp` file when the write fails |
 | `modules/interface/compare_files.py` | Files it kept for the compare panels in `ComfyUI/user/was-node-suite/compare`, named by 32 hex digits and `.mp4`, `.png`, `.wav` or `.json`, least recently used first once the folder holds more than 2 GB or 2000 of them, and its own `.part` files there older than an hour. A file is kept through a `.part` file renamed over its name |
 | `modules/viewer/parsers/canvas_parser.py` | The `.part` file the Content Viewer writes a picture into, renamed to `input/was_viewer/<md5>.png` once complete |
+| `modules/sampling/h3_window_takes.py` | In a take's folder `output/was_window_director/<take>/`, its own `window_NNN.safetensors`, `window_NNN.webp` and `window_NNN.png` from a window onward when MiniMax H3 Window Director makes an earlier window again, and those with `take.json` and then the folder once empty on Reset or when a resumable context windows run finishes. Each file is written through a `.tmp` file renamed over its name |
 | `nodes/threejs/load_model.py` | The `.partial` file Three Load Model writes for `keep_as`, renamed over the model it keeps in `input/` once complete or removed when the write fails |
-| `modules/model/h3_latent_upscaler.py`, `modules/model/flow_networks.py`, `modules/model/anysplat.py`, `modules/model/steppe_models.py`, `modules/model/unlimited_svg.py` | The download folder a checkpoint lands in, once the checkpoint is moved out of it |
+| `modules/model/__init__.py` | The download folder a checkpoint or a repository lands in, made by the fetch inside the model folder, once its files are moved out of it or the download stops |
 | `modules/llm/storage.py` | In `ComfyUI/user/was-node-suite/llm/indexes/<name>/`, the llama-index files and marker it wrote there, before a save under the same name, and only in a folder carrying its marker. In `ComfyUI/user/was-node-suite/llm/sessions/`, a session's `<name>.json` and the `<name>.<block>.vectors.json` files it lists, while LLM Clear Memory's `confirm` or LLM Chat Session's `reset` is on, or when the chat panel deletes that conversation. A rename moves the same files to the new name and refuses a name already saved. Each file is written through a `.part` file renamed over its name |
 
 Some nodes replace a file of the same name: Zip Extract, Save LUT and the save nodes'

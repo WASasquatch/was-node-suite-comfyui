@@ -11,7 +11,10 @@ import gc
 import json
 import os
 import re
+import shutil
 import struct
+import tempfile
+import threading
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -24,7 +27,11 @@ __all__ = [
     "cached",
     "checkpoint_shapes",
     "compute_device",
+    "download_progress",
+    "fetch_file",
+    "fetch_repository",
     "forget",
+    "load_together",
     "managed",
     "managed_module",
     "model_directories",
@@ -252,15 +259,10 @@ def published_checkpoint(
     if borrowed is not None:
         logger.debug("%s was read from %s", filename, borrowed)
         return str(borrowed)
-    if not network_enabled():
+    if not network_enabled() or not roots:
         raise ModelUnavailable(_missing_file(what, filename, repo_id, roots, feature))
-    from .. import deps
-
-    hub = deps.require("huggingface_hub")
-    return hub.hf_hub_download(
-        repo_id, filename, subfolder=subfolder or None,
-        local_dir=str(roots[0]) if roots else None, token=False,
-    )
+    remote = f"{subfolder}/{filename}" if subfolder else filename
+    return str(fetch_file(repo_id, remote, roots[0], what=what))
 
 
 def published_files(
@@ -304,21 +306,285 @@ def published_files(
             found[filename] = located
     if not wanted:
         return found
-    if not network_enabled():
+    if not network_enabled() or not roots:
         raise ModelUnavailable(_missing_file(what, wanted[0], repo_id, roots, feature))
+    owner, _, name = repo_id.partition("/")
+    into = roots[0] / owner / name
+    for filename in wanted:
+        found[filename] = fetch_file(repo_id, filename, into, what=what)
+    return found
+
+
+#: Seconds between checks for Cancel while a download runs.
+DOWNLOAD_POLL = 0.25
+
+
+class _Transfer:
+    """The bytes one download has written and expects, shared by its progress bars and its waiter.
+
+    Attributes:
+        bars: Every byte-counting progress bar the download opened.
+        cancelled: Set when the run is cancelled; each bar then stops the download it counts.
+        lock: Guards :attr:`bars`, which download threads append to.
+    """
+
+    def __init__(self):
+        self.bars = []
+        self.cancelled = threading.Event()
+        self.lock = threading.Lock()
+
+    def counts(self) -> tuple[int, int]:
+        """``(written, expected)`` bytes across every bar, the expected count 0 while unknown."""
+        with self.lock:
+            bars = list(self.bars)
+        return sum(bar.written for bar in bars), sum(int(bar.total or 0) for bar in bars)
+
+
+def download_progress(hub, transfer: _Transfer):
+    """The ``tqdm_class`` that counts a ``huggingface_hub`` download's bytes into ``transfer``.
+
+    Args:
+        hub: The imported ``huggingface_hub`` module.
+        transfer: Where the bytes are counted, and whose ``cancelled`` stops the download.
+
+    Returns:
+        A subclass of the Hugging Face progress bar. Its ``update`` adds the bytes and raises
+        ``InterruptProcessingException`` once the run is cancelled.
+    """
+
+    class DownloadProgress(hub.utils.tqdm):
+        """A Hugging Face progress bar counting bytes into one transfer and stopping it on Cancel."""
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.written = int(kwargs.get("initial") or 0)
+            self.counted = kwargs.get("unit") == "B"
+            if self.counted:
+                with transfer.lock:
+                    transfer.bars.append(self)
+
+        def update(self, n=1):
+            if self.counted:
+                self.written += int(n or 0)
+                management = _management()
+                # Reads the interrupt flag without clearing it.
+                if management is not None and (
+                    transfer.cancelled.is_set() or management.processing_interrupted()
+                ):
+                    raise management.InterruptProcessingException()
+            return super().update(n)
+
+    return DownloadProgress
+
+
+def _download(work):
+    """Run ``work(transfer)`` on its own thread, stepping a progress bar and answering Cancel.
+
+    Args:
+        work: Callable taking a :class:`_Transfer` and returning the download's result.
+
+    Returns:
+        What ``work`` returned.
+
+    Raises:
+        InterruptProcessingException: The run was cancelled. A download the library cannot
+            stop runs on to its end and is kept whole, never under its final name in part.
+        Exception: Whatever ``work`` raised.
+    """
+    management = _management()
+    transfer = _Transfer()
+    outcome: dict = {}
+
+    def run():
+        try:
+            outcome["value"] = work(transfer)
+        except BaseException as error:
+            outcome["error"] = error
+
+    thread = threading.Thread(target=run, name="WAS-NS download", daemon=True)
+    thread.start()
+    bar = None
+    try:
+        while thread.is_alive():
+            thread.join(DOWNLOAD_POLL)
+            if management is None:
+                continue
+            written, expected = transfer.counts()
+            if expected > 0:
+                if bar is None:
+                    import comfy.utils
+
+                    bar = comfy.utils.ProgressBar(expected)
+                bar.update_absolute(min(written, expected), expected)
+            management.throw_exception_if_processing_interrupted()
+        if management is not None:
+            management.throw_exception_if_processing_interrupted()
+    except BaseException:
+        transfer.cancelled.set()
+        raise
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["value"]
+
+
+def _fetch_failed(what: str, repo_id: str, error: Exception, advice: str) -> ModelUnavailable:
+    """The error for a download that did not complete."""
+    return ModelUnavailable(
+        f"{what} could not be fetched from https://huggingface.co/{repo_id} "
+        f"({type(error).__name__}: {error}). {advice}".rstrip()
+    )
+
+
+def fetch_file(
+    repo_id: str,
+    filename: str,
+    folder,
+    *,
+    saved_as: str | None = None,
+    revision: str | None = None,
+    what: str = "This model",
+    advice: str = "",
+) -> Path:
+    """Download one repository file into a model folder, placed under its final name only once whole.
+
+    Args:
+        repo_id: Hugging Face repository publishing the file.
+        filename: The file's path inside that repository, ``/`` separated.
+        folder: The model folder it is kept in.
+        saved_as: Its path inside ``folder``, ``/`` separated. Defaults to ``filename``.
+        revision: A branch or commit, or ``None`` for the default branch.
+        what: Name for the weights in the error, such as ``"The edge network"``.
+        advice: A sentence the error ends with, saying where to get the file by hand.
+
+    Returns:
+        The file's absolute path.
+
+    Raises:
+        ModelUnavailable: ``features.network`` is off, or the download did not complete.
+        ValueError: ``saved_as`` would leave ``folder``.
+        InterruptProcessingException: The run was cancelled.
+    """
+    from ..util.sandbox import contains, leaves_folder
+
+    folder = Path(folder)
+    saved_as = saved_as or filename
+    reason = leaves_folder(saved_as)
+    if reason is not None:
+        raise ValueError(f"refusing to save {saved_as!r} into the model folder: it {reason}")
+    final = folder / saved_as
+    if not network_enabled():
+        raise ModelUnavailable(
+            f"{what} needs {saved_as} in {folder}, and {NETWORK_FEATURE} is off. {advice}".rstrip()
+        )
     from .. import deps
 
-    hub = deps.require("huggingface_hub")
-    owner, _, name = repo_id.partition("/")
-    into = roots[0] / owner / name if roots else None
-    for filename in wanted:
-        found[filename] = Path(
-            hub.hf_hub_download(
-                repo_id, filename, local_dir=str(into) if into is not None else None,
-                token=False,
+    hub = deps.require("huggingface_hub", feature="features.network")
+    logger.info("fetching %s from %s into %s. This happens once; the file is kept.", saved_as, repo_id, folder)
+
+    def place_file(transfer):
+        folder.mkdir(parents=True, exist_ok=True)
+        if not contains(Path(os.path.realpath(folder)), Path(os.path.realpath(final))):
+            raise ValueError(f"{saved_as!r} resolves outside {folder}")
+        landing = tempfile.mkdtemp(prefix=f".{Path(saved_as).stem}.", suffix=".download", dir=folder)
+        try:
+            fetched = hub.hf_hub_download(
+                repo_id, filename, revision=revision, local_dir=landing, token=False,
+                tqdm_class=download_progress(hub, transfer),
             )
-        )
-    return found
+            final.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(fetched, final)
+        finally:
+            shutil.rmtree(landing, ignore_errors=True)
+        if transfer.cancelled.is_set():
+            logger.info("%s finished downloading after the run was cancelled, and is kept at %s", saved_as, final)
+        return final
+
+    try:
+        placed = _download(place_file)
+    except Exception as error:
+        raise _fetch_failed(what, repo_id, error, advice) from error
+    logger.info("%s is at %s", saved_as, placed)
+    return placed
+
+
+def fetch_repository(
+    repo_id: str,
+    folder,
+    *,
+    allow_patterns: Sequence[str],
+    revision: str | None = None,
+    what: str = "This model",
+    advice: str = "",
+) -> Path:
+    """Download the matching files of one repository into a folder, moved in only once all are whole.
+
+    Args:
+        repo_id: Hugging Face repository to fetch.
+        folder: The folder the repository is kept in. Files already there are replaced by the
+            fetched copies of the same name, and the rest are left.
+        allow_patterns: Glob patterns of the repository paths fetched.
+        revision: A branch or commit, or ``None`` for the default branch.
+        what: Name for the weights in the error.
+        advice: A sentence the error ends with, saying where to get the files by hand.
+
+    Returns:
+        ``folder``.
+
+    Raises:
+        ModelUnavailable: ``features.network`` is off, or the download did not complete.
+        InterruptProcessingException: The run was cancelled.
+    """
+    folder = Path(folder)
+    if not network_enabled():
+        raise ModelUnavailable(f"{what} is not in {folder}, and {NETWORK_FEATURE} is off. {advice}".rstrip())
+    from .. import deps
+
+    hub = deps.require("huggingface_hub", feature="features.network")
+    logger.info("downloading %s into %s", repo_id, folder)
+
+    def place_repository(transfer):
+        folder.parent.mkdir(parents=True, exist_ok=True)
+        landing = Path(tempfile.mkdtemp(prefix=f".{folder.name}.", suffix=".download", dir=folder.parent))
+        try:
+            hub.snapshot_download(
+                repo_id, local_dir=str(landing), allow_patterns=list(allow_patterns),
+                revision=revision, token=False, tqdm_class=download_progress(hub, transfer),
+            )
+            shutil.rmtree(landing / ".cache", ignore_errors=True)
+            if os.path.lexists(folder):
+                _move_into(landing, folder)
+            else:
+                os.replace(landing, folder)
+        finally:
+            shutil.rmtree(landing, ignore_errors=True)
+        if transfer.cancelled.is_set():
+            logger.info("%s finished downloading after the run was cancelled, and is kept at %s", repo_id, folder)
+        return folder
+
+    try:
+        placed = _download(place_repository)
+    except Exception as error:
+        raise _fetch_failed(what, repo_id, error, advice) from error
+    logger.info("%s is at %s", repo_id, placed)
+    return placed
+
+
+def _move_into(landing: Path, folder: Path) -> None:
+    """Move every file a download wrote under ``landing`` to the same place under ``folder``."""
+    from ..util.sandbox import contains
+
+    source = Path(os.path.realpath(landing))
+    target = Path(os.path.realpath(folder))
+    for directory, _, files in os.walk(source):
+        for name in files:
+            found = Path(os.path.realpath(os.path.join(directory, name)))
+            if not contains(source, found):
+                continue
+            destination = target / found.relative_to(source)
+            if not contains(target, Path(os.path.realpath(destination.parent)) / destination.name):
+                continue
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(found, destination)
 
 
 def _published_file(
@@ -681,6 +947,29 @@ def release_models() -> bool:
         logger.warning("the loaded models could not be released: %s", error)
         return False
     return True
+
+
+def load_together(*backends: Backend, memory_required: int = 0):
+    """Make several backends resident at once, so loading one cannot evict another.
+
+    Args:
+        backends: The :class:`Backend` objects one piece of work uses together.
+        memory_required: Bytes of working memory to make room for beside all their weights.
+
+    Returns:
+        The first backend's ``load_device``, where the inputs go.
+    """
+    management = _management()
+    patchers = [patcher for backend in backends for patcher in backend.patchers]
+    if management is None or not patchers:
+        for backend in backends:
+            backend.load()
+        return backends[0].load_device
+    management.load_models_gpu(patchers, memory_required=int(memory_required), force_full_load=True)
+    for backend in backends:
+        if not backend.patchers:
+            backend.load()
+    return backends[0].load_device
 
 
 def offload_device(load_device=None):

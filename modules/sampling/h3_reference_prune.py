@@ -403,7 +403,7 @@ class _Run:
         video: The condition video latents a cached step packs.
         audio: The condition audio latents a cached step packs.
         heads: Attention heads per block.
-        store: Per block, ``[2, heads, rows, head_dim]`` keys and values in system memory, or None.
+        store: Per block, ``[heads, 2, rows, head_dim]`` keys and values in system memory, or None.
         last: The step index of the latest call.
         captured: The step index of the latest full step.
         size: Bytes the store takes once full.
@@ -418,9 +418,25 @@ class _Run:
         self.audio = audio
         self.heads = int(heads)
         self.store: list = [None] * blocks
+        self.pinned: list = []
         self.last = -1
         self.captured = -1
         self.size = size
+
+    def release(self) -> None:
+        """Unpin the store through ComfyUI and drop it."""
+        import comfy.model_management
+
+        for entry in self.pinned:
+            comfy.model_management.unpin_memory(entry)
+        self.pinned = []
+        self.store = [None] * len(self.store)
+
+    def __del__(self):
+        try:
+            self.release()
+        except Exception:
+            pass
 
     @property
     def complete(self) -> bool:
@@ -430,20 +446,21 @@ class _Run:
         """Copies the cached rows of one call's keys and values, each ``(heads, tokens, head_dim)``, to system memory."""
         entry = self.store[layer]
         if entry is None:
-            entry = torch.empty((2, self.heads, self.rows.numel(), k.shape[-1]), dtype=k.dtype)
-            try:
-                entry = entry.pin_memory()
-            except RuntimeError:
-                pass
+            import comfy.model_management
+
+            entry = torch.empty((self.heads, 2, self.rows.numel(), k.shape[-1]), dtype=k.dtype)
+            # Registered in place within ComfyUI's pinned-memory budget, leaving its own pins alone.
+            if comfy.model_management.pin_memory(entry, evict_active=False):
+                self.pinned.append(entry)
             self.store[layer] = entry
         rows = self.rows.to(k.device)
-        entry[0, first:stop].copy_(k.index_select(1, rows))
-        entry[1, first:stop].copy_(v.index_select(1, rows))
+        entry[first:stop, 0].copy_(k.index_select(1, rows))
+        entry[first:stop, 1].copy_(v.index_select(1, rows))
 
     def stored(self, layer: int, first: int, stop: int, device, dtype):
         """The cached keys and values of heads ``first`` to ``stop``, each ``(heads, rows, head_dim)``."""
-        part = self.store[layer][:, first:stop].to(device, non_blocking=True).to(dtype)
-        return part[0], part[1]
+        part = self.store[layer][first:stop].to(device, non_blocking=True).to(dtype)
+        return part[:, 0], part[:, 1]
 
 
 class _CallState(NamedTuple):
@@ -561,9 +578,9 @@ class _CacheBlock:
 
 def _conflict(options: dict) -> str | None:
     """The node whose patch keeps reference rows from being cached, or None."""
-    from . import h3_skip_blocks, h3_sparse_attention
+    from . import h3_ramp, h3_skip_blocks, h3_sparse_attention
 
-    allowed = (_CacheBlock, h3_skip_blocks._Skip)
+    allowed = (_CacheBlock, h3_skip_blocks._Skip, h3_ramp._RampBlock)
     for patch in (options.get("patches_replace") or {}).get("dit", {}).values():
         while patch is not None:
             if not isinstance(patch, allowed):
@@ -637,12 +654,12 @@ def _cache_step(holder: _Holder, model, payload: dict, signature: tuple, timeste
     latents = tuple(id(latent) for latent in payload.get("cond_video_latents") or ())
     key = (signature, tuple(options.get("cond_or_uncond") or ()), span, latents)
     for stale in [name for name, run in holder.runs.items() if run.sigmas is not sigmas]:
-        del holder.runs[stale]
+        holder.runs.pop(stale).release()
     sigma = float(timestep.flatten()[0]) / 1000.0
     index = int((sigmas.float() - sigma).abs().argmin())
     run = holder.runs.get(key)
     if run is not None and index < run.last:
-        del holder.runs[key]
+        holder.runs.pop(key).release()
         run = None
     if run is None:
         full = _layout(payload, signature)
@@ -721,6 +738,8 @@ def _sample_wrapper(holder: _Holder):
         try:
             return executor(*args, **kwargs)
         finally:
+            for run in holder.runs.values():
+                run.release()
             holder.runs.clear()
 
     return wrapper
@@ -809,8 +828,10 @@ def preview_decoder():
 
 def _decode(decoder, part: torch.Tensor, device) -> torch.Tensor:
     """A latent decoded by a preview decoder on ``device``, as ``[frames, H, W, 3]`` float32 in system memory."""
+    import comfy.model_management
+
     device = torch.device(device)
-    dtype = torch.float16 if device.type == "cuda" else torch.float32
+    dtype = torch.float16 if comfy.model_management.should_use_fp16(device) else torch.float32
     decoder.to(device=device, dtype=dtype)
     try:
         with torch.no_grad():

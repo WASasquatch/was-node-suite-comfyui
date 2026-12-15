@@ -5,7 +5,6 @@ Splats come out in the splat frame, the first picture's camera at the origin, in
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +13,7 @@ from . import (
     NETWORK_FEATURE,
     ModelUnavailable,
     checkpoint_shapes,
+    fetch_file,
     managed_module,
     model_directories,
     model_file_path,
@@ -112,48 +112,26 @@ def resolve(name: str) -> Path:
     directories = model_directories(FOLDER)
     source = CHECKPOINTS.get(base)
     if source is not None and network_enabled() and directories:
-        return _fetch(base, source, directories[0])
+        return fetch_file(
+            source[0], source[1], directories[0], saved_as=base,
+            what=f"The AnySplat checkpoint {base}", advice=f"{_by_hand(base)} Then restart ComfyUI.",
+        )
     searched = ", ".join(str(directory) for directory in directories) or "no directory at all"
     where = (f"{_by_hand(base)} Setting {NETWORK_FEATURE}: true in config.yaml fetches it on first use instead."
              if source is not None else f"Put it in ComfyUI/models/{FOLDER}.")
     raise ModelUnavailable(f"The AnySplat checkpoint {name} was not found. {where} Searched: {searched}.")
 
 
-def _fetch(name: str, source: tuple[str, str], target: Path) -> Path:
-    """Download one checkpoint and keep it under ``name`` in ``target``.
-
-    Raises:
-        DependencyError: ``huggingface_hub`` is not importable.
-        ModelUnavailable: The download did not complete.
-    """
-    import shutil
-
-    from .. import deps
-
-    hub = deps.require("huggingface_hub", feature="features.network")
-    repo_id, filename = source
-    logger.info("fetching %s from %s into %s. This happens once; the file is kept.", name, repo_id, target)
-    landing = target / f".{Path(name).stem}.download"
-    try:
-        target.mkdir(parents=True, exist_ok=True)
-        fetched = hub.hf_hub_download(repo_id=repo_id, filename=filename, local_dir=str(landing), token=False)
-        final = target / name
-        os.replace(fetched, final)
-    except Exception as error:
-        raise ModelUnavailable(
-            f"The AnySplat checkpoint {name} could not be fetched from https://huggingface.co/{repo_id} "
-            f"({type(error).__name__}: {error}). {_by_hand(name)} Then restart ComfyUI.") from error
-    finally:
-        shutil.rmtree(landing, ignore_errors=True)
-    logger.info("%s is at %s", name, final)
-    return final
-
-
-def build(path):
+def build(path, device: str | None = None):
     """Build the network and load a checkpoint into it.
 
+    Args:
+        path: The checkpoint.
+        device: Device name it runs on, or ``None`` for ComfyUI's compute device.
+
     Returns:
-        The network in eval mode on the CPU, its transformer in bfloat16 as published.
+        The network in eval mode on the CPU, its transformer in bfloat16 as published on a CUDA
+        device ComfyUI computes in bfloat16 on, all of it float32 elsewhere.
 
     Raises:
         ValueError: The file does not hold AnySplat.
@@ -161,6 +139,7 @@ def build(path):
     import torch
     from safetensors.torch import load_file
 
+    from . import compute_device
     from .anysplat_network import AnySplatNetwork
 
     state = {key.removeprefix("encoder."): value for key, value in load_file(str(path)).items()}
@@ -169,9 +148,19 @@ def build(path):
     with torch.device("meta"):
         network = AnySplatNetwork()
     network.load_state_dict(state, strict=True, assign=True)
-    if not torch.cuda.is_available():
+    target = compute_device(device)
+    if target.type != "cuda" or not _bf16(target):
         network = network.float()
     return network.eval().requires_grad_(False)
+
+
+def _bf16(device) -> bool:
+    """Whether ComfyUI computes in bfloat16 on ``device``."""
+    try:
+        import comfy.model_management
+    except ImportError:
+        return False
+    return bool(comfy.model_management.should_use_bf16(device))
 
 
 def backend(name: str, device: str | None = None):
@@ -182,7 +171,7 @@ def backend(name: str, device: str | None = None):
     """
     path = resolve(name)
     key = ("anysplat", str(path), path.stat().st_mtime_ns)
-    return managed_module(key, lambda: build(path), device=device, name="AnySplat")
+    return managed_module(key, lambda: build(path, device), device=device, name="AnySplat")
 
 
 def prepare(pictures, size: int, framing: str):

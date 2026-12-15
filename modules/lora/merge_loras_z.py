@@ -170,12 +170,28 @@ def parse_weighted_paths(items: List[str]) -> List[Tuple[str, float]]:
     return result
 
 
-def get_device(force_cpu: bool) -> torch.device:
+def get_device(force_cpu: bool, paths=()) -> torch.device:
+    """The device a merge runs on, with room made there for the LoRAs it reads.
+
+    Args:
+        force_cpu: Merge on the CPU whatever ComfyUI computes on.
+        paths: The LoRA files the merge loads.
+
+    Returns:
+        ComfyUI's compute device, or the CPU when forced or when ComfyUI runs on the CPU.
+    """
     if force_cpu:
         return torch.device("cpu")
-    if torch.cuda.is_available():
-        return torch.device("cuda")
-    return torch.device("cpu")
+    try:
+        import comfy.model_management as management
+    except ImportError:
+        return torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
+    device = management.get_torch_device()
+    if device.type != "cpu":
+        # Room for the files at float32, twice over for the merged products.
+        needed = sum(os.path.getsize(path) for path in paths if os.path.isfile(path)) * 4
+        management.free_memory(needed, device)
+    return device
 
 
 def get_dtype(dtype_name: str) -> torch.dtype:

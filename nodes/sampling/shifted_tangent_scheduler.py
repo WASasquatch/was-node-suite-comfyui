@@ -26,8 +26,8 @@ class ShiftedTangentScheduler(io.ComfyNode):
             category="WAS Suite/Sampling",
             description=(
                 "Make the noise schedule of RES4LYF's bong_tangent in the model's own time, so the "
-                "model's flow shift moves where the steps fall. It is also offered as "
-                "shifted_tangent in every KSampler's scheduler menu, at these defaults."
+                "model's flow shift moves where the steps fall. Wire its sigmas into "
+                "SamplerCustom or SamplerCustomAdvanced."
             ),
             inputs=[
                 io.Model.Input("model", tooltip="The model the schedule is read through; MODEL."),

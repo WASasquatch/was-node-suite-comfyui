@@ -13,9 +13,6 @@ REQUIRES = "extras"
 #: Cube size a table with no usable size of its own is resampled to.
 FALLBACK_SIZE = 33
 
-#: Most worker threads the parallel path will start, whatever was asked for.
-MAX_WORKERS = 64
-
 
 class ApplyLUT(io.ComfyNode):
     """Grade images through a colour lookup table."""
@@ -68,8 +65,9 @@ class ApplyLUT(io.ComfyNode):
                 io.Int.Input(
                     "threads", default=0, min=0, max=64, step=1,
                     tooltip=(
-                        "How many worker threads to use. 0 picks one per CPU core, up to the "
-                        "number of frames. Ignored while use_threads is off."
+                        "How many worker threads to use, at most one per CPU core and 16 in "
+                        "all. 0 picks one per CPU core, up to the number of frames. Ignored "
+                        "while use_threads is off or the pictures are on the GPU."
                     ),
                 ),
             ],
@@ -93,14 +91,10 @@ class ApplyLUT(io.ComfyNode):
                 apply.
             MemoryError: Neither free memory nor a scratch drive can hold the result.
         """
-        import os
-        import threading
-        from concurrent.futures import ThreadPoolExecutor, as_completed
-
         import torch
-        from comfy.utils import ProgressBar
 
         from ....modules.image import scratch
+        from ....modules.image.parallel import map_frames
 
         require_input(lut, "Apply LUT", "lut", "table", "Load LUT or LUT Blender")
 
@@ -109,7 +103,6 @@ class ApplyLUT(io.ComfyNode):
         size = lut.size() if lut.size() > 1 else FALLBACK_SIZE
         cube = tables.convert_to_3d(lut, size)
         frames = int(image.shape[0])
-        progress = ProgressBar(frames)
         # A table holding values outside 0 to 1 hands them on, as an input carrying them does.
         held = not dynamic.carries(image[..., :3]) and not dynamic.carries(
             torch.from_numpy(cube.table_3d)
@@ -131,24 +124,11 @@ class ApplyLUT(io.ComfyNode):
             )
         else:
             result = torch.empty(shape, dtype=image.dtype, device=image.device)
-        lock = threading.Lock()
 
         def work(index):
             result[index:index + 1] = grade(image[index:index + 1])
-            with lock:
-                progress.update(1)
 
-        if not use_threads or frames <= 1:
-            for index in range(frames):
-                work(index)
-            return io.NodeOutput(result)
-
-        workers = int(threads) if int(threads) > 0 else min(os.cpu_count() or 1, frames)
-        workers = max(1, min(workers, MAX_WORKERS))
-
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            pending = [pool.submit(work, index) for index in range(frames)]
-            for finished in as_completed(pending):
-                finished.result()
-
+        # A batch on the GPU is graded on this thread, one frame after another.
+        parallel = bool(use_threads) and image.device.type == "cpu"
+        map_frames(work, range(frames), parallel, int(threads) if int(threads) > 0 else None)
         return io.NodeOutput(result)

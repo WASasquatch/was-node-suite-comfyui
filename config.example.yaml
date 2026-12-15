@@ -95,6 +95,8 @@ features:                # optional node groups
                          #           servers
                          #           pip install -r requirements/chroma.txt
   triton:      false     #  1 node:  H3 Stripe Attention, whose GPU kernel Triton compiles.
+                         #           The same install runs H3 Sparse Attention's spark-attn
+                         #           on its triton kernel, with this left off.
                          #           NVIDIA only. Linux has Triton with PyTorch
                          #           pip install -r requirements/triton.txt
 

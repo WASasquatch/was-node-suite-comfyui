@@ -927,7 +927,7 @@
     },
     {
       "id": 11,
-      "type": "ModelPatchLoader",
+      "type": "WASLoadPTDPatch",
       "pos": [
         2460,
         440
@@ -961,7 +961,7 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "ModelPatchLoader",
+        "Node name for S&R": "WASLoadPTDPatch",
         "ue_properties": {
           "widget_ue_connectable": {
             "name": true

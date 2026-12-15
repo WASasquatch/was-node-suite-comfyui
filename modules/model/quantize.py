@@ -230,7 +230,8 @@ def quantize(patcher, menu_name: str, layers: str, protect: float, group_size: i
         qkv: One of :data:`QKV`.
         attention: One of :data:`ATTENTION`.
         scales: One of :data:`SCALES`.
-        progress: Called with ``(done, total)`` after each layer.
+        progress: Called with ``(done, total)`` after each layer is quantized and after each
+            protected layer is refitted.
 
     Returns:
         ``(state_dict, report)``: CPU tensors keyed as the diffusion model names them, and a
@@ -300,7 +301,8 @@ def quantize(patcher, menu_name: str, layers: str, protect: float, group_size: i
 
     errors = {}
     shapes = {}
-    total = len(outputs)
+    refits = int(round(min(1.0, protect) * len(outputs))) if protect > 0 else 0
+    total = len(outputs) + refits
     for done, (out, parts) in enumerate(outputs.items(), 1):
         comfy.model_management.throw_exception_if_processing_interrupted()
         weight = _joined([_weight(patcher, source) for source, _ in parts], parts)
@@ -315,8 +317,8 @@ def quantize(patcher, menu_name: str, layers: str, protect: float, group_size: i
 
     if protect > 0 and errors:
         ranked = sorted(errors, key=lambda out: errors[out][1], reverse=True)
-        count = int(round(min(1.0, protect) * len(ranked)))
-        for out in ranked[:count]:
+        for refitted, out in enumerate(ranked[:refits], 1):
+            comfy.model_management.throw_exception_if_processing_interrupted()
             name = errors[out][0]
             finer = FORMATS[name].finer if name in FORMATS else None
             for key in [k for k in state if k.startswith(f"{out}.") and not k.endswith(".bias")]:
@@ -334,6 +336,8 @@ def quantize(patcher, menu_name: str, layers: str, protect: float, group_size: i
                 errors[out] = (name, error)
             report.protected += 1
             del weight
+            if progress is not None:
+                progress(len(outputs) + refitted, total)
 
     for out, (name, error) in errors.items():
         if name is None:

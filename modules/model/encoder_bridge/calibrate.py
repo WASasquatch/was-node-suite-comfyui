@@ -267,8 +267,7 @@ def _solve_device(width: int):
     if device.type != "cuda" or int(width) > GPU_SOLVE_WIDTH:
         return torch.device("cpu")
     needed = int(width) * int(width) * 8 * SOLVE_COPIES
-    model_management.unload_all_models()
-    model_management.soft_empty_cache()
+    model_management.free_memory(needed + model_management.extra_reserved_memory(), device)
     if model_management.get_free_memory(device) < needed:
         logger.info("bridge calibration: the fit is solved in system memory, the GPU has too little free")
         return torch.device("cpu")

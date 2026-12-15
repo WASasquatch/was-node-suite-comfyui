@@ -13,6 +13,7 @@ from .. import log
 from . import (
     NETWORK_FEATURE,
     ModelUnavailable,
+    fetch_file,
     managed,
     model_directories,
     model_file_path,
@@ -219,7 +220,10 @@ def resolve(name: str) -> Path:
     base = Path(str(name)).name
     directories = model_directories(FOLDER_KEY, FOLDER_LOCATION)
     if network_enabled() and base in FETCHABLE and directories:
-        return _fetch(base, directories[0])
+        return fetch_file(
+            REPO_ID, base, directories[0], what=f"EMA-VFI's {base}",
+            advice=f"Download it from {DOWNLOAD_PAGE} by hand and put it in {directories[0]}, then restart ComfyUI.",
+        )
     searched = ", ".join(str(directory) for directory in directories) or "no directory at all"
     fetchable = base in FETCHABLE
     raise ModelUnavailable(
@@ -234,47 +238,6 @@ def resolve(name: str) -> Path:
     )
 
 
-def _fetch(name: str, target: Path) -> Path:
-    """Download one checkpoint into a model directory.
-
-    Args:
-        name: One of :data:`FETCHABLE`.
-        target: Directory the file lands in, which is the first one searched.
-
-    Returns:
-        The downloaded file.
-
-    Raises:
-        DependencyError: ``huggingface_hub`` is not importable.
-        ModelUnavailable: The download did not complete. The message names what stopped it
-            and the directory to place the file in by hand.
-    """
-    from .. import deps
-
-    # The key is written out here rather than passed as NETWORK_FEATURE so the group a
-    # package belongs to can be read from the call, which is how requirements/ is checked
-    # against the pack without importing it.
-    hub = deps.require("huggingface_hub", feature="features.network")
-    # Said at info: a first run fetches a quarter of a gigabyte.
-    logger.info(
-        "fetching EMA-VFI's %s from %s into %s. This happens once; the file is kept.",
-        name, REPO_ID, target,
-    )
-    try:
-        target.mkdir(parents=True, exist_ok=True)
-        path = hub.hf_hub_download(
-            repo_id=REPO_ID, filename=name, local_dir=str(target), token=False
-        )
-    except Exception as error:
-        raise ModelUnavailable(
-            f"EMA-VFI's {name} could not be fetched from {DOWNLOAD_PAGE} "
-            f"({type(error).__name__}: {error}). Download it from that page by hand and put it "
-            f"in {target}, then restart ComfyUI."
-        ) from error
-    logger.info("EMA-VFI's %s is at %s", name, path)
-    return Path(path)
-
-
 def _build(path: Path, name: str):
     """Build the network and load ``path`` into it.
 
@@ -286,7 +249,7 @@ def _build(path: Path, name: str):
         ``(None, net)``, the shape :func:`~..model.managed` wants. There is no processor; a
         frame pair is prepared by :func:`interpolate` instead.
     """
-    import torch
+    import comfy.utils
 
     from ..vendor.ema_vfi import feature_extractor as extractor
     from ..vendor.ema_vfi import flow_estimation
@@ -297,18 +260,12 @@ def _build(path: Path, name: str):
         extractor.feature_extractor(**backbone_kwargs), **flow_kwargs
     )
 
-    if path.suffix == ".safetensors":
-        from safetensors.torch import load_file
-
-        # Stored as the network wants it: no wrapper prefix, and the resolution-dependent
-        # buffers left out rather than saved at a size they do not belong to.
-        state = load_file(str(path))
-    else:
-        raw = torch.load(path, map_location="cpu", weights_only=True)
+    state = comfy.utils.load_torch_file(str(path), safe_load=True)
+    if path.suffix != ".safetensors":
         # The released pickles were saved from a DataParallel wrapper, so every key is prefixed.
         state = {
             key.replace("module.", "", 1): value
-            for key, value in raw.items()
+            for key, value in state.items()
             if key.startswith("module.") and not any(part in key for part in DERIVED_KEYS)
         }
     net.load_state_dict(state, strict=True)

@@ -51,6 +51,10 @@ MIN_BLOCK = 1 << 14
 #: Layout of the packed cascade files. A file written by another number is ignored.
 CACHE_VERSION = 2
 
+#: Packed cascades held before the least recently used one is dropped: every bundled cascade
+#: on one device.
+PACKED_HELD = 8
+
 #: Rectangles compared against every other in one pass while grouping.
 PAIR_BLOCK = 1 << 12
 
@@ -253,7 +257,9 @@ def detect_first(
             gray.shape[1],
             gray.shape[0],
         )
-        torch.cuda.empty_cache()
+        import comfy.model_management
+
+        comfy.model_management.soft_empty_cache()
         return _sweep(names, gray, torch.device("cpu"), *settings)
 
 
@@ -522,9 +528,9 @@ def _subset_table(subsets, device) -> torch.Tensor:
     return (((words[:, categories >> 5] >> (categories & 31)) & 1) > 0).to(device)
 
 
-@lru_cache(maxsize=None)
+@lru_cache(maxsize=PACKED_HELD)
 def _packed(name: str, device: str) -> "_Packed":
-    """A cascade's tensors on one device, built once per pair."""
+    """A cascade's tensors on one device, the :data:`PACKED_HELD` most recent pairs kept."""
     cached = _read_cache(name, device)
     if cached is not None:
         return cached

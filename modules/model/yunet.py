@@ -8,7 +8,6 @@ pixel boxes.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 
@@ -77,7 +76,7 @@ def load(name: str = WEIGHTS) -> Detector:
 
 def _build() -> YuNet:
     """Read the bundled weights into a freshly built network."""
-    from safetensors.torch import load_file
+    import comfy.utils
 
     path = paths.data_directory() / "models" / WEIGHTS
     if not path.is_file():
@@ -86,7 +85,7 @@ def _build() -> YuNet:
             f"the file ships with it and is not downloaded."
         )
     network = YuNet()
-    network.load_state_dict(load_file(str(path)))
+    network.load_state_dict(comfy.utils.load_torch_file(str(path), safe_load=True))
     network.eval()
     logger.debug("loaded YuNet from %s", path)
     return network

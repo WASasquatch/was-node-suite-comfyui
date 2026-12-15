@@ -50,6 +50,9 @@ HARD_EDGE_DEGREES = 10.0
 #: Most conjugate gradient steps per implicit smoothing iteration.
 IMPLICIT_CG_STEPS = 400
 
+#: Smoothing iterations between checks for a cancelled run.
+CANCEL_EVERY = 8
+
 #: Mean edge lengths a crease line must reach for keep_features to hold it.
 MIN_LINE_EDGES = 4.0
 
@@ -186,7 +189,7 @@ def _umbrella(values: torch.Tensor, rows: torch.Tensor, cols: torch.Tensor) -> t
     return torch.where(has[:, None], mean - values, torch.zeros_like(values))
 
 
-def _implicit(positions, faces, kind, strength: float, iterations: int):
+def _implicit(positions, faces, kind, strength: float, iterations: int, step_done):
     """Backward Euler steps of cotangent flow with held vertices fixed."""
     free = (kind == FREE).to(positions.dtype)[:, None]
     held = 1.0 - free
@@ -194,7 +197,7 @@ def _implicit(positions, faces, kind, strength: float, iterations: int):
     mean_sq = float(topology.edge_lengths(positions, edges).pow(2).mean()) if edges.numel() else 0.0
     step = float(strength) * mean_sq
     current = positions
-    for _ in range(iterations):
+    for done in range(iterations):
         operator = topology.cotangent_laplacian(current, faces, nonnegative=True)
         index = operator.indices()
         on = index[0] == index[1]
@@ -216,10 +219,11 @@ def _implicit(positions, faces, kind, strength: float, iterations: int):
         move = topology.solve_cg(apply, rhs, x0=torch.zeros_like(current), tol=1e-6, max_iter=IMPLICIT_CG_STEPS,
                                  preconditioner=inverse)
         current = current + free * move
+        step_done(done)
     return current
 
 
-def _bilateral(positions, faces, topo, kind, strength: float, iterations: int):
+def _bilateral(positions, faces, topo, kind, strength: float, iterations: int, step_done):
     """Bilateral filtering of face normals, then vertices moved to agree with them."""
     current = positions
     ids, pairs = topo.manifold_face_pairs()
@@ -228,7 +232,7 @@ def _bilateral(positions, faces, topo, kind, strength: float, iterations: int):
     sigma_normal = 0.1 + 0.5 * float(strength)
     movable = (kind != HELD)[:, None].to(current.dtype)
     counts = torch.bincount(faces.reshape(-1), minlength=current.shape[0]).clamp_min(1).to(current.dtype)
-    for _ in range(iterations):
+    for done in range(iterations):
         corners = current[faces]
         centre = corners.mean(1)
         raw = torch.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0], dim=1)
@@ -248,6 +252,7 @@ def _bilateral(positions, faces, topo, kind, strength: float, iterations: int):
                 offset = ((centre - current[faces[:, k]]) * filtered).sum(1, keepdim=True) * filtered
                 move.index_add_(0, faces[:, k], offset)
             current = current + movable * move / counts[:, None]
+        step_done(done)
     return current
 
 
@@ -308,8 +313,15 @@ def _restore_volume(positions, faces, topo, kind, target):
 
 
 def _run(positions, faces, method: str, iterations: int, strength: float, keep_borders: bool,
-         keep_features: bool, keep_volume: bool, feature_angle: float, device):
+         keep_features: bool, keep_volume: bool, feature_angle: float, device, progress=None):
     """Smoothing of welded positions on one device."""
+
+    def step_done(done: int) -> None:
+        if done % CANCEL_EVERY == CANCEL_EVERY - 1:
+            topology.stop_if_cancelled()
+        if progress is not None:
+            progress((done + 1) / iterations)
+
     positions = positions.to(device).double()
     faces = faces.to(device).long()
     topo = topology.edge_topology(faces, positions.shape[0])
@@ -320,28 +332,31 @@ def _run(positions, faces, method: str, iterations: int, strength: float, keep_b
     current = positions
     strength = float(strength)
     if method == "laplacian":
-        for _ in range(iterations):
+        for done in range(iterations):
             current = current + strength * _umbrella(current, rows, cols)
+            step_done(done)
     elif method == "taubin":
         grow = 1.0 / (TAUBIN_PASS_BAND - 1.0 / max(strength, 1e-6))
-        for _ in range(iterations):
+        for done in range(iterations):
             current = current + strength * _umbrella(current, rows, cols)
             current = current + grow * _umbrella(current, rows, cols)
+            step_done(done)
     elif method == "hc":
         movable = (kind != HELD)[:, None]
-        for _ in range(iterations):
+        for done in range(iterations):
             previous = current
             current = previous + strength * _umbrella(previous, rows, cols)
             push = current - (HC_ALPHA * positions + (1.0 - HC_ALPHA) * previous)
             push = torch.where(movable, push, torch.zeros_like(push))
             neighbour = _umbrella(push, rows, cols) + push
             current = current - (HC_BETA * push + (1.0 - HC_BETA) * neighbour)
+            step_done(done)
     elif method == "implicit":
         held = torch.where(kind == LINE, torch.full_like(kind, HELD), kind)
-        current = _implicit(current, faces, held, strength, iterations)
+        current = _implicit(current, faces, held, strength, iterations, step_done)
     elif method == "bilateral":
         held = torch.where(kind == LINE, torch.full_like(kind, HELD), kind)
-        current = _bilateral(current, faces, topo, held, strength, iterations)
+        current = _bilateral(current, faces, topo, held, strength, iterations, step_done)
     else:
         raise ValueError(f"the smoothing method must be one of {', '.join(METHODS)}, not {method!r}")
     if keep_volume:
@@ -361,7 +376,8 @@ def _run(positions, faces, method: str, iterations: int, strength: float, keep_b
 
 def smooth(mesh: TriMesh, method: str = "taubin", iterations: int = 10, strength: float = 0.5,
            keep_borders: bool = True, keep_features: bool = True, keep_volume: bool = False,
-           feature_angle: float = 45.0, device: torch.device | str | None = None) -> tuple[TriMesh, dict]:
+           feature_angle: float = 45.0, device: torch.device | str | None = None,
+           progress=None) -> tuple[TriMesh, dict]:
     """Smooth a surface, keeping its seams closed.
 
     Args:
@@ -375,6 +391,7 @@ def smooth(mesh: TriMesh, method: str = "taubin", iterations: int = 10, strength
         keep_volume: Restore the volume of each closed piece afterwards.
         feature_angle: Dihedral angle in degrees from which an edge is a crease.
         device: Device to run on; None means the mesh compute device.
+        progress: Called with the share of iterations done, 0 to 1, after each one, or None.
 
     Returns:
         ``(mesh, stats)``: the mesh with new positions and normals, tangents turned to match,
@@ -395,7 +412,7 @@ def smooth(mesh: TriMesh, method: str = "taubin", iterations: int = 10, strength
     sound = (faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 2] != faces[:, 0])
     positions, stats = mesh_device.with_cpu_fallback(
         lambda on: _run(welded, faces[sound], method, iterations, float(strength), bool(keep_borders),
-                        bool(keep_features), bool(keep_volume), float(feature_angle), on),
+                        bool(keep_features), bool(keep_volume), float(feature_angle), on, progress),
         device, label="Mesh Smooth")
     vertices = positions[remap].float()
     attributes = dict(mesh.attributes)

@@ -18,6 +18,7 @@ from . import (
     NETWORK_FEATURE,
     ModelUnavailable,
     checkpoint_shapes,
+    fetch_file,
     managed_module,
     model_directories,
     model_file_path,
@@ -203,6 +204,30 @@ class LoadedSVGModel:
     tokenizer: object
     name: str
     config: UnlimitedSVGConfig
+
+
+def _score_bias(mask, dtype):
+    """The additive score bias of a boolean mask: 0 where True, a quarter of the dtype's lowest value elsewhere."""
+    import torch
+
+    bias = torch.zeros(mask.shape, dtype=dtype, device=mask.device)
+    return bias.masked_fill_(~mask, torch.finfo(dtype).min / 4)
+
+
+def _attend(q, k, v, bias=None):
+    """ComfyUI's language model attention over ``[1, heads, tokens, dim]`` tensors.
+
+    Args:
+        q, k, v: Queries, keys and values.
+        bias: Additive ``[..., tokens, keys]`` score bias from :func:`_score_bias`, or None.
+
+    Returns:
+        ``[1, heads, tokens, dim]``.
+    """
+    import comfy.ldm.modules.attention as attention
+
+    attend = attention.optimized_attention_for_device(q.device, mask=bias is not None, small_input=True)
+    return attend(q, k, v, q.shape[1], mask=bias, skip_reshape=True, skip_output_reshape=True)
 
 
 def _torch_modules():
@@ -423,14 +448,12 @@ def _torch_modules():
             x = self.embed_tokens(token)[None]
             cos, sin = self.rope(cache.length, x.device, x.dtype)
             cos, sin = cos.index_select(0, position), sin.index_select(0, position)
-            mask = (cache.positions[:span] <= position).view(1, 1, 1, span) if masked else None
+            mask = _score_bias((cache.positions[:span] <= position).view(1, 1, 1, span), x.dtype) if masked else None
             for index, layer in enumerate(self.layers):
                 q, k, v = layer.attn.project(layer.input_layernorm(x), cos, sin)
                 cache.keys[index].index_copy_(2, position, k)
                 cache.values[index].index_copy_(2, position, v)
-                attended = F.scaled_dot_product_attention(
-                    q, cache.keys[index][:, :, :span], cache.values[index][:, :, :span], attn_mask=mask
-                )
+                attended = _attend(q, cache.keys[index][:, :, :span], cache.values[index][:, :, :span], mask)
                 x = layer.feed(x + layer.attn.out(attended))
             return self.lm_head(self.norm(x))[:, -1].float()
 
@@ -550,32 +573,12 @@ def _fetch(remote: str, target: Path, local: str) -> Path:
     """Download one file of the release into ``target`` under the name ``local``.
 
     Raises:
-        DependencyError: ``huggingface_hub`` is not importable.
         ModelUnavailable: The download did not complete.
     """
-    import shutil
-
-    from .. import deps
-
-    hub = deps.require("huggingface_hub", feature="features.network")
-    logger.info("fetching %s from %s into %s. This happens once; the file is kept.", remote, REPOSITORY, target)
-    landing = target / f".{Path(local).stem}.download"
-    try:
-        target.mkdir(parents=True, exist_ok=True)
-        fetched = hub.hf_hub_download(
-            repo_id=REPOSITORY, filename=remote, revision=REVISION, local_dir=str(landing), token=False
-        )
-        final = target / local
-        os.replace(fetched, final)
-    except Exception as error:
-        raise ModelUnavailable(
-            f"{remote} could not be fetched from https://huggingface.co/{REPOSITORY} "
-            f"({type(error).__name__}: {error}). {_by_hand()} Then press R on the canvas."
-        ) from error
-    finally:
-        shutil.rmtree(landing, ignore_errors=True)
-    logger.info("%s is at %s", local, final)
-    return final
+    return fetch_file(
+        REPOSITORY, remote, target, saved_as=local, revision=REVISION, what=remote,
+        advice=f"{_by_hand()} Then press R on the canvas.",
+    )
 
 
 def _dtype(name: str, device=None):

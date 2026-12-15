@@ -98,11 +98,13 @@ def load(device: str | None = None) -> Network:
 
 def _build() -> Network:
     """Read the checkpoint and load it into a freshly built network."""
+    import comfy.utils
+
     path = published_checkpoint(
         FOLDER, REPO_ID, FILENAME, feature=FEATURE, what="The edge network"
     )
     network = Network()
-    network.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+    network.load_state_dict(comfy.utils.load_torch_file(path, safe_load=True))
     return network.float().eval()
 
 

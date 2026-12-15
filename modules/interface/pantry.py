@@ -7,6 +7,8 @@ terminology's words on ``term``, or the words matching ``search``. One answer ho
 
 from __future__ import annotations
 
+import asyncio
+
 from .. import log
 from ..prompt import nsp
 from .channel import NO_STORE
@@ -40,6 +42,9 @@ MAX_SEARCH_CHARS = 64
 
 #: Matches counted at all. Past this the answer says it was truncated and counts this many.
 MATCH_CEILING = 10_000
+
+#: Requests reading the pantry at once.
+WORKERS = 2
 
 _registered = False
 
@@ -167,18 +172,21 @@ def register_routes() -> bool:
         from aiohttp import web
         from server import PromptServer
 
+        gate = asyncio.Semaphore(WORKERS)
+
         @PromptServer.instance.routes.get(ROUTE)
         async def get_nsp_pantry(request):
             search = request.query.get("search")
             term = request.query.get("term")
             start = _int(request.query.get("start"), 0)
             limit = _int(request.query.get("limit"), MAX_ROWS)
-            if search:
-                payload = search_payload(search, start=start, limit=limit)
-            elif term:
-                payload = term_payload(term, start=start, limit=limit)
-            else:
-                payload = listing_payload()
+            async with gate:
+                if search:
+                    payload = await asyncio.to_thread(search_payload, search, start=start, limit=limit)
+                elif term:
+                    payload = await asyncio.to_thread(term_payload, term, start=start, limit=limit)
+                else:
+                    payload = await asyncio.to_thread(listing_payload)
             return web.json_response(payload, headers=NO_STORE)
 
     except Exception as error:

@@ -1,0 +1,752 @@
+{
+  "id": "fb92c030-baa8-4f0b-9140-ead1ec57e304",
+  "revision": 0,
+  "last_node_id": 10,
+  "last_link_id": 9,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadAudio",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        270,
+        136
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "LoadAudio",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "audio": true,
+            "audioUI": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "COMBO",
+          "widget": {
+            "name": "audio"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "audioUI",
+          "name": "audioUI",
+          "type": "AUDIO_UI",
+          "widget": {
+            "name": "audioUI"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "AUDIO",
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "widgets_values": [
+        "WAS[AP] - A Wizard Walks Time.mp3",
+        ""
+      ],
+      "widgets_values_named": {
+        "audio": "WAS[AP] - A Wizard Walks Time.mp3",
+        "upload": ""
+      }
+    },
+    {
+      "id": 2,
+      "type": "WASDurationToFrames",
+      "pos": [
+        350,
+        0
+      ],
+      "size": [
+        390,
+        354
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASDurationToFrames",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "seconds": true,
+            "fps": true,
+            "frame_rule": true,
+            "rounding": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "seconds",
+          "name": "seconds",
+          "type": "FLOAT",
+          "widget": {
+            "name": "seconds"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "frame_rule",
+          "name": "frame_rule",
+          "type": "COMBO",
+          "widget": {
+            "name": "frame_rule"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "rounding",
+          "name": "rounding",
+          "type": "COMBO",
+          "widget": {
+            "name": "rounding"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "length_from",
+          "name": "length_from",
+          "shape": 7,
+          "type": "AUDIO,VIDEO",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "frames",
+          "name": "frames",
+          "type": "INT",
+          "links": [
+            2,
+            4
+          ]
+        },
+        {
+          "localized_name": "seconds",
+          "name": "seconds",
+          "type": "FLOAT",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "widgets_values": [
+        5,
+        24,
+        "4n+1",
+        "up"
+      ],
+      "widgets_values_named": {
+        "seconds": 5,
+        "fps": 24,
+        "frame_rule": "4n+1",
+        "rounding": "up"
+      }
+    },
+    {
+      "id": 3,
+      "type": "EmptyImage",
+      "pos": [
+        820,
+        0
+      ],
+      "size": [
+        270,
+        130
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "EmptyImage",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "width": true,
+            "height": true,
+            "batch_size": true,
+            "color": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "batch_size",
+          "name": "batch_size",
+          "type": "INT",
+          "widget": {
+            "name": "batch_size"
+          },
+          "link": 2
+        },
+        {
+          "localized_name": "color",
+          "name": "color",
+          "type": "INT",
+          "widget": {
+            "name": "color"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "widgets_values": [
+        64,
+        64,
+        1,
+        0
+      ],
+      "widgets_values_named": {
+        "width": 64,
+        "height": 64,
+        "batch_size": 1,
+        "color": 0
+      }
+    },
+    {
+      "id": 4,
+      "type": "WASFramesToDuration",
+      "pos": [
+        1170,
+        0
+      ],
+      "size": [
+        390,
+        346
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASFramesToDuration",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "frames": true,
+            "fps": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "frames",
+          "name": "frames",
+          "type": "INT",
+          "widget": {
+            "name": "frames"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "images",
+          "name": "images",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "seconds",
+          "name": "seconds",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "localized_name": "milliseconds",
+          "name": "milliseconds",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "localized_name": "clock",
+          "name": "clock",
+          "type": "STRING",
+          "links": [
+            6
+          ]
+        },
+        {
+          "localized_name": "timecode",
+          "name": "timecode",
+          "type": "STRING",
+          "links": [
+            7
+          ]
+        }
+      ],
+      "widgets_values": [
+        121,
+        24
+      ],
+      "widgets_values_named": {
+        "frames": 121,
+        "fps": 24
+      }
+    },
+    {
+      "id": 5,
+      "type": "WASFramesToDuration",
+      "pos": [
+        1170,
+        466
+      ],
+      "size": [
+        390,
+        346
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASFramesToDuration",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "frames": true,
+            "fps": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "frames",
+          "name": "frames",
+          "type": "INT",
+          "widget": {
+            "name": "frames"
+          },
+          "link": 4
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "images",
+          "name": "images",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "seconds",
+          "name": "seconds",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "localized_name": "milliseconds",
+          "name": "milliseconds",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "localized_name": "clock",
+          "name": "clock",
+          "type": "STRING",
+          "links": [
+            8
+          ]
+        },
+        {
+          "localized_name": "timecode",
+          "name": "timecode",
+          "type": "STRING",
+          "links": [
+            9
+          ]
+        }
+      ],
+      "widgets_values": [
+        121,
+        24
+      ],
+      "widgets_values_named": {
+        "frames": 121,
+        "fps": 24
+      }
+    },
+    {
+      "id": 6,
+      "type": "PreviewAny",
+      "pos": [
+        820,
+        250
+      ],
+      "size": [
+        210,
+        122
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PreviewAny",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "source",
+          "name": "source",
+          "type": "*",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "STRING",
+          "name": "STRING",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 7,
+      "type": "PreviewAny",
+      "pos": [
+        1640,
+        0
+      ],
+      "size": [
+        210,
+        122
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PreviewAny",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "source",
+          "name": "source",
+          "type": "*",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "STRING",
+          "name": "STRING",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 8,
+      "type": "PreviewAny",
+      "pos": [
+        1640,
+        242
+      ],
+      "size": [
+        210,
+        122
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PreviewAny",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "source",
+          "name": "source",
+          "type": "*",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "STRING",
+          "name": "STRING",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 9,
+      "type": "PreviewAny",
+      "pos": [
+        1640,
+        484
+      ],
+      "size": [
+        210,
+        122
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PreviewAny",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "source",
+          "name": "source",
+          "type": "*",
+          "link": 8
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "STRING",
+          "name": "STRING",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 10,
+      "type": "PreviewAny",
+      "pos": [
+        1640,
+        726
+      ],
+      "size": [
+        210,
+        122
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PreviewAny",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "source",
+          "name": "source",
+          "type": "*",
+          "link": 9
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "STRING",
+          "name": "STRING",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      4,
+      "AUDIO"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      2,
+      "INT"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      2,
+      "IMAGE"
+    ],
+    [
+      4,
+      2,
+      0,
+      5,
+      0,
+      "INT"
+    ],
+    [
+      5,
+      2,
+      1,
+      6,
+      0,
+      "FLOAT"
+    ],
+    [
+      6,
+      4,
+      2,
+      7,
+      0,
+      "STRING"
+    ],
+    [
+      7,
+      4,
+      3,
+      8,
+      0,
+      "STRING"
+    ],
+    [
+      8,
+      5,
+      2,
+      9,
+      0,
+      "STRING"
+    ],
+    [
+      9,
+      5,
+      3,
+      10,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "A sound's length as frames, and those frames timed back, at 24 fps",
+      "bounding": [
+        -40,
+        -120,
+        1930,
+        1038
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ue_links": [],
+    "links_added_by_ue": [],
+    "ds": {
+      "scale": 1.0248700000000006,
+      "offset": [
+        20.830815968983757,
+        237.12341746709654
+      ]
+    }
+  },
+  "version": 0.4
+}

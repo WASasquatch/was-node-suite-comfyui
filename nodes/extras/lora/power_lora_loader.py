@@ -867,6 +867,7 @@ class PowerLoraLoader(io.ComfyNode):
         import comfy.lora_convert
 
         from ....modules.lora import fit, h3, runtime
+        from ....modules.model.fibo2 import model as fibo2
 
         first = timeline.first()
         unet_keys = comfy.lora.model_lora_keys_unet(model.model, {})
@@ -881,6 +882,8 @@ class PowerLoraLoader(io.ComfyNode):
                 maps.append({**unet_keys, **extra})
                 for note in notes:
                     logger.info(note)
+        elif fibo2.is_fibo2(model):
+            maps = [{**unet_keys, **fibo2.lora_key_map(model)}] * len(converted)
         loaded = [comfy.lora.load_lora(state, key_map, log_missing=False) for state, key_map in zip(converted, maps)]
         merged, factors, running, dropped, counts = runtime.plan_parts(model, loaded, timeline, apply_mode, rules)
 

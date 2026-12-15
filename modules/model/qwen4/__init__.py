@@ -1,19 +1,17 @@
-"""Qwen4 MoE as a ComfyUI text encoder: Load CLIP opens a Qwen4 file, its n-gram table read in place.
+"""Qwen4 MoE as a ComfyUI text encoder, its n-gram table read in place.
 
-:func:`register` hooks core's text encoder loader. ``model`` holds the network, ``ngram`` the table.
+:func:`load_file` builds a CLIP from a file. ``model`` holds the network, ``ngram`` the table.
 """
 
 from __future__ import annotations
 
-import functools
-import inspect
 import numbers
 
 import torch
 
 from ... import log
 
-__all__ = ["NAME", "is_qwen4", "register"]
+__all__ = ["FOLDER", "NAME", "is_qwen4", "is_qwen4_file", "load", "load_file", "offered"]
 
 logger = log.get_logger("model.qwen4")
 
@@ -23,11 +21,13 @@ NAME = "qwen4"
 _PREFIX = "model.language_model."
 _VISUAL = "model.visual."
 _TABLE =".ple.ple_embedding.ngram_embedding.shard_"
-_MARK = "_was_qwen4"
+
+#: The folder the encoder files are listed from.
+FOLDER = "text_encoders"
 
 
 def is_qwen4(sd: dict) -> bool:
-    """Whether a text encoder state dict holds a Qwen4 MoE language model."""
+    """Whether a text encoder state dict, or the set of its keys, holds a Qwen4 MoE language model."""
     for prefix in (_PREFIX, "model."):
         if f"{prefix}layers.0.attn_hyper_connection.hc_norm.weight" in sd and f"{prefix}layers.0.mlp.gate.weight" in sd:
             return True
@@ -242,28 +242,59 @@ def load(sd: dict, embedding_directory=None, model_options=None, disable_dynamic
                          model_options=dict(model_options or {}), disable_dynamic=disable_dynamic)
 
 
-def register() -> None:
-    """Teach core's text encoder loader Qwen4 MoE, so Load CLIP opens a Qwen4 file."""
-    import comfy.sd
+def is_qwen4_file(path: str) -> bool:
+    """Whether a ``.safetensors`` file holds a Qwen4 MoE language model, read from its header. Never raises."""
+    try:
+        from safetensors import safe_open
 
-    current = comfy.sd.load_text_encoder_state_dicts
-    if getattr(current, _MARK, False):
-        return
-    signature = inspect.signature(current)
+        with safe_open(str(path), framework="pt") as handle:
+            return is_qwen4(set(handle.keys()))
+    except Exception as error:
+        logger.debug("%s is not read as Qwen4 (%s)", path, error)
+        return False
 
-    @functools.wraps(current)
-    def load_text_encoder_state_dicts(*args, **kwargs):
-        try:
-            bound = signature.bind(*args, **kwargs)
-        except TypeError:
-            return current(*args, **kwargs)
-        bound.apply_defaults()
-        given = bound.arguments
-        state_dicts = given.get("state_dicts") or []
-        if len(state_dicts) == 1 and is_qwen4(state_dicts[0]):
-            return load(state_dicts[0], given.get("embedding_directory"), given.get("model_options"),
-                        bool(given.get("disable_dynamic", False)), given.get("tokenizer_data"))
-        return current(*args, **kwargs)
 
-    setattr(load_text_encoder_state_dicts, _MARK, True)
-    comfy.sd.load_text_encoder_state_dicts = load_text_encoder_state_dicts
+def offered() -> tuple[list[str], str | None]:
+    """The files in ComfyUI's text_encoders folders, and the one most likely to be Qwen4."""
+    import folder_paths
+
+    files = list(folder_paths.get_filename_list(FOLDER))
+    likely = [name for name in files if "qwen4" in name.lower().replace("_", "").replace("-", "")]
+    return files, (likely[0] if likely else None)
+
+
+def load_file(path: str, device: str = "default"):
+    """A ComfyUI CLIP for a Qwen4 file.
+
+    Args:
+        path: The ``.safetensors`` file, plain or carrying packed tensors beside the encoder.
+        device: ``default`` = ComfyUI's choice; ``cpu`` = loaded and run on the CPU.
+
+    Returns:
+        The CLIP.
+
+    Raises:
+        ValueError: The file holds no Qwen4 MoE language model.
+    """
+    import os
+
+    import comfy.utils
+    import folder_paths
+
+    state, metadata = comfy.utils.load_torch_file(path, safe_load=True, return_metadata=True)
+    if not is_qwen4(state):
+        raise ValueError(
+            f"{os.path.basename(path)} holds no Qwen4 MoE language model. Pick a Qwen4 file such as "
+            "qwen4_35b_a3b_w4a8_gptq.safetensors, or load this one with Load CLIP."
+        )
+    options = {}
+    if device == "cpu":
+        options = {"load_device": torch.device("cpu"), "offload_device": torch.device("cpu")}
+    tokenizer = {name: value for name, value in (metadata or {}).items() if name.endswith("_tokenizer_json")}
+    clip = load(state, folder_paths.get_folder_paths("embeddings"), options, tokenizer_data=tokenizer)
+    clip.patcher.cached_patcher_init = (_patcher_of, (path, device))
+    return clip
+
+
+def _patcher_of(path: str, device: str):
+    return load_file(path, device).patcher

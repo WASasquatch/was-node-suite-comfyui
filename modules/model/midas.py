@@ -26,6 +26,9 @@ MODELS = {
     "DPT_Small": ("Intel/dpt-swinv2-tiny-256", ("checkpoints/midas_v21_small_256.pt",)),
 }
 
+#: Repositories of :data:`MODELS` publishing ``model.safetensors``, which are read from nothing else.
+SAFETENSORS = frozenset({"Intel/dpt-large", "Intel/dpt-swinv2-tiny-256"})
+
 
 def load(midas_model: str = "DPT_Large", device: str | None = None):
     """Load a depth-estimation image processor and model.
@@ -56,7 +59,8 @@ def load(midas_model: str = "DPT_Large", device: str | None = None):
             pretrained, cache_dir=cache_dir, token=False
         )
         model = transformers.AutoModelForDepthEstimation.from_pretrained(
-            pretrained, cache_dir=cache_dir, token=False
+            pretrained, cache_dir=cache_dir, token=False,
+            use_safetensors=True if repo_id in SAFETENSORS else None,
         )
         return processor, model
 

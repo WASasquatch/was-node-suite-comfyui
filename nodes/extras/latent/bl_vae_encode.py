@@ -12,6 +12,7 @@ import torch
 from comfy_api.latest import io
 
 from ....modules.compat.sockets import require_input
+from ....modules.interface.channel import executing_workflow_id, scoped_key
 from ....modules.log import get_logger
 
 REQUIRES = "extras"
@@ -29,11 +30,8 @@ MAX_BUNDLE_TEXT = 64 * 1024 * 1024
 #: Most bytes of JSON a bundle may inflate to.
 MAX_BUNDLE_BYTES = 256 * 1024 * 1024
 
-#: ``graph node id -> digest of the image that node last encoded``, for the lifetime of the
-#: process. A bundled latent from an earlier run is stale the moment an image is connected,
-#: and is replaced rather than reloaded. ``execute`` runs on a per-execution clone of
-#: the class which is discarded afterwards, so a module attribute is what has the right
-#: lifetime. Nothing is written to disk: the bundle itself lives in the workflow.
+#: Workflow and node ids joined, or the node id alone for a run queued with no workflow, to
+#: the digest of the image that node last encoded. Held in memory for the life of the process.
 _last_image_hash: dict[str, str] = {}
 
 
@@ -319,10 +317,11 @@ class BundleLatentVAEEncode(io.ComfyNode):
         # this node, so a connected image replaces it instead of being ignored in its
         # favour. Only a bundle that arrived with the workflow is loaded.
         if unique_id is not None:
-            if _last_image_hash.get(str(unique_id)) is not None and has_image:
+            seen = scoped_key(str(unique_id), executing_workflow_id())
+            if _last_image_hash.get(seen) is not None and has_image:
                 delete_workflow_latent = True
             if has_image:
-                _last_image_hash[str(unique_id)] = sha256_tensor(image)
+                _last_image_hash[seen] = sha256_tensor(image)
 
         if delete_workflow_latent and extra is not None and latent_key in extra:
             try:

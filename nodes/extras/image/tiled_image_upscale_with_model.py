@@ -164,8 +164,6 @@ class TiledImageUpscaleWithModel(io.ComfyNode):
             "UPSCALE_MODEL",
         )
 
-        device = model_management.get_torch_device()
-
         batch, in_height, in_width, channels = image.shape
         upscale_factor = max(float(upscale_factor), 1.0)
         target_height = max(1, int(round(in_height * upscale_factor)))
@@ -181,22 +179,18 @@ class TiledImageUpscaleWithModel(io.ComfyNode):
             try:
                 model_management.unload_all_models()
                 model_management.soft_empty_cache(True)
-                torch.cuda.empty_cache()
                 logger.info("unloaded every model and emptied the caches before upscaling")
             except Exception as error:
                 logger.warning("the models and caches could not be cleared: %s", error)
 
         scale_estimate = getattr(upscale_model, "scale", 4.0)
         element_size = image.element_size()
-        memory_required = model_management.module_size(upscale_model.model)
-        memory_required += (
+        memory_required = (
             (tile_size * tile_size * 3) * element_size * max(scale_estimate, 1.0) * 384.0
         )
         memory_required += in_height * in_width * channels * element_size
         memory_required += target_height * target_width * (out_channels + 1) * 4
-        model_management.free_memory(memory_required, device)
-
-        upscale_model.to(device)
+        device = tiling.place(upscale_model, memory_required)
         working = tiling.pick_dtype(precision, upscale_model, device)
         if working is not torch.float32:
             upscale_model.model.to(working)

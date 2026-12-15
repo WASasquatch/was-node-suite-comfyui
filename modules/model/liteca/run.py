@@ -1,0 +1,1150 @@
+"""LiteCa feature caching on a ComfyUI model (arXiv 2612.06318): skipped sampling steps rebuilt
+from a residual cache and low-rank gate-weighted feature caches of the full steps.
+
+Hidden states are ``[batch, tokens, channels]``; a step is a schedule position.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import copy
+import dataclasses
+import math
+import time
+from dataclasses import dataclass, field
+
+import torch
+
+from ... import log
+from ..adaptive_detail import EXTRA_PASS, SCHEDULE_SIGMA
+from . import basis as gate_math
+from . import correction, forecast, hosts, schedule
+from .bindings import find, supported
+
+logger = log.get_logger("modules.model.liteca")
+
+__all__ = ["DEVICES", "KEY", "PRECISIONS", "SCHEDULES", "SCOPES", "Settings", "apply", "plan", "validate"]
+
+#: Key the holder, the wrappers, the injection and the block patches are filed under.
+KEY = "was_liteca"
+
+#: Where a cache is kept: in the model's own dtype, or in float32.
+PRECISIONS = ("model", "float32")
+
+#: Rank and basis scopes: one for the whole sequence, or one per stream.
+SCOPES = ("global", "per_stream")
+BASIS_SCOPES = ("shared", "per_stream")
+CORRECTIONS = ("ttc", "fixed")
+
+#: What decides the full steps: the warm-up and interval, or a host schedule.
+SCHEDULES = ("fixed", *hosts.NAMES)
+
+#: Tokens a forecast is summed over at a time.
+ROWS = 16384
+
+#: Where the cached steps are kept: on the model's device, or in system memory.
+DEVICES = ("gpu", "system memory")
+
+#: Tokens the capture check reads.
+CHECK_ROWS = 64
+
+#: Share of the block output the read module outputs may miss before the run is refused.
+CHECK_LIMIT = 0.1
+
+#: Where the node belongs on a model chain, as a message tells it.
+PLACE = ("Place LiteCa Feature Cache after every node that patches the model's blocks, such as Block "
+         "Sparse Attention, H3 Sparse Attention or a LoRA loader")
+
+
+@dataclass
+class Settings:
+    """How a run is scheduled, cached and corrected.
+
+    Attributes:
+        gate_rank: Gate-weighted feature caches kept beside the residual cache; 0 is residual
+            caching.
+        warmup_steps: Leading steps that all sample in full.
+        refresh_interval: Steps from one full step to the next after the warm-up.
+        max_order: Highest derivative the forecaster uses; one more full step is kept.
+        forecast: One of :data:`forecast.METHODS`.
+        correction: ``ttc`` fits the caches' weights at full steps; ``fixed`` keeps them at 1.
+        rank_policy: One of :data:`correction.RANK_POLICIES`.
+        rank_tolerance: How far above the best prefix an automatic rank may sit.
+        rank_scope: One of :data:`SCOPES`.
+        basis_scope: ``shared`` or ``per_stream``, the gates one basis is factored from.
+        stream_ranks: Rank of each named stream under ``per_stream``.
+        anchor_steps: Full steps as a list such as ``0, 1, 4, 8``; empty uses the warm-up and
+            interval.
+        ridge: Ridge weight of the correction fit.
+        bound_low: Lowest correction weight.
+        bound_high: Highest correction weight.
+        fit_min_gap: Fewest steps since the last full step for a correction fit.
+        ema_alpha: Weight of each newer full step in the ``ema`` forecaster.
+        cache_precision: One of :data:`PRECISIONS`.
+        cache_device: One of :data:`DEVICES`.
+        schedule: One of :data:`SCHEDULES`.
+        threshold: A host schedule's threshold; 0 takes the schedule's own.
+    """
+
+    gate_rank: int = 1
+    warmup_steps: int = 3
+    refresh_interval: int = 6
+    max_order: int = 2
+    forecast: str = "taylor"
+    correction: str = "ttc"
+    rank_policy: str = "fixed"
+    rank_tolerance: float = 0.02
+    rank_scope: str = "global"
+    basis_scope: str = "shared"
+    stream_ranks: dict = field(default_factory=dict)
+    anchor_steps: str = ""
+    ridge: float = 0.1
+    bound_low: float = -5.0
+    bound_high: float = 5.0
+    fit_min_gap: int = 1
+    ema_alpha: float = 0.5
+    cache_precision: str = "model"
+    cache_device: str = "gpu"
+    schedule: str = "fixed"
+    threshold: float = 0.0
+
+
+def validate(settings: Settings) -> None:
+    """Refuse settings LiteCa cannot run.
+
+    Args:
+        settings: The settings.
+
+    Raises:
+        ValueError: A setting contradicts another, naming both.
+    """
+    if settings.forecast not in forecast.METHODS:
+        raise ValueError(f"forecast `{settings.forecast}` is not one of {', '.join(forecast.METHODS)}.")
+    if settings.schedule not in SCHEDULES:
+        raise ValueError(f"schedule `{settings.schedule}` is not one of {', '.join(SCHEDULES)}.")
+    if settings.rank_policy not in correction.RANK_POLICIES:
+        raise ValueError(f"rank_policy `{settings.rank_policy}` is not one of {', '.join(correction.RANK_POLICIES)}.")
+    if settings.rank_policy != "fixed" and settings.correction != "ttc":
+        raise ValueError("An automatic rank_policy reads the correction fit: set correction to ttc, or rank_policy to fixed.")
+    if not settings.bound_low <= 0.0 <= 1.0 <= settings.bound_high:
+        raise ValueError(
+            f"The correction bounds {settings.bound_low} to {settings.bound_high} must hold both 0 and 1: "
+            "0 drops a cache and 1 keeps it as it is."
+        )
+    if settings.rank_scope == "global" and (settings.stream_ranks or settings.basis_scope != "shared"):
+        raise ValueError("stream_ranks and a per_stream basis_scope need rank_scope set to per_stream.")
+    if settings.anchor_steps.strip():
+        schedule.parse_steps(settings.anchor_steps, 1 << 30)
+
+
+def plan(anchors, total: int, keep: int, fit_min_gap: int):
+    """The full steps of a fixed schedule whose caches and whose fits a cached step ever reads.
+
+    Args:
+        anchors: The full step indices.
+        total: Steps in the run.
+        keep: Full steps the forecaster holds.
+        fit_min_gap: Fewest steps since the last full step for a correction fit.
+
+    Returns:
+        ``(capture, fits)``: the steps whose caches are read, and the steps whose fit is in use
+        at some cached step.
+    """
+    ordered = sorted(anchors)
+    capture, fits = set(), set()
+    fitted = None
+    for index, step in enumerate(ordered):
+        if index and step - ordered[index - 1] >= fit_min_gap:
+            fitted = index
+        after = ordered[index + 1] if index + 1 < len(ordered) else total
+        if after - step <= 1:
+            continue
+        capture.update(range(max(0, index - keep + 1), index + 1))
+        if fitted is not None:
+            fits.add(fitted)
+            capture.update(range(max(0, fitted - keep), fitted + 1))
+    return {ordered[index] for index in capture}, {ordered[index] for index in fits}
+
+
+def _outside_graph():
+    """A context whose allocations ComfyUI's allocation graph leaves alone."""
+    try:
+        import comfy.model_prefetch
+
+        return comfy.model_prefetch.pause_malloc_graph()
+    except (ImportError, AttributeError):
+        return contextlib.nullcontext()
+
+
+@dataclass
+class _Stream:
+    """One independently corrected part of a sequence."""
+
+    name: str
+    spans: list
+    rank: int
+    alpha: torch.Tensor
+    coefficients: list
+    fits: tuple | None = None
+    active: int = 0
+
+    def alpha_at(self, position: float) -> torch.Tensor:
+        """Gate coordinates at a schedule position, between two steps where it falls there."""
+        last = self.alpha.shape[0] - 1
+        low = min(max(int(math.floor(position + 1e-9)), 0), last)
+        part = position - low
+        if part <= 1e-9 or low >= last:
+            return self.alpha[low]
+        return torch.lerp(self.alpha[low], self.alpha[low + 1], part)
+
+
+@dataclass
+class _Node:
+    """The caches of one full step."""
+
+    position: float
+    residual: torch.Tensor
+    banks: torch.Tensor | None
+    alphas: dict
+
+    def size(self) -> int:
+        return sum(t.numel() * t.element_size() for t in (self.residual, self.banks) if t is not None)
+
+    def to_host(self) -> None:
+        """Move the caches to system memory."""
+        self.residual = self.residual.cpu()
+        if self.banks is not None:
+            self.banks = self.banks.cpu()
+
+
+@dataclass
+class _Unit:
+    """One batch of conditionings: its gate layout, its streams and its cached steps."""
+
+    layout: object = None
+    streams: list = field(default_factory=list)
+    weights: list = field(default_factory=list)
+    first: torch.Tensor | None = None
+    first_step: int = -1
+    rank: int = 0
+    batch: int = 0
+    nodes: list = field(default_factory=list)
+    evaluation: int = -1
+
+    def clear(self) -> None:
+        """Forget the layout and every cached step."""
+        self.layout = None
+        self.nodes.clear()
+
+
+@dataclass
+class _Proposal:
+    """A full step's caches and fit statistics, held until every conditioning of the step ran."""
+
+    branch: tuple
+    unit: _Unit
+    node: _Node
+    systems: dict = field(default_factory=dict)
+    errors: dict = field(default_factory=dict)
+
+
+@dataclass
+class _Call:
+    """What one model call does, read by the block patches and the feature hooks."""
+
+    mode: str
+    branch: tuple
+    unit: _Unit
+    position: float
+    step: int
+    context: dict
+    capture: bool = True
+    fit: bool = True
+    control: bool = False
+    order: list = field(default_factory=list)
+    block: int | None = None
+    prefix: int = 0
+    cursors: dict = field(default_factory=dict)
+    raw: dict = field(default_factory=dict)
+    residual: torch.Tensor | None = None
+    banks: torch.Tensor | None = None
+    start: torch.Tensor | None = None
+    check: torch.Tensor | None = None
+    check_class: torch.Tensor | None = None
+    check_sum: torch.Tensor | None = None
+    used: bool = False
+    retry: bool = False
+
+
+class _Slot:
+    """The call the feature hooks of one patched model write into."""
+
+    def __init__(self):
+        self.call = None
+        self.holder = None
+
+
+class _Holder:
+    """A run's schedule, caches and record, cloned for each sampling run."""
+
+    def __init__(self, settings: Settings, binding, slot: _Slot, taps, node_id=None):
+        self.settings = settings
+        self.binding = binding
+        self.slot = slot
+        self.taps = taps
+        self.keys = list(binding.keys)
+        self.block_taps: dict[int, list[int]] = {}
+        for index, tap in enumerate(taps):
+            self.block_taps.setdefault(tap.block, []).append(index)
+        self.node_id = node_id
+        self.reset()
+
+    def clone(self) -> "_Holder":
+        return _Holder(copy.copy(self.settings), self.binding, self.slot, self.taps, self.node_id)
+
+    def reset(self) -> None:
+        self.sigmas: list[float] = []
+        self.total = 0
+        self.anchors: set[int] = set()
+        self.capture_steps: set[int] | None = None
+        self.fit_steps: set[int] | None = None
+        self.policy = None
+        self.decisions: dict = {}
+        self.model_sampling = None
+        self.units: dict = {}
+        self.bases: dict = {}
+        self.pending: list[_Proposal] = []
+        self.evaluation = 0
+        self.scoped = False
+        self.off: str | None = None
+        self.verified = False
+        self.call: _Call | None = None
+        self.full_steps: list[int] = []
+        self.skip_steps: list[int] = []
+        self.full_calls = 0
+        self.skip_calls = 0
+        self.plain_calls = 0
+        self.check: float | None = None
+        self.host = self.settings.cache_device != "gpu"
+        self.peak = 0
+        self.started = 0.0
+
+    def prepare(self, sigmas, model_sampling=None) -> None:
+        self.reset()
+        settings = self.settings
+        self.sigmas = [float(s) for s in sigmas]
+        self.total = max(0, len(self.sigmas) - 1)
+        self.model_sampling = model_sampling
+        if settings.schedule != "fixed":
+            self.policy = hosts.create(settings.schedule, settings.threshold, self.binding.teacache)
+        else:
+            text = settings.anchor_steps.strip()
+            self.anchors = (schedule.parse_steps(text, self.total) if text and self.total
+                            else schedule.fixed(self.total, settings.warmup_steps, settings.refresh_interval))
+            if settings.rank_policy == "fixed":
+                keep = 1 if settings.forecast == "reuse" else settings.max_order + 1
+                self.capture_steps, self.fit_steps = plan(self.anchors, self.total, keep, settings.fit_min_gap)
+        self.started = time.perf_counter()
+
+    def position(self, sigma: float) -> float:
+        """The fractional step index of a noise level on this run's schedule."""
+        values = self.sigmas
+        for index in range(len(values) - 1):
+            high, low = values[index], values[index + 1]
+            if min(high, low) <= sigma <= max(high, low):
+                span = high - low
+                return index + ((high - sigma) / span if span else 0.0)
+        return 0.0 if sigma >= values[0] else float(self.total)
+
+    def stop(self, cause: str) -> None:
+        """Sample every remaining step in full, and say why."""
+        if self.off is None:
+            logger.warning("LiteCa: %s. Every step of this run samples in full.", cause)
+        self.off = cause
+        self.pending = []
+        self.units = {}
+        self.bases = {}
+
+    def ran(self, step: int, full: bool, plain: bool = False) -> None:
+        if full:
+            self.full_calls += 1
+            self.plain_calls += int(plain)
+            if step not in self.full_steps:
+                self.full_steps.append(step)
+        else:
+            self.skip_calls += 1
+            if step not in self.skip_steps:
+                self.skip_steps.append(step)
+
+    # ------------------------------------------------------------------ setup
+
+    def _basis(self, layout, args, call: _Call, dtype, device) -> dict:
+        """The gate basis of a layout: weights per tap, coordinates per stream."""
+        key = (tuple(layout.classes), str(device), str(dtype))
+        found = self.bases.get(key)
+        if found is not None:
+            return found
+        settings = self.settings
+        tables = self.binding.gates(layout, self.sigmas, args, call.context)
+        modules = tables[0].shape[1]
+        if modules != len(self.taps):
+            raise RuntimeError("LiteCa: the gate table and the model's gated modules disagree in number.")
+        grid = [table[:-1] for table in tables]
+        last = [table[-1] for table in tables]
+        steps = len(self.sigmas)
+        if settings.rank_scope == "global":
+            stream_of = ["all"] * len(layout.classes)
+            order = ["all"]
+            ranks = {"all": int(settings.gate_rank)}
+        else:
+            stream_of = [key[0] for key in layout.classes]
+            order = [name for name, _ in layout.streams]
+            ranks = {name: int(settings.stream_ranks.get(name, settings.gate_rank)) for name in order}
+        top = max(ranks.values(), default=0)
+        weights = [table.new_zeros((top, *table.shape[1:])) for table in tables]
+        alpha = {name: torch.zeros((steps, ranks[name]), dtype=torch.float64) for name in order}
+        if top and (settings.rank_scope == "global" or settings.basis_scope == "shared"):
+            coordinates, parts, means = gate_math.gate_basis(grid, top)
+            extra = gate_math.project(last, parts, means)
+            table = torch.cat((coordinates.double(), extra[None])).cpu()
+            for index, part in enumerate(parts):
+                rank = ranks[stream_of[index]]
+                weights[index][:rank] = part[:rank]
+            for name in order:
+                alpha[name] = table[:, :ranks[name]].contiguous()
+        elif top:
+            for name in order:
+                members = [index for index, owner in enumerate(stream_of) if owner == name]
+                rank = ranks[name]
+                if not members or not rank:
+                    continue
+                coordinates, parts, means = gate_math.gate_basis([grid[i] for i in members], rank)
+                extra = gate_math.project([last[i] for i in members], parts, means)
+                alpha[name] = torch.cat((coordinates.double(), extra[None])).cpu()
+                for index, part in zip(members, parts):
+                    weights[index][:rank] = part
+        per_tap = [torch.stack([weight[:, tap] for weight in weights], dim=1).to(dtype) for tap in range(modules)]
+        row = min(call.step, steps - 1)
+        found = {"weights": per_tap, "alpha": alpha, "ranks": ranks, "order": order, "top": top,
+                 "first": torch.stack([table[row] for table in tables]), "step": row}
+        self.bases[key] = found
+        return found
+
+    def _setup(self, unit: _Unit, args, call: _Call, region: torch.Tensor) -> None:
+        layout = self.binding.layout(args, call.context)
+        dtype = region.dtype if self.settings.cache_precision == "model" else torch.float32
+        with _outside_graph():
+            basis = self._basis(layout, args, call, dtype, region.device)
+        spans = dict(layout.streams)
+        unit.layout = layout
+        unit.weights = basis["weights"]
+        unit.first = basis["first"]
+        unit.first_step = basis["step"]
+        unit.rank = basis["top"]
+        unit.batch = region.shape[0]
+        unit.nodes.clear()
+        unit.streams = []
+        for name in basis["order"]:
+            rank = basis["ranks"][name]
+            whole = [(0, layout.tokens)]
+            unit.streams.append(_Stream(name, whole if name == "all" else spans.get(name, whole),
+                                        rank, basis["alpha"][name], [1.0] * rank, None, rank))
+
+    # ----------------------------------------------------------------- a full step
+
+    @staticmethod
+    def _open(call: _Call, region: torch.Tensor, dtype) -> None:
+        """Allocate a full step's residual and feature caches on the model's device."""
+        call.residual = region.to(dtype).neg()
+        if call.unit.rank:
+            call.banks = torch.zeros((call.unit.rank, *region.shape), dtype=dtype, device=region.device)
+
+    def _to_host(self, needed: int) -> None:
+        """Move every cached step to system memory, and keep later ones there."""
+        import comfy.model_management
+
+        self.host = True
+        for unit in self.units.values():
+            for node in unit.nodes:
+                node.to_host()
+        comfy.model_management.soft_empty_cache()
+        logger.info(
+            "LiteCa: the GPU had no room for %.2f GiB of caches for a full step, so the cached steps "
+            "are kept in system memory from here on. The result is the same.", needed / 2 ** 30)
+
+    def _no_room(self, needed: int) -> str:
+        return (
+            f"LiteCa: the GPU has no room for the {needed / 2 ** 30:.2f} GiB of caches one full step "
+            f"builds at this size (rank {self.settings.gate_rank}, {self.binding.name}). Lower gate_rank, "
+            "which needs one hidden-state copy less per rank, or lower the frame size or length."
+        )
+
+    def begin(self, call: _Call, args) -> None:
+        """Open a full step's caches at the first block."""
+        region = self.binding.region(args, call.prefix)
+        unit = call.unit
+        if unit.layout is not None and (region.shape[1] != unit.layout.tokens or region.shape[0] != unit.batch):
+            unit.clear()
+        if unit.layout is None:
+            self._setup(unit, args, call, region)
+        dtype = region.dtype if self.settings.cache_precision == "model" else torch.float32
+        with _outside_graph():
+            try:
+                self._open(call, region, dtype)
+            except torch.OutOfMemoryError:
+                call.residual = call.banks = None
+                needed = (unit.rank + 1) * region.numel() * torch.empty((), dtype=dtype).element_size()
+                if self.host:
+                    raise RuntimeError(self._no_room(needed)) from None
+                self._to_host(needed)
+                try:
+                    self._open(call, region, dtype)
+                except torch.OutOfMemoryError:
+                    raise RuntimeError(self._no_room(needed)) from None
+            on_grid = abs(call.position - call.step) < 1e-9 and call.step == unit.first_step
+            if self.check is None and on_grid and unit.rank:
+                tokens = unit.layout.tokens
+                rows = torch.linspace(0, tokens - 1, min(tokens, CHECK_ROWS)).long()
+                classes = torch.zeros(len(rows), dtype=torch.long)
+                for start, stop, owner in unit.layout.ranges:
+                    inside = (rows >= start) & (rows < stop)
+                    if not bool(inside.any()):
+                        continue
+                    if isinstance(owner, list):
+                        classes[inside] = int(owner[0])
+                    elif torch.is_tensor(owner):
+                        classes[inside] = owner.cpu()[rows[inside] - start]
+                    else:
+                        classes[inside] = int(owner)
+                call.check = rows.to(region.device)
+                call.check_class = classes.to(region.device)
+                call.check_sum = torch.zeros((1, len(rows), region.shape[-1]), dtype=torch.float32, device=region.device)
+
+    def capture(self, call: _Call, tap: int, feature: torch.Tensor) -> None:
+        """Add one gated module output into the step's feature caches."""
+        unit = call.unit
+        start = call.cursors.get(tap, 0)
+        stop = start + feature.shape[1]
+        call.cursors[tap] = stop
+        if call.banks is not None and self.taps[tap].gated:
+            weight = unit.weights[tap]
+            for a, b, owner in unit.layout.ranges:
+                low, high = max(a, start), min(b, stop)
+                if low >= high:
+                    continue
+                part = feature[:, low - start:high - start]
+                if part.dtype != call.banks.dtype:
+                    part = part.to(call.banks.dtype)
+                if isinstance(owner, list):
+                    scale = weight[:, owner][:, :, None, :]
+                elif torch.is_tensor(owner):
+                    scale = weight[:, owner[low - a:high - a].to(weight.device)].unsqueeze(1)
+                else:
+                    scale = weight[:, owner][:, None, None, :]
+                call.banks[:, :, low:high].addcmul_(part.unsqueeze(0), scale)
+        if call.check is not None:
+            inside = (call.check >= start) & (call.check < stop)
+            if bool(inside.any()):
+                gate = unit.first[call.check_class[inside], tap]
+                call.check_sum[:, inside] += feature[:1, call.check[inside] - start].float() * gate
+
+    def captured(self, call: _Call, block: int) -> None:
+        """Confirm every gated module of a block was read over the whole sequence."""
+        tokens = call.unit.layout.tokens
+        for tap in self.block_taps.get(block, ()):
+            if call.cursors.get(tap, 0) != tokens:
+                raise RuntimeError(
+                    f"LiteCa: block {block} of {self.binding.name} produced {call.cursors.get(tap, 0)} of "
+                    f"{tokens} tokens through the module LiteCa reads. Another patch replaces that "
+                    "module's forward; place LiteCa after it, or remove it."
+                )
+
+    def finish(self, call: _Call, args, out) -> None:
+        """Close a full step: fit statistics from the cached steps, then the step's own caches."""
+        if call.residual is None:
+            return
+        settings = self.settings
+        unit = call.unit
+        region = self.binding.region(out, call.prefix)
+        position = call.position
+        alphas = {stream.name: stream.alpha_at(position) for stream in unit.streams}
+        proposal = _Proposal(call.branch, unit, _Node(position, call.residual, call.banks, alphas))
+        lag = position - unit.nodes[-1].position if unit.nodes else 0.0
+        if call.fit and settings.correction == "ttc" and unit.nodes and lag >= settings.fit_min_gap - 1e-9:
+            past = forecast.weights(settings.forecast, [node.position for node in unit.nodes], position,
+                                    settings.max_order, settings.warmup_steps, settings.ema_alpha)
+            for stream in unit.streams:
+                if not stream.rank:
+                    continue
+                readout = self.binding.readout(stream.name, unit.layout, args, call.context)
+                if readout is None:
+                    continue
+                base = readout.take(call.residual).neg_()
+                full = readout.take(region)
+                directions = [torch.zeros_like(base) for _ in range(stream.rank)]
+                for weight, node in zip(past, unit.nodes):
+                    if not weight:
+                        continue
+                    base.add_(readout.take(node.residual), alpha=weight)
+                    for k in range(stream.rank):
+                        scale = weight * float(alphas[stream.name][k] - node.alphas[stream.name][k])
+                        if scale:
+                            directions[k].add_(readout.take(node.banks[k]), alpha=scale)
+                target = readout.jvp(full, full - base)
+                columns = [readout.jvp(full, direction) for direction in directions]
+                proposal.systems[stream.name] = correction.system(columns, target)
+                if settings.rank_policy != "fixed" and stream.fits is not None and lag >= 2 - 1e-9:
+                    goal = readout.evaluate(full)
+                    errors = []
+                    for prefix in stream.fits:
+                        hidden = base.clone()
+                        for value, direction in zip(prefix, directions):
+                            hidden.add_(direction, alpha=value)
+                        errors.append(float((readout.evaluate(hidden) - goal).square().sum()))
+                    proposal.errors[stream.name] = errors
+        call.residual.add_(region)
+        if call.check is not None:
+            actual = call.residual[:1].index_select(1, call.check).float()
+            size = float(actual.norm())
+            self.check = float((call.check_sum - actual).norm()) / size if size > 0 else 0.0
+            if self.check > CHECK_LIMIT:
+                raise RuntimeError(
+                    f"LiteCa: the module outputs it read from {self.binding.name} add up to "
+                    f"{self.check * 100:.0f}% away from the model's own block output, so another patch "
+                    "changes those modules after LiteCa reads them. Place LiteCa Feature Cache last on "
+                    "the model, after every LoRA and patch node."
+                )
+        self.pending.append(proposal)
+
+    def flush(self) -> None:
+        """Fit the correction weights over every conditioning of a step, then file its caches."""
+        if not self.pending:
+            return
+        pending, self.pending = self.pending, []
+        settings = self.settings
+        names = list(dict.fromkeys(name for proposal in pending for name in proposal.systems))
+        for name in names:
+            fitted = [proposal for proposal in pending if name in proposal.systems]
+            streams = [stream for proposal in pending for stream in proposal.unit.streams if stream.name == name]
+            gram = sum(proposal.systems[name][0] for proposal in fitted)
+            rhs = sum(proposal.systems[name][1] for proposal in fitted)
+            lead = streams[0]
+            active = lead.active
+            scored = [proposal.errors[name] for proposal in fitted if name in proposal.errors]
+            if scored and len(scored) == len(fitted):
+                active = correction.select_rank([sum(column) for column in zip(*scored)], active,
+                                                settings.rank_policy, settings.rank_tolerance)
+            fits = correction.fit_prefixes(gram, rhs, (settings.bound_low, settings.bound_high), settings.ridge)
+            for stream in streams:
+                stream.fits = fits
+                stream.active = active
+                stream.coefficients = list(fits[active]) + [0.0] * (stream.rank - active)
+        keep = 1 if settings.forecast == "reuse" else settings.max_order + 1
+        for proposal in pending:
+            nodes = proposal.unit.nodes
+            if nodes and abs(nodes[-1].position - proposal.node.position) < 1e-9:
+                nodes[-1] = proposal.node
+            else:
+                nodes.append(proposal.node)
+            del nodes[:-keep]
+            if self.host:
+                proposal.node.to_host()
+        self.peak = max(self.peak, sum(node.size() for unit in self.units.values() for node in unit.nodes))
+
+    # ------------------------------------------------------------- host schedules
+
+    def decide(self, call: _Call, args, feature: torch.Tensor) -> None:
+        """Ask the host schedule whether this step samples in full, once per step."""
+        key = round(call.position, 6)
+        full = self.decisions.get(key)
+        if full is None:
+            halves = call.branch[1]
+            if halves and 0 in halves and feature.shape[0] % len(halves) == 0 and len(halves) > 1:
+                size = feature.shape[0] // len(halves)
+                row = halves.index(0)
+                feature = feature[row * size:(row + 1) * size]
+            sigma = self.sigmas[min(call.step, len(self.sigmas) - 1)]
+            step = hosts.Step(call.step, self.total, sigma, feature, self.binding.grid(args, call.context))
+            full = bool(self.policy.full(step)) or call.step == 0
+            self.decisions[key] = full
+        unit = call.unit
+        if not unit.nodes or not self.verified or call.position <= unit.nodes[-1].position + 1e-9:
+            full = True
+        if full:
+            call.mode = "full"
+            return
+        if call.residual is not None:
+            # Blocks already ran this step: the forecast starts from the stack's own input.
+            call.start = call.residual.neg_()
+            call.residual = call.banks = call.check = call.check_sum = None
+        call.mode = "skip"
+
+    # --------------------------------------------------------------- a skipped step
+
+    def predict(self, call: _Call, args) -> bool:
+        """Write the forecast block output over the hidden state of a skipped step.
+
+        Returns:
+            False where the sequence no longer has the shape the caches were taken at.
+        """
+        settings = self.settings
+        unit = call.unit
+        hidden = self.binding.region(args, call.prefix)
+        if tuple(hidden.shape) != tuple(unit.nodes[-1].residual.shape):
+            return False
+        source = hidden if call.start is None else call.start
+        past = forecast.weights(settings.forecast, [node.position for node in unit.nodes], call.position,
+                                settings.max_order, settings.warmup_steps, settings.ema_alpha)
+        with _outside_graph():
+            for stream in unit.streams:
+                alpha = stream.alpha_at(call.position)
+                scales = [
+                    [value * weight * float(alpha[k] - node.alphas[stream.name][k])
+                     for k, value in enumerate(stream.coefficients)]
+                    for weight, node in zip(past, unit.nodes)
+                ]
+                for start, stop in stream.spans:
+                    for low in range(start, stop, ROWS):
+                        high = min(stop, low + ROWS)
+                        total = source[:, low:high].float()
+                        if total.dtype == source.dtype and source is not hidden:
+                            total = total.clone()
+                        for weight, node, row in zip(past, unit.nodes, scales):
+                            if weight:
+                                total.add_(node.residual[:, low:high].to(total.device), alpha=weight)
+                            for k, scale in enumerate(row):
+                                if scale:
+                                    total.add_(node.banks[k][:, low:high].to(total.device), alpha=scale)
+                        hidden[:, low:high] = total.to(hidden.dtype)
+        return True
+
+    # ------------------------------------------------------------------- report
+
+    def report(self) -> dict:
+        full = set(self.full_steps)
+        skipped = set(self.skip_steps) - full
+        pattern = "".join("F" if s in full else ("." if s in skipped else "?") for s in range(self.total))
+        streams = {}
+        for unit in self.units.values():
+            for stream in unit.streams:
+                streams.setdefault(stream.name, stream)
+        calls = self.full_calls + self.skip_calls
+        return {
+            "total": self.total,
+            "full": len(full),
+            "skipped": len(skipped),
+            "ratio": calls / max(1, self.full_calls) if calls else 1.0,
+            "pattern": pattern,
+            "seconds": time.perf_counter() - self.started if self.started else 0.0,
+            "streams": streams,
+            "peak": self.peak,
+            "host": self.host,
+            "check": self.check,
+            "plain": self.plain_calls,
+            "captured": self.full_calls - self.plain_calls,
+            "off": self.off,
+        }
+
+
+def _options_of(args, kwargs):
+    """The ``transformer_options`` a diffusion model call was handed."""
+    options = kwargs.get("transformer_options")
+    if isinstance(options, dict):
+        return options
+    for value in reversed(args):
+        if isinstance(value, dict) and (KEY in value or "sigmas" in value):
+            return value
+    return None
+
+
+def _first_tensor(value):
+    if torch.is_tensor(value):
+        return value
+    if isinstance(value, (list, tuple)) and value and torch.is_tensor(value[0]):
+        return value[0]
+    return None
+
+
+def _branch(options, x) -> tuple:
+    """The key one batch of conditionings keeps its caches under."""
+    uuids = tuple(str(u) for u in options.get("uuids", ()) or ())
+    halves = tuple(options.get("cond_or_uncond", ()) or ())
+    return uuids, halves, tuple(x.shape)
+
+
+def _holder_of(model_options):
+    if not isinstance(model_options, dict):
+        return None
+    return (model_options.get("transformer_options") or {}).get(KEY)
+
+
+def _run(holder: _Holder, call: _Call, executor, args, kwargs, hooks: bool):
+    """Run the model with a call in place for the block patches, and the hooks where it captures."""
+    holder.call = call
+    if hooks:
+        holder.slot.call = call
+        holder.slot.holder = holder
+    options = call.context["options"]
+    prefetch = options.get("prefetch_dynamic_vbars")
+    if hooks and call.unit.layout is None:
+        # The call that reads every block's gate weights loads blocks without prefetch.
+        options["prefetch_dynamic_vbars"] = False
+    try:
+        return executor(*args, **kwargs)
+    finally:
+        options["prefetch_dynamic_vbars"] = prefetch
+        holder.call = None
+        holder.slot.call = None
+        holder.slot.holder = None
+
+
+def _diffusion_wrapper(executor, *args, **kwargs):
+    options = _options_of(args, kwargs)
+    holder = options.get(KEY) if options else None
+    x = _first_tensor(args[0]) if args else None
+    sigmas = options.get("sigmas") if options else None
+    if (holder is None or x is None or sigmas is None or holder.total < 2 or holder.off is not None
+            or options.get(EXTRA_PASS)):
+        return executor(*args, **kwargs)
+    sigma = float(options[SCHEDULE_SIGMA]) if SCHEDULE_SIGMA in options else float(sigmas.flatten()[0])
+    position = holder.position(sigma)
+    step = min(holder.total - 1, int(math.floor(position + 1e-6)))
+    branch = _branch(options, x)
+    if holder.pending and (abs(holder.pending[0].node.position - position) > 1e-9
+                           or any(proposal.branch == branch for proposal in holder.pending)):
+        holder.flush()
+    unit = holder.units.get(branch)
+    if unit is None:
+        unit = holder.units[branch] = _Unit()
+    if holder.evaluation and unit.evaluation == holder.evaluation:
+        holder.stop("the sampler ran the model on the same conditioning twice inside one step, as tiled, "
+                    "windowed and extra guidance passes do, and LiteCa caches one pass per step")
+        return executor(*args, **kwargs)
+    unit.evaluation = holder.evaluation
+    if unit.nodes and position < unit.nodes[-1].position - 1e-9:
+        unit.nodes.clear()
+    context = {"args": args, "kwargs": kwargs, "options": options, "timestep": args[1],
+               "model_sampling": holder.model_sampling}
+    control = holder.binding.control(context)
+
+    def confirm(call) -> None:
+        if holder.verified:
+            return
+        holder.verified = call.order == holder.keys
+        if not holder.verified:
+            holder.stop(f"only {len(call.order)} of the model's {len(holder.keys)} blocks ran through "
+                        f"LiteCa's hooks, so a later patch replaces blocks. {PLACE}")
+
+    def again(cause: str):
+        """Sample this step in full after a forecast that could not be written."""
+        if call.retry:
+            unit.clear()
+        else:
+            holder.stop(cause)
+        holder.ran(step, True, plain=True)
+        return executor(*args, **kwargs)
+
+    if holder.policy is not None:
+        call = _Call("probe", branch, unit, position, step, context, control=control)
+        out = _run(holder, call, executor, args, kwargs, hooks=True)
+        if call.mode == "skip":
+            if call.used:
+                holder.ran(step, False)
+                return out
+            return again(f"a step reached the model without passing LiteCa's last block hook. {PLACE}")
+        confirm(call)
+        if call.mode == "probe" and holder.off is None:
+            holder.stop("the model never reached the block the host schedule watches")
+        holder.ran(step, True)
+        return out
+
+    full = (step in holder.anchors or not unit.nodes or not holder.verified
+            or position <= unit.nodes[-1].position + 1e-9)
+    if full:
+        scheduled = step in holder.anchors
+        capture = holder.capture_steps is None or not scheduled or step in holder.capture_steps
+        fit = holder.fit_steps is None or not scheduled or step in holder.fit_steps
+        call = _Call("full", branch, unit, position, step, context, capture=capture, fit=fit, control=control)
+        out = _run(holder, call, executor, args, kwargs, hooks=capture)
+        confirm(call)
+        holder.ran(step, True, plain=not capture)
+        return out
+
+    call = _Call("skip", branch, unit, position, step, context, control=control)
+    prefetch = options.get("prefetch_dynamic_vbars")
+    options["prefetch_dynamic_vbars"] = False
+    out = _run(holder, call, executor, args, kwargs, hooks=False)
+    if call.used:
+        holder.ran(step, False)
+        return out
+    options["prefetch_dynamic_vbars"] = prefetch
+    return again(f"a step reached the model without passing LiteCa's last block hook. {PLACE}")
+
+
+def _block_patch(binding, taps, index: int, key, last: bool, previous):
+    """A ``patches_replace["dit"]`` patch for one block: runs and reads it, skips it, or forecasts."""
+    handed = [tap_index for tap_index, tap in enumerate(taps) if tap.block == index and tap.module is None]
+
+    def plain(args, extra):
+        return previous(args, extra) if previous is not None else extra["original_block"](args)
+
+    def read(args, extra, holder, call):
+        if not handed:
+            return plain(args, extra)
+        original = extra["original_block"]
+        tap_index = handed[0]
+        select = taps[tap_index].select
+
+        def leaf(inner):
+            inner = dict(inner)
+            attention = inner.get("attention") or binding.attention(index)
+
+            def observed(hidden, **keywords):
+                result = attention(hidden, **keywords)
+                if call.mode != "skip":
+                    holder.capture(call, tap_index, select(result) if select is not None else result.unsqueeze(0))
+                return result
+
+            inner["attention"] = observed
+            return original(inner)
+
+        if previous is None:
+            return leaf(args)
+        forwarded = dict(extra)
+        forwarded["original_block"] = leaf
+        return previous(args, forwarded)
+
+    def forecast_into(holder, call, values):
+        if holder.predict(call, values):
+            call.used = True
+        else:
+            call.retry = True
+
+    def patch(args, extra):
+        options = args.get("transformer_options") or {}
+        holder = options.get(KEY)
+        call = holder.call if holder is not None else None
+        if call is None:
+            return plain(args, extra)
+        call.prefix = binding.prefix(args)
+        watched = call.mode == "probe" and index == holder.policy.index
+        if watched and holder.policy.kind == "input":
+            region = binding.region(args, call.prefix)
+            holder.decide(call, args, binding.signal(holder.settings.schedule, args, call.context, region))
+            watched = False
+        if call.mode != "skip":
+            call.order.append(key)
+            if not call.capture:
+                return plain(args, extra)
+            if index == 0:
+                holder.begin(call, args)
+            if call.residual is None or (call.banks is None and call.check is None):
+                out = plain(args, extra)
+            else:
+                call.block = index
+                try:
+                    out = read(args, extra, holder, call)
+                finally:
+                    call.block = None
+                holder.captured(call, index)
+            if watched:
+                holder.decide(call, args, binding.region(out, call.prefix))
+                if call.mode == "skip":
+                    if last:
+                        forecast_into(holder, call, out)
+                    return out
+            if last and call.mode == "full":
+                holder.finish(call, args, out)
+            return out
+        if index == 0 and call.control and call.start is None:
+            call.start = binding.region(args, call.prefix).clone()
+        if last:
+            forecast_into(holder, call, args)
+        return {name: args[name] for name in ("img", "txt") if name in args}
+
+    return patch
+
+
+def _hook(slot: _Slot, tap_index: int, tap):
+    """A forward hook that hands a gated module's output to the running full step."""
+
+    def hook(_module, _inputs, output):
+        call = slot.call
+        if call is None or call.block != tap.block or call.mode == "skip":
+            return None
+        feature = tap.select(output)
+        if tap.packed:
+            start = call.raw.get(tap_index, 0)
+            stop = start + feature.shape[1]
+            call.raw[tap_index] = stop
+            low, high = max(start, call.prefix), min(stop, call.prefix + call.unit.layout.tokens)
+            if low >= high:
+                return None
+            feature = feature[:, low - start:high - start]
+        slot.holder.capture(call, tap_index, feature)
+        return None
+
+    return hook
+
+
+def _predict_wrapper(executor, *args, **kwargs):
+    holder = _holder_of(args[2] if len(args) > 2 else kwargs.get("model_options"))
+    if holder is not None:
+        holder.scoped = True
+        holder.evaluation += 1
+    return executor(*args, **kwargs)
+
+
+def _cond_wrapper(executor, *args, **kwargs):
+    holder = _holder_of(args[-1] if args else kwargs.get("model_options"))
+    if holder is None:
+        return executor(*args, **kwargs)
+    if not holder.scoped:
+        holder.evaluation += 1
+    out = executor(*args, **kwargs)
+    if holder.off is None:
+        holder.flush()
+    return out
+
+
+def _sample_wrapper(executor, *args, **kwargs):
+    import comfy.model_patcher
+
+    guider = executor.class_obj
+    original = guider.model_options
+    guider.model_options = comfy.model_patcher.create_model_options_clone(original)
+    options = guider.model_options.setdefault("transformer_options", {})
+    holder = options[KEY].clone()
+    options[KEY] = holder
+    try:
+        model_sampling = guider.model_patcher.get_model_object("model_sampling")
+    except Exception:
+        model_sampling = None
+    holder.prepare(args[3], model_sampling)
+    try:
+        return executor(*args, **kwargs)
+    finally:
+        try:
+            _publish(holder)
+        finally:
+            holder.reset()
+            guider.model_options = original
+
+
+def _publish(holder: _Holder) -> None:
+    """Log the run and file it as the node's report."""
+    report = holder.report()
+    settings = holder.settings
+    logger.info(
+        "LiteCa on %s: %d of %d steps in full, %d from the cache, %.2fx fewer transformer passes, "
+        "cache %.2f GiB, %.1fs",
+        holder.binding.name, report["full"], report["total"], report["skipped"], report["ratio"],
+        report["peak"] / 2 ** 30, report["seconds"],
+    )
+    if holder.node_id is None:
+        return
+    try:
+        from ...interface import run_result
+
+        facts = {
+            "steps": report["pattern"] or "-",
+            "model": holder.binding.name,
+            "schedule": settings.schedule,
+            "cache": (f"{report['peak'] / 2 ** 30:.2f} GiB {'in system memory' if report['host'] else 'on the GPU'}, "
+                      f"rank {settings.gate_rank}, {settings.forecast} order {settings.max_order}"),
+            "sampled in": f"{report['seconds']:.1f} s",
+        }
+        if report["plain"]:
+            facts["read"] = f"{report['captured']} full pass(es) cached, {report['plain']} left untouched"
+        for name, stream in report["streams"].items():
+            if not stream.rank:
+                continue
+            weights = ", ".join(f"{value:.2f}" for value in stream.coefficients)
+            label = "weights" if name == "all" else f"{name} weights"
+            facts[label] = f"{weights} ({stream.active} of {stream.rank} in use)"
+        if report["check"] is not None:
+            facts["capture check"] = f"{report['check'] * 100:.2f}% off the model's own block output"
+        if report["off"]:
+            facts["note"] = f"every step sampled in full: {report['off']}"
+        run_result.publish(
+            summary=(f"{report['full']} of {report['total']} steps in full, "
+                     f"{report['ratio']:.2f}x fewer transformer passes"),
+            counts={"full steps": report["full"], "cached steps": report["skipped"]},
+            facts=facts,
+            node_id=holder.node_id,
+        )
+    except Exception as error:
+        logger.debug("the LiteCa report was not published (%s)", error)
+
+
+def apply(model, settings: Settings, node_id=None, preset: bool = False):
+    """A copy of a model whose sampling takes some steps from LiteCa's caches.
+
+    Args:
+        model: The ``ModelPatcher`` to patch.
+        settings: The schedule, the caches and the correction.
+        node_id: The node to file each run's report under, or None.
+        preset: Whether the model's published preset replaces the schedule, rank and forecaster.
+
+    Returns:
+        ``(model, binding, settings)``: the patched copy, the model binding it uses, and the
+        settings in effect.
+
+    Raises:
+        ValueError: The model is not one LiteCa caches, already carries a LiteCa cache, or the
+            settings contradict each other.
+    """
+    import comfy.patcher_extension as extension
+
+    patched = model.clone()
+    options = patched.model_options.setdefault("transformer_options", {})
+    if KEY in options:
+        raise ValueError("This model already has a LiteCa cache. Use one LiteCa node per model.")
+    diffusion = patched.get_model_object("diffusion_model")
+    binding = find(diffusion)
+    if binding is None:
+        raise ValueError(
+            f"LiteCa caches {supported()}. This model is a {type(diffusion).__name__}, which it has "
+            "no gate layout for."
+        )
+    if preset:
+        settings = dataclasses.replace(settings, **binding.preset, stream_ranks={}, basis_scope="shared")
+    validate(settings)
+    unknown = sorted(set(settings.stream_ranks) - set(binding.stream_names))
+    if unknown:
+        raise ValueError(
+            f"stream_ranks names {', '.join(unknown)}, but {binding.name} has the streams "
+            f"{', '.join(binding.stream_names)}."
+        )
+    if settings.schedule != "fixed":
+        hosts.create(settings.schedule, settings.threshold, binding.teacache)
+    slot = _Slot()
+    taps = binding.taps()
+    replaces = options.get("patches_replace", {}).get("dit", {})
+    for index, key in enumerate(binding.keys):
+        previous = replaces.get(key)
+        patched.set_model_patch_replace(
+            _block_patch(binding, taps, index, key, index == len(binding.keys) - 1, previous), "dit", key[0], key[1])
+    options = patched.model_options.setdefault("transformer_options", {})
+    options[KEY] = _Holder(settings, binding, slot, taps, node_id)
+
+    handles: list = []
+
+    def inject(_patcher) -> None:
+        if handles:
+            return
+        for tap_index, tap in enumerate(taps):
+            if tap.module is not None:
+                handles.append(tap.module.register_forward_hook(_hook(slot, tap_index, tap)))
+
+    def eject(_patcher) -> None:
+        while handles:
+            handles.pop().remove()
+
+    existing = patched.get_injections(KEY) or []
+    patched.set_injections(KEY, [*existing, extension.PatcherInjection(inject=inject, eject=eject)])
+    patched.add_wrapper_with_key(extension.WrappersMP.OUTER_SAMPLE, KEY, _sample_wrapper)
+    patched.add_wrapper_with_key(extension.WrappersMP.PREDICT_NOISE, KEY, _predict_wrapper)
+    patched.add_wrapper_with_key(extension.WrappersMP.CALC_COND_BATCH, KEY, _cond_wrapper)
+    patched.add_wrapper_with_key(extension.WrappersMP.DIFFUSION_MODEL, KEY, _diffusion_wrapper)
+    return patched, binding, settings

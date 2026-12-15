@@ -28,6 +28,7 @@ __all__ = [
     "seam_edges",
     "solve_cg",
     "split_non_manifold_vertices",
+    "stop_if_cancelled",
     "uniform_laplacian",
     "union_find",
     "valence",
@@ -47,6 +48,22 @@ import torch
 
 #: Corner that ends edge ``k`` of a face.
 NEXT = (1, 2, 0)
+
+#: Conjugate gradient iterations between checks for a cancelled run.
+CANCEL_EVERY = 32
+
+
+def stop_if_cancelled() -> None:
+    """Raise ComfyUI's interruption when the running prompt was cancelled; nothing outside ComfyUI.
+
+    Raises:
+        comfy.model_management.InterruptProcessingException: The run was cancelled.
+    """
+    try:
+        from comfy.model_management import throw_exception_if_processing_interrupted
+    except ImportError:
+        return
+    throw_exception_if_processing_interrupted()
 
 
 def _long(values: torch.Tensor) -> torch.Tensor:
@@ -1182,6 +1199,8 @@ def solve_cg(
         if not bool(active.any()):
             iterations -= 1
             break
+        if iterations % CANCEL_EVERY == 0:
+            stop_if_cancelled()
         product = apply(p)
         curvature = (p * product).sum(0)
         usable = active & (curvature != 0)

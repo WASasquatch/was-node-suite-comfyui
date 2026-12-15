@@ -22,6 +22,7 @@ __all__ = [
     "waiting",
 ]
 
+import asyncio
 import base64
 import json
 import re
@@ -70,6 +71,9 @@ MAX_BODY_BYTES = len(PASSES) * MAX_ENCODED_BYTES + 64 * 1024
 
 #: Most bytes of a frame post read before its token is checked.
 TOKEN_HEAD_BYTES = 512
+
+#: Frame posts parsed and decoded at once, off the server's event loop.
+WORKERS = 2
 
 #: The opening of a frame post, ``{"token":"<token>"``, which names the job it answers.
 TOKEN_HEAD = re.compile(rb'\A\s*\{\s*"token"\s*:\s*"([^"\\]{1,128})"')
@@ -371,6 +375,33 @@ def wait_for_frames(
             _jobs.pop(token, None)
 
 
+def _decoded(sent: dict) -> tuple[dict[str, bytes], tuple[int, str] | None]:
+    """The passes of a frame post decoded from base64, in :data:`PASSES` order.
+
+    Args:
+        sent: The parsed body.
+
+    Returns:
+        ``(bodies, refusal)``: the decoded bytes per pass, and None, or the ``(status, text)``
+        answered for the first pass that is too large or not valid base64.
+    """
+    bodies: dict[str, bytes] = {}
+    for kind in PASSES:
+        encoded = str(sent.get(kind, ""))
+        if not encoded:
+            continue
+        marker = "base64,"
+        if marker in encoded:
+            encoded = encoded.split(marker, 1)[1]
+        if len(encoded) > MAX_ENCODED_BYTES:
+            return {}, (413, f"The {kind} frame is larger than {MAX_FRAME_BYTES // 1048576} MB.")
+        try:
+            bodies[kind] = base64.b64decode(encoded, validate=True)
+        except Exception:
+            return {}, (400, f"The {kind} frame was not valid base64.")
+    return bodies, None
+
+
 def register_routes() -> bool:
     """Hand jobs to a browser and take frames back.
 
@@ -381,6 +412,8 @@ def register_routes() -> bool:
         from aiohttp import web
 
         from server import PromptServer
+
+        gate = asyncio.Semaphore(WORKERS)
 
         @PromptServer.instance.routes.get(ROUTE)
         async def get_render_jobs(request):
@@ -416,10 +449,13 @@ def register_routes() -> bool:
                 token = opened.group(1).decode("utf-8", "replace").strip()
             if not waiting(token):
                 return web.Response(status=404, text="No node is waiting under that token.")
-            try:
-                sent = json.loads(head + await request.read())
-            except Exception:
-                return web.Response(status=400, text="The body has to be JSON.")
+            body = head + await request.read()
+            async with gate:
+                try:
+                    sent = await asyncio.to_thread(json.loads, body)
+                except Exception:
+                    return web.Response(status=400, text="The body has to be JSON.")
+            del body
             if not isinstance(sent, dict):
                 return web.Response(status=400, text="The body has to be a JSON object.")
             if str(sent.get("token", token)).strip() != token:
@@ -442,27 +478,10 @@ def register_routes() -> bool:
                 return web.Response(status=400, text="index has to be a whole number.")
             bodies: dict[str, bytes] = {}
             if not failure:
-                for kind in PASSES:
-                    encoded = str(sent.get(kind, ""))
-                    if not encoded:
-                        continue
-                    marker = "base64,"
-                    if marker in encoded:
-                        encoded = encoded.split(marker, 1)[1]
-                    if len(encoded) > MAX_ENCODED_BYTES:
-                        return web.Response(
-                            status=413,
-                            text=(
-                                f"The {kind} frame is larger than "
-                                f"{MAX_FRAME_BYTES // 1048576} MB."
-                            ),
-                        )
-                    try:
-                        bodies[kind] = base64.b64decode(encoded, validate=True)
-                    except Exception:
-                        return web.Response(
-                            status=400, text=f"The {kind} frame was not valid base64."
-                        )
+                async with gate:
+                    bodies, refusal = await asyncio.to_thread(_decoded, sent)
+                if refusal is not None:
+                    return web.Response(status=refusal[0], text=refusal[1])
             if not deliver(token, index, bodies, failure):
                 return web.Response(status=404, text="No node is waiting under that token.")
             if not failure:

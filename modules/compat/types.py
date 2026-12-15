@@ -138,6 +138,10 @@ H3_ASSETS = io.Custom("WAS_H3_ASSETS")
 #: A RefMod Stack's `mods` output -> `MiniMax H3 RefMod`. A list of `(RefMod, strength)` pairs.
 H3_REF_MODS = io.Custom("H3_REF_MODS")
 
+#: `H3 RAMP Reference` -> the next `H3 RAMP Reference`, `H3 RAMP Experiment` and `H3 Apply RAMP`.
+#: One anchor dict per reference, in chain order.
+H3_RAMP = io.Custom("RAMP_REFERENCES")
+
 #: `Audio Mixer Track` -> the next `Audio Mixer Track` and `Audio Mixer`. The clips of a mix,
 #: each with its fader, pan, mute, solo and start, as a tuple of `modules.audio.mixer.Track` in
 #: chain order.

@@ -32,7 +32,7 @@ class FlowShift(io.ComfyNode):
             description=(
                 "Set a flow model's shift, such as FLUX 3 Image Klein's or MOSS-Image's, optionally "
                 "grown with the picture's size. Higher spends more steps on layout and lower on "
-                "detail, under schedulers that read the model, as simple and shifted_tangent do. "
+                "detail, under schedulers that read the model, as simple and Shifted Tangent Scheduler do. "
                 "Beside Tiled Diffusion Model Patch it lays out only the whole-frame steps."
             ),
             inputs=[

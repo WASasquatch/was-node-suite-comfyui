@@ -33,10 +33,9 @@ REQUIRED = (
     "models/Wan-AI/Wan2.1-T2V-1.3B/google/umt5-xxl",
 )
 
-#: The one set of pipelines currently built, as ``(key, base, draft)``, or ``None``. Kept so a
-#: repeated run skips a minute of construction. Deliberately a single entry: each pair is several
-#: gigabytes, and keeping more than one is how a card fills up over a few runs.
-_CACHED: tuple | None = None
+#: The pipelines built last, as ``key``, ``base``, ``draft`` and ``held``, their entry in ComfyUI's
+#: model management. Empty once released, by this module or by ComfyUI.
+_built: dict = {}
 
 
 def find_root(explicit: str | None = None) -> pathlib.Path:
@@ -144,14 +143,61 @@ def load_pipelines(root: pathlib.Path, dtype: torch.dtype, device: str, k_select
     Returns:
         ``(base pipeline, draft pipeline)``.
     """
-    global _CACHED
-    key = (str(root), str(dtype), device, float(k_select), dit_key)
-    if _CACHED is not None and _CACHED[0] == key:
-        return _CACHED[1], _CACHED[2]
-    # Anything held from a previous run goes before more is built, or the two sets overlap on the
-    # card and the second one has nowhere to fit.
-    release_pipelines()
+    from .held import hold
 
+    key = (str(root), str(dtype), str(device), float(k_select), dit_key)
+    if _built.get("key") == key:
+        return _built["base"], _built["draft"]
+    # Pipelines held from a previous run are freed before more are built.
+    release_pipelines()
+    held = hold("PS-SR pipelines", _built.clear, device=torch.device(device))
+    held.claim(_expected_bytes(root, dit_state, dtype))
+    try:
+        base, draft = _construct(root, dtype, device, k_select, dit_state)
+    except BaseException:
+        held.forget()
+        raise
+    held.loaded(_parameter_bytes(base, draft))
+    _built.update(key=key, base=base, draft=draft, held=held)
+    return base, draft
+
+
+def _expected_bytes(root: pathlib.Path, dit_state, dtype: torch.dtype) -> int:
+    """Bytes the two pipelines take on the device, estimated before they are built.
+
+    Args:
+        root: The PS-SR checkout.
+        dit_state: Transformer weights, as :func:`dit_state_dict` returns them.
+        dtype: Working dtype.
+    """
+    size = torch.empty((), dtype=dtype).element_size()
+    transformer = sum(tensor.numel() for tensor in (dit_state or {}).values()) * size
+    try:
+        vae = pathlib.Path(_vae_file(root)).stat().st_size
+    except OSError:
+        vae = 0
+    return 2 * transformer + vae
+
+
+def _parameter_bytes(*pipelines) -> int:
+    """Bytes of every distinct parameter and buffer the pipelines hold, wherever each rests."""
+    seen: set[int] = set()
+    total = 0
+    for pipeline in pipelines:
+        for tensor in (*pipeline.parameters(), *pipeline.buffers()):
+            if id(tensor) in seen:
+                continue
+            seen.add(id(tensor))
+            total += tensor.numel() * tensor.element_size()
+    return total
+
+
+def _construct(root: pathlib.Path, dtype: torch.dtype, device: str, k_select: float, dit_state):
+    """Build the base and draft pipelines, the draft sharing the base's VAE and tagger.
+
+    Returns:
+        ``(base pipeline, draft pipeline)``.
+    """
     import torch.nn as nn
     from diffsynth.models import load_state_dict
 
@@ -204,8 +250,7 @@ def load_pipelines(root: pathlib.Path, dtype: torch.dtype, device: str, k_select
     draft.model_vlm = base.model_vlm
 
     gc.collect()
-    torch.cuda.empty_cache()
-    _CACHED = (key, base, draft)
+    _empty_cache()
     return base, draft
 
 
@@ -467,32 +512,44 @@ def _silence_tagger():
         module.inference = _NoCaptions(current)
 
 
-def release_comfy_models() -> None:
-    """Let ComfyUI free what it is holding on the card before the pipelines are built."""
-    # ComfyUI keeps the transformer and the text encoder resident after a node has read them, and
-    # PS-SR builds its own two pipelines beside them, which does not fit on a 24 GB card. The
-    # weights and the conditioning have already been copied out by the time this runs.
+def make_room(device) -> None:
+    """Free every other model ComfyUI holds on ``device``, keeping the pipelines.
+
+    Args:
+        device: The device the pipelines run on.
+    """
+    held = _built.get("held")
+    if held is not None:
+        held.room(1e30)
+        return
     try:
         import comfy.model_management as management
-
-        management.unload_all_models()
-        management.soft_empty_cache(force=True)
-    except Exception as unavailable:
-        logger.debug("could not release ComfyUI's models: %s", unavailable)
+    except ImportError:
+        return
+    if torch.device(device).type != "cpu":
+        management.free_memory(1e30, torch.device(device))
 
 
 def release_pipelines() -> None:
     """Free the pipelines currently held, if any."""
-    global _CACHED
-    if _CACHED is None:
+    if not _built:
         return
     logger.info("releasing the previously built PS-SR pipelines")
-    _CACHED = None
+    held = _built.get("held")
+    _built.clear()
     gc.collect()
+    if held is not None:
+        held.forget()
+    _empty_cache()
+
+
+def _empty_cache() -> None:
+    """Hand cached device memory back the way ComfyUI does."""
     try:
-        torch.cuda.empty_cache()
-    except Exception:
-        pass
+        import comfy.model_management as management
+    except ImportError:
+        return
+    management.soft_empty_cache()
 
 
 def fingerprint(state) -> str:

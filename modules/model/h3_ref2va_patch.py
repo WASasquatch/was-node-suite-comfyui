@@ -52,17 +52,17 @@ def load(path: str) -> tuple[dict, dict]:
     Raises:
         ValueError: The file is not a MiniMax H3 Ref2VA patch.
     """
+    import comfy.utils
     from safetensors import safe_open
 
     with safe_open(path, framework="pt", device="cpu") as handle:
         meta = handle.metadata() or {}
-        if meta.get("was_patch") != FORMAT:
-            raise ValueError(
-                "This file is not a MiniMax H3 Ref2VA patch: its metadata does not name one. "
-                "Pick a Ref2VA patch from models/model_patches"
-            )
-        tensors = {key: handle.get_tensor(key) for key in handle.keys()}
-    return tensors, meta
+    if meta.get("was_patch") != FORMAT:
+        raise ValueError(
+            "This file is not a MiniMax H3 Ref2VA patch: its metadata does not name one. "
+            "Pick a Ref2VA patch from models/model_patches"
+        )
+    return comfy.utils.load_torch_file(path, safe_load=True), meta
 
 
 def describe(meta: dict) -> str:

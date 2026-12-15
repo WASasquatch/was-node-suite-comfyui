@@ -9,6 +9,8 @@ import math
 
 import numpy as np
 
+from ..image.parallel import frame_progress
+
 __all__ = [
     "BIQUAD_KINDS",
     "FILTER_KINDS",
@@ -22,6 +24,9 @@ __all__ = [
 
 #: The responses :func:`swept` offers.
 FILTER_KINDS = ("low", "high", "band")
+
+#: Samples :func:`swept` filters between steps of the progress bar.
+SWEEP_BLOCK = 65536
 
 #: The shapes :func:`biquad` designs, in menu order.
 BIQUAD_KINDS = ("bell", "low shelf", "high shelf", "low cut", "high cut", "notch", "band pass", "all pass")
@@ -155,23 +160,27 @@ def swept(signal: np.ndarray, rate: int, cutoff, resonance: float = 0.707, kind:
     a3 = g * a2
     a1, a2, a3 = a1.tolist(), a2.tolist(), a3.tolist()
     out = np.empty_like(signal)
+    blocks = -(-length // SWEEP_BLOCK)
+    advance = frame_progress(channels * blocks)
     for channel in range(channels):
         samples = signal[channel].tolist()
         result = [0.0] * length
         ic1 = ic2 = 0.0
-        for index in range(length):
-            v0 = samples[index]
-            v3 = v0 - ic2
-            v1 = a1[index] * ic1 + a2[index] * v3
-            v2 = ic2 + a2[index] * ic1 + a3[index] * v3
-            ic1 = 2.0 * v1 - ic1
-            ic2 = 2.0 * v2 - ic2
-            if kind == "high":
-                result[index] = v0 - k * v1 - v2
-            elif kind == "band":
-                result[index] = v1
-            else:
-                result[index] = v2
+        for start in range(0, length, SWEEP_BLOCK):
+            for index in range(start, min(start + SWEEP_BLOCK, length)):
+                v0 = samples[index]
+                v3 = v0 - ic2
+                v1 = a1[index] * ic1 + a2[index] * v3
+                v2 = ic2 + a2[index] * ic1 + a3[index] * v3
+                ic1 = 2.0 * v1 - ic1
+                ic2 = 2.0 * v2 - ic2
+                if kind == "high":
+                    result[index] = v0 - k * v1 - v2
+                elif kind == "band":
+                    result[index] = v1
+                else:
+                    result[index] = v2
+            advance()
         out[channel] = result
     return out
 

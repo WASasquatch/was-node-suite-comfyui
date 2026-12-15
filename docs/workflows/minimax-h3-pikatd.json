@@ -77,7 +77,7 @@
     },
     {
       "id": 2,
-      "type": "ModelPatchLoader",
+      "type": "WASLoadPTDPatch",
       "pos": [
         0,
         172
@@ -111,7 +111,7 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "ModelPatchLoader",
+        "Node name for S&R": "WASLoadPTDPatch",
         "ue_properties": {
           "widget_ue_connectable": {
             "name": true
@@ -1344,7 +1344,7 @@
     },
     {
       "id": 22,
-      "type": "ModelPatchLoader",
+      "type": "WASLoadPTDPatch",
       "pos": [
         0,
         2752
@@ -1378,7 +1378,7 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "ModelPatchLoader",
+        "Node name for S&R": "WASLoadPTDPatch",
         "ue_properties": {
           "widget_ue_connectable": {
             "name": true

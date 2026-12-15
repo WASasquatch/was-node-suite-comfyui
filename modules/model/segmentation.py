@@ -24,6 +24,9 @@ MODELS = {
     "SegFormer B4 ADE20K": "nvidia/segformer-b4-finetuned-ade-512-512",
 }
 
+#: Repositories of :data:`MODELS` publishing ``model.safetensors``, which are read from nothing else.
+SAFETENSORS = frozenset({"nvidia/segformer-b0-finetuned-ade-512-512"})
+
 
 def load(name: str = "SegFormer B0 ADE20K", device: str | None = None):
     """Load a semantic-segmentation image processor and model.
@@ -54,7 +57,8 @@ def load(name: str = "SegFormer B0 ADE20K", device: str | None = None):
             pretrained, cache_dir=cache_dir, token=False
         )
         model = transformers.SegformerForSemanticSegmentation.from_pretrained(
-            pretrained, cache_dir=cache_dir, token=False
+            pretrained, cache_dir=cache_dir, token=False,
+            use_safetensors=True if repo_id in SAFETENSORS else None,
         )
         return processor, model
 

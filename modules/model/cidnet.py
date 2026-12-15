@@ -445,12 +445,12 @@ def load(scenario: str = "generalization", device: str | None = None) -> Network
 
 def _build(filename: str) -> Network:
     """Read the checkpoint and load it into a freshly built network."""
-    from safetensors.torch import load_file
+    import comfy.utils
 
     path = published_checkpoint(
         FOLDER, REPO_ID, filename, subfolder=SUBFOLDER, feature=FEATURE,
         what="The low light network",
     )
     network = Network()
-    network.load_state_dict(load_file(path), strict=True)
+    network.load_state_dict(comfy.utils.load_torch_file(path, safe_load=True), strict=True)
     return network.float().eval()

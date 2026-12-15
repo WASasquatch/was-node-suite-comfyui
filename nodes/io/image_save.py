@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import NamedTuple
 
@@ -12,6 +11,7 @@ from comfy_api.latest import io, ui
 from ...modules import log
 from ...modules.compat.types import LIST, WAS_COLOUR_PROFILE
 from ...modules.image import colour_profile, depths, exr, png
+from ...modules.image.parallel import map_frames
 from ...modules.interface import file_report, file_thumbnail
 from ...modules.interface.channel import executing_workflow_id
 from ...modules.io import naming, rooted
@@ -814,12 +814,7 @@ class ImageSave(io.ComfyNode):
 
         ordered = list(groups.values())
         # Encoders release the interpreter lock while filtering and compressing.
-        workers = max(1, min(len(ordered), os.cpu_count() or 1, MAX_WRITERS))
-        if workers > 1:
-            with ThreadPoolExecutor(max_workers=workers) as pool:
-                done = [pair for result in pool.map(run, ordered) for pair in result]
-        else:
-            done = [pair for jobs in ordered for pair in run(jobs)]
+        done = [pair for result in map_frames(run, ordered, limit=MAX_WRITERS) for pair in result]
         return sorted(done, key=lambda pair: pair[0])
 
     @classmethod

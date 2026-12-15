@@ -557,6 +557,7 @@ class Loaded:
         auto_format: The chat format llama-cpp-python chose from the file.
         handlers: Picture chat handlers built for it, by chat format.
         seconds: How long loading took.
+        held: Its entry in ComfyUI's model management, or ``None`` for a CPU-only model.
     """
 
     llama: object
@@ -565,6 +566,7 @@ class Loaded:
     auto_format: str
     handlers: dict = field(default_factory=dict)
     seconds: float = 0.0
+    held: object = None
 
 
 def _shown(text: str, spec: LoadSpec) -> str:
@@ -586,6 +588,8 @@ def _close(loaded: Loaded) -> None:
         except Exception as error:
             logger.debug("a picture handler did not close cleanly (%s)", error)
     loaded.handlers.clear()
+    if loaded.held is not None:
+        loaded.held.forget()
     close = getattr(loaded.llama, "close", None)
     try:
         if callable(close):
@@ -648,10 +652,10 @@ def load(spec: LoadSpec, seed: int = 0) -> tuple[Loaded, bool]:
         ValueError: The file is unreadable, or its attention cache would not fit in memory.
         RuntimeError: llama-cpp-python failed to load it.
     """
-    held = _loaded.pop(spec.key, None)
-    if held is not None:
-        _loaded[spec.key] = held
-        return held, False
+    cached = _loaded.pop(spec.key, None)
+    if cached is not None:
+        _loaded[spec.key] = cached
+        return cached, False
     llama_cpp = require()
     try:
         meta = read_header(spec.path)
@@ -669,8 +673,7 @@ def load(spec: LoadSpec, seed: int = 0) -> tuple[Loaded, bool]:
         _, oldest = _loaded.popitem(last=False)
         logger.info("closing GGUF model %s to stay under %d loaded", oldest.spec.name, CACHE_LIMIT)
         _close(oldest)
-    if offload:
-        _make_room(spec, need)
+    held = _claim(spec, need) if offload else None
     started = time.perf_counter()
     try:
         llama = llama_cpp.Llama(
@@ -683,11 +686,15 @@ def load(spec: LoadSpec, seed: int = 0) -> tuple[Loaded, bool]:
             verbose=False,
         )
     except Exception as error:
+        if held is not None:
+            held.forget()
         raise RuntimeError(f"LLM GGUF Loader could not load {spec.name}: {_shown(error, spec)}") from None
     loaded = Loaded(
         llama=llama, spec=spec, meta=meta, auto_format=str(getattr(llama, "chat_format", "") or ""),
-        seconds=time.perf_counter() - started,
+        seconds=time.perf_counter() - started, held=held,
     )
+    if held is not None:
+        held.loaded()
     _loaded[spec.key] = loaded
     logger.info(
         "loaded GGUF model %s in %.2fs (n_ctx %d, gpu layers %d)",
@@ -696,18 +703,27 @@ def load(spec: LoadSpec, seed: int = 0) -> tuple[Loaded, bool]:
     return loaded, True
 
 
-def _make_room(spec: LoadSpec, cache: int) -> None:
-    """Ask ComfyUI to free VRAM for a model about to be offloaded to the GPU."""
-    try:
-        import comfy.model_management as management
-    except ImportError:
-        return
+def _claim(spec: LoadSpec, cache: int):
+    """Enter a model about to be offloaded in ComfyUI's model management, making room for it.
+
+    Returns:
+        The :class:`~modules.model.held.HeldModel`, which frees the model whenever ComfyUI
+        unloads it.
+    """
+    from ..model.held import hold
+
     size = os.path.getsize(spec.path) + (os.path.getsize(spec.projector) if spec.projector else 0)
-    try:
-        management.free_memory(int(size + cache), management.get_torch_device())
-        management.soft_empty_cache()
-    except Exception as error:
-        logger.debug("ComfyUI could not free VRAM ahead of the GGUF model (%s)", error)
+    key = spec.key
+    held = hold(f"GGUF {spec.name}", lambda: _evict(key))
+    held.claim(int(size + cache))
+    return held
+
+
+def _evict(key: tuple) -> None:
+    """Close the model held under ``key`` once ComfyUI has unloaded it."""
+    loaded = _loaded.pop(key, None)
+    if loaded is not None:
+        _close(loaded)
 
 
 def _template_handler(base, template: str):

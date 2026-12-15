@@ -137,14 +137,16 @@ def _backend(folder: str, device):
         import torch
 
         transformers = deps.require("transformers", feature=FEATURE)
+        import comfy.model_management as management
+
         target = compute_device(device)
-        if target.type == "cpu":
-            dtype = torch.float32
-        elif target.type == "cuda" and torch.cuda.is_bf16_supported():
+        if management.should_use_bf16(target):
             dtype = torch.bfloat16
-        else:
+        elif management.should_use_fp16(target):
             dtype = torch.float16
-        processor = transformers.AutoProcessor.from_pretrained(
+        else:
+            dtype = torch.float32
+        processor =transformers.AutoProcessor.from_pretrained(
             folder, token=False, trust_remote_code=False, local_files_only=True,
         )
         network = transformers.AutoModel.from_pretrained(

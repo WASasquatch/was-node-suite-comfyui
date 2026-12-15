@@ -35,15 +35,49 @@ const PANELS = {
   WASMAGI2CheckPrompt: [340, "run to check the prompt", { unit: "" }],
   WASApplyCodeEdits: [360, "run to apply the edits", { unit: "" }],
   WASH3ImageVisRowConditioning: [200, "run to see what was encoded", { unit: "" }],
+  WASMiniMaxH3VisRow: [200, "run to see the rows added", { unit: "" }],
   WASTextEncoderBridge: [280, "run to see the bridge", {}],
   WASTextEncoderBridgeCalibrate: [320, "run to calibrate a bridge", {}],
   WASLoadPackedTextEncoder: [280, "run to see what it carries", {}],
   WASSavePackedTextEncoder: [200, "run to pack the encoder", {}],
   "Image Aspect Ratio": [300, "run to match the picture's shape", { unit: "%" }],
   WASImageSizeStats: [260, "run to measure the picture", {}],
+  WASDurationToFrames: [200, "run to count the frames", {}],
+  WASKandinsky6ModelLoader: [200, "run to load the model", {}],
+  WASLoadPTDPatch: [220, "run to load the patch", {}],
+  WASQwen4TextEncoderLoader: [180, "run to load the encoder", {}],
+  WASFramesToDuration: [200, "run to time the frames", {}],
   WASH3AdSpotPrompt: [360, "run to assemble the prompt", {}],
   WASUnlimitedSVGLoader: [220, "run to load the model", {}],
 };
+
+// Node id -> {input socket: widgets it replaces when linked}, greyed while the socket is wired.
+const REPLACED_BY = {
+  WASDurationToFrames: { length_from: ["seconds"] },
+  WASFramesToDuration: { images: ["frames"] },
+};
+
+/**
+ * Grey the widgets a linked socket replaces, and restore them when it is unlinked.
+ *
+ * @param {object} node - The node to read again.
+ * @param {object} table - Socket name -> widget names, from REPLACED_BY.
+ * @returns {void}
+ */
+function greyReplaced(node, table) {
+  let changed = false;
+  for (const [socket, names] of Object.entries(table)) {
+    const linked = (node.inputs ?? []).some((input) => input?.name === socket && input.link != null);
+    for (const name of names) {
+      const widget = (node.widgets ?? []).find((each) => each?.name === name);
+      if (widget && Boolean(widget.disabled) !== linked) {
+        widget.disabled = linked;
+        changed = true;
+      }
+    }
+  }
+  if (changed) node.setDirtyCanvas?.(true, true);
+}
 
 /**
  * One sample row: its note, then its text with the marked span lit.
@@ -162,6 +196,23 @@ registerExtension({
         });
         appendInterfaceWidget(this, report, { name: UI_WIDGET_NAME, type: UI_WIDGET_TYPE });
         boundTextBoxes(this);
+
+        const replaced = REPLACED_BY[nodeData.name];
+        if (replaced) {
+          const originalOnConnectionsChange = this.onConnectionsChange;
+          this.onConnectionsChange = function (...args) {
+            const changed = originalOnConnectionsChange?.apply(this, args);
+            greyReplaced(this, replaced);
+            return changed;
+          };
+          const originalOnConfigure = this.onConfigure;
+          this.onConfigure = function (...args) {
+            const configured = originalOnConfigure?.apply(this, args);
+            greyReplaced(this, replaced);
+            return configured;
+          };
+          greyReplaced(this, replaced);
+        }
 
         const originalOnRemoved = this.onRemoved;
         this.onRemoved = function (...args) {

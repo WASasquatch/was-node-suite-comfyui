@@ -221,8 +221,8 @@ const REWRITTEN_SAVES = {
 };
 
 /**
- * Open an H3 Sparse Attention save made with the `spark` method on `spark-attn`, its keep
- * percent, layers, percents and advanced settings kept.
+ * Open an H3 Sparse Attention save made with the `spark` method on `spark-attn`, its settings
+ * and a `triton` kernel kept.
  *
  * @param {object} info - The serialised node, rewritten in place.
  * @returns {void}
@@ -232,12 +232,15 @@ function rewriteSparkSave(info) {
   if (!Array.isArray(saved) || saved[0] !== "spark") return;
   // `spark` held keep_percent and replan_every under it, then kernel as well.
   const held = ["auto", "triton", "comfy_kitchen"].includes(saved[3]) ? 3 : 2;
+  const kernel = saved[3] === "triton" ? "triton" : "comfy_kitchen";
   const keep = Number.isFinite(Number(saved[1])) ? Number(saved[1]) : 20.0;
-  info.widgets_values = ["spark-attn", keep, ...saved.slice(1 + held)];
+  info.widgets_values = ["spark-attn", keep, ...saved.slice(1 + held), kernel];
   const named = info.widgets_values_named;
   if (named && typeof named === "object" && !Array.isArray(named)) {
     const rest = Object.entries(named).filter(([name]) => name !== "method" && !name.startsWith("method."));
-    info.widgets_values_named = { method: "spark-attn", "method.keep_percent": keep, ...Object.fromEntries(rest) };
+    info.widgets_values_named = {
+      method: "spark-attn", "method.keep_percent": keep, ...Object.fromEntries(rest), kernel,
+    };
   }
 }
 

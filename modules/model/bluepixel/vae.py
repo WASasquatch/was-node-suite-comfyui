@@ -144,7 +144,7 @@ def _autoencoder_class():
 
 
 def _make_room(model, pixels: int, per_pixel: int, sample: torch.Tensor) -> None:
-    """Move every other model's weights out of the GPU when ``pixels`` of work exceed its physically free memory."""
+    """Move every other model's weights out of the GPU when ``pixels`` of work exceed its free memory."""
     device = sample.device
     patcher = getattr(model, "current_patcher", None)
     if device.type != "cuda" or patcher is None:
@@ -154,12 +154,7 @@ def _make_room(model, pixels: int, per_pixel: int, sample: torch.Tensor) -> None
     from .. import release_others
 
     need = (int(pixels) * per_pixel + BASE_BYTES) * sample.element_size() + int(patcher.model_size())
-    try:
-        used = torch.cuda.device_memory_used(device)
-    except Exception:
-        free, total = torch.cuda.mem_get_info(device)
-        used = total - free
-    spare = torch.cuda.get_device_properties(device).total_memory - used - mm.EXTRA_RESERVED_VRAM
+    spare = mm.get_free_memory(device) - mm.EXTRA_RESERVED_VRAM
     if need > spare:
         release_others([patcher], device, unpin=True)
 

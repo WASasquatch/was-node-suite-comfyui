@@ -323,6 +323,7 @@ const ON_DEMAND = {
     "WASH3PTDSigmas",
   ],
   "was_h3_reports.mjs": [
+    "WASH3ApplyRamp",
     "WASH3HiresLatent",
     "WASH3ImageUpscale",
     "WASH3LoadClip",
@@ -343,8 +344,14 @@ const ON_DEMAND = {
   "was_h3_scene_attention.mjs": [
     "WASH3SceneAttention",
   ],
+  "was_h3_sparse_attention.mjs": [
+    "WASH3SparseAttention",
+  ],
   "was_h3_tiled_sampler_wip.mjs": [
     "WASH3TiledSamplerWIP",
+  ],
+  "was_h3_window_director.mjs": [
+    "WASMiniMaxH3WindowDirector",
   ],
   "was_h3_world_actions.mjs": [
     "WASH3WorldActions",
@@ -458,6 +465,9 @@ const ON_DEMAND = {
   "was_line_editor.mjs": [
     "WASMultilineTextAdvanced",
     "WASStringList",
+  ],
+  "was_liteca.mjs": [
+    "WASLiteCa",
   ],
   "was_llm_chat_session.mjs": [
     "WASLLMChatSession",
@@ -801,14 +811,20 @@ const ON_DEMAND = {
     "WASDatasetFilter",
     "WASDatasetMerge",
     "WASDatasetUpdate",
+    "WASDurationToFrames",
+    "WASFramesToDuration",
     "WASH3AdSpotPrompt",
     "WASH3ImageVisRowConditioning",
     "WASImageSizeStats",
     "WASJSONValidate",
+    "WASKandinsky6ModelLoader",
     "WASLoadDataset",
+    "WASLoadPTDPatch",
     "WASLoadPackedTextEncoder",
     "WASLoadTextBatch",
     "WASMAGI2CheckPrompt",
+    "WASMiniMaxH3VisRow",
+    "WASQwen4TextEncoderLoader",
     "WASSavePackedTextEncoder",
     "WASTextEncoderBridge",
     "WASTextEncoderBridgeCalibrate",

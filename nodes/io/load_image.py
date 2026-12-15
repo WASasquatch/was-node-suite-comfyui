@@ -96,6 +96,10 @@ def decode(opened, kind, recorded, RGBA, filename_text_extension, colour_space, 
         opened = Image.new(mode="RGB", size=(512, 512), color=(0, 0, 0))
     else:
         opened = node_helpers.pillow(ImageOps.exif_transpose, opened)
+        # Transparency held in a palette entry or a grey or premultiplied band becomes RGBA.
+        bands = {band.upper() for band in opened.getbands()}
+        if opened.mode != "RGBA" and ("A" in bands or "transparency" in opened.info):
+            opened = opened.convert("RGBA")
         if run_result.watching():
             decoded = torch.from_numpy(
                 np.array(opened.convert("RGB")).astype(np.float32) / 255.0
@@ -105,7 +109,7 @@ def decode(opened, kind, recorded, RGBA, filename_text_extension, colour_space, 
         )
         history.update_history_images(recorded)
 
-    picture = opened if RGBA else opened.convert("RGB")
+    picture = opened if RGBA and opened.mode == "RGBA" else opened.convert("RGB")
     picture = np.array(picture).astype(np.float32) / 255.0
     picture = torch.from_numpy(picture)[None,]
 

@@ -114,6 +114,13 @@ class _Scale(nn.Module):
         return x * self.weight
 
 
+def _attend(q, k, v, heads: int):
+    """ComfyUI's attention for the device over ``(batch, heads, tokens, width)``, as ``(batch, tokens, heads * width)``."""
+    import comfy.ldm.modules.attention as attention
+
+    return attention.optimized_attention_for_device(q.device)(q, k, v, heads, skip_reshape=True)
+
+
 class _Attention(nn.Module):
     """Self-attention with normalised queries and keys, rotary positions and grouped values."""
 
@@ -142,8 +149,7 @@ class _Attention(nn.Module):
             repeat = self.heads // self.groups
             k = k.repeat_interleave(repeat, dim=1)
             v = v.repeat_interleave(repeat, dim=1)
-        out = functional.scaled_dot_product_attention(q, k, v)
-        out = out.transpose(1, 2).reshape(batch, tokens, -1)
+        out = _attend(q, k, v, self.heads)
         return self.gamma(self.proj(out))
 
 
@@ -417,6 +423,15 @@ def _build(path: str, device) -> Network:
     network = Network(**_shape_of(checkpoint_shapes(path)))
     network.load_state_dict(load_file(path), strict=True)
     target = compute_device(device)
-    if target.type == "cuda" and torch.cuda.is_bf16_supported():
+    if _bf16(target):
         network.to(torch.bfloat16)
     return network.eval()
+
+
+def _bf16(device) -> bool:
+    """Whether ComfyUI computes in bfloat16 on ``device``."""
+    try:
+        import comfy.model_management
+    except ImportError:
+        return False
+    return bool(comfy.model_management.should_use_bf16(device))

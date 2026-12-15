@@ -6,7 +6,6 @@ The network lives in ``modules/vendor/h3_latent_upscaler``. Latents are raw H3 v
 
 from __future__ import annotations
 
-import os
 import re
 from pathlib import Path
 
@@ -15,6 +14,7 @@ from . import (
     NETWORK_FEATURE,
     ModelUnavailable,
     checkpoint_shapes,
+    fetch_file,
     managed_module,
     model_directories,
     model_file_path,
@@ -130,7 +130,10 @@ def resolve(name: str) -> Path:
     directories = model_directories(FOLDER)
     source = CHECKPOINTS.get(base)
     if source is not None and network_enabled() and directories:
-        return _fetch(base, source, directories[0])
+        return fetch_file(
+            source[0], source[1], directories[0], saved_as=base,
+            what=f"The H3 latent upscaler {base}", advice=f"{_by_hand(base)} Then restart ComfyUI.",
+        )
     searched = ", ".join(str(directory) for directory in directories) or "no directory at all"
     where = (
         f"{_by_hand(base)} Setting {NETWORK_FEATURE}: true in config.yaml fetches it from "
@@ -150,64 +153,37 @@ def _by_hand(name: str) -> str:
     )
 
 
-def _fetch(name: str, source: tuple[str, str], target: Path) -> Path:
-    """Download one checkpoint and keep it under ``name`` in ``target``.
-
-    Raises:
-        DependencyError: ``huggingface_hub`` is not importable.
-        ModelUnavailable: The download did not complete.
-    """
-    import shutil
-
-    from .. import deps
-
-    hub = deps.require("huggingface_hub", feature="features.network")
-    repo_id, filename = source
-    logger.info("fetching %s from %s into %s. This happens once; the file is kept.", name, repo_id, target)
-    landing = target / f".{Path(name).stem}.download"
-    try:
-        target.mkdir(parents=True, exist_ok=True)
-        fetched = hub.hf_hub_download(
-            repo_id=repo_id, filename=filename, local_dir=str(landing), token=False
-        )
-        final = target / name
-        os.replace(fetched, final)
-    except Exception as error:
-        raise ModelUnavailable(
-            f"The H3 latent upscaler {name} could not be fetched from https://huggingface.co/"
-            f"{repo_id} ({type(error).__name__}: {error}). {_by_hand(name)} Then restart ComfyUI."
-        ) from error
-    finally:
-        shutil.rmtree(landing, ignore_errors=True)
-    logger.info("%s is at %s", name, final)
-    return final
-
-
-def build(path):
+def build(path, device=None):
     """Build the network a checkpoint describes and load it.
 
     Args:
         path: A checkpoint file.
+        device: Device name it will run on, or ``None`` for ComfyUI's compute device.
 
     Returns:
-        The network in eval mode on the CPU, half precision where CUDA is present.
+        The network in eval mode on the CPU, in half precision where ComfyUI runs that device
+        in half precision.
 
     Raises:
         ValueError: The file does not hold the H3 latent upscaler.
     """
+    import comfy.model_management
+    import comfy.utils
     import torch
-    from safetensors.torch import load_file
 
     from ..vendor.h3_latent_upscaler.network import LatentResizer3D
+    from . import compute_device
 
-    state = {key.removeprefix("upscaler."): value for key, value in load_file(str(path)).items()}
+    loaded = comfy.utils.load_torch_file(str(path), safe_load=True)
+    state = {key.removeprefix("upscaler."): value for key, value in loaded.items()}
     settings = _architecture({key: list(value.shape) for key, value in state.items()})
     if settings is None:
         raise ValueError(f"{Path(path).name} does not hold the MiniMax H3 latent upscaler")
     with torch.device("meta"):
         network = LatentResizer3D(**settings)
     network.load_state_dict(state, strict=True, assign=True)
-    dtype = torch.float16 if torch.cuda.is_available() else torch.float32
+    half = comfy.model_management.should_use_fp16(compute_device(device))
+    dtype = torch.float16 if half else torch.float32
     return network.eval().requires_grad_(False).to(dtype)
 
 
@@ -226,7 +202,7 @@ def backend(name: str, device: str | None = None):
     """
     path = resolve(name)
     key = ("h3_latent_upscaler", str(path), path.stat().st_mtime_ns)
-    return managed_module(key, lambda: build(path), device=device, name="H3 Latent Upscaler")
+    return managed_module(key, lambda: build(path, device), device=device, name="H3 Latent Upscaler")
 
 
 def working_bytes(rows: int, height: int, width: int, channels: int = 512) -> int:

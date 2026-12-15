@@ -48,6 +48,9 @@ MAX_INFLATE_RATIO = 1100
 #: Most records a file may hold.
 MAX_NODES = 8_000_000
 
+#: Records read between checks for a cancelled run.
+CANCEL_EVERY = 4096
+
 #: Deepest record nesting read.
 MAX_DEPTH = 64
 
@@ -188,6 +191,15 @@ class _Node:
             return None
 
 
+def _stop_if_cancelled() -> None:
+    """Raise ComfyUI's interruption when the running prompt was cancelled; nothing outside ComfyUI."""
+    try:
+        from comfy.model_management import throw_exception_if_processing_interrupted
+    except ImportError:
+        return
+    throw_exception_if_processing_interrupted()
+
+
 class _Budget:
     """Running totals that bound what one file may allocate."""
 
@@ -197,8 +209,10 @@ class _Budget:
         self.ceiling = min(MAX_DECODED_BYTES, max(256 * 1024 * 1024, DECODED_PER_FILE_BYTE * file_size))
 
     def node(self) -> None:
-        """Count one record."""
+        """Count one record, stopping a cancelled run every `CANCEL_EVERY` records."""
         self.nodes += 1
+        if self.nodes % CANCEL_EVERY == 0:
+            _stop_if_cancelled()
         if self.nodes > MAX_NODES:
             raise FbxError(f"The FBX file holds more than {MAX_NODES} records, more than a model "
                            "file can hold. It is damaged or not a model.")

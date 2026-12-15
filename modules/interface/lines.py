@@ -7,6 +7,7 @@ characters.
 
 from __future__ import annotations
 
+import asyncio
 import codecs
 import os
 import random
@@ -59,12 +60,23 @@ UNREADABLE = "that file could not be read"
 FALSE = frozenset({"0", "false", "no", "off"})
 TRUE = frozenset({"1", "true", "yes", "on"})
 
-#: Serializes the file reads, so several requests arriving together cost one
-#: :data:`MAX_BYTES` buffer at a time rather than one each. The route runs on the server's
-#: thread while a prompt may be running.
+#: Serializes the file reads, so several requests arriving together hold one
+#: :data:`MAX_BYTES` buffer at a time.
 _lock = threading.Lock()
 
+#: Requests reading or resolving a file at once, off the server's event loop.
+WORKERS = 2
+
 _registered = False
+
+
+def _listed(label) -> str | None:
+    """The path a listing label names, or None for a label not listed or a path no root holds."""
+    try:
+        return text_files.resolve(label if isinstance(label, str) else "")
+    except sandbox.PathNotAllowed as error:
+        logger.debug("%s refused a label (%s)", ROUTE, type(error).__name__)
+        return None
 
 
 def lines_payload(label, start=0, limit=MAX_LINES, skip_comments=True, seed=None) -> dict | None:
@@ -86,7 +98,7 @@ def lines_payload(label, start=0, limit=MAX_LINES, skip_comments=True, seed=None
         every line, ``kept`` counts the ones the node will index, and each line carries the
         ``index`` the node will use for it, or None where the node drops it.
     """
-    path = text_files.resolve(label if isinstance(label, str) else "")
+    path = _listed(label)
     if path is None:
         return None
     try:
@@ -134,22 +146,27 @@ def register_routes() -> bool:
         from aiohttp import web
         from server import PromptServer
 
+        gate = asyncio.Semaphore(WORKERS)
+
         @PromptServer.instance.routes.get(ROUTE)
         async def get_text_lines(request):
             label = request.query.get("file")
-            payload = lines_payload(
-                label,
-                start=_int(request.query.get("start"), 0),
-                limit=_int(request.query.get("limit"), MAX_LINES),
-                skip_comments=_flag(request.query.get("skip_comments"), True),
-                seed=_int(request.query.get("seed"), None),
-            )
+            async with gate:
+                payload = await asyncio.to_thread(
+                    lines_payload,
+                    label,
+                    start=_int(request.query.get("start"), 0),
+                    limit=_int(request.query.get("limit"), MAX_LINES),
+                    skip_comments=_flag(request.query.get("skip_comments"), True),
+                    seed=_int(request.query.get("seed"), None),
+                )
             if payload is not None:
                 return web.json_response(payload, headers=NO_STORE)
             # A label nobody listed, one refused by the containment layer and one whose
             # file has since gone all answer 404. The two messages separate a menu that has
             # moved on from a file that has, and neither carries a path.
-            listed = text_files.resolve(label if isinstance(label, str) else "") is not None
+            async with gate:
+                listed = await asyncio.to_thread(_listed, label) is not None
             return web.Response(
                 status=404, text=UNREADABLE if listed else UNLISTED, headers=NO_STORE
             )

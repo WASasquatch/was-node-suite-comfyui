@@ -347,15 +347,21 @@ def _core(path: str, name: str, header: dict | None) -> Loaded:
 
     from . import text_decode
 
+    from . import qwen4
+
     found = comfy.sd.detect_te_model(header) if header is not None else None
     if found is not None and found.name in NO_HEAD:
         raise ValueError(NO_HEAD[found.name].format(name=name))
-    with _with_head(header or {}) as swapped:
-        clip = comfy.sd.load_clip(
-            ckpt_paths=[path],
-            embedding_directory=folder_paths.get_folder_paths("embeddings"),
-            clip_type=comfy.sd.CLIPType.STABLE_DIFFUSION,
-        )
+    swapped = False
+    if header is not None and qwen4.is_qwen4(header):
+        clip = qwen4.load_file(path)
+    else:
+        with _with_head(header or {}) as swapped:
+            clip = comfy.sd.load_clip(
+                ckpt_paths=[path],
+                embedding_directory=folder_paths.get_folder_paths("embeddings"),
+                clip_type=comfy.sd.CLIPType.STABLE_DIFFUSION,
+            )
     transformer, _ = text_decode.decoder_of(clip)
     config = getattr(getattr(transformer, "model", None), "config", None)
     if swapped and type(config).__name__ in HEADLESS:

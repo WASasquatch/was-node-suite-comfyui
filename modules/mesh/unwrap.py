@@ -56,6 +56,15 @@ ANGLE_CAP = 10.0
 #: Most merge rounds of the face clustering.
 MERGE_ROUNDS = 1000
 
+#: Merge rounds between checks for a cancelled run.
+CANCEL_EVERY = 16
+
+#: Shares of each part's progress spent cutting charts, flattening and repairing, and relaxing.
+SEGMENT_SHARE, REPAIR_SHARE, RELAX_SHARE = 0.1, 0.7, 0.2
+
+#: Share of the whole unwrap's progress left for packing the atlas.
+PACK_SHARE = 0.1
+
 #: Weight of a merged chart's distance from a disc in the merge cost.
 ROUNDNESS_WEIGHT = 0.25
 
@@ -240,9 +249,11 @@ def segment(vertices: torch.Tensor, faces: torch.Tensor, chart_angle: float,
     link_a, link_b = link_a[~inner], link_b[~inner]
     link_length, link_hard = lengths[~inner], lengths[~inner] * hard[~inner]
 
-    for _ in range(MERGE_ROUNDS):
+    for round_index in range(MERGE_ROUNDS):
         if link_a.numel() == 0:
             break
+        if round_index % CANCEL_EVERY == 0:
+            topology.stop_if_cancelled()
         low, high = torch.minimum(link_a, link_b), torch.maximum(link_a, link_b)
         keys, inverse = torch.unique(low * face_count + high, return_inverse=True)
         a, b = keys // face_count, keys % face_count
@@ -560,8 +571,12 @@ def _local_frames(vertices: torch.Tensor, faces: torch.Tensor) -> torch.Tensor:
 
 
 def _rigid(vertices: torch.Tensor, faces: torch.Tensor, uvs: torch.Tensor, anchors: torch.Tensor,
-           vertex_chart: torch.Tensor, passes: int, tolerance: float) -> torch.Tensor:
-    """Relax coordinates towards rigid copies of each triangle, local and global steps alternating."""
+           vertex_chart: torch.Tensor, passes: int, tolerance: float, progress=None) -> torch.Tensor:
+    """Relax coordinates towards rigid copies of each triangle, local and global steps alternating.
+
+    Args:
+        progress: Called with the share of passes done after each pass, or None.
+    """
     count = int(vertices.shape[0])
     device = vertices.device
     flat = _local_frames(vertices, faces)
@@ -585,7 +600,7 @@ def _rigid(vertices: torch.Tensor, faces: torch.Tensor, uvs: torch.Tensor, ancho
     tail = [1, 2, 0]
     head = [2, 0, 1]
     current = uvs.double().clone()
-    for _ in range(int(passes)):
+    for pass_index in range(int(passes)):
         mapped = current[faces]
         cross = torch.zeros(faces.shape[0], 2, 2, dtype=torch.float64, device=device)
         for k in range(3):
@@ -613,6 +628,8 @@ def _rigid(vertices: torch.Tensor, faces: torch.Tensor, uvs: torch.Tensor, ancho
         solved, _ = solver.solve(right, current[free_index], apply, tolerance, RIGID_STEPS)
         current = current.clone()
         current[free_index] = torch.where(torch.isfinite(solved), solved, current[free_index])
+        if progress is not None:
+            progress((pass_index + 1) / int(passes))
     return current
 
 
@@ -686,7 +703,7 @@ def flatten(vertices: torch.Tensor, faces: torch.Tensor, chart: torch.Tensor, qu
 
 
 def relax(vertices: torch.Tensor, faces: torch.Tensor, chart: torch.Tensor, uvs: torch.Tensor,
-          anchors: torch.Tensor, passes: int) -> torch.Tensor:
+          anchors: torch.Tensor, passes: int, progress=None) -> torch.Tensor:
     """Relax flattened charts towards rigid copies of their triangles, at true scale.
 
     Args:
@@ -696,6 +713,7 @@ def relax(vertices: torch.Tensor, faces: torch.Tensor, chart: torch.Tensor, uvs:
         uvs: ``(N, 2)`` flattened coordinates.
         anchors: One vertex per chart held in place.
         passes: Local and global step pairs.
+        progress: Called with the share of passes done, 0 to 1, after each pass, or None.
 
     Returns:
         ``(N, 2)`` float64 coordinates.
@@ -703,7 +721,7 @@ def relax(vertices: torch.Tensor, faces: torch.Tensor, chart: torch.Tensor, uvs:
     count = int(chart.max()) + 1
     work = vertices.double()
     vertex_chart = _vertex_chart(faces, chart, work.shape[0])
-    relaxed = _rigid(work, faces, uvs, anchors, vertex_chart, passes, RIGID_TOLERANCE)
+    relaxed = _rigid(work, faces, uvs, anchors, vertex_chart, passes, RIGID_TOLERANCE, progress)
     return _true_scale(work, faces, relaxed, chart, count, vertex_chart)
 
 
@@ -870,8 +888,12 @@ def _overlaps(uvs: torch.Tensor, faces: torch.Tensor, chart: torch.Tensor, count
     return overlaps, involved
 
 
-def _repair(flat: _Flat, settings: UnwrapSettings, device: torch.device) -> dict:
-    """Flatten a part's charts, cutting out the faces that fold or overlap until none do."""
+def _repair(flat: _Flat, settings: UnwrapSettings, device: torch.device, progress) -> dict:
+    """Flatten a part's charts, cutting out the faces that fold or overlap until none do.
+
+    Args:
+        progress: Called with the share of the part done, from `SEGMENT_SHARE` to 1.
+    """
     polygon = flat.part.polygons.triangle_polygon.to(device) if flat.part.polygons is not None else None
     passes = QUALITY_STEPS[settings.quality]["rigid"]
     folded_total = overlap_total = 0
@@ -890,6 +912,7 @@ def _repair(flat: _Flat, settings: UnwrapSettings, device: torch.device) -> dict
         found, involved = _overlaps(uvs, faces, flat.chart, count, fresh, density)
         overlaps = torch.where(fresh, found, overlaps)
         flat.uvs = uvs
+        progress(SEGMENT_SHARE + REPAIR_SHARE * (round_index + 1) / (REPAIR_ROUNDS + 1))
         bad = folded | (overlaps > 0)
         folded_total, overlap_total = int(folded.sum()), int((overlaps > 0).sum())
         if not bool(bad.any()) or round_index == REPAIR_ROUNDS:
@@ -922,7 +945,8 @@ def _repair(flat: _Flat, settings: UnwrapSettings, device: torch.device) -> dict
     if passes:
         # Each chart keeps its relaxed shape only where that adds no overlap or fold and lowers stretch.
         everyone = torch.ones(count, dtype=torch.bool, device=device)
-        relaxed = relax(vertices, faces, flat.chart, uvs, pins[:count], passes)
+        relaxed = relax(vertices, faces, flat.chart, uvs, pins[:count], passes,
+                        lambda share: progress(SEGMENT_SHARE + REPAIR_SHARE + RELAX_SHARE * share))
         relaxed_overlaps, _ = _overlaps(relaxed, faces, flat.chart, count, everyone, density)
         better = ((relaxed_overlaps <= overlaps)
                   & (fold_share(relaxed, faces, flat.chart, count) <= fold_share(uvs, faces, flat.chart, count))
@@ -930,15 +954,17 @@ def _repair(flat: _Flat, settings: UnwrapSettings, device: torch.device) -> dict
                      < _area_error(vertices, faces, uvs, flat.chart, count)))
         vertex_chart = _vertex_chart(faces, flat.chart, vertices.shape[0])
         flat.uvs = torch.where(better[vertex_chart][:, None], relaxed, uvs)
+    progress(1.0)
     return {"folded_charts": folded_total, "overlapping_charts": overlap_total}
 
 
-def unwrap_parts(parts: list[Part], settings: UnwrapSettings) -> Unwrapped:
+def unwrap_parts(parts: list[Part], settings: UnwrapSettings, progress=None) -> Unwrapped:
     """Give parts that share one texture new texture coordinates in one atlas.
 
     Args:
         parts: Parts with triangles, to share one atlas.
         settings: The `UnwrapSettings`.
+        progress: Called with the share of the unwrap done, 0 to 1, after each stage, or None.
 
     Returns:
         The `Unwrapped` parts, vertices split along the new seams, tangents dropped.
@@ -952,16 +978,20 @@ def unwrap_parts(parts: list[Part], settings: UnwrapSettings) -> Unwrapped:
     device = mesh_device.compute_device()
 
     def work(run_device: torch.device) -> Unwrapped:
-        return _unwrap(parts, settings, run_device)
+        return _unwrap(parts, settings, run_device, progress or (lambda share: None))
 
     return mesh_device.with_cpu_fallback(work, device, label="UV unwrap")
 
 
-def _unwrap(parts: list[Part], settings: UnwrapSettings, device: torch.device) -> Unwrapped:
+def _unwrap(parts: list[Part], settings: UnwrapSettings, device: torch.device, progress) -> Unwrapped:
     """`unwrap_parts` on one device."""
     flats: list[_Flat] = []
     totals = {"folded_charts": 0, "overlapping_charts": 0}
-    for part in parts:
+    for number, part in enumerate(parts):
+
+        def part_progress(share: float, number=number) -> None:
+            progress((number + share) / len(parts) * (1.0 - PACK_SHARE))
+
         if part.triangle_count == 0:
             raise ValueError(f"part '{part.name}' has no triangles to unwrap")
         if part.triangle_count > MAX_TRIANGLES:
@@ -981,8 +1011,9 @@ def _unwrap(parts: list[Part], settings: UnwrapSettings, device: torch.device) -
         if polygon is not None:
             inside = polygon[source] == polygon[target]
             source, target = torch.cat([source, source[inside]]), torch.cat([target, target[inside]])
+        part_progress(SEGMENT_SHARE)
         flat = _Flat(part, attribute_id, position_faces, positions, chart, (source, target))
-        found = _repair(flat, settings, device)
+        found = _repair(flat, settings, device, part_progress)
         for key in totals:
             totals[key] += found[key]
         flats.append(flat)
@@ -1001,6 +1032,7 @@ def _unwrap(parts: list[Part], settings: UnwrapSettings, device: torch.device) -
     all_charts = torch.cat([flat.chart + offset for flat, offset in zip(flats, chart_offsets)])
     packing = pack.pack_charts(all_uvs, all_faces, all_charts, chart_total, int(settings.resolution),
                                int(settings.padding), grid=QUALITY_STEPS[settings.quality]["grid"])
+    progress(1.0)
 
     new_parts, sources = [], []
     stats_faces, stats_vertices, stats_uvs = [], [], []

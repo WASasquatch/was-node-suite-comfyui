@@ -232,10 +232,12 @@ def load(device: str | None = None) -> Network:
 
 def _build() -> Network:
     """Read the checkpoint and load it into a freshly built network."""
+    import comfy.utils
+
     path = published_checkpoint(
         FOLDER, REPO_ID, FILENAME, feature=FEATURE, what="The manga line network"
     )
-    state = torch.load(path, map_location="cpu", weights_only=True)
+    state = comfy.utils.load_torch_file(path, safe_load=True)
     state = {key.replace("module.", ""): value for key, value in state.items()}
     network = Network()
     network.load_state_dict(state)

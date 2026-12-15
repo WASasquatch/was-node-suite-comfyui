@@ -237,7 +237,8 @@ FEATURE_GROUPS = (
 #: brings in nothing. ``document_export`` gates no node at all: off refuses the three Save DOC
 #: formats written through a library, and the other seven still write. ``llm`` gates every LLM
 #: node. ``vector_stores`` and ``chroma`` gate no node either: with both off, LLM Vector Store
-#: offers Qdrant alone. ``triton`` gates H3 Stripe Attention, whose kernel Triton compiles.
+#: offers Qdrant alone. ``triton`` gates H3 Stripe Attention, whose kernel Triton compiles; its
+#: package also runs H3 Sparse Attention's ``spark-attn`` on ``triton``, which the flag does not gate.
 FEATURE_DEFAULTS = {
     **dict.fromkeys(FEATURE_GROUPS, False),
     "extras": True,

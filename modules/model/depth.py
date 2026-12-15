@@ -58,7 +58,7 @@ def load(name: str = "Depth Anything V2 Small", device: str | None = None):
             pretrained, cache_dir=cache_dir, token=False
         )
         model = transformers.AutoModelForDepthEstimation.from_pretrained(
-            pretrained, cache_dir=cache_dir, token=False
+            pretrained, cache_dir=cache_dir, token=False, use_safetensors=True
         )
         return processor, model
 

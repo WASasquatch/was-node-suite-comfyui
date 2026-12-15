@@ -7,6 +7,7 @@ bytes before the encode and in frames after it.
 
 from __future__ import annotations
 
+import asyncio
 import math
 import os
 import re
@@ -107,6 +108,9 @@ IMAGE_KIND = "image"
 
 #: The other kind, published through the mask entry points.
 MASK_KIND = "mask"
+
+#: Channel requests re-encoding a picture at once, off the server's event loop.
+WORKERS = 2
 
 #: How many nodes hold thumbnails at once. This process outlives every prompt, so the
 #: store is bounded rather than left to grow with the graph. The bound counts nodes, not
@@ -789,6 +793,8 @@ def register_routes() -> bool:
         from aiohttp import web
         from server import PromptServer
 
+        gate = asyncio.Semaphore(WORKERS)
+
         @PromptServer.instance.routes.get(ROUTE)
         async def get_preview(request):
             # `filename` is read and ignored. It carries no meaning here and resolves no
@@ -817,9 +823,11 @@ def register_routes() -> bool:
             # Decided before the headers are built: a channel request is answered with bytes
             # re-encoded here, so the length and the channel mode of the stored picture are
             # not the length and the channel mode of what goes out.
-            body, mode = (
-                (record.data, record.mode) if channel is None else _as_channel(record, channel)
-            )
+            if channel is None:
+                body, mode = record.data, record.mode
+            else:
+                async with gate:
+                    body, mode = await asyncio.to_thread(_as_channel, record, channel)
             headers = {
                 # Built fresh for each answer. A shared dict mutated here would carry one
                 # request's dimensions into every later response, including its refusals.

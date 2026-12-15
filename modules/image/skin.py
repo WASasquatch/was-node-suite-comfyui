@@ -429,11 +429,11 @@ def _people(pair, rgb, threshold):
     """Every person's box, joints and joint confidence, or ``(None, None, None)``."""
     import numpy as np
 
+    from ..model import load_together
     from . import preprocess_models
 
     detector, poser = pair.detector, pair.poser
-    device = detector.load()
-    poser.load()
+    device = load_together(detector, poser)
     picture = (rgb.cpu().numpy() * 255.0 + 0.5).astype(np.uint8)
     height, width = picture.shape[:2]
     wanted = preprocess_models._subject_labels(detector.model.config, pair.layout)

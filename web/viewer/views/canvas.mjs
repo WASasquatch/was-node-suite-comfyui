@@ -62,6 +62,63 @@ class CanvasView extends BaseView {
 
   static CANVAS_MARKER = "$WAS_CANVAS$";
   static OUTPUT_MARKER = "$WAS_CANVAS_OUTPUT$";
+  static LAYOUT_MARKER = "$WAS_CANVAS_LAYOUT$";
+
+  /**
+   * Where each picture layer lands on the composite, as the marked text sent after it.
+   *
+   * @param {object} exportData - The layers and bounds the frame reported.
+   * @returns {string} The marker and layout JSON, or "" where nothing can be placed.
+   */
+  static _layout(exportData) {
+    const bounds = exportData?.bounds;
+    const layers = Array.isArray(exportData?.layers) ? exportData.layers : [];
+    if (!bounds) return "";
+    const { minX, minY, maxX, maxY, padding } = bounds;
+    const width = Math.round(maxX - minX + padding * 2);
+    const height = Math.round(maxY - minY + padding * 2);
+    const shiftX = -minX + padding;
+    const shiftY = -minY + padding;
+    const boxes = [];
+    layers.forEach((layer, order) => {
+      if (layer.isDrawLayer || !(layer.width > 0) || !(layer.height > 0)) return;
+      const sx = layer.scaleX ?? 1;
+      const sy = layer.scaleY ?? 1;
+      const skewX = layer.skewX ?? 0;
+      const skewY = layer.skewY ?? 0;
+      const turn = ((layer.rotation ?? 0) * Math.PI) / 180;
+      const cos = Math.cos(turn);
+      const sin = Math.sin(turn);
+      const centreX = layer.x + layer.width * sx * 0.5 + shiftX;
+      const centreY = layer.y + layer.height * sy * 0.5 + shiftY;
+      const xs = [];
+      const ys = [];
+      // The corners go through the same scale, skew and turn the composite draws with.
+      for (const [u, v] of [[0, 0], [layer.width, 0], [layer.width, layer.height], [0, layer.height]]) {
+        const px = (u - layer.width * 0.5) * sx;
+        const py = (v - layer.height * 0.5) * sy;
+        const qx = px + skewX * py;
+        const qy = skewY * px + py;
+        xs.push(centreX + qx * cos - qy * sin);
+        ys.push(centreY + qx * sin + qy * cos);
+      }
+      const left = Math.max(0, Math.min(...xs));
+      const top = Math.max(0, Math.min(...ys));
+      const right = Math.min(width, Math.max(...xs));
+      const bottom = Math.min(height, Math.max(...ys));
+      if (right - left < 1 || bottom - top < 1) return;
+      boxes.push({
+        x: Math.round(left), y: Math.round(top),
+        width: Math.round(right - left), height: Math.round(bottom - top),
+        name: typeof layer.name === "string" ? layer.name.slice(0, 200) : "",
+        source: Number.isInteger(layer.imageIndex) && layer.imageIndex >= 0 ? layer.imageIndex + 1 : 0,
+        order,
+        rotation: Math.round((layer.rotation ?? 0) * 100) / 100,
+        opacity: Math.round((layer.opacity ?? 1) * 1000) / 1000,
+      });
+    });
+    return this.LAYOUT_MARKER + JSON.stringify({ width, height, boxes });
+  }
 
   /**
    * Canvas provides its own complete styling - opt out of base iframe styles
@@ -2887,6 +2944,7 @@ class CanvasView extends BaseView {
             return {
               layers: visibleLayers.map(l => ({
                 imageIndex: l.sourceImageIndex,  // Index into imagesData for restoration
+                name: l.name,
                 imageUrl: l.imageUrl,  // Current URL for export
                 x: l.x, y: l.y,
                 width: l.width, height: l.height,
@@ -3414,8 +3472,9 @@ class CanvasView extends BaseView {
     if (messageType !== "canvas-export-request") return false;
 
     const { action, data: exportData } = data;
+    const layout = this._layout(exportData);
     this._composite(exportData).then(
-      (dataUrl) => { if (dataUrl) this._finishExport(action, dataUrl, node); },
+      (dataUrl) => { if (dataUrl) this._finishExport(action, dataUrl, node, layout); },
       (error) => console.error("[Canvas View] Export failed:", error)
     );
     return true;
@@ -3449,8 +3508,9 @@ class CanvasView extends BaseView {
           settle(null);
           return;
         }
+        const layout = this._layout(message.data);
         this._composite(message.data).then(
-          (dataUrl) => settle(dataUrl ? this.OUTPUT_MARKER + dataUrl : null),
+          (dataUrl) => settle(dataUrl ? this.OUTPUT_MARKER + dataUrl + layout : null),
           (error) => {
             console.error("[Canvas View] Composite failed:", error);
             settle(null);
@@ -3722,9 +3782,9 @@ class CanvasView extends BaseView {
   }
 
   /**
-   * Finish export - download or save to widget
+   * Finish export - download or save to widget, the layout after the picture.
    */
-  static _finishExport(action, dataUrl, node) {
+  static _finishExport(action, dataUrl, node, layout = "") {
     if (action === 'download') {
       const link = document.createElement('a');
       link.download = 'canvas-export.png';
@@ -3739,7 +3799,7 @@ class CanvasView extends BaseView {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             node_id: node.__was_hold_id ?? String(node.id), action: "resume",
-            value: this.OUTPUT_MARKER + dataUrl,
+            value: this.OUTPUT_MARKER + dataUrl + layout,
             client_id: String(globalThis.app?.api?.clientId || globalThis.app?.api?.initialClientId || ""),
           }),
         }).catch((error) => console.error("[Canvas View] Failed to continue:", error));
@@ -3748,7 +3808,7 @@ class CanvasView extends BaseView {
       if (viewStateWidget) {
         try {
           const viewState = JSON.parse(viewStateWidget.value || "{}");
-          viewState.canvas_output = this.OUTPUT_MARKER + dataUrl;
+          viewState.canvas_output = this.OUTPUT_MARKER + dataUrl + layout;
           // Note: Canvas state is no longer saved to widget to avoid quota errors
           // Use the save/load buttons in the Layers panel to export/import canvas state
           viewStateWidget.value = JSON.stringify(viewState);

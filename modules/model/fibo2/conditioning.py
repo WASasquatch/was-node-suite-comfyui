@@ -1,6 +1,6 @@
 """Fibo 2.0 prompts encoded on ComfyUI's Qwen3-VL 4B, and the images an edit reads.
 
-Conditioning is ``(1, L, 6 * 7680)``, the :data:`dit.BUNDLES` of Qwen3-VL layers at unit RMS.
+Conditioning is ``(1, L, 6 * 7680)``, the :data:`BUNDLES` of Qwen3-VL layers at unit RMS.
 Images to edit ride on both conditionings as ``reference_latents``.
 """
 
@@ -14,7 +14,15 @@ import torch
 from PIL import Image
 
 from . import prompts, text_images
-from .dit import BUNDLES, TEXT_LAYERS, TEXT_WIDTH
+
+#: The Qwen3-VL layers behind each text bundle: the Perceiver's, then one per injection block.
+BUNDLES = ((9, 20, 31), (5, 16, 27), (7, 18, 29), (9, 20, 31), (11, 22, 33), (13, 24, 35))
+
+#: Every Qwen3-VL layer a bundle reads, in order.
+TEXT_LAYERS = tuple(sorted({layer for bundle in BUNDLES for layer in bundle}))
+
+#: Qwen3-VL's hidden size.
+TEXT_WIDTH = 2560
 
 #: Where the fallback fonts for caption text live.
 FONTS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data", "fibo2")

@@ -109,6 +109,13 @@ def _apply_rope(x, tables):
     return torch.cat((rows, cols), dim=-1)
 
 
+def _attend(q, k, v, heads: int):
+    """ComfyUI's attention for the device over ``(B, heads, N, head_dim)``, as ``(B, N, heads * head_dim)``."""
+    import comfy.ldm.modules.attention as attention
+
+    return attention.optimized_attention_for_device(q.device)(q, k, v, heads, skip_reshape=True)
+
+
 class Attention(nn.Module):
     """Multi-head self attention, optionally with normalised queries and keys."""
 
@@ -127,8 +134,7 @@ class Attention(nn.Module):
         q, k = self.q_norm(q), self.k_norm(k)
         if rope is not None:
             q, k = _apply_rope(q, rope), _apply_rope(k, rope)
-        out = F.scaled_dot_product_attention(q, k, v)
-        return self.proj(out.transpose(1, 2).reshape(batch, tokens, dim))
+        return self.proj(_attend(q, k, v, self.heads))
 
 
 class Block(nn.Module):
@@ -386,14 +392,15 @@ class AnySplatNetwork(nn.Module):
 
         Args:
             images: ``(frames, 3, H, W)`` in ``[0, 1]``, sides multiples of :data:`PATCH`.
-            autocast: Run the aggregator in bfloat16 on CUDA.
+            autocast: Run the aggregator in bfloat16 when its weights are bfloat16.
 
         Returns:
             ``(poses (F, 9), depth (F, H, W), confidence (F, H, W), gaussians (F, C, H, W))``,
             ``C`` = :data:`GAUSSIAN_CHANNELS` + 1, the last channel a fusion confidence.
         """
         device_type = images.device.type
-        with torch.autocast(device_type, dtype=torch.bfloat16, enabled=autocast and device_type == "cuda"):
+        bf16 = next(self.aggregator.parameters()).dtype == torch.bfloat16
+        with torch.autocast(device_type, dtype=torch.bfloat16, enabled=autocast and bf16 and device_type == "cuda"):
             taps = self.aggregator(images)
         taps = [tap.float() for tap in taps]
         images = images.float()

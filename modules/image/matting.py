@@ -19,6 +19,7 @@ __all__ = [
     "FOREGROUND",
     "FOREGROUND_LEVEL",
     "GRADIENT_WEIGHT",
+    "INTERRUPT_EVERY",
     "LARGE_SWEEPS",
     "MAX_ITERATIONS",
     "NEIGHBOURS",
@@ -44,6 +45,9 @@ EPSILON = 1e-7
 #: to reach it.
 TOLERANCE = 1e-7
 MAX_ITERATIONS = 10000
+
+#: Solve iterations between two looks at whether the run was cancelled.
+INTERRUPT_EVERY = 64
 
 #: The three values a trimap holds.
 BACKGROUND = 0.0
@@ -124,10 +128,10 @@ def alpha(image, trimap):
     if unknown.numel():
         slot = _slots(unknown, marked.numel())
         packed = _rows(frame, is_known, slot, unknown.numel())
-        matrix, rhs, diagonal = _system(
+        matrix, rhs = _system(
             packed, unknown, slot, is_foreground, frame.shape[0], frame.shape[1]
         )
-        matte[unknown] = _solve(matrix, rhs, diagonal)
+        matte[unknown] = _solve(matrix, rhs)
     return matte.reshape(trimap.shape).clamp(0, 1).to(device, image.dtype)
 
 
@@ -307,11 +311,10 @@ def _system(packed, unknown, slot, is_foreground, height: int, width: int):
         width: Frame width.
 
     Returns:
-        ``(matrix, rhs, diagonal)``: the unknown block as a sparse CSR tensor, the vector
-        the solve runs against, and the diagonal of the block.
+        ``(matrix, rhs)``: the unknown block as a sparse CSR tensor, and the vector the
+        solve runs against.
     """
     count = unknown.numel()
-    span = 4 * RADIUS + 1
     device = packed.device
     steps = torch.arange(-2 * RADIUS, 2 * RADIUS + 1, device=device)
     down, across = torch.meshgrid(steps, steps, indexing="ij")
@@ -343,17 +346,15 @@ def _system(packed, unknown, slot, is_foreground, height: int, width: int):
     matrix = torch.sparse_coo_tensor(
         torch.cat(indices, dim=1), torch.cat(entries), (count, count)
     )
-    diagonal = packed[:, 2 * RADIUS * span + 2 * RADIUS]
-    return matrix.coalesce().to_sparse_csr(), rhs, diagonal
+    return matrix.coalesce().to_sparse_csr(), rhs
 
 
-def _solve(matrix, rhs, diagonal):
-    """Solve a symmetric system by conjugate gradients, preconditioned on the diagonal.
+def _solve(matrix, rhs):
+    """Solve a symmetric positive definite system by conjugate gradients.
 
     Args:
         matrix: Sparse CSR tensor.
         rhs: The vector to solve against.
-        diagonal: The diagonal of ``matrix``.
 
     Returns:
         A vector the length of ``rhs``.
@@ -361,7 +362,12 @@ def _solve(matrix, rhs, diagonal):
     Raises:
         ArithmeticError: The residual did not fall to :data:`TOLERANCE` within
             :data:`MAX_ITERATIONS`, or the matrix stopped being positive definite.
+        Exception: ComfyUI's interruption, when the run is cancelled mid-solve.
     """
+    try:
+        from comfy.model_management import throw_exception_if_processing_interrupted
+    except ImportError:
+        throw_exception_if_processing_interrupted = None
     solution = torch.zeros_like(rhs)
     target = rhs.norm()
     residual = rhs.clone()
@@ -369,7 +375,9 @@ def _solve(matrix, rhs, diagonal):
         return solution
     direction = residual.clone()
     projection = residual.dot(direction)
-    for _ in range(MAX_ITERATIONS):
+    for iteration in range(1, MAX_ITERATIONS + 1):
+        if throw_exception_if_processing_interrupted and not iteration % INTERRUPT_EVERY:
+            throw_exception_if_processing_interrupted()
         applied = (matrix @ direction.unsqueeze(1)).reshape(-1)
         curvature = direction.dot(applied)
         if curvature <= 0:
@@ -383,10 +391,9 @@ def _solve(matrix, rhs, diagonal):
         residual -= step * applied
         if residual.norm() <= TOLERANCE * target:
             break
-        preconditioned = residual
         previous = projection
-        projection = residual.dot(preconditioned)
-        direction = direction * (projection / previous) + preconditioned
+        projection = residual.dot(residual)
+        direction = direction * (projection / previous) + residual
     else:
         raise ArithmeticError(
             f"the matting solve did not settle within {MAX_ITERATIONS} steps: the residual "

@@ -27,6 +27,7 @@ __all__ = [
     "WriteFailed",
     "Written",
     "build",
+    "byte_progress",
     "entry_name",
 ]
 
@@ -63,6 +64,41 @@ ENTRY_MODE = 0o100644 << 16
 
 #: Suffix of the file an archive is written into before it replaces the target.
 PART_SUFFIX = ".part"
+
+#: Bytes one step of the progress bar stands for.
+PROGRESS_UNIT = 1024 * 1024
+
+
+def byte_progress(total: int):
+    """A callable taking bytes just moved that steps ComfyUI's bar and stops a cancelled run.
+
+    Args:
+        total: Bytes the work is expected to move.
+
+    Returns:
+        The callable. Outside ComfyUI it neither draws nor raises.
+    """
+    from ..interface.progress import progress_bar
+
+    try:
+        from comfy.model_management import throw_exception_if_processing_interrupted
+    except ImportError:
+        throw_exception_if_processing_interrupted = None
+    total = max(0, int(total))
+    steps = max(1, -(-total // PROGRESS_UNIT))
+    bar = progress_bar(steps)
+    moved = [0, 0]
+
+    def advance(count: int) -> None:
+        if throw_exception_if_processing_interrupted is not None:
+            throw_exception_if_processing_interrupted()
+        moved[0] += max(0, int(count))
+        step = steps if moved[0] >= total else min(steps, moved[0] // PROGRESS_UNIT)
+        if step > moved[1]:
+            bar.update(step - moved[1])
+            moved[1] = step
+
+    return advance
 
 
 class WriteFailed(ValueError):
@@ -148,7 +184,7 @@ def build(
             :data:`MAX_TOTAL_BYTES` between them.
         OSError: The archive itself could not be written.
     """
-    _require_bounded(sources)
+    advance = byte_progress(_require_bounded(sources))
     method = COMPRESSIONS.get(str(compression), zipfile.ZIP_DEFLATED)
     names: list[str] = []
     renamed: dict[str, str] = {}
@@ -167,7 +203,7 @@ def build(
                 if name != wanted:
                     renamed[name] = source.label
                 try:
-                    written = _put(archive, source, name, method)
+                    written = _put(archive, source, name, method, advance)
                 except OSError as error:
                     skipped[source.label] = str(error)
                     logger.warning(
@@ -190,11 +226,14 @@ def build(
 # ---------------------------------------------------------------------- helpers
 
 
-def _require_bounded(sources: Sequence[Source]) -> None:
+def _require_bounded(sources: Sequence[Source]) -> int:
     """Refuse a set of files that is too large to archive in one go.
 
     Args:
         sources: The files going in.
+
+    Returns:
+        Bytes the files hold between them, as their sizes on disk say.
 
     Raises:
         ValueError: There are more than :data:`MAX_FILES` of them, or they hold more than
@@ -221,9 +260,10 @@ def _require_bounded(sources: Sequence[Source]) -> None:
             f"written from at most {_gigabytes(MAX_TOTAL_BYTES)}.\n"
             f"  Archive fewer files at a time."
         )
+    return declared
 
 
-def _put(archive: zipfile.ZipFile, source: Source, name: str, method: int) -> int:
+def _put(archive: zipfile.ZipFile, source: Source, name: str, method: int, advance=None) -> int:
     """Stream one file into the archive.
 
     Args:
@@ -231,6 +271,7 @@ def _put(archive: zipfile.ZipFile, source: Source, name: str, method: int) -> in
         source: The file going in.
         name: The entry name it goes in under.
         method: The zip compression method.
+        advance: Called with the bytes of each block copied in, or None.
 
     Returns:
         Bytes read out of the file.
@@ -260,6 +301,8 @@ def _put(archive: zipfile.ZipFile, source: Source, name: str, method: int) -> in
                         break
                     target.write(block)
                     taken += len(block)
+                    if advance is not None:
+                        advance(len(block))
         except OSError as error:
             raise WriteFailed(
                 f"{source.path} stopped being readable while it was going into the archive "

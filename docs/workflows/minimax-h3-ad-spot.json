@@ -24585,7 +24585,7 @@
        false,
        true,
        "31-33, 36-44, 47",
-       true
+       false
       ],
       "widgets_values_named": {
        "preset": "custom",
@@ -24877,7 +24877,7 @@
        false,
        true,
        "31-33, 36-44, 47",
-       true
+       false
       ],
       "widgets_values_named": {
        "preset": "custom",

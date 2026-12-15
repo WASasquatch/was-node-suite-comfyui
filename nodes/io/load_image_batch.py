@@ -12,6 +12,7 @@ from ...modules.constants import ALLOWED_EXT, MAX_SEQUENCE_FRAMES
 from ...modules.compat.lists import require_values
 from ...modules.convert.tensors import pil2tensor
 from ...modules.image import colour_profile, deep_png
+from ...modules.image.parallel import frame_progress
 from ...modules.interface import image_report
 from ...modules.io import picker
 from ...modules.state import history
@@ -418,12 +419,14 @@ class LoadImageBatch(io.ComfyNode):
             )
 
         images, names, depth = [], [], 8
+        advance = frame_progress(len(paths))
         for path in paths:
             picture = loader.read(path)
             if not images and isinstance(picture, deep_png.Picture):
                 depth = 16
             images.append(as_tensor(picture, allow_RGBA_output))
             names.append(os.path.basename(path))
+            advance()
 
         history.update_history_images(loader.image_paths)
         first = names[0] if filename_text_extension else os.path.splitext(names[0])[0]

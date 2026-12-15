@@ -6,7 +6,7 @@
   "nodes": [
     {
       "id": 1,
-      "type": "UNETLoader",
+      "type": "WASKandinsky6ModelLoader",
       "pos": [
         2.81,
         0
@@ -30,7 +30,7 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "UNETLoader",
+        "Node name for S&R": "WASKandinsky6ModelLoader",
         "ue_properties": {
           "widget_ue_connectable": {},
           "input_ue_unconnectable": {},

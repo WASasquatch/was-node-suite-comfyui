@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import threading
 from collections import OrderedDict
 from pathlib import Path
@@ -54,6 +55,9 @@ MAX_AGE = 3600
 #: says nothing untrue. A thumbnail and a file's lines are the opposite case, where a held
 #: copy claims to be the current state of a graph or a disk, and those are sent no-store.
 CACHE = {"Cache-Control": f"private, max-age={MAX_AGE}"}
+
+#: Requests reading a font at once, off the server's event loop.
+WORKERS = 2
 
 #: Answered for a name the catalog does not hold, which is every path.
 UNLISTED = "that font is not one this pack lists"
@@ -181,10 +185,13 @@ def register_routes() -> bool:
         from aiohttp import web
         from server import PromptServer
 
+        gate = asyncio.Semaphore(WORKERS)
+
         @PromptServer.instance.routes.get(ROUTE)
         async def get_font(request):
             name = request.query.get("name")
-            payload = font_payload(name)
+            async with gate:
+                payload = await asyncio.to_thread(font_payload, name)
             if payload is None:
                 # A name nobody listed and a catalogued file that could not be read both
                 # answer 404. The two messages separate a menu that has moved on from a font

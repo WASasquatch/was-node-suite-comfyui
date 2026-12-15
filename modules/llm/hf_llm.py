@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import gc
 import io
+import math
 import os
 import threading
 import time
+import weakref
 from dataclasses import dataclass
 
 from .. import deps, log
@@ -69,8 +71,15 @@ MAX_EXAMINED = 4000
 #: Bytes set aside beside the attention cache when a model is moved onto the GPU.
 WORKING_BYTES = 512 * 1024 * 1024
 
+#: Bits a quantized linear weight takes on the GPU, its block scales included.
+QUANTIZED_BITS = {"8-bit": 8.0, "4-bit": 4.5}
+
+#: Name parts of the 2-D tensors bitsandbytes leaves unquantized.
+UNQUANTIZED = ("embed", "lm_head", "wte", "wpe", "shared")
+
 _listing: dict = {"until": 0.0, "names": (), "downloaded": ()}
-_held: dict = {}
+#: The ComfyUI model management entry of each loaded quantized model, by :attr:`Spec.key`.
+_holds: dict = {}
 _classes: dict = {}
 
 
@@ -328,21 +337,26 @@ def load(spec: Spec) -> tuple[Loaded, bool]:
         RuntimeError: transformers failed to load it.
     """
     from ..model import Backend, cached, compute_device, managed
+    from ..model.held import gpu_allowed
 
-    held = _held.get(spec.key)
-    if held is not None:
-        return held, False
-    pretrained, cache_dir = locate(spec.label)
-    transformers = deps.require("transformers", feature=FEATURE)
     device = compute_device()
-    dtype = _dtype(spec.dtype, device)
-    weights = {"dtype": dtype, "attn_implementation": spec.attention}
     if spec.quantize != "none":
+        if not gpu_allowed():
+            raise ValueError(
+                f"quantize {spec.quantize} loads the model onto an NVIDIA GPU, and ComfyUI was "
+                "started to compute on the CPU (--cpu). Set quantize to none, or start ComfyUI "
+                "without --cpu."
+            )
         if device.type != "cuda":
             raise ValueError(
                 f"quantize {spec.quantize} needs an NVIDIA GPU, and ComfyUI runs on {device.type}. "
                 "Set quantize to none."
             )
+    pretrained, cache_dir = locate(spec.label)
+    transformers = deps.require("transformers", feature=FEATURE)
+    dtype = _dtype(spec.dtype, device)
+    weights = {"dtype": dtype, "attn_implementation": spec.attention}
+    if spec.quantize != "none":
         deps.require("bitsandbytes", feature=FEATURE)
         deps.require("accelerate", feature=FEATURE)
         if spec.quantize == "8-bit":
@@ -385,9 +399,21 @@ def load(spec: Spec) -> tuple[Loaded, bool]:
             entry = (*spec.key, str(backend.load_device))
         else:
             def quantized():
-                processor, model = build()
+                from ..model.held import hold
+
+                key = spec.key
+                held = hold(name, lambda: _evict(key), device=device)
+                held.claim(_quantized_bytes(pretrained, spec.quantize, dtype) + WORKING_BYTES)
+                try:
+                    processor, model = build()
+                except BaseException:
+                    held.forget()
+                    raise
                 model.eval()
-                return Backend(processor, model, device, device, None, key=spec.key, name=name)
+                held.loaded()
+                _holds[key] = held
+                weakref.finalize(model, _dropped, key, held)
+                return Backend(processor, model, device, device, None, key=key, name=name)
 
             backend = cached(spec.key, quantized)
             entry = spec.key
@@ -398,6 +424,7 @@ def load(spec: Spec) -> tuple[Loaded, bool]:
             f"LLM Transformers Loader could not load {spec.label}: "
             f"{_friendly(error, pretrained, spec.label)}"
         ) from None
+    fresh = "config" in found
     config = found.get("config") or getattr(backend.model, "config", None)
     context, per_token = _figures(config)
     processor = backend.processor
@@ -414,9 +441,75 @@ def load(spec: Spec) -> tuple[Loaded, bool]:
         parameters=sum(parameter.numel() for parameter in backend.model.parameters()),
         seconds=time.perf_counter() - started,
     )
-    _held[spec.key] = loaded
-    logger.info("loaded transformers model %s in %.2fs", spec.label, loaded.seconds)
-    return loaded, True
+    if fresh:
+        logger.info("loaded transformers model %s in %.2fs", spec.label, loaded.seconds)
+    return loaded, fresh
+
+
+def _quantized_bytes(pretrained: str, quantize: str, dtype) -> int:
+    """Bytes a model takes on the GPU once quantized, read from its checkpoint headers.
+
+    Args:
+        pretrained: A model folder, or a repository id whose headers are read from the Hub.
+        quantize: ``8-bit`` or ``4-bit``.
+        dtype: The torch dtype unquantized tensors are kept in.
+
+    Returns:
+        The estimate, 0 when the checkpoint holds no ``.safetensors`` weights.
+    """
+    import torch
+
+    from ..model import checkpoint_shapes
+
+    if os.path.isdir(pretrained):
+        shapes = [
+            item
+            for name in sorted(os.listdir(pretrained)) if name.endswith(".safetensors")
+            for item in checkpoint_shapes(os.path.join(pretrained, name)).items()
+        ]
+    else:
+        hub = deps.require("huggingface_hub", feature=FEATURE)
+        listed = hub.get_safetensors_metadata(pretrained, token=False)
+        shapes = [
+            (tensor, info.shape)
+            for metadata in listed.files_metadata.values()
+            for tensor, info in metadata.tensors.items()
+        ]
+    packed = QUANTIZED_BITS[quantize] / 8
+    kept = torch.empty((), dtype=dtype).element_size()
+    total = 0.0
+    for tensor, shape in shapes:
+        quantized = len(shape) == 2 and not any(part in tensor for part in UNQUANTIZED)
+        total += math.prod(shape) * (packed if quantized else kept)
+    return int(total)
+
+
+def _evict(key: tuple) -> None:
+    """Drop the quantized model held under ``key``, the release ComfyUI's unloads call."""
+    from .. import model as store
+
+    _holds.pop(key, None)
+    store.forget(key)
+
+
+def _dropped(key: tuple, held) -> None:
+    """Take a quantized model out of ComfyUI's list once the model cache has let it go."""
+    if _holds.get(key) is held:
+        del _holds[key]
+    held.forget()
+
+
+def _room(key: tuple, memory: int, device) -> None:
+    """Free what other models hold on ``device`` until ``memory`` bytes are free, keeping the model under ``key``."""
+    if device.type == "cpu":
+        return
+    try:
+        import comfy.model_management as management
+    except ImportError:
+        return
+    patcher = getattr(_holds.get(key), "patcher", None)
+    keep = [entry for entry in management.current_loaded_models if patcher is not None and entry.model is patcher]
+    management.free_memory(int(memory) + management.extra_reserved_memory(), device, keep_loaded=keep)
 
 
 def release(key: tuple) -> bool:
@@ -430,16 +523,14 @@ def release(key: tuple) -> bool:
     """
     from .. import model as store
 
-    loaded = _held.pop(key, None)
-    if loaded is None:
-        return False
-    entry = loaded.entry
-    loaded.backend = None
-    loaded.tokenizer = None
-    loaded.processor = None
-    if not store.forget(entry):
+    held = _holds.pop(key, None)
+    dropped = store.forget(key)
+    if held is not None:
+        held.forget()
+    if not dropped:
         gc.collect()
-    logger.info("released transformers model %s", loaded.spec.label)
+        return held is not None
+    logger.info("released transformers model %s", key[1])
     return True
 
 
@@ -601,10 +692,11 @@ def hf_model():
                     f"{loaded.context}. Shorten it, such as with a smaller memory token limit."
                 )
             model = loaded.backend.model
+            memory = (prompt_tokens + int(self.max_tokens)) * loaded.cache_per_token + WORKING_BYTES
             if loaded.quantized:
                 device = next(model.parameters()).device
+                _room(loaded.spec.key, memory, device)
             else:
-                memory = (prompt_tokens + int(self.max_tokens)) * loaded.cache_per_token + WORKING_BYTES
                 device = loaded.backend.load(memory)
             dtype = next(model.parameters()).dtype
             moved = {}

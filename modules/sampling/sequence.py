@@ -230,73 +230,40 @@ def unsample(
         latent_image: LATENT dict to walk back.
 
     Returns:
-        A LATENT dict holding the re-noised samples on the CPU.
+        A LATENT dict holding the re-noised samples on ComfyUI's intermediate device.
     """
-    import comfy.model_management
-    import comfy.sampler_helpers
+    import comfy.sample
     import comfy.samplers
     import comfy.utils
 
-    device = comfy.model_management.get_torch_device()
     end_at_step = steps - min(end_at_step, steps - 1)
-
     latent = latent_image
-    samples_in = latent["samples"].to(device)
-
-    noise = torch.zeros(
-        samples_in.size(), dtype=samples_in.dtype, layout=samples_in.layout, device=device
+    samples_in = comfy.sample.fix_empty_latent_channels(
+        model, latent["samples"], latent.get("downscale_ratio_spacial", None),
+        latent.get("downscale_ratio_temporal", None),
     )
-    noise_mask = None
-    if "noise_mask" in latent:
-        noise_mask = comfy.sampler_helpers.prepare_mask(latent["noise_mask"], noise.shape, device)
+    noise = torch.zeros_like(samples_in)
 
-    positive_copy = comfy.sampler_helpers.convert_cond(positive)
-    negative_copy = comfy.sampler_helpers.convert_cond(negative)
-
-    models, inference_memory = comfy.sampler_helpers.get_additional_models(
-        {"positive": positive, "negative": negative}, model.model_dtype()
+    schedule = comfy.samplers.calculate_sigmas(
+        model.get_model_object("model_sampling"), scheduler, steps
     )
-    comfy.model_management.load_models_gpu(
-        [model] + models, model.memory_required(noise.shape) + inference_memory
-    )
-
-    sampler = comfy.samplers.KSampler(
-        model.model,
-        steps=steps,
-        device=device,
-        sampler=sampler_name,
-        scheduler=scheduler,
-        denoise=1.0,
-        model_options=model.model_options,
-    )
-    # Flipping the sigmas walks the schedule the other way; the offset keeps the last
-    # sigma off zero, which the samplers divide by.
-    sigmas = sampler.sigmas.flip(0) + 0.0001
+    # The flipped schedule walks from clean to noisy; the offset keeps the first sigma off zero.
+    sigmas = schedule.flip(0) + 0.0001
 
     progress = comfy.utils.ProgressBar(steps)
 
     def callback(step, x0, x, total_steps):
         progress.update_absolute(step + 1, total_steps)
 
-    samples = sampler.sample(
-        noise,
-        positive_copy,
-        negative_copy,
-        cfg=cfg,
-        latent_image=samples_in,
-        force_full_denoise=False,
-        denoise_mask=noise_mask,
-        sigmas=sigmas,
-        start_step=0,
-        last_step=end_at_step,
-        callback=callback,
-        seed=seed,
+    samples = comfy.sample.sample(
+        model, noise, steps, cfg, sampler_name, scheduler, positive, negative, samples_in,
+        denoise=1.0, start_step=0, last_step=end_at_step, force_full_denoise=False,
+        noise_mask=latent.get("noise_mask"), sigmas=sigmas, callback=callback,
+        disable_pbar=True, seed=seed,
     )
 
     if normalize == "enable":
         samples = (samples - samples.mean()) / samples.std()
-
-    comfy.sampler_helpers.cleanup_additional_models(models)
 
     out = latent.copy()
     out["samples"] = samples.cpu()

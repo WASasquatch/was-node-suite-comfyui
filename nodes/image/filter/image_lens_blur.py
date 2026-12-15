@@ -332,5 +332,7 @@ class ImageLensBlur(io.ComfyNode):
             if device.type != "cuda":
                 raise
             logger.warning("%s ran out of graphics memory on one frame, so it ran on the CPU", NODE)
-            torch.cuda.empty_cache()
+            import comfy.model_management
+
+            comfy.model_management.soft_empty_cache()
             return run(torch.device("cpu"))

@@ -73,7 +73,7 @@
     },
     {
       "id": 2,
-      "type": "ModelPatchLoader",
+      "type": "WASLoadPTDPatch",
       "pos": [
         0,
         293
@@ -111,7 +111,7 @@
           "widget_ue_connectable": {},
           "input_ue_unconnectable": {}
         },
-        "Node name for S&R": "ModelPatchLoader",
+        "Node name for S&R": "WASLoadPTDPatch",
         "models": [
           {
             "name": "ptd_h3_6step_int8.safetensors",

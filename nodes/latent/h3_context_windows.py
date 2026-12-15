@@ -24,6 +24,75 @@ LONGEST_WINDOW = 1025
 PLAN_KEY = "was_h3_windows"
 
 
+#: The anchor step, attention, sound and resume inputs, last on the node.
+CHAIN_INPUTS = [
+    io.Int.Input(
+        "anchor_frame_step", default=0, min=0, max=200,
+        tooltip=(
+            "The step anchor_frame is held from in each later window, counted from 0: `0` = default, from the "
+            "first step; `2` = the window picks its own opening for two steps first."
+        ),
+    ),
+    io.Int.Input(
+        "back_anchor_step", default=4, min=0, max=200,
+        tooltip=(
+            "The step back_anchor is held from, counted from 0: `4` = default, the steps after the fourth; "
+            "`0` = from the first step, which can freeze the action toward the first window's end."
+        ),
+    ),
+    io.Combo.Input(
+        "anchor_attention_from", options=list(h3_window_chain.TAKE_FROM), default=h3_window_chain.TAKE_FROM[0],
+        advanced=True,
+        tooltip=(
+            "Which tokens give up attention when anchor_attention weighs the anchor frames up: `held frames` = "
+            "default, only the frames kept from the window before; `everything` = every token a little."
+        ),
+    ),
+    io.Latent.Input(
+        "anchor_latent", optional=True,
+        tooltip=(
+            "Optional MiniMax H3 latent at the clip's size whose first frame is held as anchor_frame, in place of "
+            "the first window's own first frame."
+        ),
+    ),
+    io.Boolean.Input(
+        "sound_first", default=False, advanced=True,
+        tooltip=(
+            "`false` = default, picture and sound are sampled together; `true` = every step is first run for the "
+            "sound alone over a 64 pixel picture, then that sound is held while the picture is sampled."
+        ),
+    ),
+    io.Boolean.Input(
+        "resume", default=False, advanced=True,
+        tooltip=(
+            "`false` = default; `true` = each finished window is kept in output/was_window_director/resume until "
+            "the run ends, so running the same graph again after a crash picks up from the last kept window."
+        ),
+    ),
+]
+
+
+def settings(latents, chain_until, anchor_frame, back_anchor, finished_handoff, carry_noise, carry_spread,
+             anchor_attention, anchor_attention_blocks, voice_anchor, tone_hold, clip_in_ram, anchor_frame_step,
+             back_anchor_step, freenoise, anchor_attention_from, anchor_latent, sound_first, resume,
+             opening=None) -> h3_window_chain.Settings:
+    """The chain settings the node's widgets stand for."""
+    first = None
+    if anchor_latent is not None:
+        first, _ = h3_extend.split(anchor_latent)
+    return h3_window_chain.Settings(
+        latents=int(latents), chain_until=float(chain_until), opening=opening or {0: 0}, front=bool(anchor_frame),
+        back=bool(back_anchor), finish=bool(finished_handoff), carry_noise=float(carry_noise),
+        carry_spread=carry_spread if carry_spread in h3_window_chain.SPREADS else h3_window_chain.SPREADS[0],
+        balance=float(anchor_attention), blocks=anchor_attention_blocks, voice=bool(voice_anchor),
+        tone=float(tone_hold), in_ram=bool(clip_in_ram), front_step=int(anchor_frame_step),
+        back_step=int(back_anchor_step), freenoise=bool(freenoise),
+        take_from=(anchor_attention_from if anchor_attention_from in h3_window_chain.TAKE_FROM
+                   else h3_window_chain.TAKE_FROM[0]),
+        anchor_latent=None if first is None else first[:, :, :1].clone(), sound_first=bool(sound_first),
+        resume=bool(resume))
+
+
 def clock(frame: int) -> str:
     """A frame as minutes and seconds, as ``1:07.5``."""
     seconds = int(frame) / h3_extend.FPS
@@ -124,8 +193,9 @@ class MiniMaxH3ContextWindows(io.ComfyNode):
                 io.Boolean.Input(
                     "back_anchor", default=False,
                     tooltip=(
-                        "`false` = default; `true` = each window is also shown the last frame of the first "
-                        "window after its own end, held and then dropped. Acts in the chained steps."
+                        "`false` = default; `true` = each window is also shown the last frame of the first window "
+                        "after its own end, held then dropped, drawing its ending toward that frame, so a "
+                        "moving shot turns back to it. Acts in the chained steps."
                     ),
                 ),
                 io.Boolean.Input(
@@ -171,6 +241,14 @@ class MiniMaxH3ContextWindows(io.ComfyNode):
                     "anchor_attention_blocks", default=h3_window_chain.BLOCKS, advanced=True,
                     tooltip="The model blocks anchor_attention acts in, as numbers and ranges: `31-33, 36-44, 47` = default.",
                 ),
+                io.Boolean.Input(
+                    "freenoise", default=False,
+                    tooltip=(
+                        "`false` = default, every window draws its own starting noise; `true` = later windows "
+                        "reuse the first window's noise, shuffled, for a steadier look and motion that can repeat."
+                    ),
+                ),
+                *CHAIN_INPUTS,
             ],
             outputs=[
                 io.Model.Output(display_name="model", tooltip="The model set to sample in these windows."),
@@ -183,7 +261,9 @@ class MiniMaxH3ContextWindows(io.ComfyNode):
                 fuse_method=FUSE_METHODS[0], anchor_frame=False, carry_noise=0.0,
                 clip_in_ram=False, back_anchor=False, voice_anchor=False, anchor_attention=1.0,
                 carry_spread=h3_window_chain.SPREADS[0], tone_hold=0.0, finished_handoff=True,
-                anchor_attention_blocks=h3_window_chain.BLOCKS) -> io.NodeOutput:
+                anchor_attention_blocks=h3_window_chain.BLOCKS, anchor_frame_step=0, back_anchor_step=4,
+                freenoise=False, anchor_attention_from=h3_window_chain.TAKE_FROM[0], anchor_latent=None,
+                sound_first=False, resume=False) -> io.NodeOutput:
         """Lay the windows over the latent and set the model to chain them.
 
         Raises:
@@ -200,15 +280,13 @@ class MiniMaxH3ContextWindows(io.ComfyNode):
         plan = h3_windows.plan([frames], int(context_length), int(context_overlap))
         chained = float(chain_until) < 1.0 and len(plan.windows) > 1
         windowed = h3_windows.windowed(model, int(context_length), int(context_overlap), fuse_method,
-                                       not chained, False, NODE_NAME)
+                                       bool(freenoise) and not chained, False, NODE_NAME)
         h3_window_chain.check_grid(windowed)
         if chained:
-            h3_window_chain.install(windowed, h3_window_chain.Settings(
-                latents=latents, chain_until=float(chain_until), opening={0: 0}, front=bool(anchor_frame),
-                back=bool(back_anchor), finish=bool(finished_handoff), carry_noise=float(carry_noise),
-                carry_spread=carry_spread if carry_spread in h3_window_chain.SPREADS else h3_window_chain.SPREADS[0],
-                balance=float(anchor_attention), blocks=anchor_attention_blocks, voice=bool(voice_anchor),
-                tone=float(tone_hold), in_ram=bool(clip_in_ram)))
+            h3_window_chain.install(windowed, settings(
+                latents, chain_until, anchor_frame, back_anchor, finished_handoff, carry_noise, carry_spread,
+                anchor_attention, anchor_attention_blocks, voice_anchor, tone_hold, clip_in_ram, anchor_frame_step,
+                back_anchor_step, freenoise, anchor_attention_from, anchor_latent, sound_first, resume))
 
         spans = [(h3_windows.frames_in(first), h3_windows.frames_in(end))
                  for first, end in sampled_spans(latent, latents)]
@@ -225,9 +303,14 @@ class MiniMaxH3ContextWindows(io.ComfyNode):
             lines.append(("every step chained" if float(chain_until) <= 0
                           else f"chained down to noise level {float(chain_until):g}")
                          + (", anchored on the first frame" if anchor_frame else "")
+                         + (f" from step {int(anchor_frame_step) + 1}" if anchor_frame and anchor_frame_step else "")
                          + (", first window's last frame held after each window" if back_anchor else "")
-                         + (f", attention x{float(anchor_attention):g}"
+                         + (f" from step {int(back_anchor_step) + 1}" if back_anchor and back_anchor_step else "")
+                         + (f", attention x{float(anchor_attention):g} from {anchor_attention_from}"
                             if (anchor_frame or back_anchor) and float(anchor_attention) > 1 else "")
+                         + (", freenoise" if freenoise else "")
+                         + (", sound first" if sound_first else "")
+                         + (", resumable" if resume else "")
                          + (", voices held from the first window" if voice_anchor else "")
                          + (f", tone held {float(tone_hold):g}" if float(tone_hold) > 0 else "")
                          + (f", carry noise {float(carry_noise):g}" if float(carry_noise) > 0 else "")

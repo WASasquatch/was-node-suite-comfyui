@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from .. import log
 from ..util import file_listing
 from .channel import NO_STORE
@@ -26,6 +28,9 @@ MOST_ENTRIES = 5000
 
 #: Suffixes one request may filter on.
 MAX_SUFFIXES = 64
+
+#: Requests reading the listing at once, off the server's event loop.
+WORKERS = 2
 
 _registered = False
 
@@ -111,15 +116,19 @@ def register_routes() -> bool:
         from aiohttp import web
         from server import PromptServer
 
+        gate = asyncio.Semaphore(WORKERS)
+
         @PromptServer.instance.routes.get(ROUTE)
         async def get_file_listing(request):
             try:
                 limit = int(request.query.get("limit", MAX_ENTRIES))
             except (TypeError, ValueError):
                 limit = MAX_ENTRIES
-            return web.json_response(
-                listing_payload(suffixes(request.query.get("ext", "")), limit), headers=NO_STORE
-            )
+            async with gate:
+                payload = await asyncio.to_thread(
+                    listing_payload, suffixes(request.query.get("ext", "")), limit
+                )
+            return web.json_response(payload, headers=NO_STORE)
 
     except Exception as error:
         logger.warning(

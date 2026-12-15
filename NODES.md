@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **824** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **836** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-736 of them load in a fresh install. The other 88 wait behind a switch that starts off.
+748 of them load in a fresh install. The other 88 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 574 |
+| [Always loaded](#always-loaded) | always on | 586 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`features.triton`](#featurestriton) | off | 1 |
@@ -42,7 +42,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-574 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+586 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
@@ -50,7 +50,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/3D/Point Cloud](#was-suite3dpoint-cloud) (6)
 - [WAS Suite/Animation](#was-suiteanimation) (37)
 - [WAS Suite/Archive](#was-suitearchive) (9)
-- [WAS Suite/Conditioning](#was-suiteconditioning) (7)
+- [WAS Suite/Conditioning](#was-suiteconditioning) (8)
 - [WAS Suite/Conditioning/Stems](#was-suiteconditioningstems) (5)
 - [WAS Suite/Dataset](#was-suitedataset) (8)
 - [WAS Suite/Debug](#was-suitedebug) (4)
@@ -77,16 +77,16 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Latent](#was-suitelatent) (4)
 - [WAS Suite/Latent/Generate](#was-suitelatentgenerate) (1)
 - [WAS Suite/Latent/Transform](#was-suitelatenttransform) (5)
-- [WAS Suite/Latent/Video](#was-suitelatentvideo) (34)
+- [WAS Suite/Latent/Video](#was-suitelatentvideo) (35)
 - [WAS Suite/LoRA](#was-suitelora) (1)
-- [WAS Suite/Loaders](#was-suiteloaders) (13)
+- [WAS Suite/Loaders](#was-suiteloaders) (16)
 - [WAS Suite/Logic](#was-suitelogic) (6)
 - [WAS Suite/Logic/Boolean](#was-suitelogicboolean) (16)
 - [WAS Suite/Logic/Loop](#was-suitelogicloop) (6)
 - [WAS Suite/Logic/Switch](#was-suitelogicswitch) (9)
-- [WAS Suite/Number](#was-suitenumber) (5)
+- [WAS Suite/Number](#was-suitenumber) (7)
 - [WAS Suite/Number/Operations](#was-suitenumberoperations) (21)
-- [WAS Suite/Sampling](#was-suitesampling) (44)
+- [WAS Suite/Sampling](#was-suitesampling) (49)
 - [WAS Suite/Text](#was-suitetext) (14)
 - [WAS Suite/Text/Dictionary](#was-suitetextdictionary) (7)
 - [WAS Suite/Text/List](#was-suitetextlist) (12)
@@ -2743,6 +2743,35 @@ Encode a MiniMax H3 Image prompt, with up to nine reference pictures, and add pi
 |---|---|---|
 | `positive` | `CONDITIONING` | The prompt with its picture rows, for the guider or sampler. |
 | `latent` | `LATENT` | An empty latent at the picture size, to sample into. |
+
+</details>
+
+<a id="node-wasminimaxh3visrow"></a>
+<details>
+<summary><b>MiniMax H3 VisRow</b></summary>
+
+Add vision rows to a MiniMax H3 conditioning, the rows its text encoder writes when it reads a blank picture or a few seconds of a clip, for cleaner detail and motion in video and pictures. Rows already held from reference pictures count toward the strength.
+
+| | |
+|---|---|
+| Node id | `WASMiniMaxH3VisRow` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `conditioning` | `CONDITIONING` | Yes |  |  | A MiniMax H3 conditioning, video or picture. |
+| `clip` | `CLIP` | Yes |  |  | The MiniMax H3 text encoder that wrote the conditioning, from Load CLIP with type minimax. |
+| `strength` | `FLOAT` | Yes | 1.0 |  | Picture rows wanted in the prompt, in pictures' worth, rows already held counted: `1` = default, 1026 rows; `4` = 4104; `0` = none added. |
+| `placement` | `COMBO` | Yes | after prompt | `after prompt`, `before prompt` | `after prompt` = default, the rows follow the prompt; `before prompt` = ahead of it, after any references. |
+| `video_seconds` | `FLOAT` | Yes | 2.0 |  | Seconds of the wired video read for its rows, at 2 frames a second: `2` = default, four frames. |
+| `video` | `IMAGE` | No |  |  | Optional frames of a clip at 24 fps. Wired, the rows are the ones the encoder writes reading its first video_seconds as a video, in order, and strength is how many times they are added: `1` = once. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `conditioning` | `CONDITIONING` | The conditioning with its picture rows. |
 
 </details>
 
@@ -5568,7 +5597,7 @@ Draw layout boxes on a picture or a blank frame and give each a kind, caption, t
 |---|---|---|
 | `preview` | `IMAGE` | The boxes numbered and captioned over the image, or over a dark frame, at most 1024px on the long edge. |
 | `bboxes` | `BOUNDING_BOX` | Every box in pixels, carrying its kind, caption, text and palette, for Crop By Bounding Boxes, Draw BBoxes, SAM3 Detect or another editor. |
-| `elements` | `ARRAY` | Prompt elements for MOSS-Image Layout Prompt and FLUX 3 Image Layout Prompt, numbered back to front as the preview shows. |
+| `elements` | `ARRAY` | Prompt elements for MOSS-Image Layout Prompt, FLUX 3 Image Layout Prompt and the Ideogram 4 JSON prompt, numbered back to front as the preview shows. |
 | `width` | `INT` | Width of the frame the boxes are in: the image's when one is wired, otherwise the width widget. Wire it into the layout prompt's width. |
 | `height` | `INT` | Height of the frame the boxes are in: the image's when one is wired, otherwise the height widget. Wire it into the layout prompt's height. |
 | `character_boxes` | `STRING` | Numbers of the `character` boxes, such as `2, 5`, for MOSS-Image Layout Prompt's character_boxes input. Empty when there are none. |
@@ -7125,7 +7154,7 @@ Shuffle an image's pixels into noise that keeps its palette. Handy as a starting
 |---|---|---|---|---|---|
 | `images` | `IMAGE` | Yes |  |  | The image whose colours the noise is built from. A batch is scrambled frame by frame. |
 | `num_colors` | `INT` | Yes | 16 |  | How many colours the image is reduced to before its pixels are shuffled. 2 gives noise in two tones, 16 keeps the broad palette, 256 keeps almost every shade of the original. |
-| `black_mix` | `INT` | Yes | 0 |  | Passes of random black pixels laid over the noise, each blacking out about half of what is left. 0 = none; 1 = a coarse half-and-half speckle; 4 = nearly black. High values on a large image are slow. |
+| `black_mix` | `INT` | Yes | 0 |  | Passes of random black pixels laid over the noise, each blacking out about half of what is left. 0 = none; 1 = a coarse half-and-half speckle; 4 = nearly black. |
 | `gaussian_mix` | `FLOAT` | Yes | 0.0 |  | Radius of a blur mixed back into the noise, in pixels, which softens it into clumps instead of single dots. 0.0 skips it; 2.0 gives soft grain. Most of the original noise is kept whatever the radius. |
 | `brightness` | `FLOAT` | Yes | 1.0 |  | Brightness of the result. 1.0 leaves it as it is, 0.5 halves it, 0.0 is black and 2.0 is twice as bright. |
 | `output_mode` | `COMBO` | Yes |  | `batch`, `list` | `batch` emits one image holding every scrambled frame, which is what the image nodes expect. `list` emits the frames as a list on the same socket instead, for a downstream node that reads one. |
@@ -11871,17 +11900,23 @@ Make one long MiniMax H3 clip in a single sampling pass with context windows. Ta
 | `fuse_method` | `COMBO` | Yes | handover | `handover`, `pyramid`, `relative`, `flat`, `overlap-linear` | Who draws shared frames in the steps sampled together: `handover` = default, the earlier window alone; `pyramid` = both, strongest at each centre; `overlap-linear` = a straight fade; `flat` = an even average; `relative` = by distance from the centre. |
 | `moving_joins` | `BOOLEAN` | Yes | False |  | Where windows join in the steps sampled together: `false` = default, the same frames every step; `true` = different frames each step, so no frame is always a join. Adds one window a step. |
 | `anchor_frame` | `BOOLEAN` | Yes | False |  | `false` = default, a window sees only the frames it shares with the one before; `true` = each window also opens on its scene's first frame, held. Acts in the chained steps. |
-| `back_anchor` | `BOOLEAN` | Yes | False |  | `false` = default; `true` = each window is also shown the last frame of its scene's first window after its own end, held and then dropped. Acts in the chained steps. |
+| `back_anchor` | `BOOLEAN` | Yes | False |  | `false` = default; `true` = each window is also shown the last frame of its scene's first window after its own end, held then dropped, drawing its ending toward that frame, so a moving shot turns back to it. Acts in the chained steps. |
 | `voice_anchor` | `BOOLEAN` | Yes | False |  | `false` = default; `true` = each window also hears the sound of its scene's first window after its own end, held and then dropped, so voices stay the same. Acts in the chained steps. |
 | `anchor_attention` | `FLOAT` | Yes | 1.0 |  | How many times the anchor frames outweigh the frames shared with the window before when attention is split between them: `1` = default, off; `4` = gentle; `10` = strong. Fewer shared frames give anchors more; the log states the share. Needs anchor_frame or back_anchor. |
 | `carry_noise` | `FLOAT` | Yes | 0.0 |  | Share of each chained step's noise put back on the frames a window keeps from the one before, so they guide and are not copied: `0` = default, off; `1` = the farthest kept frame is drawn afresh. |
-| `carry_spread` | `COMBO` | Yes | fade to the join | `fade to the join`, `even` | Where carry_noise goes: `fade to the join` = default, most on the farthest kept frame and none beside the new frames; `even` = the same on every kept frame. |
+| `carry_spread` | `COMBO` | Yes | fade to the join | `fade to the join`, `even`, `eased fade`, `taper at the join` | Where carry_noise goes: `fade to the join` = default, most on the farthest kept frame and none beside the new frames; `even` = the same on every kept frame. |
 | `blend_prompts` | `BOOLEAN` | Yes | False |  | `false` = default, each window takes one prompt; `true` = a window spanning two prompts takes a blend of them, by how much of it each covers. Prompts with references are not blended. |
 | `finished_handoff` | `BOOLEAN` | Yes | True |  | `true` = default, a window continues from the finished frames of the one before, sampled to the end for the purpose; `false` = from its last unfinished estimate, which saves those steps and softens every later window. |
 | `anchor_attention_blocks` | `STRING` | Yes | 31-33, 36-44, 47 |  | The model blocks anchor_attention acts in, as numbers and ranges: `31-33, 36-44, 47` = default. |
-| `freenoise` | `BOOLEAN` | Yes | True |  | With chain_until at 1: `true` = default, the starting noise repeats across windows so they blend; `false` = fresh noise throughout. Not used when steps are chained. |
+| `freenoise` | `BOOLEAN` | Yes | False |  | `false` = default, every window draws its own starting noise; `true` = later windows reuse the first window's noise, shuffled, for a steadier look and motion that can repeat. |
 | `tone_hold` | `FLOAT` | Yes | 0.0 |  | How far each window's closing frames are drawn back to the brightness of its scene's first window, eased in across its new frames; colours are left alone: `0` = default, off; `1` = matched to it. Acts in the chained steps. |
 | `clip_in_ram` | `BOOLEAN` | Yes | False |  | `false` = default, the whole clip's latents stay on the GPU; `true` = they wait in system RAM and only the window being sampled is on the GPU. Acts in the chained steps. |
+| `anchor_frame_step` | `INT` | Yes | 0 |  | The step anchor_frame is held from in each later window of its scene, counted from 0: `0` = default, from the first step; `2` = the window picks its own opening for two steps first. |
+| `back_anchor_step` | `INT` | Yes | 4 |  | The step back_anchor is held from, counted from 0: `4` = default, the steps after the fourth; `0` = from the first step, which can freeze the action toward the scene's first window's end. |
+| `anchor_attention_from` | `COMBO` | Yes | held frames | `held frames`, `everything` | Which tokens give up attention when anchor_attention weighs the anchor frames up: `held frames` = default, only the frames kept from the window before; `everything` = every token a little. |
+| `sound_first` | `BOOLEAN` | Yes | False |  | `false` = default, picture and sound are sampled together; `true` = every step is first run for the sound alone over a 64 pixel picture, then that sound is held while the picture is sampled. |
+| `resume` | `BOOLEAN` | Yes | False |  | `false` = default; `true` = each finished window is kept in output/was_window_director/resume until the run ends, so running the same graph again after a crash picks up from the last kept window. |
+| `anchor_latent` | `LATENT` | No |  |  | Optional MiniMax H3 latent at the clip's size whose first frame is held as anchor_frame, in place of the first scene's own first frame. |
 
 **Outputs**
 
@@ -11919,13 +11954,20 @@ Sample a MiniMax H3 latent too long for one pass in overlapping windows, each co
 | `anchor_frame` | `BOOLEAN` | Yes | False |  | `false` = default, a window sees only the frames it keeps from the one before; `true` = each window also opens on the clip's first frame, held. |
 | `carry_noise` | `FLOAT` | Yes | 0.0 |  | Share of each chained step's noise put back on the frames a window keeps from the one before: `0` = default, kept as made; `1` = the farthest kept frame drawn afresh. |
 | `clip_in_ram` | `BOOLEAN` | Yes | False |  | `false` = default, the whole latent stays on the GPU; `true` = it waits in system RAM and only the window being sampled is on the GPU. |
-| `back_anchor` | `BOOLEAN` | Yes | False |  | `false` = default; `true` = each window is also shown the last frame of the first window after its own end, held and then dropped. Acts in the chained steps. |
+| `back_anchor` | `BOOLEAN` | Yes | False |  | `false` = default; `true` = each window is also shown the last frame of the first window after its own end, held then dropped, drawing its ending toward that frame, so a moving shot turns back to it. Acts in the chained steps. |
 | `voice_anchor` | `BOOLEAN` | Yes | False |  | `false` = default; `true` = each window also hears the sound of the first window after its own end, held and then dropped, so voices stay the same. Acts in the chained steps. |
 | `anchor_attention` | `FLOAT` | Yes | 1.0 |  | How many times the anchor frames outweigh the frames kept from the window before in attention: `1` = default, off; `4` = gentle; `10` = strong. Needs anchor_frame or back_anchor. |
-| `carry_spread` | `COMBO` | Yes | fade to the join | `fade to the join`, `even` | Where carry_noise goes: `fade to the join` = default, most on the farthest kept frame and none beside the new frames; `even` = the same on every kept frame. |
+| `carry_spread` | `COMBO` | Yes | fade to the join | `fade to the join`, `even`, `eased fade`, `taper at the join` | Where carry_noise goes: `fade to the join` = default, most on the farthest kept frame and none beside the new frames; `even` = the same on every kept frame. |
 | `tone_hold` | `FLOAT` | Yes | 0.0 |  | How far each window's closing frames are drawn back to the brightness of the first window, eased in across its new frames: `0` = default, off; `1` = matched to it. Acts in the chained steps. |
 | `finished_handoff` | `BOOLEAN` | Yes | True |  | `true` = default, a window continues from the finished frames of the one before, sampled to the end for the purpose; `false` = from its last unfinished estimate, which saves those steps and softens every later window. |
 | `anchor_attention_blocks` | `STRING` | Yes | 31-33, 36-44, 47 |  | The model blocks anchor_attention acts in, as numbers and ranges: `31-33, 36-44, 47` = default. |
+| `freenoise` | `BOOLEAN` | Yes | False |  | `false` = default, every window draws its own starting noise; `true` = later windows reuse the first window's noise, shuffled, for a steadier look and motion that can repeat. |
+| `anchor_frame_step` | `INT` | Yes | 0 |  | The step anchor_frame is held from in each later window, counted from 0: `0` = default, from the first step; `2` = the window picks its own opening for two steps first. |
+| `back_anchor_step` | `INT` | Yes | 4 |  | The step back_anchor is held from, counted from 0: `4` = default, the steps after the fourth; `0` = from the first step, which can freeze the action toward the first window's end. |
+| `anchor_attention_from` | `COMBO` | Yes | held frames | `held frames`, `everything` | Which tokens give up attention when anchor_attention weighs the anchor frames up: `held frames` = default, only the frames kept from the window before; `everything` = every token a little. |
+| `sound_first` | `BOOLEAN` | Yes | False |  | `false` = default, picture and sound are sampled together; `true` = every step is first run for the sound alone over a 64 pixel picture, then that sound is held while the picture is sampled. |
+| `resume` | `BOOLEAN` | Yes | False |  | `false` = default; `true` = each finished window is kept in output/was_window_director/resume until the run ends, so running the same graph again after a crash picks up from the last kept window. |
+| `anchor_latent` | `LATENT` | No |  |  | Optional MiniMax H3 latent at the clip's size whose first frame is held as anchor_frame, in place of the first window's own first frame. |
 
 **Outputs**
 
@@ -12147,6 +12189,42 @@ Writes a whole MiniMax H3 video from an idea: a language model outlines the stor
 | `header` | `STRING` | The text put before every scene's prompt. |
 | `footer` | `STRING` | The text put after every scene's prompt. |
 | `report` | `STRING` | What was written, and how long it runs. |
+
+</details>
+
+<a id="node-wasminimaxh3windowdirector"></a>
+<details>
+<summary><b>MiniMax H3 Window Director</b></summary>
+
+Sample a long MiniMax H3 clip one context window a run, in place of a custom sampler. Look at each window, then approve it, make it again or go back to an earlier one, and blend the windows once all are made. The model, prompt and settings can change between windows.
+
+| | |
+|---|---|
+| Node id | `WASMiniMaxH3WindowDirector` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `noise` | `NOISE` | Yes |  |  | The starting noise, as a custom sampler takes it. |
+| `guider` | `GUIDER` | Yes |  |  | A guider whose model came through MiniMax H3 Context Windows with chain_until below 1. |
+| `sampler` | `SAMPLER` | Yes |  |  | The sampler, as a custom sampler takes it. |
+| `sigmas` | `SIGMAS` | Yes |  |  | The noise levels, as a custom sampler takes them. |
+| `latent_image` | `LATENT` | Yes |  |  | The H3 video and sound latent wired into MiniMax H3 Context Windows. |
+| `take` | `STRING` | Yes | take1 |  | The take's name: its windows and the seed of its first run are kept in output/was_window_director/<take>. `take1` = default; a new name starts a new take. |
+| `new_seed_on_reroll` | `BOOLEAN` | Yes | False |  | `false` = default, a window made again keeps its noise, so it changes only with its prompt, model or settings; `true` = it draws new noise each time. |
+| `keep_later_steps` | `BOOLEAN` | Yes | False |  | `false` = default; `true` = each window also keeps its state at every step after the chained ones, so the take can be blended from a later step without remaking windows. Needs finished_handoff; costs disk space. |
+| `preview` | `COMBO` | Yes | this window | `this window`, `all windows so far` | What a window's run hands on: `this window` = default, the window alone with the frames it shares with the one before; `all windows so far` = the clip up to it. Blend and Join hand on the whole clip. |
+| `action` | `COMBO` | Yes | next | `next`, `approve`, `reroll`, `rewind`, `replace`, `blend`, `join`, `reset` | Set by the panel's buttons: `next` = default, make the window waiting, or remake it; `approve` = keep it and make the next; `blend` = finish the take. |
+| `window` | `INT` | Yes | 1 |  | The window, from 1, `rewind` and `replace` act on; set by picking a window on the panel. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `latent` | `LATENT` | The window made, the take so far, or the whole clip. |
+| `report` | `STRING` | What the run did and how far the take is. |
 
 </details>
 
@@ -12524,6 +12602,31 @@ Load the Kandinsky 6 audio VAE, which turns the sound half of a Kandinsky 6 late
 
 </details>
 
+<a id="node-waskandinsky6modelloader"></a>
+<details>
+<summary><b>Kandinsky 6 Model Loader</b></summary>
+
+Load Kandinsky 6 Lite or Pro, the video model that makes sound with the picture, for KSampler with Empty Kandinsky 6 Latent or Kandinsky 6 Image To Video. The panel shows the file's size, its parameter count and how its weights are stored.
+
+| | |
+|---|---|
+| Node id | `WASKandinsky6ModelLoader` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `unet_name` | `COMBO,STRING` | Yes |  |  | A Kandinsky 6 transformer in models/diffusion_models: kandinsky6_lite_distill_5s_int8_convrot (4.2 GB), kandinsky6_pro_distill_5s_w6a8 (29.4 GB), or Kandinsky Lab's own diffusion_pytorch_model.safetensors. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
+| `weight_dtype` | `COMBO` | Yes | default | `default`, `fp8_e4m3fn`, `fp8_e4m3fn_fast`, `fp8_e5m2` | default = as stored; fp8_e4m3fn or fp8_e5m2 = store a bf16 file at 8 bits, half the memory; fp8_e4m3fn_fast = also multiply at 8 bits on cards that can. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `<output0>` | `MODEL` | Kandinsky 6, for KSampler: euler, simple, cfg 1 and 10 steps for a distilled file; cfg 5 and 50 steps for the others. |
+
+</details>
+
 <a id="node-waskandinsky6upscalemodelloader"></a>
 <details>
 <summary><b>Kandinsky 6 Upscale Model Loader</b></summary>
@@ -12626,6 +12729,30 @@ Load a packed text encoder: one file holding a small encoder and the bridge or P
 
 </details>
 
+<a id="node-wasloadptdpatch"></a>
+<details>
+<summary><b>Load PTD Patch</b></summary>
+
+Load a PTD or PikaTD file, the step adapters that make MiniMax H3 generate in 4 to 8 steps, for H3 PTD Patch. The menu lists only PTD files, from models/ptd and models/model_patches.
+
+| | |
+|---|---|
+| Node id | `WASLoadPTDPatch` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `name` | `COMBO` | Yes |  |  | A PTD file: ptd_h3_4step_int8 or ptd_h3_ref2va_4step_int8 (EPFL), or pika_h3_flex_td_4step_s050 (PikaTD), from ComfyUI/models/ptd or ComfyUI/models/model_patches. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `<output0>` | `MODEL_PATCH` | The file's step adapters and heads, for H3 PTD Patch. |
+
+</details>
+
 <a id="node-wasloadsteppetranslator"></a>
 <details>
 <summary><b>Load Steppe Translator</b></summary>
@@ -12673,6 +12800,31 @@ Loads a Steppe latent upscaler for Steppe Upscale Latent. steppe_wan_2_1 files s
 | Name | Type | What it is |
 |---|---|---|
 | `upscaler` | `STEPPE_UPSCALER` | The loaded upscaler. |
+
+</details>
+
+<a id="node-wasqwen4textencoderloader"></a>
+<details>
+<summary><b>Qwen4 Text Encoder Loader</b></summary>
+
+Load a Qwen4-35B-A3B text encoder as a CLIP for CLIP Text Encode, such as the one MiniMax H3 reads through a Plato's Key. It runs on 8 GB of VRAM, streamed through ComfyUI's memory management.
+
+| | |
+|---|---|
+| Node id | `WASQwen4TextEncoderLoader` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `clip_name` | `COMBO,STRING` | Yes |  |  | A Qwen4 text encoder in models/text_encoders, such as qwen4_35b_a3b_w4a8_gptq.safetensors (45.1 GB). A packed file loads with Load Packed Text Encoder. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
+| `device` | `COMBO` | Yes | default | `default`, `cpu` | `default` = ComfyUI's choice; `cpu` = loaded and run on the CPU. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `<output0>` | `CLIP` | The encoder, for CLIP Text Encode or Text Encoder Bridge. |
 
 </details>
 
@@ -13928,6 +14080,64 @@ Emit a constant number. `integer` truncates the widget value, `float` keeps it, 
 
 </details>
 
+<a id="node-wasdurationtoframes"></a>
+<details>
+<summary><b>Duration to Frames</b></summary>
+
+Turns seconds, or the length of a sound or clip, into a frame count at a frame rate, snapped to the 4n + 1 or 8n + 1 counts video models take. Wire the same time into several nodes so a video, its sound and its edits all run the same length.
+
+| | |
+|---|---|
+| Node id | `WASDurationToFrames` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `seconds` | `FLOAT` | Yes | 5.0 |  | The duration. 5 at 24 fps = 120 frames. Ignored when length_from is wired. |
+| `fps` | `FLOAT` | Yes | 24.0 |  | Frames a second: 24, 25, 30. 23.976, 29.97 and 59.94 are read as the exact 1000/1001 rates. |
+| `frame_rule` | `COMBO` | Yes | any | `any`, `4n+1`, `8n+1` | Counts allowed. any = every count; 4n+1 = 1, 5 ... 121, for MiniMax H3, Wan and Kandinsky 6; 8n+1 = 1, 9 ... 121, for LTX Video. |
+| `rounding` | `COMBO` | Yes | nearest | `nearest`, `up`, `down` | nearest, up or down: 5 s at 24 fps with 4n+1 gives 121 for nearest and up, 117 for down. up never plays shorter than the duration, down never longer. |
+| `length_from` | `AUDIO,VIDEO` | No |  |  | A sound or clip whose length replaces seconds. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `frames` | `INT` | The frame count. |
+| `seconds` | `FLOAT` | How long that many frames play at fps: 5.042 for 121 frames at 24. Wire it into a sound trim to match the video exactly. |
+
+</details>
+
+<a id="node-wasframestoduration"></a>
+<details>
+<summary><b>Frames to Duration</b></summary>
+
+Turns a frame count, or the length of an image batch, into seconds, milliseconds, a clock time and a timecode at a frame rate. Wire the time into sound, subtitle and edit nodes so they line up with the video.
+
+| | |
+|---|---|
+| Node id | `WASFramesToDuration` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `frames` | `INT` | Yes | 121 |  | The frame count. 121 at 24 fps = 5.042 seconds. Ignored when images is wired. |
+| `fps` | `FLOAT` | Yes | 24.0 |  | Frames a second: 24, 25, 30. 23.976, 29.97 and 59.94 are read as the exact 1000/1001 rates. |
+| `images` | `IMAGE` | No |  |  | Frames whose count replaces frames. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `seconds` | `FLOAT` | How long the frames play, in seconds. |
+| `milliseconds` | `INT` | The same length in whole milliseconds, rounded. |
+| `clock` | `STRING` | The length as HH:MM:SS.mmm: 00:00:05.042. |
+| `timecode` | `STRING` | The length as SMPTE HH:MM:SS:FF, drop-frame (;) at 29.97 and 59.94: 00:00:05:01 for 121 frames at 24. |
+
+</details>
+
 <a id="node-number-counter"></a>
 <details>
 <summary><b>Number Counter</b></summary>
@@ -14970,7 +15180,7 @@ The sampling schedule Fibo 2.0 was released with, shifted for the image size. Ha
 <details>
 <summary><b>Flow Shift</b></summary>
 
-Set a flow model's shift, such as FLUX 3 Image Klein's or MOSS-Image's, optionally grown with the picture's size. Higher spends more steps on layout and lower on detail, under schedulers that read the model, as simple and shifted_tangent do. Beside Tiled Diffusion Model Patch it lays out only the whole-frame steps.
+Set a flow model's shift, such as FLUX 3 Image Klein's or MOSS-Image's, optionally grown with the picture's size. Higher spends more steps on layout and lower on detail, under schedulers that read the model, as simple and Shifted Tangent Scheduler do. Beside Tiled Diffusion Model Patch it lays out only the whole-frame steps.
 
 | | |
 |---|---|
@@ -15014,6 +15224,37 @@ Give a FLUX 3 Image Klein base model the distilled checkpoint's target-time bran
 | Name | Type | What it is |
 |---|---|---|
 | `model` | `MODEL` | The model with the branch, for a KSampler at 16 steps: CFG 1 for the distilled picture, 2.5 to 3.5 for more contrast and colour. |
+
+</details>
+
+<a id="node-wash3applyramp"></a>
+<details>
+<summary><b>H3 Apply RAMP</b></summary>
+
+Give a MiniMax H3 model the per-reference strengths of an H3 RAMP Reference chain, changing only how much attention each reference receives. Place it between the model loader and the sampler; strength 1 everywhere samples exactly as without it.
+
+| | |
+|---|---|
+| Node id | `WASH3ApplyRamp` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA. |
+| `ramp` | `RAMP_REFERENCES` | Yes |  |  | The references to set, from the last H3 RAMP Reference of a chain. |
+| `branches` | `COMBO` | Yes | both | `both`, `positive` | `both` = the positive and negative prompts; `positive` = the negative prompt's references unchanged. |
+| `scale` | `COMBO` | Yes | share | `share`, `multiplier` | How a strength below 1 acts: `share` = the fraction of the reference's own attention kept, a smooth fade; `multiplier` = its weight multiplied, like repeating its tokens. |
+| `full_at` | `FLOAT` | Yes | 0.25 |  | The share at which a reference reads as fully present; strengths below 1 spread over 0 to it: `0.25` = characters; `1.0` = videos. Strength 1 is unchanged either way. |
+| `conditioning` | `CONDITIONING` | No |  |  | The positive prompt carrying the references, to list what each tag finds before sampling. Unwired = no list. |
+| `sparse` | `COMBO` | No | accurate | `accurate`, `fast` | Anchored steps under sparse attention on long clips: `accurate` = strengths as extra head dimensions; `fast` = one key bias, a quarter quicker, strength about 20% high. Under `share` with a reference below 1, both correct by each reference's share instead. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model with the reference strengths, for a guider or sampler. |
+| `report` | `STRING` | Each attached reference with its latent rows, vision tokens and setting, and any tag that finds nothing. |
 
 </details>
 
@@ -15144,7 +15385,7 @@ Set a MiniMax H3 model up to sample long clips in less VRAM, with the same resul
 <details>
 <summary><b>H3 PTD Patch</b></summary>
 
-Make MiniMax H3 generate video and sound in 4 to 8 steps from a PTD file loaded with Load Model Patch, on the Ref2VA or fl2va transformer the file was trained on. Sample with euler, scheduler simple, cfg 1 and the steps shown, or with this node's sigmas. LoRAs still apply.
+Make MiniMax H3 generate video and sound in 4 to 8 steps from a PTD file loaded with Load PTD Patch, on the Ref2VA or fl2va transformer the file was trained on. Sample with euler, scheduler simple, cfg 1 and the steps shown, or with this node's sigmas. LoRAs still apply.
 
 | | |
 |---|---|
@@ -15155,7 +15396,7 @@ Make MiniMax H3 generate video and sound in 4 to 8 steps from a PTD file loaded 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `model` | `MODEL` | Yes |  |  | A plain MiniMax H3 transformer of the kind the file was trained on, ref2va or fl2va, pruned and quantized ones included, after any LoRA. |
-| `model_patch` | `MODEL_PATCH` | Yes |  |  | A PTD file from Load Model Patch, kept in ComfyUI/models/model_patches or ComfyUI/models/ptd: bf16 or int8, Ref2VA or fl2va. |
+| `model_patch` | `MODEL_PATCH` | Yes |  |  | A PTD file from Load PTD Patch, kept in ComfyUI/models/ptd or ComfyUI/models/model_patches: bf16 or int8, Ref2VA or fl2va. |
 | `sound_mix` | `FLOAT` | No |  |  | For a file with a sound adapter: its share of the sound, `0` = the file's step adapters alone, `1` = the sound adapter alone, `0.5` = half of each. Unwired = the file's own mix. |
 | `sound_text` | `BOOLEAN` | No |  |  | For a file with a sound adapter: `true` = the prompt's text tokens take the sound mix too, `false` = they take the step adapters. Unwired = the file's own setting. |
 
@@ -15191,6 +15432,73 @@ Read the trained step times of the PTD file a MiniMax H3 model carries, for Samp
 |---|---|---|
 | `sigmas` | `SIGMAS` | The file's trained step times: `0.999, 0.947, 0.857, 0.667, 0` for fl2va 4 step, `1.0, 0.973, 0.923, 0.8, 0` for Ref2VA 4 step. |
 | `steps` | `INT` | Steps the file was trained for: `4`, `6` or `8`. |
+
+</details>
+
+<a id="node-wash3rampexperiment"></a>
+<details>
+<summary><b>H3 RAMP Experiment</b></summary>
+
+Try settings still being tested on one reference of an H3 RAMP Reference chain: its own full_at, a strength schedule that holds then moves, a separate strength for the sound, soft mask and window edges, and a mask over part of the reference picture, such as its face. Every default leaves the reference exactly as the chain set it.
+
+| | |
+|---|---|
+| Node id | `WASH3RampExperiment` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `ramp` | `RAMP_REFERENCES` | Yes |  |  | The chain to change, from an H3 RAMP Reference. |
+| `reference` | `COMBO` | Yes | Picture | `Picture`, `Video`, `Audio` | The kind of the reference to change: `Picture` for <Picture i>, `Video` for <Video k>, `Audio` for <Audio j>. |
+| `index` | `INT` | Yes | 1 |  | The number in its tag: 2 for <Picture 2>. Every setting in the chain naming that tag changes. |
+| `full_at` | `FLOAT` | Yes | 0.0 |  | This reference's own full_at: `0` = H3 Apply RAMP's; `0.25` = a character; `1.0` = a video. Lets a picture and a video on one model fade at different rates. |
+| `ramp_start` | `FLOAT` | Yes | 0.0 |  | Share of sampling held at strength before moving toward late_strength: `0` = moves from the first step; `0.3` = holds for the first 30%. |
+| `ramp_end` | `FLOAT` | Yes | 1.0 |  | Share of sampling where late_strength is reached and held: `1` = on the last step; `0.5` = halfway. Equal to ramp_start = a switch there. |
+| `sound_strength` | `FLOAT` | Yes | 1.0 |  | How much the generated sound attends to this reference, relative to strength: `1` = the same as the picture; `0` = the sound ignores it; `2` = doubled. The picture changes too, as H3 makes both together. |
+| `mask_feather` | `INT` | Yes | 0 |  | Tokens the mask's edges are softened over, one token being 32 pixels: `0` = the mask as drawn; `4` = about 128 pixels. |
+| `window_feather` | `FLOAT` | Yes | 0.0 |  | Share of the clip clip_start and clip_end ramp over instead of switching: `0` = a hard cut; `0.1` = a tenth of the clip around each edge. |
+| `reference_mask` | `MASK` | No |  |  | Which part of the reference picture the setting reaches, drawn over the picture as loaded: white = reached; the rest of the picture stays at 1. A face mask with strength `0` drops that face. `Picture` references only. Unwired = the whole picture. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `ramp` | `RAMP_REFERENCES` | The chain with the reference changed, for H3 Apply RAMP. |
+
+</details>
+
+<a id="node-wash3rampreference"></a>
+<details>
+<summary><b>H3 RAMP Reference</b></summary>
+
+Set how strongly MiniMax H3 follows one reference picture, video or sound, from absent at 0 to unchanged at 1 and boosted above it. Chain one per reference into H3 Apply RAMP.
+
+| | |
+|---|---|
+| Node id | `WASH3RampReference` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `reference` | `COMBO` | Yes | Picture | `Picture`, `Video`, `Audio` | The reference's kind, as its tag in the prompt: `Picture` for <Picture i>, `Video` for <Video k>, `Audio` for <Audio j>. |
+| `index` | `INT` | Yes | 1 |  | The reference's number in its tag: 2 for <Picture 2>. |
+| `strength` | `FLOAT` | Yes | 1.0 |  | How much the generated video and sound attend to this reference: `0` = absent; `1` = unchanged; `2` = counted twice; up to `16`. Below 1 it spreads over H3 Apply RAMP's full_at. |
+| `late_strength` | `FLOAT` | Yes | 1.0 |  | Strength on the last step; it moves in a straight line from strength over sampling. Equal to strength = constant; `0.2` with strength `1` = layout early, detail freed late. |
+| `binding` | `FLOAT` | Yes | 1.0 |  | How much the prompt's words attend to this reference, relative to strength: `1` = follows strength; `0` = the prompt's link to it is cut; `2` = doubled. |
+| `body` | `COMBO` | Yes | both | `both`, `latent`, `vision` | Which copy of the reference is scaled: `both` = default; `latent` = the encoded picture rows; `vision` = the reference as the text encoder saw it, inside the prompt. |
+| `clip_start` | `FLOAT` | Yes | 0.0 |  | Where in the clip strength starts to apply: `0` = the first frame; `0.5` = halfway. |
+| `clip_end` | `FLOAT` | Yes | 1.0 |  | Where in the clip strength stops applying: `1` = the last frame; `0.5` = halfway. |
+| `outside_strength` | `FLOAT` | Yes | 1.0 |  | Strength outside the clip window and outside the mask: `1` = unchanged; `0` = the reference is kept out there. |
+| `ramp` | `RAMP_REFERENCES` | No |  |  | References set before this one, from another H3 RAMP Reference. Unwired = the first. |
+| `mask` | `MASK` | No |  |  | Where in the frame strength applies, white = inside; a batch of masks spreads over the clip. Unwired = the whole frame. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `ramp` | `RAMP_REFERENCES` | This reference and the ones before it, for the next H3 RAMP Reference or H3 Apply RAMP. |
 
 </details>
 
@@ -15340,7 +15648,7 @@ Put a LoRA on MiniMax H3's sound tokens alone, so the picture keeps the model's 
 <details>
 <summary><b>H3 Sparse Attention</b></summary>
 
-Run MiniMax H3's attention block-sparse with Sol-Attn, Spark-Attn, SLA or VSA for faster steps, while chosen layers stay dense on the model's own backend. Sparse layers compute in INT8.
+Run MiniMax H3's attention block-sparse with Sol-Attn, Spark-Attn, SLA or VSA for faster steps, while chosen layers stay dense on the model's own backend. Sparse layers compute in INT8, or in the model's precision for Spark-Attn on Triton.
 
 | | |
 |---|---|
@@ -15358,6 +15666,7 @@ Run MiniMax H3's attention block-sparse with Sol-Attn, Spark-Attn, SLA or VSA fo
 | `sink_conditioning` | `COMBO` | Yes | exact_kv_and_rows | `exact_kv_and_rows`, `text_and_audio`, `exact_kv`, `off` | `exact_kv_and_rows` = default, prompt, reference and sound rows read exactly, sound rows dense (all conditioning rows under spark-attn); `text_and_audio` = the same for prompt and sound, reference pictures and video routed like the video; `exact_kv` = read exactly only; `off` = all routed. |
 | `extra_tokens` | `INT` | Yes | 256 |  | sol-attn and sla: top-scoring tokens each query block reads beyond its chosen blocks: `256` = default, closest to dense; `0` = none, fastest. |
 | `min_tokens` | `INT` | Yes | 12288 |  | Calls with fewer tokens run dense: `12288` = default. 1344x768 at 124 frames is about 38000 tokens; short clips run as fast dense. |
+| `kernel` | `COMBO` | Yes | comfy_kitchen | `comfy_kitchen`, `triton` | spark-attn's kernel: `comfy_kitchen` = default, ComfyUI's own, INT8; `triton` = the model's precision, compiled once per size, needs Triton from the triton requirements; takes sink_conditioning `exact_kv_and_rows`, `text_and_audio` or `off`. |
 
 **Outputs**
 
@@ -15741,6 +16050,52 @@ Sample a latent over several cycles, enlarging it between passes by an even shar
 
 </details>
 
+<a id="node-wasliteca"></a>
+<details>
+<summary><b>LiteCa Feature Cache</b></summary>
+
+Make sampling faster by running some steps through the whole transformer and rebuilding the rest from LiteCa's caches: one residual and a few gate-weighted feature caches per full step, re-weighted at every full step. Works on MiniMax H3, Qwen-Image, FLUX.1, FLUX.2, HunyuanVideo and Wan with any sampler.
+
+| | |
+|---|---|
+| Node id | `WASLiteCa` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The diffusion model to sample, after every LoRA and patch: MiniMax H3, Qwen-Image, FLUX.1, FLUX.2, HunyuanVideo or Wan. |
+| `settings` | `COMBO` | Yes | model preset | `model preset`, `custom` | model preset = the published warm-up, interval, order and rank: MiniMax H3 8, 5, 1, 3; Qwen-Image 5, 6, 2, 1; FLUX 3, 6, 2, 1; HunyuanVideo 5, 5, 1, 1; Wan 8, 5, 1, 1. custom = the six values below. |
+| `gate_rank` | `INT` | Yes | 1 |  | Feature caches kept beside the residual cache, under custom. 0 = residual caching; 1 to 3 follow the model's changing gates more closely for one more hidden-state copy each. |
+| `warmup_steps` | `INT` | Yes | 3 |  | Leading steps that all sample in full, under custom: 3 for a 20 step run, 5 to 8 for 50. Composition forms here, so fewer costs more quality than it saves time. |
+| `refresh_interval` | `INT` | Yes | 6 |  | Steps from one full step to the next after the warm-up, under custom: 5 samples every 5th step, 1 samples every step in full. |
+| `max_order` | `INT` | Yes | 2 |  | Highest derivative the forecast uses, under custom: 0 = repeat the last full step, 1 = a straight line, 2 = a curve. One more full step is cached per order. |
+| `forecast` | `COMBO` | Yes | taylor | `taylor`, `hermite`, `ema`, `reuse` | How cached steps are carried forward, under custom: `taylor` is TaylorSeer, `hermite` is HiCache, `ema` a running average, `reuse` the last full step as it is. |
+| `correction` | `COMBO` | Yes | ttc | `ttc`, `fixed` | ttc = re-weight the feature caches at every full step against the model's own output layer; fixed = keep every weight at 1. Read under custom. |
+| `anchor_steps` | `STRING` | No |  |  | Full steps as a list counting from 0, such as 0, 1, 4, 8, 11 for 12 steps. Empty uses the warm-up and the interval. Replaces both under either setting. |
+| `rank_policy` | `COMBO` | No | fixed | `fixed`, `auto lowering`, `auto free` | `fixed` always uses every feature cache; `auto lowering` drops caches that stop helping and never brings one back; `auto free` drops and brings back. Both automatic policies need `ttc`. |
+| `rank_tolerance` | `FLOAT` | No | 0.02 |  | How much worse than the best choice an automatic rank may be to keep fewer caches: 0.02 for 2% of the uncorrected error, 0 always takes the best. |
+| `rank_scope` | `COMBO` | No | global | `global`, `per_stream` | global = one set of weights for the whole sequence; per_stream = MiniMax H3's video, text and sound each weighted and ranked on their own. Under model preset it is global. |
+| `basis_scope` | `COMBO` | No | shared | `shared`, `per_stream` | shared = one gate basis from every stream's gates; per_stream = a basis per stream. Read with rank_scope per_stream. |
+| `stream_ranks` | `STRING` | No |  |  | Rank of each MiniMax H3 stream under rank_scope per_stream, such as video:3, audio:1. A stream left out uses gate_rank. |
+| `ridge` | `FLOAT` | No | 0.1 |  | Ridge weight of the correction fit: 0.1; 0 fits exactly, 1 holds the weights nearer 0. |
+| `bound_low` | `FLOAT` | No | -5.0 |  | Lowest correction weight: -5; 0 never lets a cache push the other way. |
+| `bound_high` | `FLOAT` | No | 5.0 |  | Highest correction weight: 5; 1 never strengthens a cache past its own size. |
+| `fit_min_gap` | `INT` | No | 1 |  | Fewest steps since the last full step for a correction fit: 1 fits at every full step, 2 skips the warm-up's back to back steps. |
+| `ema_alpha` | `FLOAT` | No | 0.5 |  | Weight of each newer full step in the ema forecast: 0.5; 1 is the last step alone. |
+| `cache_precision` | `COMBO` | No | model | `model`, `float32` | model = caches in the model's own number format, half the memory; float32 = caches in full precision, twice the memory. |
+| `cache_device` | `COMBO` | No | gpu | `gpu`, `system memory` | `gpu` keeps the cached steps on the graphics card; `system memory` keeps them in RAM, leaving the card to the model on long or large video. A card with no room moves them to RAM by itself, with the same result. |
+| `schedule` | `COMBO` | No | fixed | `fixed`, `cg-taylor`, `dicache`, `rcs`, `teacache`, `seacache` | What picks the full steps. `fixed` = the warm-up and interval; `cg-taylor`, `dicache`, `rcs`, `seacache` and, on FLUX.1, `teacache` watch the first block each step and refresh when it has drifted by the threshold. |
+| `threshold` | `FLOAT` | No | 0.0 |  | Drift a host schedule allows before a full step. 0 = its own: cg-taylor 0.03, dicache 0.4, rcs 0.1, teacache 0.6, seacache 0.4. Higher means fewer full steps. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model, sampling with cached steps. Connect it to the sampler. |
+
+</details>
+
 <a id="node-wasmodelblockrestore"></a>
 <details>
 <summary><b>Model Block Restore</b></summary>
@@ -15822,6 +16177,33 @@ Sample Pika H3 Flex as released: six model calls on its knots, each step's clean
 
 </details>
 
+<a id="node-wasrefinehold"></a>
+<details>
+<summary><b>Refine Hold</b></summary>
+
+Lets a refine run at a high denoise and redraw faces and fine detail while composition, motion and colour stay those of the latent it starts from. Wire the model out to the guider of a refine or upscale pass, after Context Windows or before.
+
+| | |
+|---|---|
+| Node id | `WASRefineHold` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The model the refine samples with. |
+| `strength` | `FLOAT` | Yes | 1.0 |  | How firmly the layout is held on the first step: `1` = default, wholly the source's; `0.5` = halfway; `0` = off. |
+| `layout_size` | `INT` | Yes | 64 |  | Shapes broader than this many pixels are held, finer ones redrawn: `64` = default; `32` = holds more, closer to the source; `128` = redraws more. Set it near the size of the features that need redrawing. |
+| `hold_until` | `FLOAT` | Yes | 1.0 |  | How far down the noise the hold eases off to nothing, along a half cosine: `1` = default, the whole refine; `0.5` = the first half, leaving the rest free. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model with its refines held. |
+
+</details>
+
 <a id="node-wasropeextensionpatch"></a>
 <details>
 <summary><b>RoPE Extension Patch</b></summary>
@@ -15851,7 +16233,7 @@ Scale a model's RoPE on every call longer than its native side, so a large frame
 <details>
 <summary><b>Shifted Tangent Scheduler</b></summary>
 
-Make the noise schedule of RES4LYF's bong_tangent in the model's own time, so the model's flow shift moves where the steps fall. It is also offered as shifted_tangent in every KSampler's scheduler menu, at these defaults.
+Make the noise schedule of RES4LYF's bong_tangent in the model's own time, so the model's flow shift moves where the steps fall. Wire its sigmas into SamplerCustom or SamplerCustomAdvanced.
 
 | | |
 |---|---|
@@ -23379,7 +23761,7 @@ Grade pictures through a colour lookup table from Load LUT or LUT Blender. Each 
 | `lut` | `LUT` | Yes |  |  | The colour lookup table to apply, from Load LUT or LUT Blender. A table stored as curves rather than a cube is converted first. |
 | `strength` | `FLOAT` | Yes | 1.0 |  | How far the graded result is mixed over the original. 0.0 returns the pictures untouched, 1.0 applies the look outright, 0.5 applies it at half strength. |
 | `use_threads` | `BOOLEAN` | Yes | False |  | Whether to grade the frames of a batch on several CPU threads at once. Leave it off on a GPU, where one pass over the whole batch is already fastest; turn it on for a long CPU-bound sequence. |
-| `threads` | `INT` | Yes | 0 |  | How many worker threads to use. 0 picks one per CPU core, up to the number of frames. Ignored while use_threads is off. |
+| `threads` | `INT` | Yes | 0 |  | How many worker threads to use, at most one per CPU core and 16 in all. 0 picks one per CPU core, up to the number of frames. Ignored while use_threads is off or the pictures are on the GPU. |
 
 **Outputs**
 
@@ -26180,7 +26562,7 @@ A live viewport for the scene: orbit, frame a shot, and pick and move objects wi
 <details>
 <summary><b>Content Viewer</b></summary>
 
-Display anything wired in and pass it on unchanged: Markdown with diagrams and maths, HTML, SVG, documents, code, JSON, YAML, CSV tables, terminal logs, a layered image canvas and a tensor inspector. The view is picked from the content and can be switched. Edits are saved with the workflow and go downstream.
+Display anything wired in and pass it on unchanged: Markdown with diagrams and maths, HTML, SVG, documents, code, JSON, YAML, CSV tables, terminal logs, a layered image canvas and a tensor inspector. The view is picked from the content and can be switched. Edits are saved and go downstream, a canvas also passing on each layer's box.
 
 | | |
 |---|---|
@@ -26204,6 +26586,8 @@ Display anything wired in and pass it on unchanged: Markdown with diagrams and m
 | Name | Type | What it is |
 |---|---|---|
 | `content` | `*` | What is on display, as a list. Edits replace the wired content, and unticked list items are dropped, so this is what was shown rather than what arrived. |
+| `bboxes` | `BOUNDING_BOX` | Where each picture layer sits on the canvas output, in its pixels, captioned with the layer's name, for the Bounding Box Editor, SAM3 Detect or Crop By Bounding Boxes; empty for any other view. |
+| `elements` | `ARRAY` | The same layer boxes as prompt elements, back to front, for MOSS-Image Layout Prompt, FLUX 3 Image Layout Prompt and the Ideogram 4 JSON prompt. |
 
 </details>
 
@@ -26211,7 +26595,7 @@ Display anything wired in and pass it on unchanged: Markdown with diagrams and m
 <details>
 <summary><b>CV Canvas Compose Batch</b></summary>
 
-Join any number of image batches into one, centring every image on a transparent canvas the size of the largest, so batches that differ in size combine where a plain batch node refuses them.
+Join any number of image batches into one, centring every image on a transparent canvas the size of the largest, so batches that differ in size combine where a plain batch node refuses them. A mask wired beside a slot, such as the one Load Image answers, becomes that image's transparency.
 
 | | |
 |---|---|
@@ -26223,12 +26607,13 @@ Join any number of image batches into one, centring every image on a transparent
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `images` | `COMFY_AUTOGROW_V3` | Yes |  |  | The batches to join, in slot order. The list grows as slots are filled, up to 26. Slots do not have to match each other in size or in count, and an unconnected slot contributes nothing. |
+| `masks` | `COMFY_AUTOGROW_V3` | No |  |  | Masks paired with the image slots by letter: masks_a is the transparency of images_a. A slot with no mask keeps the alpha its image carries, or is opaque where it carries none. |
 
 **Outputs**
 
 | Name | Type | What it is |
 |---|---|---|
-| `images` | `IMAGE` | Every image from every slot, each centred on a transparent canvas as wide and as tall as the largest one. With no slot fed, a single transparent 64x64 image. |
+| `images` | `IMAGE` | Every image from every slot as RGBA, each centred on a transparent canvas as wide and as tall as the largest one, its own transparency kept. With no slot fed, a single transparent 64x64 image. |
 | `count` | `INT` | How many frames the batch holds, which is the total across the slots rather than the number of slots. |
 
 </details>

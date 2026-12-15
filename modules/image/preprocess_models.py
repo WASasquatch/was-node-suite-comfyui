@@ -109,10 +109,11 @@ def skeleton(loaded, image, threshold: float) -> torch.Tensor:
 
     import comfy.utils
 
+    from ..model import load_together
+
     pair = loaded.backend
     detector, poser = pair.detector, pair.poser
-    device = detector.load()
-    poser.load()
+    device = load_together(detector, poser)
     height, width = int(image.shape[1]), int(image.shape[2])
     wanted = _subject_labels(detector.model.config, pair.layout)
     render = getattr(pose, DRAWN.get(pair.layout, "draw"))

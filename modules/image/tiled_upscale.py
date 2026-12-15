@@ -10,7 +10,7 @@ import torch
 
 from . import scratch
 
-__all__ = ["PRECISIONS", "pick_dtype", "release", "tiled_upscale"]
+__all__ = ["PRECISIONS", "pick_dtype", "place", "release", "tiled_upscale"]
 
 #: What an upscale model may run in, `auto` following what the model declares it supports.
 PRECISIONS = ("auto", "32 bit float", "16 bit float", "bfloat16")
@@ -26,7 +26,7 @@ _MASK_CACHE = 16
 _AXES: dict = {}
 
 #: Axis matrices held before the oldest is dropped.
-_AXIS_CACHE = 32
+_AXIS_CACHE = 8
 
 
 def pick_dtype(precision: str, upscale_model, device) -> torch.dtype:
@@ -58,14 +58,45 @@ def pick_dtype(precision: str, upscale_model, device) -> torch.dtype:
     return torch.float32
 
 
-def release(upscale_model) -> None:
-    """Return an upscale model to float32 on the CPU.
+def place(upscale_model, working_memory: float = 0.0):
+    """Make an upscale model resident on its device with room for its working memory.
 
     Args:
-        upscale_model: The loaded upscale model.
+        upscale_model: The loaded upscale model. One carrying a ``patcher`` is loaded through
+            ComfyUI's model management; one without is moved to ComfyUI's device.
+        working_memory: Bytes the tiles and buffers need beside the weights.
+
+    Returns:
+        The device the model runs on.
+    """
+    from comfy import model_management
+
+    patcher = getattr(upscale_model, "patcher", None)
+    if patcher is not None:
+        model_management.load_models_gpu(
+            [patcher], memory_required=int(working_memory), force_full_load=True
+        )
+        return patcher.load_device
+    device = model_management.get_torch_device()
+    model_management.free_memory(
+        model_management.module_size(upscale_model.model) + working_memory, device
+    )
+    upscale_model.to(device)
+    return device
+
+
+def release(upscale_model) -> None:
+    """Return an upscale model to float32 and drop the tile caches.
+
+    Args:
+        upscale_model: The loaded upscale model. One without a ``patcher`` also goes back to
+            the CPU; one with a patcher stays where ComfyUI's model management put it.
     """
     upscale_model.model.to(torch.float32)
-    upscale_model.to("cpu")
+    if getattr(upscale_model, "patcher", None) is None:
+        upscale_model.to("cpu")
+    _AXES.clear()
+    _MASKS.clear()
 
 
 def _axis_weights(size_in: int, size_out: int, device) -> torch.Tensor:

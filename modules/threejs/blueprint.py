@@ -254,10 +254,10 @@ def find_people(pair, pictures, threshold: float = 0.5) -> tuple[list[list[dict]
     import torch
 
     from ..image import preprocess_models as found
+    from ..model import load_together
 
     detector, poser = pair.detector, pair.poser
-    device = detector.load()
-    poser.load()
+    device = load_together(detector, poser)
     height, width = int(pictures.shape[1]), int(pictures.shape[2])
     names = getattr(detector.model.config, "id2label", None) or {}
     wanted = found._subject_labels(detector.model.config, pair.layout)
@@ -797,7 +797,9 @@ def read_shots(model, frames, rate: float, spans: list[tuple[int, int]], shots: 
         chat = [llm_messages.message("user", text, images=batch)]
         shot.sheet = _sheet(generate.reply(model, chat, node, max_tokens=READER_TOKENS).text)
         del batch
-        torch.cuda.empty_cache() if torch.cuda.is_available() else None
+        import comfy.model_management
+
+        comfy.model_management.soft_empty_cache()
 
 
 def apply_sheet(shot: Shot) -> None:

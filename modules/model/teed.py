@@ -313,12 +313,14 @@ def load_misto(device: str | None = None) -> Network:
 
 def _build_misto() -> Network:
     """Read the AnyLine checkpoint into a freshly built network."""
+    import comfy.utils
+
     path = published_checkpoint(
         FOLDER, MISTO_REPO_ID, MISTO_FILENAME, subfolder=MISTO_SUBFOLDER,
         feature=FEATURE, what="The AnyLine network",
     )
     network = Network()
-    network.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+    network.load_state_dict(comfy.utils.load_torch_file(path, safe_load=True))
     return network.float().eval()
 
 
@@ -339,10 +341,12 @@ def load(device: str | None = None) -> Network:
 
 def _build() -> Network:
     """Read the checkpoint and load it into a freshly built network."""
+    import comfy.utils
+
     path = published_checkpoint(
         FOLDER, REPO_ID, FILENAME, subfolder=SUBFOLDER, feature=FEATURE, what="The TEED network"
     )
-    state = torch.load(path, map_location="cpu", weights_only=True)
+    state = comfy.utils.load_torch_file(path, safe_load=True)
     network = Network()
     network.load_state_dict(state)
     return network.float().eval()

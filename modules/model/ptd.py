@@ -21,14 +21,14 @@ logger = log.get_logger("modules.model.ptd")
 
 __all__ = [
     "FL2VA", "FOLDER", "REF2VA", "Bank", "apply", "bank_of", "describe", "hop_of", "is_ptd_file",
-    "load", "off_grid", "read_header", "register", "release_of",
+    "load", "names", "off_grid", "path_of", "read_header", "release_of",
 ]
 
 #: The two releases a file can hold.
 REF2VA = "ref2va"
 FL2VA = "fl2va"
 
-#: The model folder PTD files are kept in, also listed by ComfyUI's Load Model Patch node.
+#: The model folder PTD files are kept in.
 FOLDER = "ptd"
 
 #: Key the patch's injections and wrapper are filed under on a model.
@@ -542,21 +542,42 @@ class Bank(torch.nn.Module):
         self._loaded = None
 
     def pin(self) -> bool:
-        """Move every tensor to page-locked memory, so a block's copy to the GPU is fast.
+        """Register every tensor as page-locked through ComfyUI, so a block's copy to the GPU is fast.
 
         Returns:
-            True when every tensor was pinned. False when the system refused, in which case
-            the tensors stay where they were.
+            True when every tensor was pinned. False when ComfyUI's pinned-memory budget or
+            ``--disable-pinned-memory`` left some in pageable memory.
         """
+        import comfy.model_management
+
+        pinned = self.__dict__.setdefault("_pinned", [])
+        missed = 0
+        for parameter in self.parameters():
+            data = parameter.data
+            if data.is_pinned():
+                continue
+            if comfy.model_management.pin_memory(data, evict_active=False):
+                pinned.append(data)
+            else:
+                missed += 1
+        if missed:
+            logger.info("%s: %d tensor(s) stay in pageable memory, as ComfyUI's pinned-memory budget or "
+                        "--disable-pinned-memory leaves them; their copies to the GPU are slower", self.name, missed)
+        return missed == 0
+
+    def unpin(self) -> None:
+        """Unregister every tensor :meth:`pin` registered."""
+        import comfy.model_management
+
+        for data in self.__dict__.get("_pinned", []):
+            comfy.model_management.unpin_memory(data)
+        self.__dict__["_pinned"] = []
+
+    def __del__(self):
         try:
-            for module in self.modules():
-                for name, parameter in list(module.named_parameters(recurse=False)):
-                    if not parameter.is_pinned():
-                        setattr(module, name, torch.nn.Parameter(parameter.data.pin_memory(), requires_grad=False))
-        except RuntimeError as error:
-            logger.warning("%s stays in pageable memory (%s); each step copies more slowly", self.name, error)
-            return False
-        return True
+            self.unpin()
+        except Exception:
+            pass
 
     def nbytes(self) -> int:
         """Bytes the bank holds."""
@@ -1231,29 +1252,59 @@ def describe(bank: Bank, sound_mix: float | None = None, sound_text: bool | None
     }
 
 
-def register() -> None:
-    """Teach ComfyUI's Load Model Patch node to load PTD files, and list ``models/ptd`` in it."""
+#: ``path -> (size, modified time, is PTD)`` for the files the menu has read.
+_JUDGED: dict[str, tuple[int, int, bool]] = {}
+
+#: ComfyUI's folder that PTD files are also kept in, beside :data:`FOLDER`.
+PATCH_FOLDER = "model_patches"
+
+
+def _is_ptd(path: str) -> bool:
+    """:func:`is_ptd_file`, remembered until the file changes."""
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return False
+    known = _JUDGED.get(path)
+    if known is not None and known[:2] == (stat.st_size, stat.st_mtime_ns):
+        return known[2]
+    judged = is_ptd_file(path)
+    _JUDGED[path] = (stat.st_size, stat.st_mtime_ns, judged)
+    return judged
+
+
+def names() -> list[str]:
+    """Every PTD file in ``models/ptd``, then those kept in ``models/model_patches``."""
     import folder_paths
-    import nodes
 
     from . import model_directories
 
-    for directory in model_directories(FOLDER):
-        folder_paths.add_model_folder_path("model_patches", str(directory))
-    loader = nodes.NODE_CLASS_MAPPINGS.get("ModelPatchLoader")
-    if loader is None:
-        from comfy_extras import nodes_model_patch
+    model_directories(FOLDER)
+    found = []
+    for folder in (FOLDER, PATCH_FOLDER):
+        if folder not in folder_paths.folder_names_and_paths:
+            continue
+        for name in folder_paths.get_filename_list(folder):
+            path = folder_paths.get_full_path(folder, name)
+            if name not in found and path and _is_ptd(path):
+                found.append(name)
+    return found
 
-        loader = nodes_model_patch.ModelPatchLoader
-    original = loader.load_model_patch
-    if getattr(original, "_was_ptd", False):
-        return
 
-    def load_model_patch(self, name):
-        path = folder_paths.get_full_path_or_raise("model_patches", name)
-        if not is_ptd_file(path):
-            return original(self, name)
-        return (load(path),)
+def path_of(name: str) -> str:
+    """The file a menu name stands for, searched in ``models/ptd`` then ``models/model_patches``.
 
-    load_model_patch._was_ptd = True
-    loader.load_model_patch = load_model_patch
+    Raises:
+        FileNotFoundError: Neither folder holds it.
+    """
+    import folder_paths
+
+    for folder in (FOLDER, PATCH_FOLDER):
+        if folder in folder_paths.folder_names_and_paths:
+            path = folder_paths.get_full_path(folder, name)
+            if path:
+                return path
+    raise FileNotFoundError(
+        f"{name} is in neither ComfyUI/models/ptd nor ComfyUI/models/model_patches. Put the PTD file "
+        "in one of them and refresh the node list."
+    )

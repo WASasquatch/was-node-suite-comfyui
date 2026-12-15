@@ -36,13 +36,15 @@ def _backend(folder: str, device=None):
     from . import compute_device, managed
 
     def build():
+        import comfy.model_management
         import torch
         from tokenizers import Tokenizer
 
         from ..vendor.embedding_gemma2.model import EmbeddingGemma2
 
         target = compute_device(device)
-        dtype = torch.float32 if target.type == "cpu" else torch.bfloat16
+        half = comfy.model_management.should_use_bf16(target)
+        dtype = torch.bfloat16 if half else torch.float32
         tokenizer = Tokenizer.from_file(os.path.join(folder, "tokenizer.json"))
         return tokenizer, EmbeddingGemma2.load(folder, dtype)
 

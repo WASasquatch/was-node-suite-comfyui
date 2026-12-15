@@ -344,11 +344,13 @@ def load(name: str = "Retinexformer NTIRE", device: str | None = None) -> Networ
 
 def _build(filename: str) -> Network:
     """Read the checkpoint and load it into a freshly built network."""
+    import comfy.utils
+
     path = published_checkpoint(
         FOLDER, REPO_ID, filename, subfolder=SUBFOLDER, feature=FEATURE,
         what="The low light network",
     )
-    weights = torch.load(path, map_location="cpu", weights_only=True)
+    weights = comfy.utils.load_torch_file(path, safe_load=True)
     network = Network()
     network.load_state_dict(weights.get("params", weights), strict=True)
     return network.float().eval()

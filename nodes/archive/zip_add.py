@@ -194,9 +194,10 @@ class ZipAdd(io.ComfyNode):
         shape = getattr(content, "shape", None)
         if shape is None:
             return None
-        if len(shape) == 4:
+        if len(shape) == 4 and shape[-1] in (1, 3, 4):
             return [plane2pil(plane) for plane in image_planes(content)]
-        if len(shape) == 3:
+        # A mask in the (batch, 1, height, width) layout.
+        if len(shape) == 3 or (len(shape) == 4 and shape[1] == 1):
             return list(mask_images(content))
         return None
 

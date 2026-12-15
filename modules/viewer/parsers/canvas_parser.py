@@ -19,6 +19,74 @@ from .base_parser import BaseParser
 #: Folder under ComfyUI's input directory that the canvas view's source images are written to.
 VIEWER_SUBFOLDER = "was_viewer"
 
+#: Marks the layout JSON the canvas sends after its composite.
+LAYOUT_MARKER = "$WAS_CANVAS_LAYOUT$"
+
+#: Longest layout text read, in characters.
+MAX_LAYOUT_CHARS = 262144
+
+#: Most layer boxes read from one layout.
+MAX_LAYOUT_BOXES = 256
+
+#: Longest side of a composite a layout may describe, in pixels.
+MAX_LAYOUT_SIDE = 30000
+
+
+def read_layout(text):
+    """The layout the canvas sent after its composite, every value checked.
+
+    Args:
+        text: The JSON after :data:`LAYOUT_MARKER`.
+
+    Returns:
+        ``{"width", "height", "boxes"}``, each box holding ``x``, ``y``, ``width``,
+        ``height``, ``name``, ``source``, ``order``, ``rotation`` and ``opacity``, or None
+        where the text is not a readable layout.
+    """
+    if not isinstance(text, str) or not text or len(text) > MAX_LAYOUT_CHARS:
+        return None
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+
+    def number(value, low, high):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:
+            return None
+        return min(max(float(value), low), high)
+
+    width = number(data.get("width"), 1, MAX_LAYOUT_SIDE)
+    height = number(data.get("height"), 1, MAX_LAYOUT_SIDE)
+    raw = data.get("boxes")
+    if width is None or height is None or not isinstance(raw, list):
+        return None
+    boxes = []
+    for entry in raw[:MAX_LAYOUT_BOXES]:
+        if not isinstance(entry, dict):
+            continue
+        x = number(entry.get("x"), 0, width)
+        y = number(entry.get("y"), 0, height)
+        w = number(entry.get("width"), 0, width)
+        h = number(entry.get("height"), 0, height)
+        if None in (x, y, w, h):
+            continue
+        w, h = min(w, width - x), min(h, height - y)
+        if w < 1 or h < 1:
+            continue
+        name = entry.get("name") if isinstance(entry.get("name"), str) else ""
+        opacity = number(entry.get("opacity"), 0, 1)
+        boxes.append({
+            "x": round(x), "y": round(y), "width": round(w), "height": round(h),
+            "name": name[:200],
+            "source": int(number(entry.get("source"), 0, 9999) or 0),
+            "order": int(number(entry.get("order"), 0, 9999) or 0),
+            "rotation": round(number(entry.get("rotation"), -3600, 3600) or 0.0, 2),
+            "opacity": round(1.0 if opacity is None else opacity, 3),
+        })
+    return {"width": round(width), "height": round(height), "boxes": boxes}
+
 
 class CanvasParser(BaseParser):
     """Canvas parser for IMAGE tensor input and composite output."""
@@ -106,6 +174,8 @@ class CanvasParser(BaseParser):
         from PIL import Image
 
         base64_data = content[len(cls.OUTPUT_MARKER) :]
+        base64_data, _, layout_text = base64_data.partition(LAYOUT_MARKER)
+        layout = read_layout(layout_text)
 
         if base64_data.startswith("data:"):
             base64_data = base64_data.split(",", 1)[1]
@@ -124,6 +194,7 @@ class CanvasParser(BaseParser):
 
             return {
                 "output_values": [img_tensor],
+                "layout": layout,
                 "display_text": f"Canvas Output: {pil_img.width}x{pil_img.height} RGBA",
                 "content_hash": f"canvas_output_{pil_img.width}x{pil_img.height}_{hash(base64_data[:100]) & 0xFFFFFFFF}",
             }

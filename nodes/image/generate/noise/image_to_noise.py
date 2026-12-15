@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import random
-
 import numpy as np
 from comfy_api.latest import io
 
@@ -59,7 +57,7 @@ class ImageToNoise(io.ComfyNode):
                     tooltip=(
                         "Passes of random black pixels laid over the noise, each blacking out "
                         "about half of what is left. 0 = none; 1 = a coarse half-and-half "
-                        "speckle; 4 = nearly black. High values on a large image are slow."
+                        "speckle; 4 = nearly black."
                     ),
                 ),
                 io.Float.Input(
@@ -122,20 +120,26 @@ class ImageToNoise(io.ComfyNode):
         cls, images, num_colors, black_mix, gaussian_mix, brightness, output_mode, seed
     ) -> io.NodeOutput:
         from .....modules.image import scratch
+        from .....modules.image.parallel import frame_progress
 
-        noise_images = (
-            pil2tensor(
-                _image_to_noise(
-                    tensor2pil(image),
-                    num_colors=num_colors,
-                    black_mix=black_mix,
-                    brightness=brightness,
-                    gaussian_mix=gaussian_mix,
-                    seed=seed,
+        advance = frame_progress(len(images))
+
+        def scrambled():
+            for image in images:
+                frame = pil2tensor(
+                    _image_to_noise(
+                        tensor2pil(image),
+                        num_colors=num_colors,
+                        black_mix=black_mix,
+                        brightness=brightness,
+                        gaussian_mix=gaussian_mix,
+                        seed=seed,
+                    )
                 )
-            )
-            for image in images
-        )
+                advance()
+                yield frame
+
+        noise_images = scrambled()
 
         if output_mode == "list":
             return io.NodeOutput(list(noise_images))
@@ -165,7 +169,7 @@ def _image_to_noise(
 ):
     """Scramble one image into noise.
 
-    Every call reseeds the shared ``random`` module, so each frame of a batch is shuffled
+    Every call starts a fresh generator from ``seed``, so each frame of a batch is shuffled
     the same way.
 
     Args:
@@ -181,17 +185,16 @@ def _image_to_noise(
     """
     from PIL import Image, ImageEnhance, ImageFilter
 
-    random.seed(int(seed))
+    generator = np.random.default_rng(int(seed))
     image = image.quantize(colors=num_colors)
     image = image.convert("RGBA")
-    pixel_data = list(image.getdata())
-    random.shuffle(pixel_data)
-    randomized_image = Image.new("RGBA", image.size)
-    randomized_image.putdata(pixel_data)
-
     width, height = image.size
+    pixels = np.asarray(image).reshape(-1, 4)
+    shuffled = pixels[generator.permutation(width * height)].reshape(height, width, 4)
+    randomized_image = Image.fromarray(np.ascontiguousarray(shuffled), "RGBA")
+
     randomized_image = Image.alpha_composite(
-        randomized_image, _black_speckle(width, height, black_mix)
+        randomized_image, _black_speckle(width, height, black_mix, generator)
     )
 
     enhancer = ImageEnhance.Brightness(randomized_image)
@@ -206,7 +209,7 @@ def _image_to_noise(
     return randomized_image
 
 
-def _black_speckle(width: int, height: int, passes: int):
+def _black_speckle(width: int, height: int, passes: int, generator):
     """An overlay of opaque black pixels chosen by coin flip.
 
     Args:
@@ -214,6 +217,7 @@ def _black_speckle(width: int, height: int, passes: int):
         height: Overlay height in pixels.
         passes: How many times to flip for every pixel. 0 gives a fully transparent
             overlay, which composites as a no-op.
+        generator: ``numpy.random.Generator`` the flips are drawn from.
 
     Returns:
         An ``RGBA`` image, black where a flip came up heads and transparent elsewhere.
@@ -222,10 +226,7 @@ def _black_speckle(width: int, height: int, passes: int):
 
     opaque = np.zeros((height, width), dtype=bool)
     for _ in range(passes):
-        for x in range(width):
-            for y in range(height):
-                if random.randint(0, 1) == 1:
-                    opaque[y, x] = True
+        opaque |= generator.integers(0, 2, size=(height, width), dtype=np.uint8).astype(bool)
 
     speckle = np.zeros((height, width, 4), dtype=np.uint8)
     speckle[..., 3] = np.where(opaque, 255, 0)

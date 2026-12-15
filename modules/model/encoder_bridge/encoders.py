@@ -237,21 +237,23 @@ class Bridge:
         return self._target_vocab
 
     def _map(self, group: str, device):
-        key = (group, str(device))
-        placed = self._placed.get(key)
+        """``(mean_x, inv_std_x, map, mean_y)`` of a group in float32 on ``device``, kept between calls on the offload device."""
+        placed = self._placed.get(group)
         if placed is None:
+            from .keys import _offload_device
+
             held = self.maps[group]
-            weight = held["weight"].to(device=device, dtype=torch.float32)
+            resting = _offload_device()
+            weight = held["weight"].to(device=resting, dtype=torch.float32)
             scale = float(held["scale"].reshape(-1)[0])
             placed = (
-                held["mean_x"].to(device=device, dtype=torch.float32),
-                held["inv_std_x"].to(device=device, dtype=torch.float32),
+                held["mean_x"].to(device=resting, dtype=torch.float32),
+                held["inv_std_x"].to(device=resting, dtype=torch.float32),
                 (weight.T * scale).contiguous(),
-                held["mean_y"].to(device=device, dtype=torch.float32),
+                held["mean_y"].to(device=resting, dtype=torch.float32),
             )
-            self._placed = {k: v for k, v in self._placed.items() if k[1] == str(device)}
-            self._placed[key] = placed
-        return placed
+            self._placed[group] = placed
+        return tuple(t.to(device=device, non_blocking=True) for t in placed)
 
     def project(self, group: str, rows, strength: float = 1.0):
         """Source rows ``[n, D]`` mapped into the target's space, ``[n, C]`` float32, from its last taps.

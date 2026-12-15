@@ -5,14 +5,10 @@ from __future__ import annotations
 from comfy_api.latest import io
 
 from ...modules.compat.types import NUMBER
+from ...modules.interface.channel import executing_workflow_id, scoped_key
 
-#: ``node id -> its current count``, for the lifetime of the process. v2 kept this on the
-#: node instance ComfyUI caches per graph node, so a count lasted as long as the server ran
-#: and started over on the next one. ``execute`` runs on a per-execution clone of the class,
-#: which is discarded afterwards and cannot hold it, and a module attribute is what has the
-#: same lifetime. Nothing is written to disk: a count keyed on a graph node id would
-#: otherwise outlive the workflow that made it and be picked up by whatever numbered a node
-#: the same way next.
+#: Workflow and node ids joined, or the node id alone for a run queued with no workflow, to
+#: that node's current count. Held in memory for the life of the process.
 _counters: dict[str, float] = {}
 
 
@@ -141,7 +137,7 @@ class NumberCounter(io.ComfyNode):
 
     @classmethod
     def execute(cls, number_type, mode, start, stop, step, reset_bool=0) -> io.NodeOutput:
-        key = str(cls.hidden.unique_id)
+        key = scoped_key(str(cls.hidden.unique_id), executing_workflow_id())
 
         counter = int(start) if number_type == "integer" else start
         if key in _counters:

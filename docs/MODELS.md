@@ -51,12 +51,12 @@ and FlowSeek's `flowseek_*.pth` from [mattpoggi/flowseek](https://github.com/mat
 | `steppe_h3_to_flux_2_200M_1step.safetensors` | `ComfyUI/models/latent_upscale_models` | 385 MB | **H3 Steppe VAE**, `translator_name`; **Load Steppe Translator**, `model_name` | [TensorForger/Steppe-H3-to-Flux.2](https://huggingface.co/TensorForger/Steppe-H3-to-Flux.2) |
 | `flux2-vae_small.safetensors` | `ComfyUI/models/vae` | 250 MB | **Load VAE**, into H3 Steppe VAE's `flux_vae` | `vae/` in [Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image/tree/main/vae) |
 | `taeh3.safetensors` | `ComfyUI/models/vae_approx` | 22,709,752 bytes | **H3 Extend Window**, `live_preview`, drawn in the Prompt Timeline | `safetensors/taeh3.safetensors` in [madebyollin/taehv](https://github.com/madebyollin/taehv) |
-| `ptd_h3_ref2va_4step_int8.safetensors` | `ComfyUI/models/ptd` or `ComfyUI/models/model_patches` | 2.9 GB | **Load Model Patch**, then **H3 PTD Patch** on a ref2va transformer | `ptd/` in [nynxz/MiniMax-H3-PTD-LoRAs](https://huggingface.co/nynxz/MiniMax-H3-PTD-LoRAs/tree/main/ptd), from [taobao-content-ai/MiniMax-H3-PTD-LoRAs](https://huggingface.co/taobao-content-ai/MiniMax-H3-PTD-LoRAs) |
-| `ptd_h3_4step_int8.safetensors` | `ComfyUI/models/ptd` or `ComfyUI/models/model_patches` | 2.8 GB | **Load Model Patch**, then **H3 PTD Patch** on an fl2va transformer | `ptd/` in [nynxz/MiniMax-H3-PTD-LoRAs](https://huggingface.co/nynxz/MiniMax-H3-PTD-LoRAs/tree/main/ptd), from [epfl-vita/PTD-weights](https://huggingface.co/epfl-vita/PTD-weights) |
-| `pika_h3_flex_td_ref2va_4step_s050.safetensors` | `ComfyUI/models/ptd` or `ComfyUI/models/model_patches` | 4.8 GB | **Load Model Patch**, then **H3 PTD Patch** on a ref2va transformer | [WAS/Pika-H3-Flex-PTD](https://huggingface.co/WAS/Pika-H3-Flex-PTD), from `ptd_h3_ref2va_4step_int8` in [nynxz/MiniMax-H3-PTD-LoRAs](https://huggingface.co/nynxz/MiniMax-H3-PTD-LoRAs) and [Pika-Labs/Pika-H3-Flex](https://huggingface.co/Pika-Labs/Pika-H3-Flex) |
-| `pika_h3_flex_td_4step_s050.safetensors` | `ComfyUI/models/ptd` or `ComfyUI/models/model_patches` | 4.8 GB | **Load Model Patch**, then **H3 PTD Patch** on an fl2va transformer | [WAS/Pika-H3-Flex-PTD](https://huggingface.co/WAS/Pika-H3-Flex-PTD), from `ptd_h3_4step_int8` in [nynxz/MiniMax-H3-PTD-LoRAs](https://huggingface.co/nynxz/MiniMax-H3-PTD-LoRAs) and [Pika-Labs/Pika-H3-Flex](https://huggingface.co/Pika-Labs/Pika-H3-Flex) |
+| `ptd_h3_ref2va_4step_int8.safetensors` | `ComfyUI/models/ptd` or `ComfyUI/models/model_patches` | 2.9 GB | **Load PTD Patch**, then **H3 PTD Patch** on a ref2va transformer | `ptd/` in [nynxz/MiniMax-H3-PTD-LoRAs](https://huggingface.co/nynxz/MiniMax-H3-PTD-LoRAs/tree/main/ptd), from [taobao-content-ai/MiniMax-H3-PTD-LoRAs](https://huggingface.co/taobao-content-ai/MiniMax-H3-PTD-LoRAs) |
+| `ptd_h3_4step_int8.safetensors` | `ComfyUI/models/ptd` or `ComfyUI/models/model_patches` | 2.8 GB | **Load PTD Patch**, then **H3 PTD Patch** on an fl2va transformer | `ptd/` in [nynxz/MiniMax-H3-PTD-LoRAs](https://huggingface.co/nynxz/MiniMax-H3-PTD-LoRAs/tree/main/ptd), from [epfl-vita/PTD-weights](https://huggingface.co/epfl-vita/PTD-weights) |
+| `pika_h3_flex_td_ref2va_4step_s050.safetensors` | `ComfyUI/models/ptd` or `ComfyUI/models/model_patches` | 4.8 GB | **Load PTD Patch**, then **H3 PTD Patch** on a ref2va transformer | [WAS/Pika-H3-Flex-PTD](https://huggingface.co/WAS/Pika-H3-Flex-PTD), from `ptd_h3_ref2va_4step_int8` in [nynxz/MiniMax-H3-PTD-LoRAs](https://huggingface.co/nynxz/MiniMax-H3-PTD-LoRAs) and [Pika-Labs/Pika-H3-Flex](https://huggingface.co/Pika-Labs/Pika-H3-Flex) |
+| `pika_h3_flex_td_4step_s050.safetensors` | `ComfyUI/models/ptd` or `ComfyUI/models/model_patches` | 4.8 GB | **Load PTD Patch**, then **H3 PTD Patch** on an fl2va transformer | [WAS/Pika-H3-Flex-PTD](https://huggingface.co/WAS/Pika-H3-Flex-PTD), from `ptd_h3_4step_int8` in [nynxz/MiniMax-H3-PTD-LoRAs](https://huggingface.co/nynxz/MiniMax-H3-PTD-LoRAs) and [Pika-Labs/Pika-H3-Flex](https://huggingface.co/Pika-Labs/Pika-H3-Flex) |
 
-Load Model Patch lists `ComfyUI/models/ptd` as well as its own folder. The other files in those
+Load PTD Patch lists the PTD files in `ComfyUI/models/ptd` and `ComfyUI/models/model_patches`. The other files in those
 two repositories, the bf16 copies and the 6 and 8 step releases, are in the same two layouts.
 
 A PTD file can also carry a LoRA that H3 PTD Patch applies at every step, and an fl2va file a
@@ -345,7 +345,7 @@ The checkout's own requirements file names the rest.
 
 ## Kandinsky 6
 
-ComfyUI's own loaders read every file, and nothing is fetched. The pack publishes them at
+Nothing is fetched. The pack publishes the files at
 <https://huggingface.co/WAS/was-node-suite-weights> under `models/kandinsky6/`, laid out as
 ComfyUI's `models` folder. The transformer files Kandinsky Lab publishes,
 `transformer/diffusion_pytorch_model.safetensors` in each Kandinsky-6.0 repository, load as they
@@ -353,14 +353,14 @@ are.
 
 | File | Goes in | Size | Loaded by |
 |---|---|--:|---|
-| [`kandinsky6_lite_distill_5s_int8_convrot.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_lite_distill_5s_int8_convrot.safetensors) | `ComfyUI/models/diffusion_models` | 4.2 GB | Load Diffusion Model |
-| [`kandinsky6_lite_distill_5s_w6a8.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_lite_distill_5s_w6a8.safetensors) | `ComfyUI/models/diffusion_models` | 3.8 GB | Load Diffusion Model |
-| [`kandinsky6_lite_5s_int8_convrot.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_lite_5s_int8_convrot.safetensors) | `ComfyUI/models/diffusion_models` | 4.2 GB | Load Diffusion Model |
-| [`kandinsky6_lite_5s_w6a8.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_lite_5s_w6a8.safetensors) | `ComfyUI/models/diffusion_models` | 3.8 GB | Load Diffusion Model |
-| [`kandinsky6_pro_distill_5s_int8_convrot.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_pro_distill_5s_int8_convrot.safetensors) | `ComfyUI/models/diffusion_models` | 34.9 GB | Load Diffusion Model |
-| [`kandinsky6_pro_distill_5s_w6a8.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_pro_distill_5s_w6a8.safetensors) | `ComfyUI/models/diffusion_models` | 29.4 GB | Load Diffusion Model |
-| [`kandinsky6_pro_5s_int8_convrot.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_pro_5s_int8_convrot.safetensors) | `ComfyUI/models/diffusion_models` | 34.9 GB | Load Diffusion Model |
-| [`kandinsky6_pro_5s_w6a8.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_pro_5s_w6a8.safetensors) | `ComfyUI/models/diffusion_models` | 29.3 GB | Load Diffusion Model |
+| [`kandinsky6_lite_distill_5s_int8_convrot.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_lite_distill_5s_int8_convrot.safetensors) | `ComfyUI/models/diffusion_models` | 4.2 GB | Kandinsky 6 Model Loader |
+| [`kandinsky6_lite_distill_5s_w6a8.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_lite_distill_5s_w6a8.safetensors) | `ComfyUI/models/diffusion_models` | 3.8 GB | Kandinsky 6 Model Loader |
+| [`kandinsky6_lite_5s_int8_convrot.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_lite_5s_int8_convrot.safetensors) | `ComfyUI/models/diffusion_models` | 4.2 GB | Kandinsky 6 Model Loader |
+| [`kandinsky6_lite_5s_w6a8.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_lite_5s_w6a8.safetensors) | `ComfyUI/models/diffusion_models` | 3.8 GB | Kandinsky 6 Model Loader |
+| [`kandinsky6_pro_distill_5s_int8_convrot.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_pro_distill_5s_int8_convrot.safetensors) | `ComfyUI/models/diffusion_models` | 34.9 GB | Kandinsky 6 Model Loader |
+| [`kandinsky6_pro_distill_5s_w6a8.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_pro_distill_5s_w6a8.safetensors) | `ComfyUI/models/diffusion_models` | 29.4 GB | Kandinsky 6 Model Loader |
+| [`kandinsky6_pro_5s_int8_convrot.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_pro_5s_int8_convrot.safetensors) | `ComfyUI/models/diffusion_models` | 34.9 GB | Kandinsky 6 Model Loader |
+| [`kandinsky6_pro_5s_w6a8.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/diffusion_models/kandinsky6_pro_5s_w6a8.safetensors) | `ComfyUI/models/diffusion_models` | 29.3 GB | Kandinsky 6 Model Loader |
 | [`qwen_2.5_vl_7b_fp8_scaled.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors) | `ComfyUI/models/text_encoders` | 9.4 GB | DualCLIPLoader, type `kandinsky5` |
 | [`clip_l.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/text_encoders/clip_l.safetensors) | `ComfyUI/models/text_encoders` | 246 MB | DualCLIPLoader, type `kandinsky5` |
 | [`kandinsky6_audio_vae.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/kandinsky6/vae/kandinsky6_audio_vae.safetensors) | `ComfyUI/models/vae` | 1.7 GB | Kandinsky 6 Audio VAE Loader |
@@ -421,8 +421,7 @@ files are at the same repository under `models/kandinsky6/`. One upscaler file i
 ## Fibo 2.0
 
 ComfyUI's own loaders read every file, and nothing is fetched. The transformers are Comfy-Org's
-repackaging at <https://huggingface.co/Comfy-Org/Fibo-2.0>. Bria's own Diffusers transformer, the
-`transformer/` folder of either Fibo-2.0 repository joined into one file, loads too.
+repackaging at <https://huggingface.co/Comfy-Org/Fibo-2.0>.
 
 | File | Goes in | Size | Loaded by |
 |---|---|--:|---|
@@ -603,9 +602,8 @@ only; the picture itself still reaches MiniMax H3 through its VAE as a first fra
 
 ### Qwen 4 text encoders
 
-Load CLIP reads Qwen4-35B-A3B text encoders with its type left at `stable_diffusion`, through the
-pack's own Qwen 4 model. No ComfyUI branch is needed. It runs on 8 GB of VRAM through ComfyUI's
-dynamic VRAM.
+**Qwen4 Text Encoder Loader** reads Qwen4-35B-A3B text encoders through the pack's own Qwen 4 model.
+It runs on 8 GB of VRAM through ComfyUI's dynamic VRAM.
 
 | File | Source |
 |---|---|
@@ -637,7 +635,7 @@ dynamic VRAM.
 
 **Load Packed Text Encoder** lists the files in `ComfyUI/models/text_encoders` that carry a bridge or
 key; **Save Packed Text Encoder** writes them there. Load CLIP and text generation load a packed file
-as its plain encoder.
+as its plain encoder, and Qwen4 Text Encoder Loader a packed Qwen 4 file.
 
 | File | Encoder | Carries | Licence |
 |---|---|---|---|

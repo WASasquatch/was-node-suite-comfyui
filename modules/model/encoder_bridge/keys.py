@@ -73,6 +73,15 @@ def _flag(metadata: dict, name: str) -> bool:
     return str(metadata.get(name, "")).strip().lower() == "true"
 
 
+def _offload_device():
+    """Where ComfyUI rests weights between uses: the CPU unless started with ``--highvram``."""
+    try:
+        import comfy.model_management as model_management
+    except ImportError:
+        return torch.device("cpu")
+    return model_management.unet_offload_device()
+
+
 def _pairs(tensors: dict, prefix: str, metadata: dict, flag: str, rank_key: str, alpha_key: str, rank: int):
     """``({module: (down, up)}, alpha)`` of one adapter group, empty when the key holds none."""
     if not _flag(metadata, flag):
@@ -165,14 +174,14 @@ class Key:
         return taps
 
     def _held(self, group: str, device):
-        key = (group, str(device))
-        placed = self._placed.get(key)
+        """``(map, donor mean, target mean)`` of a group in float32 on ``device``, kept between calls on the offload device."""
+        placed = self._placed.get(group)
         if placed is None:
             weight, mean_x, mean_y = (self.R, self.donor_mean, self.target_mean) if group == "text" else self.vision
-            placed = tuple(t.to(device=device, dtype=torch.float32) for t in (weight, mean_x, mean_y))
-            self._placed = {k: v for k, v in self._placed.items() if k[1] == str(device)}
-            self._placed[key] = placed
-        return placed
+            resting = _offload_device()
+            placed = tuple(t.to(device=resting, dtype=torch.float32) for t in (weight, mean_x, mean_y))
+            self._placed[group] = placed
+        return tuple(t.to(device=device, non_blocking=True) for t in placed)
 
     def project(self, rows, strength: float = 1.0):
         """Donor rows ``[n, D]`` mapped into the target's space, ``[n, C]`` float32."""

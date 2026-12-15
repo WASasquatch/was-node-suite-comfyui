@@ -1,4 +1,4 @@
-"""Kandinsky 6 checkpoint detection, model class and registration.
+"""Kandinsky 6 checkpoint detection, model class and loading.
 
 The joint latent holds video ``(B, 16, T, H / 8, W / 8)`` and audio ``(B, 40, L)``, an audio
 frame per 1024 samples at 44.1 kHz.
@@ -6,6 +6,7 @@ frame per 1024 samples at 44.1 kHz.
 
 from __future__ import annotations
 
+import contextlib
 import functools
 
 import torch
@@ -59,8 +60,6 @@ _REQUIRED_KEYS = (
     "visual_transformer_blocks.0.video_dec_block.feed_forward.net.0.proj.weight",
     "visual_transformer_blocks.0.audio_dec_block.feed_forward.net.0.proj.weight",
 )
-
-_DETECTOR_MARK = "_was_kandinsky6_detector"
 
 
 def _axes(head_dim: int) -> tuple[int, int, int]:
@@ -256,29 +255,88 @@ class Kandinsky6Config(comfy.supported_models_base.BASE):
         return None
 
 
-def register() -> None:
-    """Teach ComfyUI's diffusion model loaders to recognise and build Kandinsky 6."""
+#: How the loader stores the weights.
+WEIGHT_DTYPES = ("default", "fp8_e4m3fn", "fp8_e4m3fn_fast", "fp8_e5m2")
+
+#: The folder the transformer files are listed from.
+FOLDER = "diffusion_models"
+
+
+def _options(weight_dtype: str) -> dict:
+    """ComfyUI's model options for one of :data:`WEIGHT_DTYPES`."""
+    if weight_dtype not in WEIGHT_DTYPES:
+        raise ValueError(f"No weight storage {weight_dtype!r}. Choose one of: {', '.join(WEIGHT_DTYPES)}.")
+    options = {}
+    if weight_dtype in ("fp8_e4m3fn", "fp8_e4m3fn_fast"):
+        options["dtype"] = torch.float8_e4m3fn
+    elif weight_dtype == "fp8_e5m2":
+        options["dtype"] = torch.float8_e5m2
+    if weight_dtype == "fp8_e4m3fn_fast":
+        options["fp8_optimizations"] = True
+    return options
+
+
+@contextlib.contextmanager
+def _known():
+    """ComfyUI's detection and model list knowing Kandinsky 6, for the length of one load."""
     import comfy.model_detection
     import comfy.supported_models
 
-    models = comfy.supported_models.models
-    for index, entry in enumerate(models):
-        if getattr(entry, "unet_config", {}).get("image_model") == IMAGE_MODEL:
-            models[index] = Kandinsky6Config
-            break
-    else:
-        models.append(Kandinsky6Config)
+    stock = comfy.model_detection.detect_unet_config
 
-    current = comfy.model_detection.detect_unet_config
-    if getattr(current, _DETECTOR_MARK, False):
-        return
-
-    @functools.wraps(current)
     def detect_unet_config(state_dict, key_prefix, *args, **kwargs):
-        config = detect(state_dict, key_prefix)
-        if config is not None:
-            return config
-        return current(state_dict, key_prefix, *args, **kwargs)
+        return detect(state_dict, key_prefix) or stock(state_dict, key_prefix, *args, **kwargs)
 
-    setattr(detect_unet_config, _DETECTOR_MARK, True)
+    comfy.supported_models.models.append(Kandinsky6Config)
     comfy.model_detection.detect_unet_config = detect_unet_config
+    try:
+        yield
+    finally:
+        comfy.model_detection.detect_unet_config = stock
+        comfy.supported_models.models.remove(Kandinsky6Config)
+
+
+def offered() -> tuple[list[str], str | None]:
+    """The files in ComfyUI's diffusion_models folders, and the one most likely to be Kandinsky 6."""
+    import folder_paths
+
+    files = list(folder_paths.get_filename_list(FOLDER))
+    likely = [name for name in files if "kandinsky" in name.lower() and "_sr" not in name.lower()]
+    return files, (likely[0] if likely else None)
+
+
+def load(path: str, weight_dtype: str = "default"):
+    """Load a Kandinsky 6 transformer as a ComfyUI MODEL.
+
+    Args:
+        path: The file: Diffusers single file, plain or quantized.
+        weight_dtype: One of :data:`WEIGHT_DTYPES`.
+
+    Returns:
+        The model's ``ModelPatcher``.
+
+    Raises:
+        ValueError: The file is not a Kandinsky 6 transformer.
+    """
+    import os
+
+    import comfy.sd
+
+    options = _options(weight_dtype)
+    name = os.path.basename(path)
+    with _known():
+        try:
+            patcher = comfy.sd.load_diffusion_model(path, model_options=options)
+        except RuntimeError:
+            raise ValueError(
+                f"{name} is not a Kandinsky 6 transformer, and ComfyUI does not recognise it as another "
+                "model. Pick a Kandinsky 6 Lite or Pro file."
+            ) from None
+    config = getattr(patcher.model.model_config, "unet_config", {})
+    if config.get("image_model") != IMAGE_MODEL:
+        raise ValueError(
+            f"{name} is a {config.get('image_model', 'different')} model, not a Kandinsky 6 "
+            "transformer. Pick a Kandinsky 6 Lite or Pro file, or load this one with Load Diffusion Model."
+        )
+    patcher.cached_patcher_init = (load, (path, weight_dtype))
+    return patcher

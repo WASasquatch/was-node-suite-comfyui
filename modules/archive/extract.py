@@ -7,12 +7,15 @@
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
+import os
+import secrets
 from pathlib import Path
 from typing import Iterator, Sequence
 
 from ..util import sandbox
-from . import container, picks
+from . import container, picks, save
 from .summary import size_text
 
 __all__ = [
@@ -190,7 +193,9 @@ def run(
         )
     taken: set[str] = set()
     budget = MAX_TOTAL_BYTES
+    advance = save.byte_progress(min(MAX_TOTAL_BYTES, sum(max(0, entry.size) for entry in wanted)))
     for entry, data in _stream(archive, wanted, result):
+        advance(0)
         if len(data) > budget:
             result.bound(
                 f"the run stopped at {size_text(MAX_TOTAL_BYTES)}, which is as much as one "
@@ -203,7 +208,7 @@ def run(
             result.skipped[entry.name] = note
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
+        _write(target, data, advance)
         taken.add(str(target).casefold())
         if note:
             result.renamed[target.name] = entry.name
@@ -292,6 +297,35 @@ def _stream(
             )
             read = 1
         index += read
+
+
+def _write(target: Path, data: bytes, advance) -> None:
+    """Write one entry into a part file beside ``target`` a block at a time, then move it onto ``target``.
+
+    Args:
+        target: Where the entry goes, already resolved inside the destination.
+        data: The entry's bytes.
+        advance: Called with the bytes of each block written; it raises to stop a cancelled run.
+
+    Raises:
+        OSError: The part file could not be written or moved. The part file is removed and
+            ``target`` is left as it was.
+    """
+    part = target.with_name(f".{target.name[:64]}.{secrets.token_hex(4)}{save.PART_SUFFIX}")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    descriptor = os.open(part, flags, 0o666)
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            view = memoryview(data)
+            for start in range(0, len(view), save.CHUNK):
+                block = view[start:start + save.CHUNK]
+                handle.write(block)
+                advance(len(block))
+        os.replace(part, target)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(part)
+        raise
 
 
 def _batch(entries: Sequence[container.Entry]) -> list[container.Entry]:

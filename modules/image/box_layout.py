@@ -647,7 +647,7 @@ def _element_palette(colours) -> list[str]:
 
 
 def to_elements(boxes, size) -> list[dict]:
-    """Boxes as prompt elements, the list MOSS-Image and FLUX 3 layout prompts read.
+    """Boxes as prompt elements, the list the MOSS-Image, FLUX 3 and Ideogram 4 prompt nodes read.
 
     Args:
         boxes: Boxes in the layout shape.

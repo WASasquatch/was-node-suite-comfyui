@@ -93,7 +93,7 @@ def _pointed(model, picture: torch.Tensor, points, node: str) -> torch.Tensor:
 
     sam = edit_regions.sam_network(model, node)
     management.load_model_gpu(model)
-    device, dtype = management.get_torch_device(), model.model.get_dtype()
+    device, dtype = model.load_device, model.model.get_dtype()
     side = edit_regions.DETECT_SIDE
     height, width = picture.shape[:2]
     frame = F.interpolate(picture[None, ..., :3].movedim(-1, 1).float(), size=(side, side), mode="bilinear",
@@ -169,7 +169,7 @@ def _follow(model, frames: torch.Tensor, key: torch.Tensor, node: str) -> torch.
         return key[None].clone()
     sam = edit_regions.sam_network(model, node)
     management.load_model_gpu(model)
-    device, dtype = management.get_torch_device(), model.model.get_dtype()
+    device, dtype = model.load_device, model.model.get_dtype()
     with torch.no_grad():
         result = sam.forward_video(
             images=frames[..., :3].movedim(-1, 1), initial_masks=key[None, None].to(device=device, dtype=dtype),

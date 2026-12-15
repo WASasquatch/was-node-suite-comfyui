@@ -167,7 +167,11 @@ def render(
             f"{node} writes sRGB video and this clip is {clip.color_space}. Load an sRGB "
             f"version of the clip."
         )
-    device = torch.device(device) if device is not None else model_management.get_torch_device()
+    patcher = getattr(upscale_model, "patcher", None)
+    if device is not None:
+        device = torch.device(device)
+    else:
+        device = patcher.load_device if patcher is not None else model_management.get_torch_device()
     frames = clip.frames
     count = int(frames.shape[0])
     rate_out = output_rate(clip.rate, rate)
@@ -245,11 +249,9 @@ def render(
                 frames, motion_field.MOTION_SIDE, device, step, network=motion_model
             )
 
-        required = model_management.module_size(upscale_model.model)
-        required += tile_size * tile_size * 3 * 4 * max(float(getattr(upscale_model, "scale", 4)), 1.0) * 384
+        required = tile_size * tile_size * 3 * 4 * max(float(getattr(upscale_model, "scale", 4)), 1.0) * 384
         required += height * width * 4 * 4 * 6
-        model_management.free_memory(required, device)
-        upscale_model.to(device)
+        tiled_upscale.place(upscale_model, required)
         working = tiled_upscale.pick_dtype(precision, upscale_model, device)
         if working is not torch.float32:
             upscale_model.model.to(working)

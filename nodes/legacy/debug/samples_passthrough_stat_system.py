@@ -54,8 +54,6 @@ class SamplesPassthroughStatSystem(io.ComfyNode):
     @classmethod
     def system_stats(cls) -> list[str]:
         """One line each for RAM, VRAM and the disk holding the filesystem root."""
-        import torch
-
         psutil = deps.require("psutil", feature="legacy.debug")
 
         ram = psutil.virtual_memory()
@@ -63,13 +61,16 @@ class SamplesPassthroughStatSystem(io.ComfyNode):
         ram_total = ram.total / (1024**3)
         ram_stats = f"Used RAM: {ram_used:.2f} GB / Total RAM: {ram_total:.2f} GB"
 
-        if torch.cuda.is_available():
-            device = torch.device("cuda")
-            vram_used = torch.cuda.memory_allocated(device) / (1024**3)
-            vram_total = torch.cuda.get_device_properties(device).total_memory / (1024**3)
+        import comfy.model_management as management
+
+        device = management.get_torch_device()
+        if device.type != "cpu":
+            total = management.get_total_memory(device)
+            vram_used = (total - management.get_free_memory(device)) / (1024**3)
+            vram_total = total / (1024**3)
             vram_stats = f"Used VRAM: {vram_used:.2f} GB / Total VRAM: {vram_total:.2f} GB"
         else:
-            vram_stats = "Used VRAM: unavailable / Total VRAM: unavailable (no CUDA device)"
+            vram_stats = "Used VRAM: unavailable / Total VRAM: unavailable (ComfyUI runs on the CPU)"
 
         hard_drive = psutil.disk_usage("/")
         used_space = hard_drive.used / (1024**3)

@@ -62,9 +62,17 @@ def run_on(images: torch.Tensor, work, prefer_gpu: bool = True) -> torch.Tensor:
             device, type(error).__name__,
         )
         logger.debug("the device reported", exc_info=True)
-        if device.type == "cuda":
-            torch.cuda.empty_cache()
+        _soft_empty()
         return work(images.to(home))
+
+
+def _soft_empty() -> None:
+    """Hand back what the allocator holds unused, through ComfyUI where it is present."""
+    try:
+        import comfy.model_management as management
+    except ImportError:
+        return
+    management.soft_empty_cache()
 
 
 def _free_bytes(device: torch.device) -> int:
@@ -175,8 +183,7 @@ def run_frames(images: torch.Tensor, work, prefer_gpu: bool = True, factor: floa
         except (RuntimeError, torch.cuda.OutOfMemoryError) as error:
             if device == home and not (_out_of_memory(error) and run > 1):
                 raise
-            if device.type == "cuda":
-                torch.cuda.empty_cache()
+            _soft_empty()
             if _out_of_memory(error) and run > 1:
                 run = max(1, run // 2)
                 continue

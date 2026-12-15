@@ -1,7 +1,7 @@
 """Per-layer block-sparse attention for MiniMax H3.
 
 Each DiT block runs dense, or sparse under one of :data:`METHODS` on comfy_kitchen's INT8
-block-sparse kernel.
+block-sparse kernel; ``spark-attn`` also runs on flex attention compiled with Triton.
 """
 
 from __future__ import annotations
@@ -12,8 +12,9 @@ import re
 
 from .. import log
 
-__all__ = ["BLOCK", "CHUNK", "CUBE", "DEFAULT_METHOD", "HEAD_DIM", "MANUAL", "METHODS", "PIECE", "PRESETS",
-           "SENSITIVE", "SINKS", "blocks_of", "describe", "kernel_problem", "parse_plan", "sparse"]
+__all__ = ["BLOCK", "CHUNK", "CUBE", "DEFAULT_KERNEL", "DEFAULT_METHOD", "HEAD_DIM", "KERNELS", "MANUAL", "METHODS",
+           "PRESETS", "SENSITIVE", "SINKS", "TRITON_SINKS", "blocks_of", "describe", "kernel_problem", "parse_plan",
+           "sparse"]
 
 logger = log.get_logger("sampling.h3_sparse_attention")
 
@@ -25,9 +26,6 @@ BLOCK = 64
 
 #: Rows handed to the kernel at once.
 CHUNK = 4096
-
-#: Rows a layer projects in one call; the kernel is fed them a ``CHUNK`` at a time.
-PIECE = 4 * CHUNK
 
 #: Frames, rows and columns of video tokens in one VSA tile, 64 tokens in all.
 CUBE = (4, 4, 4)
@@ -47,6 +45,13 @@ METHODS = {
 #: The method a new node starts on.
 DEFAULT_METHOD = "spark-attn"
 
+#: The kernels ``spark-attn`` runs on: comfy_kitchen's INT8 kernel, and flex attention compiled with
+#: Triton in the model's precision.
+KERNELS = ("comfy_kitchen", "triton")
+
+#: The kernel a new node starts on.
+DEFAULT_KERNEL = KERNELS[0]
+
 #: Layers of MiniMax H3 left dense by default: the ones its video suffers most for making sparse.
 SENSITIVE = "39-42, 49"
 
@@ -65,6 +70,9 @@ SINKS = ["exact_kv_and_rows", "text_and_audio", "exact_kv", "off"]
 
 #: Segment kinds ``text_and_audio`` keeps exact; every other kind is routed with the video.
 EXACT_KINDS = ("text", "audio", "cond_audio", "ref_audio")
+
+#: The conditioning choices ``spark-attn`` takes on ``triton``.
+TRITON_SINKS = ("exact_kv_and_rows", "text_and_audio", "off")
 
 #: A call runs dense once it is at least this share of the shortest call that ran out of memory.
 REFUSED_BAND = 0.98
@@ -124,7 +132,7 @@ def _outside_graph():
     return pause() if pause is not None else contextlib.nullcontext()
 
 
-def _projected(h, project, order, rows: int, piece: int):
+def _projected(h, project, order, rows: int):
     """Yield the fused projection of every row, ``CHUNK`` rows at a time.
 
     Args:
@@ -132,15 +140,10 @@ def _projected(h, project, order, rows: int, piece: int):
         project: The layer's fused query, key and value projection.
         order: The row order from :func:`_exact_first`, or ``None`` for the rows as they stand.
         rows: How many rows there are.
-        piece: Rows projected per call, a multiple of ``CHUNK`` no larger than ``PIECE``.
     """
-    for first in range(0, rows, PIECE):
-        picked = h[first:first + PIECE] if order is None else h[order["pieces"][first // PIECE]]
-        for begin in range(0, picked.shape[0], piece):
-            made = project(picked[begin:begin + piece])
-            for start in range(0, made.shape[0], CHUNK):
-                yield made[start:start + CHUNK]
-            del made
+    for first in range(0, rows, CHUNK):
+        picked = h[first:first + CHUNK] if order is None else h[order["pieces"][first // CHUNK]]
+        yield project(picked)
         del picked
 
 
@@ -243,16 +246,21 @@ def _groups_rows(ck) -> bool:
         return False
 
 
-def kernel_problem(device=None, method: str = "sol-attn") -> str | None:
+def kernel_problem(device=None, method: str = "sol-attn", kernel: str = DEFAULT_KERNEL) -> str | None:
     """Why a method's kernel cannot run here, or ``None`` where it can.
 
     Args:
         device: The device to ask about, or ``None`` for the current CUDA device.
         method: One of :data:`METHODS`.
+        kernel: ``spark-attn``'s kernel, one of :data:`KERNELS`.
 
     Returns:
         A sentence naming what is missing and what to install.
     """
+    if method == "spark-attn" and kernel == "triton":
+        from . import h3_spark
+
+        return h3_spark.problem(device)
     try:
         import comfy_kitchen as ck
     except ImportError:
@@ -266,7 +274,12 @@ def kernel_problem(device=None, method: str = "sol-attn") -> str | None:
 
     if not torch.cuda.is_available():
         return "Sol-Attn runs on NVIDIA GPUs only"
-    device = torch.device("cuda", torch.cuda.current_device()) if device is None else device
+    if getattr(torch.version, "hip", None):
+        return "Sol-Attn runs on NVIDIA GPUs only, and this is an AMD GPU running ROCm"
+    if device is None:
+        import comfy.model_management
+
+        device = comfy.model_management.get_torch_device()
     if not ck.sol_attn_is_available(device):
         major, minor = torch.cuda.get_device_capability(device)
         return f"Sol-Attn needs an RTX 30-series or newer GPU (sm_80), and this one is sm_{major}{minor}"
@@ -340,7 +353,7 @@ def _exact_first(layout, device) -> dict | None:
             sound = count
         count += end - start
     pieces = [slice(int(part[0]), int(part[-1]) + 1) if bool((part.diff() == 1).all()) else part.to(device)
-              for part in source.split(PIECE)]
+              for part in source.split(CHUNK)]
     # The video is the last segment and keeps its rows.
     video = visual[-1][0]
     return {"rows": int(source.numel()), "place": place.to(device), "head": place[:video].to(device),
@@ -351,8 +364,9 @@ class _State:
     """What every sparse layer of one patched model shares: settings and the run's statistics."""
 
     def __init__(self, method: str, high: float, low: float, sinks: str, extra_tokens: int,
-                 min_tokens: int):
+                 min_tokens: int, kernel: str = DEFAULT_KERNEL):
         self.method = method
+        self.kernel = kernel if method == "spark-attn" else DEFAULT_KERNEL
         self.high = high
         self.low = low
         self.sinks_mode = sinks
@@ -365,7 +379,6 @@ class _State:
         self.kernels: dict = {}
         self.tilings: dict = {}
         self.rope = None
-        self.piece = PIECE
 
     def reset(self):
         """Log the run's tally, then forget it, the statistics carried between steps and the sizes refused."""
@@ -375,7 +388,6 @@ class _State:
         self.refused = set()
         self.reported = set()
         self.rope = None
-        self.piece = PIECE
 
     def refuses(self, tokens: int) -> bool:
         """Whether a call this long runs dense, being within :data:`REFUSED_BAND` of a size that ran out of memory."""
@@ -389,8 +401,17 @@ class _State:
 
         self.rope = None
         self.tilings = {}
+        if self.triton:
+            from . import h3_spark
+
+            h3_spark.release()
         gc.collect()
         comfy.model_management.soft_empty_cache(True)
+
+    @property
+    def triton(self) -> bool:
+        """Whether ``spark-attn`` runs on flex attention compiled with Triton."""
+        return self.method == "spark-attn" and self.kernel == "triton"
 
     def report(self, key, level: str, message: str, *values):
         """Log a message once per run."""
@@ -444,6 +465,8 @@ class _State:
             return "off the GPU"
         if getattr(attn, "head_dim", None) != HEAD_DIM:
             return f"with heads not {HEAD_DIM} wide"
+        if self.triton:
+            return self.triton_cause(x, layout, tokens)
         import torch
 
         if x.dtype != torch.bfloat16:
@@ -464,6 +487,32 @@ class _State:
         if self.method == "spark-attn" and self.regroup_from(layout, x.device, tokens) >= tokens:
             return "with no rows past the exact conditioning blocks"
         return None
+
+    def triton_cause(self, x, layout, tokens: int) -> str | None:
+        """Why one block call runs dense under ``spark-attn`` on ``triton``, or ``None`` where it runs sparse.
+
+        Raises:
+            RuntimeError: Triton or flex attention cannot run on the call's device.
+        """
+        if getattr(layout, "seq_len", None) != tokens:
+            self.report(("layout",), "warning",
+                        "H3 Sparse Attention runs dense: Spark-Attn on triton needs the H3 layout of the call.")
+            return "without the H3 layout"
+        if str(x.device) not in self.kernels:
+            self.kernels[str(x.device)] = kernel_problem(x.device, self.method, self.kernel)
+        problem = self.kernels[str(x.device)]
+        if problem is not None:
+            raise RuntimeError(f"H3 Sparse Attention: Spark-Attn on triton cannot run on {x.device}: {problem}.")
+        if int(self.spark_rows(layout, x.device)["sparse"].numel()) < 2 * BLOCK:
+            return "with fewer than two tiles of rows to regroup"
+        return None
+
+    def spark_rows(self, layout, device) -> dict:
+        """The rows ``spark-attn`` on ``triton`` regroups and reads exactly, made once per layout."""
+        from . import h3_spark
+
+        with _outside_graph():
+            return h3_spark.plan(layout, self.sinks_mode, device)
 
     def regroup_from(self, layout, device, tokens: int) -> int:
         """The first row Spark-Attn regroups by key: the end of the exact conditioning blocks."""
@@ -562,21 +611,45 @@ class _SparseBlock:
             except torch.OutOfMemoryError as error:
                 cause = str(error).splitlines()[0][:300] if str(error) else type(error).__name__
             self.state.release()
-            # The retry and the rest of the run project in the smallest pieces.
-            self.state.piece = CHUNK
         tokens = int(h.shape[0])
         self.state.refused.add(tokens)
         self.state.count(SPARSE, -1)
         self.state.count("out of memory")
         self.state.report(("memory", tokens), "warning",
-                          "H3 Sparse Attention ran out of memory at %d tokens under %s and runs calls "
+                          "H3 Sparse Attention ran out of memory at %d tokens under %s on %s and runs calls "
                           "that long dense for the rest of this run. Cause: %s. Lower the resolution "
                           "or the frame count to keep them sparse.",
-                          tokens, self.state.method, cause)
+                          tokens, self.state.method, self.state.kernel, cause)
         return self.attn(h, rope_freqs=rope_freqs, transformer_options=options)
 
+    def spark_triton(self, h, rope_freqs, options, layout):
+        """The block's attention under Spark-Attn on flex attention, in the model's precision."""
+        from . import h3_spark
+
+        state = self.state
+        rows = state.spark_rows(layout, h.device)
+        held = {}
+
+        def override(func, q, k, v, heads, **kwargs):
+            def dense(queries, keys, values, count):
+                return func(queries, keys, values, count, skip_reshape=True)
+
+            out, held["group"] = h3_spark.attend(q, k, v, rows, self.setting / 100.0, dense, _outside_graph)
+            return out
+
+        result = self.attn(h, rope_freqs=rope_freqs,
+                           transformer_options={**(options or {}), "optimized_attention_override": override})
+        tokens, count = int(h.shape[0]), int(rows["sparse"].numel())
+        state.report(("sparse", tokens), "info",
+                     "H3 Sparse Attention: %d tokens under spark-attn on triton in %s, %d rows regrouped into %d "
+                     "tiles per head, %d rows read exactly, heads in groups of %d", tokens, h.dtype, count,
+                     count // h3_spark.TILE, tokens - count // h3_spark.TILE * h3_spark.TILE, held.get("group", 0))
+        return result
+
     def sparse(self, h, rope_freqs, options, layout):
-        """The block's attention through the kernel's chunked producer."""
+        """The block's attention through the kernel's chunked producer, or flex attention for Spark-Attn on triton."""
+        if self.state.triton:
+            return self.spark_triton(h, rope_freqs, options, layout)
         import comfy.model_management
         import comfy_kitchen as ck
         import torch
@@ -615,7 +688,7 @@ class _SparseBlock:
 
         def chunks():
             if tiling is None:
-                yield from _projected(h, attn.qkv_proj, order, rows, state.piece)
+                yield from _projected(h, attn.qkv_proj, order, rows)
                 return
             for start in range(0, rows, CHUNK):
                 source = tiling["source"][start:start + CHUNK]
@@ -695,7 +768,7 @@ def blocks_of(model) -> list:
 
 def sparse(model, plan: list[float | None], method: str = "sol-attn", start_percent: float = 0.2,
            end_percent: float = 1.0, sinks: str = SINKS[0], extra_tokens: int = 256,
-           min_tokens: int = 12288):
+           min_tokens: int = 12288, kernel: str = DEFAULT_KERNEL):
     """A clone of a MiniMax H3 model whose planned layers run block-sparse.
 
     Args:
@@ -708,23 +781,31 @@ def sparse(model, plan: list[float | None], method: str = "sol-attn", start_perc
         extra_tokens: Top-scoring tokens each query block reads beyond its blocks, 0 to 256 in
             steps of 64, read by ``sol-attn`` and ``sla``.
         min_tokens: Calls with fewer tokens run dense.
+        kernel: ``spark-attn``'s kernel, one of :data:`KERNELS`.
 
     Returns:
         The patched clone.
 
     Raises:
-        ValueError: The model is not MiniMax H3, ``method`` is unknown, or ``plan`` does not
-            cover its layers.
+        ValueError: The model is not MiniMax H3, ``method`` or ``kernel`` is unknown, ``plan`` does
+            not cover its layers, or ``sinks`` is not one of :data:`TRITON_SINKS` on ``triton``.
     """
     if method not in METHODS:
         raise ValueError(f"H3 Sparse Attention has no method `{method}`; pick one of {', '.join(METHODS)}.")
+    if kernel not in KERNELS:
+        raise ValueError(f"H3 Sparse Attention has no kernel `{kernel}`; pick one of {', '.join(KERNELS)}.")
+    if method == "spark-attn" and kernel == "triton" and sinks not in TRITON_SINKS:
+        raise ValueError(
+            f"H3 Sparse Attention: Spark-Attn on triton reads conditioning rows exactly or regroups them with the "
+            f"video, and sink_conditioning `{sinks}` routes conditioning queries on their own. Pick "
+            f"{', '.join(TRITON_SINKS)}, or the comfy_kitchen kernel for `{sinks}`.")
     blocks = blocks_of(model)
     if len(plan) != len(blocks):
         raise ValueError(f"The layer plan covers {len(plan)} layers, and the model has {len(blocks)}.")
     sampling = model.get_model_object("model_sampling")
     high = math.inf if start_percent <= 0.0 else float(sampling.percent_to_sigma(start_percent))
     low = -math.inf if end_percent >= 1.0 else float(sampling.percent_to_sigma(end_percent))
-    state = _State(method, high, low, sinks, extra_tokens, min_tokens)
+    state = _State(method, high, low, sinks, extra_tokens, min_tokens, kernel)
     patched = model.clone()
     for layer, setting in enumerate(plan):
         if setting is None:

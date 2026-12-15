@@ -655,7 +655,7 @@ class PowerLoraMerger(io.ComfyNode):
             )
 
         settings = MergeSettings.read(options)
-        device = merge_loras_z.get_device(force_cpu=settings.cpu)
+        device = merge_loras_z.get_device(settings.cpu, [path for _, path, _ in sources])
         out_dtype = merge_loras_z.get_dtype(settings.dtype)
         compute_dtype = merge_loras_z.get_compute_dtype(settings.compute_dtype)
 

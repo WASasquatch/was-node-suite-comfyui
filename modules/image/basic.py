@@ -47,7 +47,9 @@ def _on_device(pixels: torch.Tensor, settings: tuple) -> torch.Tensor:
     try:
         return bilateral_blur(pixels.to(device), *settings)
     except torch.cuda.OutOfMemoryError:
-        torch.cuda.empty_cache()
+        import comfy.model_management
+
+        comfy.model_management.soft_empty_cache()
         return bilateral_blur(pixels, *settings)
 
 

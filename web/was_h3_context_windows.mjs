@@ -30,12 +30,31 @@ const FPS = 24;
 // What each preset sets, in the order of PRESET_WIDGETS. Matches the node's own table.
 const CUSTOM = "custom";
 const PRESET_WIDGETS = ["context_length", "context_overlap", "fuse_method", "chain_until"];
-// Settings that act only in chained steps, and only in the steps sampled together.
-const CHAINED_WIDGETS = [
-  "anchor_frame", "back_anchor", "voice_anchor", "anchor_attention", "carry_noise", "carry_spread", "finished_handoff",
-  "anchor_attention_blocks", "tone_hold", "clip_in_ram",
-];
-const JOINT_WIDGETS = ["fuse_method", "moving_joins"];
+// When each setting acts, read from the node's current values; a setting with nothing to act on is greyed.
+const chained = (value) => Number(value("chain_until") ?? 0) < 1;
+const anchored = (value) => chained(value) && (value("anchor_frame") === true || value("back_anchor") === true);
+const weighed = (value) => anchored(value) && Number(value("anchor_attention") ?? 1) > 1;
+const APPLIES = {
+  fuse_method: (value) => Number(value("chain_until") ?? 0) > 0,
+  moving_joins: (value) => Number(value("chain_until") ?? 0) > 0,
+  anchor_frame: chained,
+  back_anchor: chained,
+  voice_anchor: chained,
+  finished_handoff: chained,
+  tone_hold: chained,
+  clip_in_ram: chained,
+  carry_noise: chained,
+  sound_first: chained,
+  resume: chained,
+  carry_spread: (value) => chained(value) && Number(value("carry_noise") ?? 0) > 0,
+  anchor_frame_step: (value) => chained(value) && value("anchor_frame") === true,
+  back_anchor_step: (value) => chained(value) && value("back_anchor") === true,
+  anchor_attention: anchored,
+  anchor_attention_from: weighed,
+  anchor_attention_blocks: weighed,
+};
+// The settings the rules read, so a change to any of them greys the rest again.
+const DRIVERS = ["chain_until", "anchor_frame", "back_anchor", "anchor_attention", "carry_noise"];
 const PRESETS = {
   "long take": [192, 22, "handover", 0],
 };
@@ -217,20 +236,16 @@ registerExtension({
           }, EXT_NAME);
         }
 
-        // A setting with nothing to act on at the current chain_until is greyed out.
+        // A setting with nothing to act on under the others is greyed out.
         const dim = () => {
-          const until = Number(widget("chain_until")?.value ?? 0);
-          for (const name of CHAINED_WIDGETS) {
+          const value = (name) => widget(name)?.value;
+          for (const [name, applies] of Object.entries(APPLIES)) {
             const target = widget(name);
-            if (target) target.disabled = until >= 1;
-          }
-          for (const name of JOINT_WIDGETS) {
-            const target = widget(name);
-            if (target) target.disabled = until <= 0;
+            if (target) target.disabled = !applies(value);
           }
           this.setDirtyCanvas?.(true, true);
         };
-        chainWidgetCallback(this, "chain_until", dim, EXT_NAME);
+        for (const name of DRIVERS) chainWidgetCallback(this, name, dim, EXT_NAME);
         dim();
 
         const originalOnConfigure = this.onConfigure;

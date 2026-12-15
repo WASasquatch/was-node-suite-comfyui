@@ -55,7 +55,9 @@ def load(model_size: str = "ViT-H", device: str | None = None):
         processor = transformers.SamProcessor.from_pretrained(
             pretrained, cache_dir=cache_dir, token=False
         )
-        model = transformers.SamModel.from_pretrained(pretrained, cache_dir=cache_dir, token=False)
+        model = transformers.SamModel.from_pretrained(
+            pretrained, cache_dir=cache_dir, token=False, use_safetensors=True
+        )
         return processor, model
 
     return managed(("sam", pretrained), build, device=device)

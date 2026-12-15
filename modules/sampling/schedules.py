@@ -13,21 +13,16 @@ import torch
 
 __all__ = [
     "REFERENCE_AREA",
-    "TANGENT",
     "TANGENT_DEFAULTS",
     "flow_shift",
     "handoff",
     "native_sampling",
-    "register",
     "shift_factor",
     "tangent",
     "tangent_fractions",
 ]
 
-#: The tangent schedule's name in every scheduler menu.
-TANGENT = "shifted_tangent"
-
-#: The curve's settings when a scheduler menu picks it.
+#: The curve's default settings.
 TANGENT_DEFAULTS = {
     "start": 1.0, "middle": 0.5, "end": 0.0,
     "pivot_1": 0.6, "pivot_2": 0.6, "slope_1": 0.2, "slope_2": 0.2,
@@ -111,17 +106,6 @@ def _read(curve, value: float) -> float:
         return float(curve(value))
     except (TypeError, AttributeError, RuntimeError):
         return float(curve(torch.tensor(value)))
-
-
-def register() -> None:
-    """Add :data:`TANGENT` to every scheduler menu, once."""
-    import comfy.samplers
-
-    if TANGENT in comfy.samplers.SCHEDULER_HANDLERS:
-        return
-    comfy.samplers.SCHEDULER_HANDLERS[TANGENT] = comfy.samplers.SchedulerHandler(tangent)
-    if TANGENT not in comfy.samplers.SCHEDULER_NAMES:
-        comfy.samplers.SCHEDULER_NAMES.append(TANGENT)
 
 
 def flow_shift(model, shift: float, area: int = 0):

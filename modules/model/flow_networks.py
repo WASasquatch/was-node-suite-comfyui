@@ -7,7 +7,6 @@ pixels, x first.
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +15,7 @@ from . import (
     NETWORK_FEATURE,
     ModelUnavailable,
     checkpoint_shapes,
+    fetch_file,
     managed_module,
     model_directories,
     model_file_path,
@@ -172,7 +172,10 @@ def resolve(name: str) -> Path:
     directories = model_directories(FOLDER)
     source = CHECKPOINTS.get(base)
     if source is not None and network_enabled() and directories:
-        return _fetch(base, source, directories[0])
+        return fetch_file(
+            source[0], source[1], directories[0], saved_as=base,
+            what=f"The flow checkpoint {base}", advice=f"{_by_hand(base)} Then restart ComfyUI.",
+        )
     searched = ", ".join(str(directory) for directory in directories) or "no directory at all"
     where = (
         f"{_by_hand(base)} Setting {NETWORK_FEATURE}: true in config.yaml fetches it from "
@@ -196,52 +199,14 @@ def _by_hand(name: str) -> str:
     return text + "."
 
 
-def _fetch(name: str, source: tuple[str, str], target: Path) -> Path:
-    """Download one checkpoint and keep it under ``name`` in ``target``.
-
-    Raises:
-        DependencyError: ``huggingface_hub`` is not importable.
-        ModelUnavailable: The download did not complete.
-    """
-    from .. import deps
-
-    hub = deps.require("huggingface_hub", feature="features.network")
-    repo_id, filename = source
-    logger.info("fetching %s from %s into %s. This happens once; the file is kept.", name, repo_id, target)
-    landing = target / f".{Path(name).stem}.download"
-    try:
-        target.mkdir(parents=True, exist_ok=True)
-        fetched = hub.hf_hub_download(
-            repo_id=repo_id, filename=filename, local_dir=str(landing), token=False
-        )
-        final = target / name
-        os.replace(fetched, final)
-    except Exception as error:
-        raise ModelUnavailable(
-            f"The flow checkpoint {name} could not be fetched from https://huggingface.co/"
-            f"{repo_id} ({type(error).__name__}: {error}). {_by_hand(name)} Then restart ComfyUI."
-        ) from error
-    finally:
-        import shutil
-
-        shutil.rmtree(landing, ignore_errors=True)
-    logger.info("%s is at %s", name, final)
-    return final
-
-
 def _state(path: Path) -> dict:
     """Every tensor in a checkpoint, wrapper prefixes removed."""
-    import torch
+    import comfy.utils
 
-    if path.suffix.lower() == ".safetensors":
-        from safetensors.torch import load_file
-
-        state = load_file(str(path))
-    else:
-        state = torch.load(path, map_location="cpu", weights_only=True)
-        for wrapper in ("model", "state_dict"):
-            if isinstance(state, dict) and isinstance(state.get(wrapper), dict):
-                state = state[wrapper]
+    state = comfy.utils.load_torch_file(str(path), safe_load=True)
+    for wrapper in ("model", "state_dict"):
+        if isinstance(state.get(wrapper), dict):
+            state = state[wrapper]
     return {key.removeprefix("module."): value for key, value in state.items()}
 
 

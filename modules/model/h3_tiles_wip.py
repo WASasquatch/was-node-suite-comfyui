@@ -13,6 +13,9 @@ import torch
 
 from .. import log
 
+#: Transformer options key one tile's place in the whole clip rides under during its model call.
+TILE_KEY = "was_h3_tile"
+
 __all__ = [
     "AUTO_OVERLAP",
     "AUTO_TOKENS",
@@ -739,7 +742,17 @@ class _Tiled:
                         patch.control_latent = control[:, :, rows[0]:rows[1], heights[0]:heights[1],
                                                        widths[0]:widths[1]]
                         patch.control_latent_shape = tuple(tile_x[0].shape)
-                    out = executor(tile_x, timestep, context, *args[3:], **tile_kwargs)
+                    options = args[3] if len(args) > 3 and isinstance(args[3], dict) else None
+                    if options is not None:
+                        options[TILE_KEY] = {"frames": (rows[0], rows[1]), "total_frames": frames,
+                                             "heights": tuple(heights), "widths": tuple(widths),
+                                             "full_hw": (latent_h, latent_w), "audio": (first, last),
+                                             "audio_total": length}
+                    try:
+                        out = executor(tile_x, timestep, context, *args[3:], **tile_kwargs)
+                    finally:
+                        if options is not None:
+                            options.pop(TILE_KEY, None)
                     weight = (row_weight[:, None, None]
                               * _ramp(plan.heights, h_index)[None, :, None]
                               * _ramp(plan.widths, w_index)[None, None, :]).to(out[0].device)

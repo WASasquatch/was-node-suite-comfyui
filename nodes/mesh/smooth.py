@@ -9,6 +9,9 @@ from ...modules.interface.progress import progress_bar
 from ...modules.mesh import smooth as mesh_smooth
 from ...modules.model3d import edit, inputs, report, selection
 
+#: Steps the progress bar is divided into per part.
+PROGRESS_STEPS = 100
+
 
 class MeshSmooth(io.ComfyNode):
     """Smooth a model's parts by one of five methods."""
@@ -102,7 +105,8 @@ class MeshSmooth(io.ComfyNode):
         if not chosen:
             raise ValueError("the chosen parts have no triangles to smooth; wire a model with faces or choose "
                              "other parts")
-        bar = progress_bar(len(chosen))
+        bar = progress_bar(PROGRESS_STEPS * len(chosen))
+        shown = [0]
         try:
             from comfy.model_management import throw_exception_if_processing_interrupted
         except ImportError:
@@ -112,17 +116,25 @@ class MeshSmooth(io.ComfyNode):
         mean_total = weight = 0.0
         largest = volume_before = volume_after = seconds = 0.0
         held = 0
-        for index in chosen:
-            if throw_exception_if_processing_interrupted is not None:
-                throw_exception_if_processing_interrupted()
+        for number, index in enumerate(chosen):
+
+            def advance(fraction: float, number=number) -> None:
+                if throw_exception_if_processing_interrupted is not None:
+                    throw_exception_if_processing_interrupted()
+                step = int(round((number + min(max(fraction, 0.0), 1.0)) * PROGRESS_STEPS))
+                if step > shown[0]:
+                    bar.update(step - shown[0])
+                    shown[0] = step
+
+            advance(0.0)
             part = model.parts[index]
             new_part, stats = mesh_smooth.smooth_part(
                 part, method=method, iterations=int(iterations), strength=float(strength),
                 keep_borders=bool(keep_borders), keep_features=bool(keep_features), keep_volume=bool(keep_volume),
-                feature_angle=float(feature_angle),
+                feature_angle=float(feature_angle), progress=advance,
             )
             model.parts[index] = new_part
-            bar.update(1)
+            advance(1.0)
             mean_total += stats["mean_move"] * part.vertex_count
             weight += part.vertex_count
             largest = max(largest, stats["max_move"])

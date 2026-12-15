@@ -812,6 +812,40 @@ REPLACEMENTS: tuple[io.NodeReplace, ...] = (
         input_mapping=[{"new_id": "image", "old_id": "image"}],
         output_mapping=[{"new_idx": 0, "old_idx": 0}],
     ),
+    io.NodeReplace(
+        new_node_id="WASH3RampReference",
+        old_node_id="WASRampReference",
+        old_widget_ids=["reference", "index", "strength", "late_strength", "binding", "body", "clip_start",
+                        "clip_end", "outside_strength"],
+        input_mapping=[
+            {"new_id": "reference", "old_id": "reference"},
+            {"new_id": "index", "old_id": "index"},
+            {"new_id": "strength", "old_id": "strength"},
+            {"new_id": "late_strength", "old_id": "late_strength"},
+            {"new_id": "binding", "old_id": "binding"},
+            {"new_id": "body", "old_id": "body"},
+            {"new_id": "clip_start", "old_id": "clip_start"},
+            {"new_id": "clip_end", "old_id": "clip_end"},
+            {"new_id": "outside_strength", "old_id": "outside_strength"},
+            {"new_id": "ramp", "old_id": "ramp"},
+            {"new_id": "mask", "old_id": "mask"},
+        ],
+        output_mapping=[{"new_idx": 0, "old_idx": 0}],
+    ),
+    io.NodeReplace(
+        new_node_id="WASH3ApplyRamp",
+        old_node_id="WASApplyRamp",
+        old_widget_ids=["branches", "scale", "full_at", "sparse"],
+        input_mapping=[
+            {"new_id": "model", "old_id": "model"},
+            {"new_id": "ramp", "old_id": "ramp"},
+            {"new_id": "branches", "old_id": "branches"},
+            {"new_id": "scale", "old_id": "scale"},
+            {"new_id": "full_at", "old_id": "full_at"},
+            {"new_id": "sparse", "old_id": "sparse"},
+        ],
+        output_mapping=[{"new_idx": 0, "old_idx": 0}],
+    ),
 )
 
 

@@ -14,6 +14,7 @@ from ...modules.compat import limits
 from ...modules.compat.lists import require_values
 from ...modules.convert.tensors import pil2tensor
 from ...modules.image import colour_profile, deep_png, sizing
+from ...modules.image.parallel import frame_progress
 from ...modules.image.draw import parse_color
 from ...modules.interface import batch_report
 from ...modules.media import sampling
@@ -431,6 +432,7 @@ class LoadImageSequence(io.ComfyNode):
         except MemoryError as short:
             raise ValueError(str(short)) from short
 
+        advance = frame_progress(len(chosen))
         for index, name in enumerate(chosen):
             if index:
                 frame = opened(name)
@@ -448,6 +450,7 @@ class LoadImageSequence(io.ComfyNode):
                 batched[index].copy_(sized)
             except (MemoryError, ArithmeticError, RuntimeError) as short:
                 raise too_large(len(chosen), target, keep, short) from short
+            advance()
 
         size, mode = batch_report.describe_images(batched)
         batch_report.publish(

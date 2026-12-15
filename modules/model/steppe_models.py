@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import dataclasses
 import importlib
-import os
 from pathlib import Path
 
 from .. import log
 from . import (
     NETWORK_FEATURE,
     ModelUnavailable,
+    fetch_file,
     managed_module,
     model_directories,
     model_file_path,
@@ -240,7 +240,10 @@ def resolve(name: str) -> Path:
     base = Path(str(name)).name
     directories = model_directories(FOLDER)
     if base in CHECKPOINTS and network_enabled() and directories:
-        return _fetch(base, directories[0])
+        return fetch_file(
+            CHECKPOINTS[base], base, directories[0],
+            what=f"The Steppe model {base}", advice=f"{_by_hand(base)} Then restart ComfyUI.",
+        )
     searched = ", ".join(str(directory) for directory in directories) or "no directory at all"
     where = (
         f"{_by_hand(base)} Setting {NETWORK_FEATURE}: true in config.yaml fetches it on first use instead."
@@ -248,37 +251,6 @@ def resolve(name: str) -> Path:
         else f"Put it in ComfyUI/models/{FOLDER}."
     )
     raise ModelUnavailable(f"The Steppe model {name} was not found. {where} Searched: {searched}.")
-
-
-def _fetch(name: str, target: Path) -> Path:
-    """Download one Steppe file into ``target``.
-
-    Raises:
-        DependencyError: ``huggingface_hub`` is not importable.
-        ModelUnavailable: The download did not complete.
-    """
-    import shutil
-
-    from .. import deps
-
-    hub = deps.require("huggingface_hub", feature="features.network")
-    repo_id = CHECKPOINTS[name]
-    logger.info("fetching %s from %s into %s. This happens once; the file is kept.", name, repo_id, target)
-    landing = target / f".{Path(name).stem}.download"
-    try:
-        target.mkdir(parents=True, exist_ok=True)
-        fetched = hub.hf_hub_download(repo_id=repo_id, filename=name, local_dir=str(landing), token=False)
-        final = target / name
-        os.replace(fetched, final)
-    except Exception as error:
-        raise ModelUnavailable(
-            f"The Steppe model {name} could not be fetched from https://huggingface.co/{repo_id} "
-            f"({type(error).__name__}: {error}). {_by_hand(name)} Then restart ComfyUI."
-        ) from error
-    finally:
-        shutil.rmtree(landing, ignore_errors=True)
-    logger.info("%s is at %s", name, final)
-    return final
 
 
 def _dtype(name: str):

@@ -9,6 +9,7 @@ from ...modules import log
 from ...modules.compat.types import H3_PROMPTS
 from ...modules.latent import conditioning_stems, h3_conditioning, h3_extend, h3_parts, h3_windows
 from ...modules.sampling import h3_scene_attention, h3_window_chain
+from . import h3_context_windows
 
 logger = log.get_logger("nodes.h3_context_window_prompts")
 
@@ -34,6 +35,54 @@ PRESETS = {
 
 #: The key the layout is handed to the node's chart under.
 PLAN_KEY = "was_h3_windows"
+
+
+#: The anchor step, attention, sound and resume inputs, last on the node.
+CHAIN_INPUTS = [
+    io.Int.Input(
+        "anchor_frame_step", default=0, min=0, max=200,
+        tooltip=(
+            "The step anchor_frame is held from in each later window of its scene, counted from 0: `0` = default, "
+            "from the first step; `2` = the window picks its own opening for two steps first."
+        ),
+    ),
+    io.Int.Input(
+        "back_anchor_step", default=4, min=0, max=200,
+        tooltip=(
+            "The step back_anchor is held from, counted from 0: `4` = default, the steps after the fourth; "
+            "`0` = from the first step, which can freeze the action toward the scene's first window's end."
+        ),
+    ),
+    io.Combo.Input(
+        "anchor_attention_from", options=list(h3_window_chain.TAKE_FROM), default=h3_window_chain.TAKE_FROM[0],
+        advanced=True,
+        tooltip=(
+            "Which tokens give up attention when anchor_attention weighs the anchor frames up: `held frames` = "
+            "default, only the frames kept from the window before; `everything` = every token a little."
+        ),
+    ),
+    io.Latent.Input(
+        "anchor_latent", optional=True,
+        tooltip=(
+            "Optional MiniMax H3 latent at the clip's size whose first frame is held as anchor_frame, in place of "
+            "the first scene's own first frame."
+        ),
+    ),
+    io.Boolean.Input(
+        "sound_first", default=False, advanced=True,
+        tooltip=(
+            "`false` = default, picture and sound are sampled together; `true` = every step is first run for the "
+            "sound alone over a 64 pixel picture, then that sound is held while the picture is sampled."
+        ),
+    ),
+    io.Boolean.Input(
+        "resume", default=False, advanced=True,
+        tooltip=(
+            "`false` = default; `true` = each finished window is kept in output/was_window_director/resume until "
+            "the run ends, so running the same graph again after a crash picks up from the last kept window."
+        ),
+    ),
+]
 
 
 def clock(frame: int) -> str:
@@ -135,9 +184,9 @@ class MiniMaxH3ContextWindowPrompts(io.ComfyNode):
                 io.Boolean.Input(
                     "back_anchor", default=False,
                     tooltip=(
-                        "`false` = default; `true` = each window is also shown the last frame of its "
-                        "scene's first window after its own end, held and then dropped. Acts in the "
-                        "chained steps."
+                        "`false` = default; `true` = each window is also shown the last frame of its scene's first window "
+                        "after its own end, held then dropped, drawing its ending toward that frame, so a "
+                        "moving shot turns back to it. Acts in the chained steps."
                     ),
                 ),
                 io.Boolean.Input(
@@ -194,11 +243,10 @@ class MiniMaxH3ContextWindowPrompts(io.ComfyNode):
                     tooltip="The model blocks anchor_attention acts in, as numbers and ranges: `31-33, 36-44, 47` = default.",
                 ),
                 io.Boolean.Input(
-                    "freenoise", default=True, advanced=True,
+                    "freenoise", default=False, advanced=True,
                     tooltip=(
-                        "With chain_until at 1: `true` = default, the starting noise repeats across "
-                        "windows so they blend; `false` = fresh noise throughout. Not used when steps "
-                        "are chained."
+                        "`false` = default, every window draws its own starting noise; `true` = later windows "
+                        "reuse the first window's noise, shuffled, for a steadier look and motion that can repeat."
                     ),
                 ),
                 io.Float.Input(
@@ -218,6 +266,7 @@ class MiniMaxH3ContextWindowPrompts(io.ComfyNode):
                         "the chained steps."
                     ),
                 ),
+                *CHAIN_INPUTS,
             ],
             outputs=[
                 io.Model.Output(display_name="model", tooltip="The model set to sample in these windows."),
@@ -275,8 +324,10 @@ class MiniMaxH3ContextWindowPrompts(io.ComfyNode):
                 fuse_method=FUSE_METHODS[0], moving_joins=False, anchor_frame=False, back_anchor=False,
                 voice_anchor=False, anchor_attention=1.0, carry_noise=0.0,
                 carry_spread=h3_window_chain.SPREADS[0], blend_prompts=False, finished_handoff=True,
-                anchor_attention_blocks=h3_window_chain.BLOCKS, freenoise=True, tone_hold=0.0,
-                clip_in_ram=False) -> io.NodeOutput:
+                anchor_attention_blocks=h3_window_chain.BLOCKS, freenoise=False, tone_hold=0.0,
+                clip_in_ram=False, anchor_frame_step=0, back_anchor_step=4,
+                anchor_attention_from=h3_window_chain.TAKE_FROM[0], anchor_latent=None, sound_first=False,
+                resume=False) -> io.NodeOutput:
         """Plan the windows, order the prompts and size the latent.
 
         Raises:
@@ -321,13 +372,11 @@ class MiniMaxH3ContextWindowPrompts(io.ComfyNode):
             opening = {0: 0}
             opening.update({window.number - 1: h3_extend.tokens_for(window.cut)
                             for window in plan.windows if window.cut})
-            h3_window_chain.install(windowed, h3_window_chain.Settings(
-                latents=plan.latents, chain_until=float(chain_until), opening=opening,
-                front=bool(anchor_frame), back=bool(back_anchor), finish=bool(finished_handoff),
-                carry_noise=float(carry_noise),
-                carry_spread=carry_spread if carry_spread in h3_window_chain.SPREADS else h3_window_chain.SPREADS[0],
-                balance=float(anchor_attention), blocks=anchor_attention_blocks, voice=bool(voice_anchor),
-                tone=float(tone_hold), in_ram=bool(clip_in_ram)))
+            h3_window_chain.install(windowed, h3_context_windows.settings(
+                plan.latents, chain_until, anchor_frame, back_anchor, finished_handoff, carry_noise, carry_spread,
+                anchor_attention, anchor_attention_blocks, voice_anchor, tone_hold, clip_in_ram, anchor_frame_step,
+                back_anchor_step, freenoise, anchor_attention_from, anchor_latent, sound_first, resume,
+                opening=opening))
 
         lines = [
             f"{plan.frames} frames ({clock(plan.frames)}) in {len(plan.windows)} window"

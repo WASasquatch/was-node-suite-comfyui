@@ -269,7 +269,8 @@ class ApplyReweightedLoRA(io.ComfyNode):
 
         import folder_paths
         from comfy.utils import load_torch_file
-        from safetensors.torch import load_file, save_file
+        import comfy.utils
+        from safetensors.torch import save_file
 
         from ....modules.lora import fit, reweight
         from ....modules.util import sandbox
@@ -351,7 +352,7 @@ class ApplyReweightedLoRA(io.ComfyNode):
             logger.info("saved the reweighted LoRA to %s", target)
 
             if verify_roundtrip:
-                roundtrip_equal = cls._matches(scaled, load_file(str(target)))
+                roundtrip_equal = cls._matches(scaled, comfy.utils.load_torch_file(str(target), safe_load=True))
 
         stats = {
             "source": lora_name,

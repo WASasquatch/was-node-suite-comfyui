@@ -467,7 +467,7 @@ def apply(model, entry: Entry, audio_shift: float):
 
     def inject(model_patcher):
         diffusion = model_patcher.model.diffusion_model
-        device = comfy.model_management.get_torch_device()
+        device = model_patcher.load_device
         dtype = _compute_dtype(model_patcher)
         for block in stack.blocks():
             for name in ("attn.qkv_proj", "attn.out_proj"):

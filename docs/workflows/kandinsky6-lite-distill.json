@@ -6,7 +6,7 @@
   "nodes": [
     {
       "id": 1,
-      "type": "UNETLoader",
+      "type": "WASKandinsky6ModelLoader",
       "pos": [
         2.81,
         0
@@ -34,7 +34,7 @@
           "widget_ue_connectable": {},
           "input_ue_unconnectable": {}
         },
-        "Node name for S&R": "UNETLoader",
+        "Node name for S&R": "WASKandinsky6ModelLoader",
         "models": [
           {
             "name": "kandinsky6_lite_distill_5s_int8_convrot.safetensors",

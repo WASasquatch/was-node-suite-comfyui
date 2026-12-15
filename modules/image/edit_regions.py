@@ -321,7 +321,7 @@ def find(model, clip, picture: torch.Tensor, names: tuple[str, ...], threshold: 
             _held.move_to_end(key)
             return _held[key]
     management.load_model_gpu(model)
-    device = management.get_torch_device()
+    device = model.load_device
     dtype = model.model.get_dtype()
     detector = sam.detector
     backbone = detector.backbone["vision_backbone"]
@@ -463,7 +463,7 @@ def segment_mask(model, picture: torch.Tensor, segment: Segment, node: str) -> t
 
     sam = _sam(model, node)
     management.load_model_gpu(model)
-    return _refined(sam, picture, segment, management.get_torch_device(), model.model.get_dtype())
+    return _refined(sam, picture, segment, model.load_device, model.model.get_dtype())
 
 
 def _share(value) -> float | None:
@@ -577,7 +577,7 @@ def build_jobs(model, picture: torch.Tensor, segments: list[Segment], edits: lis
     if not edits:
         return jobs, notes
     management.load_model_gpu(model)
-    device = management.get_torch_device()
+    device = model.load_device
     dtype = model.model.get_dtype()
     shadows = [index for index, segment in enumerate(segments) if "shadow" in segment.names]
     for number, edit in enumerate(edits, 1):

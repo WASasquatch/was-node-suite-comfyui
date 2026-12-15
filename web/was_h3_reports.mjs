@@ -1,5 +1,5 @@
 /**
- * What the MiniMax H3 loading, writing, Pika H3 Flex, World and Structure nodes did,
+ * What the MiniMax H3 loading, writing, Pika H3 Flex, World, Structure and RAMP nodes did,
  * drawn on the node.
  *
  * Draws each node's own counts as figures and its facts as rows, from its last run.
@@ -20,7 +20,7 @@ const NODES = [
   "WASPikaH3FlexLoRA", "WASPikaH3FlexSampling", "WASPikaH3FlexCanvas", "WASH3HiresLatent",
   "WASH3SoundLoRA", "WASH3World", "WASH3StructureVideo",
   "WASH3StructureRenderer", "WASH3StructureContextWindows", "WASH3SkipBlocks", "WASH3ImageUpscale",
-  "WASH3Ref2VAPatch",
+  "WASH3Ref2VAPatch", "WASH3ApplyRamp",
 ];
 
 // Height of the panel in node units: the summary line, three figures and three fact rows.

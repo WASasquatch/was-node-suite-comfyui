@@ -26,6 +26,31 @@ LOG_EXCERPT = 256
 ALLOW_SCRIPTS = "viewer.allow_scripts"
 
 
+def layout_outputs(layout) -> tuple[list, list]:
+    """The canvas layout as core bounding boxes and prompt elements.
+
+    Args:
+        layout: ``{"width", "height", "boxes"}`` the canvas sent after its composite, or None.
+
+    Returns:
+        ``(bboxes, elements)``: one frame of boxes captioned with each layer's name, and the
+        same boxes as prompt elements, both back to front; empty where there is no layout.
+    """
+    from ...modules.image import box_layout
+
+    if not isinstance(layout, dict) or not layout.get("boxes"):
+        return [], []
+    boxes = []
+    for index, entry in enumerate(sorted(layout["boxes"], key=lambda each: each["order"])[: box_layout.MAX_BOXES]):
+        boxes.append({
+            "kind": "object", "x": entry["x"], "y": entry["y"], "width": entry["width"],
+            "height": entry["height"], "caption": entry["name"] or f"Image {entry['source'] or index + 1}",
+            "text": "", "palette": [], "color": box_layout.PALETTE[index % len(box_layout.PALETTE)],
+        })
+    size = (layout["width"], layout["height"])
+    return box_layout.to_bbox_frame(boxes), box_layout.to_elements(boxes, size)
+
+
 def scripts_allowed() -> bool:
     """Whether ``viewer.allow_scripts`` is on in the config the server loaded."""
     from ...modules.config import group_enabled
@@ -209,8 +234,8 @@ class WASComfyViewer(io.ComfyNode):
                 "Display anything wired in and pass it on unchanged: Markdown with diagrams "
                 "and maths, HTML, SVG, documents, code, JSON, YAML, CSV tables, terminal "
                 "logs, a layered image canvas and a tensor inspector. The view is picked from "
-                "the content and can be switched. Edits are saved with the workflow and go "
-                "downstream."
+                "the content and can be switched. Edits are saved and go downstream, a canvas "
+                "also passing on each layer's box."
             ),
             inputs=[
                 # A wildcard socket carries no widget, so it is link-only already and takes
@@ -297,6 +322,21 @@ class WASComfyViewer(io.ComfyNode):
                         "than what arrived."
                     ),
                 ),
+                io.BoundingBox.Output(
+                    display_name="bboxes",
+                    tooltip=(
+                        "Where each picture layer sits on the canvas output, in its pixels, captioned "
+                        "with the layer's name, for the Bounding Box Editor, SAM3 Detect or Crop By "
+                        "Bounding Boxes; empty for any other view."
+                    ),
+                ),
+                io.Array.Output(
+                    display_name="elements",
+                    tooltip=(
+                        "The same layer boxes as prompt elements, back to front, for MOSS-Image Layout "
+                        "Prompt, FLUX 3 Image Layout Prompt and the Ideogram 4 JSON prompt."
+                    ),
+                ),
             ],
             is_input_list=True,
             is_output_node=True,
@@ -339,6 +379,7 @@ class WASComfyViewer(io.ComfyNode):
         if stored is not None:
             return io.NodeOutput(
                 stored["output_values"],
+                *layout_outputs(stored.get("layout")),
                 ui={
                     "text": (stored["display_text"],),
                     "source_content": (stored["display_text"],),
@@ -370,7 +411,7 @@ class WASComfyViewer(io.ComfyNode):
                     if composed:
                         return cls._output(
                             composed["display_text"], display, composed["content_hash"],
-                            composed["output_values"], current,
+                            composed["output_values"], current, composed.get("layout"),
                         )
             return cls._output(display, display, handled["content_hash"], handled["output_values"], current)
 
@@ -415,10 +456,11 @@ class WASComfyViewer(io.ComfyNode):
         )
 
     @classmethod
-    def _output(cls, display, source, digest, values, current) -> io.NodeOutput:
+    def _output(cls, display, source, digest, values, current, layout=None) -> io.NodeOutput:
         """The node's output, with the five fields the frontend reads."""
         return io.NodeOutput(
             values,
+            *layout_outputs(layout),
             ui={
                 "text": (display,),
                 "source_content": (source,),

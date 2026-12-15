@@ -160,6 +160,7 @@ def write(encoder: str, bridge: str, out: str, extra: dict | None = None, progre
         ValueError: The encoder already carries a packed bridge.
         OSError: The disk holding ``out`` has too little room.
     """
+    import comfy.utils
     from safetensors import safe_open
     from safetensors.torch import save
 
@@ -169,7 +170,7 @@ def write(encoder: str, bridge: str, out: str, extra: dict | None = None, progre
         raise ValueError(f"`{os.path.basename(encoder)}` already has a bridge packed in it")
     with safe_open(bridge, framework="pt", device="cpu") as handle:
         carried = dict(handle.metadata() or {})
-        tensors = {name: handle.get_tensor(name) for name in handle.keys()}
+    tensors = dict(comfy.utils.load_torch_file(bridge, safe_load=True))
     for name, value in (extra or {}).items():
         tensors.setdefault(name, value)
     blob = save({PREFIX + name: value.detach().cpu().contiguous() for name, value in tensors.items()})
@@ -239,10 +240,15 @@ def _packed_clip(path: str, embedding_directory, model_options: dict):
         options["tokenizer_data"] = {
             name: value for name, value in (metadata or {}).items() if name.endswith("_tokenizer_json")
         }
-    clip = comfy.sd.load_text_encoder_state_dicts(
-        [state], embedding_directory=embedding_directory, clip_type=comfy.sd.CLIPType.STABLE_DIFFUSION,
-        model_options=model_options, **options,
-    )
+    from .. import qwen4
+
+    if qwen4.is_qwen4(state):
+        clip = qwen4.load(state, embedding_directory, model_options, tokenizer_data=options.get("tokenizer_data"))
+    else:
+        clip = comfy.sd.load_text_encoder_state_dicts(
+            [state], embedding_directory=embedding_directory, clip_type=comfy.sd.CLIPType.STABLE_DIFFUSION,
+            model_options=model_options, **options,
+        )
     clip.patcher.cached_patcher_init = (_packed_patcher, (path, embedding_directory, model_options))
     return clip
 
@@ -265,5 +271,9 @@ def load_encoder(path: str, device: str = "default"):
     options = _model_options(device)
     if is_packed(path):
         return _packed_clip(path, embeddings, options)
+    from .. import qwen4
+
+    if qwen4.is_qwen4_file(path):
+        return qwen4.load_file(path, device)
     return comfy.sd.load_clip(ckpt_paths=[path], embedding_directory=embeddings,
                               clip_type=comfy.sd.CLIPType.STABLE_DIFFUSION, model_options=options)

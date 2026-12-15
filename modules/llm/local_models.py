@@ -110,7 +110,9 @@ def from_gguf(node: str, model: str, mmproj: str, n_ctx: int, gpu_layers: int, f
             "mmproj file beside it or pick it, or set chat_format to auto."
         )
     llama_cpp = gguf.require()
-    offload_ready = bool(llama_cpp.llama_supports_gpu_offload())
+    from ..model.held import gpu_allowed
+
+    offload_ready = bool(llama_cpp.llama_supports_gpu_offload()) and gpu_allowed()
     layers = int(gpu_layers) if offload_ready else 0
     spec = gguf.LoadSpec(
         name=model, path=path, projector_name=projector_name, projector=projector,
@@ -149,7 +151,10 @@ def from_gguf(node: str, model: str, mmproj: str, n_ctx: int, gpu_layers: int, f
     trained = meta.get(f"{arch}.context_length")
     warnings = []
     if int(gpu_layers) != 0 and not offload_ready:
-        warnings.append("this llama-cpp-python build cannot use the GPU, so gpu_layers was ignored")
+        if not gpu_allowed():
+            warnings.append("ComfyUI runs on the CPU (--cpu), so gpu_layers was ignored")
+        else:
+            warnings.append("this llama-cpp-python build cannot use the GPU, so gpu_layers was ignored")
     if isinstance(trained, int) and int(n_ctx) > trained:
         warnings.append(f"n_ctx is past the {trained} tokens the model was trained on")
     if projector and chat_format in gguf.TEXT_FORMATS:

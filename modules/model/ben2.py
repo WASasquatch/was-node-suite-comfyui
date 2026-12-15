@@ -489,7 +489,7 @@ def load(name: str = FILENAME, device: str | None = None):
 
 def _build(path: str) -> Network:
     """Read the checkpoint and load it into a freshly built network."""
-    from safetensors.torch import load_file
+    import comfy.utils
 
     if not fits(path):
         key, shape = SIGNATURE
@@ -498,5 +498,5 @@ def _build(path: str) -> Network:
             f"shaped {shape}. Pick the BEN2 base file."
         )
     network = Network()
-    network.load_state_dict(load_file(path), strict=True)
+    network.load_state_dict(comfy.utils.load_torch_file(path, safe_load=True), strict=True)
     return network.float().eval()

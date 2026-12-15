@@ -391,7 +391,7 @@ For graphs that vary per iteration, or that skip work a condition rules out.
 
 ## Numbers
 
-27 nodes. **Number Expression** evaluates a formula, **Number Operation** and **Number
+29 nodes. **Number Expression** evaluates a formula, **Number Operation** and **Number
 Easing** shape a value, **Number Counter** and **Number Range** step one per run, and
 **Number List Statistics** summarises many. **Number List to Text** writes a list of numbers,
 sigmas included, as one comma-separated line to type into a widget. **Number Sequence** builds a list from a start and
@@ -408,6 +408,11 @@ from a shape and an area in megapixels, counted as ComfyUI counts them or as a r
 from one edge in pixels, with every shape listed portrait and landscape and set by dragging the
 corner of the frame it draws.
 **Curve to Numbers** turns a drawn curve into values.
+**Duration to Frames** turns seconds, or the length of a sound or clip, into a frame count at a
+frame rate, snapped to the 4n + 1 or 8n + 1 counts video models take, and **Frames to Duration**
+turns a frame count or an image batch into seconds, milliseconds, a clock time and a timecode,
+so a video, its sound and its edits run the same length
+([workflow](docs/workflows/duration-frames.json)).
 
 For driving a setting from something the graph worked out rather than a typed constant.
 
@@ -554,12 +559,13 @@ the slow part of a run.
 
 **Load Packed Text Encoder** loads one file holding a small encoder and the bridge or Plato's Key
 that makes it answer as a large one, adapters included, so MiniMax H3 gets its encoder from a single
-pick. The same file is a plain text encoder everywhere else, Load CLIP and text generation included.
+pick. The same file is a plain text encoder everywhere else: Load CLIP and text generation take it,
+and **Qwen4 Text Encoder Loader** takes a Qwen 4 one.
 **Save Packed Text Encoder** packs a pair into one file, and Text Encoder Bridge reads Plato's Key
 files made by other packs. A one-file encoder for MiniMax H3 on smaller cards.
 
-Load CLIP reads Qwen4-35B-A3B text encoders on its own, with no ComfyUI branch, and a packed Qwen 4
-with the pack's own key conditions MiniMax H3 from one file. See
+**Qwen4 Text Encoder Loader** loads Qwen4-35B-A3B text encoders, and a packed Qwen 4 with the pack's
+own key conditions MiniMax H3 from one file. See
 [NODES.md](NODES.md) and [`platos-key-text-encoder.json`](docs/workflows/platos-key-text-encoder.json).
 
 [`NODES.md`](NODES.md) under **WAS Suite/Conditioning**. Files:
@@ -998,6 +1004,21 @@ on its second pass, in the same chained windows, each continuing from the finish
 before. Frames its noise mask holds stay as they are, and its chart shows the windows over the spans
 being sampled.
 
+Both nodes hold the clip together the same ways. `anchor_frame` holds the first frame, or the first
+frame of `anchor_latent`, at the start of every window, and `back_anchor` holds the first window's
+last frame after its end, each from the step `anchor_frame_step` or `back_anchor_step` names. `carry_noise`
+gives the frames a window keeps part of the noise, `freenoise` repeats the first window's noise,
+`sound_first` makes the sound before the picture, and `resume` picks a stopped run back up from its last
+finished window. A setting with nothing to act on is greyed out on the node.
+
+**MiniMax H3 Window Director** takes the place of the custom sampler and makes the clip one window a
+run, kept as a take in `output/was_window_director/<take>/`. Its panel shows every window: approve the
+one waiting, make it again, go back to an earlier one, replace one between its neighbours, let Direct
+approve them all, then blend or join the take. The model, prompt and settings can change between
+windows, so a base model can set up the first window and another model make the rest.
+
+For a long take built and checked a window at a time.
+
 For a minute or more of one continuous scene, such as a dialogue, without stitching clips.
 
 [`docs/H3_COND_TIMELINE.md`](docs/H3_COND_TIMELINE.md#rows-for-context-windows) for row lengths and
@@ -1006,7 +1027,9 @@ prompts that fit the windows. [`NODES.md`](NODES.md) under **WAS Suite/Latent/Vi
 dialogue from text alone;
 [`minimax-h3-haunted-hall.json`](docs/workflows/minimax-h3-haunted-hall.json), a long take that opens
 on [`haunted-hall-first-frame.jpg`](docs/workflows/haunted-hall-first-frame.jpg) and keeps it as every
-window's reference.
+window's reference;
+[`minimax-h3-window-director.json`](docs/workflows/minimax-h3-window-director.json), a canal take made one
+window a run on the Window Director.
 
 ---
 
@@ -1015,7 +1038,9 @@ window's reference.
 **H3 Sparse Attention** runs MiniMax H3's attention block-sparse with Sol-Attn, Spark-Attn, SLA or VSA,
 layer by layer, while the layers H3's video suffers most for stay dense on the model's own
 attention backend. Presets set which layers stay dense, and a written plan gives any layer a
-setting of its own. Sparse layers compute in INT8 and soften fine detail.
+setting of its own. Sparse layers compute in INT8 and soften fine detail, except Spark-Attn on its
+`triton` kernel, which keeps the model's precision and needs Triton
+(`pip install -r requirements/triton.txt`).
 
 For faster, lighter H3 sampling where the speed is worth some softness.
 
@@ -1032,6 +1057,23 @@ attention it is no faster than dense.
 
 [`NODES.md`](NODES.md) under **WAS Suite/Sampling**. Graph:
 [`minimax-h3-stripe-attention.json`](docs/workflows/minimax-h3-stripe-attention.json).
+
+## A strength for each MiniMax H3 reference
+
+**H3 RAMP Reference** and **H3 Apply RAMP** set how much attention MiniMax H3 gives each reference
+picture, video or sound, by its tag: `0` leaves it out, `1` samples exactly as without the nodes,
+and above `1` it outweighs the scene. The strength can move over sampling, apply to part of the
+clip or the frame, and reach the prompt's words and the generated video separately. It holds under
+H3 Reference Token Prune, context windows, the tiled samplers, H3 Sparse Attention, H3 Stripe
+Attention and LiteCa Feature Cache. Wired to the prompt, H3 Apply
+RAMP lists what each tag finds. **H3 RAMP Experiment** tries settings still being tested on one
+reference of the chain, and at its defaults changes nothing.
+
+For turning one reference down or up without resizing, compositing or dropping it.
+
+Usage, settings and recipes: [`docs/H3_RAMP.md`](docs/H3_RAMP.md). [`NODES.md`](NODES.md) under
+**WAS Suite/Sampling**. Graphs: [`minimax-h3-ramp.json`](docs/workflows/minimax-h3-ramp.json),
+[`minimax-h3-ramp-mask.json`](docs/workflows/minimax-h3-ramp-mask.json).
 
 ---
 
@@ -1132,7 +1174,7 @@ For a vertical 8 second advert with sound from a few lines of text.
 ## MiniMax H3 in four to eight steps
 
 **H3 PTD Patch** gives MiniMax H3 a Parametric Trajectory Distillation file's per-step adapters
-and output heads. The file is picked in ComfyUI's own **Load Model Patch**, and a stock sampler
+and output heads. The file is picked in **Load PTD Patch**, and a stock sampler
 on euler, scheduler `simple` and cfg 1 then finishes a clip with sound in the steps the file was
 trained for, which the node hands to the scheduler. It reads the Ref2VA release on a ref2va
 transformer and the fl2va release on an fl2va one, in bf16 or int8, on pruned and quantized
@@ -1204,7 +1246,7 @@ new detail rather than blur.
 
 ## Kandinsky 6 video with sound
 
-Kandinsky 6 runs on ComfyUI's own nodes: **Load Diffusion Model** loads the transformer,
+Kandinsky 6 runs on ComfyUI's own samplers and decoders: **Kandinsky 6 Model Loader** loads the transformer,
 **DualCLIPLoader** with type `kandinsky5` and **CLIP Text Encode** read the prompt, **KSampler**
 samples the picture and the sound together, and **VAE Decode (Tiled)** and **VAE Decode Audio**
 turn them into frames and a soundtrack. **Empty Kandinsky 6 Latent** starts a clip, **Kandinsky 6 Image To
@@ -1467,8 +1509,7 @@ Suite/Image/Analyze**. Graph: [`steppe-latents.json`](docs/workflows/steppe-late
 **Flow Shift** sets the shift of a flow model, such as FLUX 3 Image Klein, MOSS-Image, FLUX or
 SD3, as a plain factor, or grows it with the square root of the picture's area. **Shifted Tangent
 Scheduler** makes the two-stage arctangent schedule of RES4LYF's `bong_tangent` in the model's
-own time, so the shift moves where the steps fall, with every setting of the curve exposed. The
-same schedule is `shifted_tangent` in every KSampler's scheduler menu.
+own time, so the shift moves where the steps fall, with every setting of the curve exposed.
 
 For more steps on the layout of a large frame, and a tangent schedule that follows the model's
 shift.
@@ -1611,6 +1652,12 @@ a large workflow's branches on and off from one node.
 
 Markdown, HTML, SVG, documents, code, JSON, CSV, logs and an image canvas, rendered in the node
 and passed on unchanged. For inspecting what a graph is carrying without leaving the canvas.
+
+The image canvas composes pictures as layers, and its output carries where each picture layer
+sits: `bboxes` for the Bounding Box Editor, SAM3 Detect and Crop By Bounding Boxes, and
+`elements` for MOSS-Image Layout Prompt, FLUX 3 Image Layout Prompt and the Ideogram 4 JSON prompt.
+**CV Canvas Compose Batch** gathers the pictures, its `masks` slots carrying each Load Image's
+transparency. For laying out a layout prompt by placing the pictures themselves.
 
 Further views install as an extension `.zip`, configured under `viewer:` in `config.yaml`. Two
 exist: [Image Search](https://github.com/WASasquatch/ComfyUI_Viewer_Image_Search_Extension) and

@@ -1,4 +1,5 @@
-# features.triton: the GPU kernel of H3 Stripe Attention, compiled on first use. NVIDIA only.
+# features.triton: the GPU kernels of H3 Stripe Attention and of H3 Sparse Attention's
+# spark-attn on its triton kernel, compiled on first use. NVIDIA only.
 #
 # PyTorch's Linux builds install Triton themselves, so this installs nothing there.
-triton-windows; sys_platform == "win32"       # H3 Stripe Attention
+triton-windows; sys_platform == "win32"       # H3 Stripe Attention, H3 Sparse Attention spark-attn on triton

@@ -855,7 +855,9 @@ def retouch(images: torch.Tensor, mask: torch.Tensor, even: float, texture: floa
             except (RuntimeError, torch.cuda.OutOfMemoryError):
                 if device.type == "cpu":
                     raise
-                torch.cuda.empty_cache()
+                import comfy.model_management
+
+                comfy.model_management.soft_empty_cache()
                 device = torch.device("cpu")
                 result, heal_map, count = retouch_frame(frame, weight, even, texture, mode, size, held)
             out[index].copy_(result.to(out.device))

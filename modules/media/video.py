@@ -339,6 +339,7 @@ def write_frames(
         target += extensions[code]
 
     rate = Fraction(float(fps)).limit_denominator(65535)
+    progress = progress_bar(len(frames))
 
     if alpha is None and int(frames.shape[-1]) == 4:
         alpha = frames[..., 3]
@@ -381,6 +382,7 @@ def write_frames(
                     codes = np.round(picture * 255.0)
                 packed = np.concatenate([codes, np.round(opacity * 255.0)], axis=-1)
                 encoder.write_rgba(np.clip(packed, 0, 255).astype(np.uint8))
+                progress.update(1)
         return target
 
     if color == SDR_SRGB and not dither and not (crf and crf > 0):
@@ -389,6 +391,7 @@ def write_frames(
                 picture = frame.detach().cpu().numpy() if hasattr(frame, "detach") else np.asarray(frame)
                 picture = np.round(np.clip(picture[..., :3], 0.0, 1.0) * 255.0).astype(np.uint8)
                 encoder.write(np.ascontiguousarray(picture[..., ::-1]))
+                progress.update(1)
         return target
 
     tags = COLOR_TAGS[color]
@@ -412,6 +415,7 @@ def write_frames(
                 encoder.write_rgb(np.floor(picture.astype(np.float64) * 65535.0 + 0.5).astype(np.uint16))
             else:
                 encoder.write(np.ascontiguousarray(np.round(picture * 255.0).astype(np.uint8)[..., ::-1]))
+            progress.update(1)
     return target
 
 
@@ -1211,14 +1215,19 @@ class _Progress:
 
     def __init__(self, total: int):
         self.bar = None
+        self.interrupted = None
         try:
+            from comfy.model_management import throw_exception_if_processing_interrupted
             from comfy.utils import ProgressBar
 
             self.bar = ProgressBar(total)
+            self.interrupted = throw_exception_if_processing_interrupted
         except Exception as error:
             logger.debug("no progress bar available: %s", error)
 
     def update(self, count: int = 1) -> None:
-        """Advance the bar by ``count`` frames."""
+        """Advance the bar by ``count`` frames, stopping a cancelled run."""
+        if self.interrupted is not None:
+            self.interrupted()
         if self.bar is not None:
             self.bar.update(count)

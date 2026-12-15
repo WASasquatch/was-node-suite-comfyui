@@ -99,7 +99,7 @@ class H3SparseAttention(io.ComfyNode):
             description=(
                 "Run MiniMax H3's attention block-sparse with Sol-Attn, Spark-Attn, SLA or VSA "
                 "for faster steps, while chosen layers stay dense on the model's own backend. "
-                "Sparse layers compute in INT8."
+                "Sparse layers compute in INT8, or in the model's precision for Spark-Attn on Triton."
             ),
             inputs=[
                 io.Model.Input("model", tooltip="The MiniMax H3 model, after any LoRA."),
@@ -180,6 +180,18 @@ class H3SparseAttention(io.ComfyNode):
                         "frames is about 38000 tokens; short clips run as fast dense."
                     ),
                 ),
+                io.Combo.Input(
+                    "kernel",
+                    options=list(h3_sparse.KERNELS),
+                    default=h3_sparse.DEFAULT_KERNEL,
+                    advanced=True,
+                    tooltip=(
+                        "spark-attn's kernel: `comfy_kitchen` = default, ComfyUI's own, INT8; "
+                        "`triton` = the model's precision, compiled once per size, needs Triton "
+                        "from the triton requirements; takes sink_conditioning "
+                        "`exact_kv_and_rows`, `text_and_audio` or `off`."
+                    ),
+                ),
             ],
             outputs=[
                 io.Model.Output(
@@ -196,11 +208,13 @@ class H3SparseAttention(io.ComfyNode):
     @classmethod
     def execute(cls, model, method=None, layers=None, start_percent=0.2, end_percent=1.0,
                 sink_conditioning=h3_sparse.SINKS[0], extra_tokens=256,
-                min_tokens=12288) -> io.NodeOutput:
+                min_tokens=12288, kernel=h3_sparse.DEFAULT_KERNEL) -> io.NodeOutput:
         """Patch the planned layers.
 
         Raises:
-            ValueError: The model is not MiniMax H3, or layer_plan cannot be read.
+            ValueError: The model is not MiniMax H3, layer_plan cannot be read, or sink_conditioning
+                does not run on the triton kernel.
+            RuntimeError: The triton kernel is picked and Triton or flex attention cannot run here.
         """
         method = method if isinstance(method, dict) else {"method": method or h3_sparse.DEFAULT_METHOD}
         chosen = method.get("method", h3_sparse.DEFAULT_METHOD)
@@ -215,10 +229,17 @@ class H3SparseAttention(io.ComfyNode):
         else:
             text = h3_sparse.PRESETS.get(choice, h3_sparse.SENSITIVE)
         plan = h3_sparse.parse_plan(text, value, len(h3_sparse.blocks_of(model)), chosen)
+        kernel = kernel if chosen == "spark-attn" else h3_sparse.DEFAULT_KERNEL
+        if kernel == "triton":
+            problem = h3_sparse.kernel_problem(method=chosen, kernel=kernel)
+            if problem is not None:
+                raise RuntimeError(f"{NODE_NAME}: Spark-Attn on triton cannot run here: {problem}.")
         patched = h3_sparse.sparse(model, plan, chosen, start_percent, end_percent,
-                                   sink_conditioning, extra_tokens, min_tokens)
+                                   sink_conditioning, extra_tokens, min_tokens, kernel)
         report = f"{choice}, {h3_sparse.describe(plan, chosen)}"
-        problem = h3_sparse.kernel_problem(method=chosen)
+        if chosen == "spark-attn":
+            report = f"{report}, on {kernel}"
+        problem = h3_sparse.kernel_problem(method=chosen, kernel=kernel)
         if problem is not None:
             report = f"{report}. Every layer runs dense here: {problem}."
             logger.warning("%s: %s; every layer runs dense", NODE_NAME, problem)
