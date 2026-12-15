@@ -45,6 +45,9 @@ ROWS = 16384
 #: Where the cached steps are kept: on the model's device, or in system memory.
 DEVICES = ("system memory", "gpu")
 
+#: VRAM kept free beside a full step's caches for the blocks' own temporaries, in bytes.
+ROOM_MARGIN = 512 * 2 ** 20
+
 #: Tokens the capture check reads.
 CHECK_ROWS = 64
 
@@ -221,7 +224,8 @@ class _Packed:
         scales = torch.empty((rows.shape[0], 1), dtype=torch.float32, device=device)
         for low in range(0, rows.shape[0], ROWS):
             part = rows[low:low + ROWS].float()
-            scale = part.abs().amax(1, keepdim=True).div_(127.0).clamp_min_(1e-30)
+            # A multiply rather than a divide gives the same scale on the CPU and the GPU.
+            scale = part.abs().amax(1, keepdim=True).mul_(1.0 / 127.0).clamp_min_(1e-30)
             values[low:low + ROWS] = part.div_(scale).round_().clamp_(-127, 127).to(torch.int8).to(device)
             scales[low:low + ROWS] = scale.to(device)
         return cls(values.view(tensor.shape), scales.view(*tensor.shape[:-1], 1))
@@ -394,6 +398,7 @@ class _Holder:
         self.plain_calls = 0
         self.check: float | None = None
         self.host = self.settings.cache_device != "gpu"
+        self.patcher = None
         self.peak = 0
         self.started = 0.0
 
@@ -540,11 +545,29 @@ class _Holder:
     # ----------------------------------------------------------------- a full step
 
     @staticmethod
-    def _open(call: _Call, region: torch.Tensor, dtype) -> None:
-        """Allocate a full step's residual and feature caches on the model's device."""
-        call.residual = region.to(dtype).neg()
+    def _open(call: _Call, region: torch.Tensor, dtype, host: bool) -> None:
+        """Allocate a full step's feature caches on the model's device, and its residual there or in RAM."""
+        call.residual = region.to(torch.device("cpu") if host else region.device, dtype).neg()
         if call.unit.rank:
             call.banks = torch.zeros((call.unit.rank, *region.shape), dtype=dtype, device=region.device)
+
+    def make_room(self, needed: int, device) -> None:
+        """Stream the sampled model's dynamic-VRAM weights out until ``needed`` bytes and a margin are free."""
+        patcher = self.patcher
+        if patcher is None or device is None or getattr(device, "type", "cpu") == "cpu":
+            return
+        try:
+            import comfy.model_management
+
+            if not patcher.is_dynamic():
+                return
+            short = needed + ROOM_MARGIN - comfy.model_management.get_free_memory(device)
+            if short > 0:
+                freed = patcher.partially_unload(patcher.offload_device, short)
+                logger.debug("LiteCa: streamed %.2f GiB of weights out for %.2f GiB of caches",
+                             freed / 2 ** 30, needed / 2 ** 30)
+        except Exception as error:
+            logger.debug("LiteCa: ComfyUI freed no VRAM for the caches (%s)", error)
 
     def _to_host(self, needed: int) -> None:
         """Move every cached step to system memory, and keep later ones there."""
@@ -575,18 +598,20 @@ class _Holder:
         if unit.layout is None:
             self._setup(unit, args, call, region)
         dtype = torch.float32 if self.settings.cache_precision == "float32" else region.dtype
+        needed = (unit.rank + int(not self.host)) * region.numel() * torch.empty((), dtype=dtype).element_size()
+        self.make_room(needed, region.device)
         with _outside_graph():
             try:
-                self._open(call, region, dtype)
+                self._open(call, region, dtype, self.host)
             except torch.OutOfMemoryError:
                 call.residual = call.banks = None
-                needed = (unit.rank + 1) * region.numel() * torch.empty((), dtype=dtype).element_size()
-                if self.host:
-                    raise RuntimeError(self._no_room(needed)) from None
-                self._to_host(needed)
+                if not self.host:
+                    self._to_host(needed)
+                self.make_room(needed, region.device)
                 try:
-                    self._open(call, region, dtype)
+                    self._open(call, region, dtype, self.host)
                 except torch.OutOfMemoryError:
+                    call.residual = call.banks = None
                     raise RuntimeError(self._no_room(needed)) from None
             on_grid = abs(call.position - call.step) < 1e-9 and call.step == unit.first_step
             if self.check is None and on_grid and unit.rank:
@@ -689,9 +714,10 @@ class _Holder:
                             hidden.add_(direction, alpha=value)
                         errors.append(float((readout.evaluate(hidden) - goal).square().sum()))
                     proposal.errors[stream.name] = errors
-        call.residual.add_(region)
+        call.residual.add_(region.to(call.residual.device))
         if call.check is not None:
-            actual = call.residual[:1].index_select(1, call.check).float()
+            actual = call.residual[:1].index_select(1, call.check.to(call.residual.device)).float()
+            actual = actual.to(call.check_sum.device)
             size = float(actual.norm())
             self.check = float((call.check_sum - actual).norm()) / size if size > 0 else 0.0
             if self.check > CHECK_LIMIT:
@@ -702,6 +728,11 @@ class _Holder:
                     "the model, after every LoRA and patch node."
                 )
         self.pending.append(proposal)
+        packed = settings.cache_precision == "int8"
+        if self.host or packed:
+            # The step's caches leave the GPU as soon as the step ends.
+            proposal.node.store(self.host, packed)
+            call.residual = call.banks = None
 
     def flush(self) -> None:
         """Fit the correction weights over every conditioning of a step, then file its caches."""
@@ -793,8 +824,8 @@ class _Holder:
                 for start, stop in stream.spans:
                     for low in range(start, stop, ROWS):
                         high = min(stop, low + ROWS)
-                        total = source[:, low:high].float()
-                        if total.dtype == source.dtype and source is not hidden:
+                        total = source[:, low:high].to(hidden.device).float()
+                        if total.dtype == source.dtype and source is not hidden and source.device == hidden.device:
                             total = total.clone()
                         for weight, node, row in zip(past, unit.nodes, scales):
                             if weight:
@@ -1050,7 +1081,9 @@ def _block_patch(binding, taps, index: int, key, last: bool, previous):
                 holder.finish(call, args, out)
             return out
         if index == 0 and call.control and call.start is None:
-            call.start = binding.region(args, call.prefix).clone()
+            region = binding.region(args, call.prefix)
+            holder.make_room(region.numel() * region.element_size(), region.device)
+            call.start = region.clone()
         if last:
             forecast_into(holder, call, args)
         return {name: args[name] for name in ("img", "txt") if name in args}
@@ -1114,6 +1147,7 @@ def _sample_wrapper(executor, *args, **kwargs):
     except Exception:
         model_sampling = None
     holder.prepare(args[3], model_sampling)
+    holder.patcher = guider.model_patcher
     _publish(holder, live=True)
     try:
         return executor(*args, **kwargs)
