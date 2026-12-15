@@ -61,6 +61,8 @@ class Settings:
     """How a run is scheduled, cached and corrected.
 
     Attributes:
+        speed: One of :data:`schedule.SPEEDS`, planning the full steps from the run's step count
+            with the model's published rank and order, or ``custom``.
         gate_rank: Gate-weighted feature caches kept beside the residual cache; 0 is residual
             caching.
         warmup_steps: Leading steps that all sample in full.
@@ -86,6 +88,7 @@ class Settings:
         threshold: A host schedule's threshold; 0 takes the schedule's own.
     """
 
+    speed: str = "custom"
     gate_rank: int = 1
     warmup_steps: int = 3
     refresh_interval: int = 6
@@ -118,6 +121,8 @@ def validate(settings: Settings) -> None:
     Raises:
         ValueError: A setting contradicts another, naming both.
     """
+    if settings.speed not in (*schedule.SPEEDS, "custom"):
+        raise ValueError(f"speed `{settings.speed}` is not one of {', '.join(schedule.SPEEDS)} or custom.")
     if settings.forecast not in forecast.METHODS:
         raise ValueError(f"forecast `{settings.forecast}` is not one of {', '.join(forecast.METHODS)}.")
     if settings.schedule not in SCHEDULES:
@@ -339,8 +344,24 @@ class _Holder:
             self.policy = hosts.create(settings.schedule, settings.threshold, self.binding.teacache)
         else:
             text = settings.anchor_steps.strip()
-            self.anchors = (schedule.parse_steps(text, self.total) if text and self.total
-                            else schedule.fixed(self.total, settings.warmup_steps, settings.refresh_interval))
+            if text and self.total:
+                self.anchors = schedule.parse_steps(text, self.total)
+            elif settings.speed in schedule.SPEEDS:
+                self.anchors, warmup, interval = schedule.planned(self.total, settings.speed, settings.max_order)
+                self.settings = settings = dataclasses.replace(settings, warmup_steps=warmup,
+                                                               refresh_interval=interval)
+            else:
+                self.anchors = schedule.fixed(self.total, settings.warmup_steps, settings.refresh_interval)
+            if self.total:
+                logger.info("LiteCa on %s, %s: %s for %d steps (F full, . cached)", self.binding.name,
+                            "anchor_steps" if text else settings.speed,
+                            "".join("F" if step in self.anchors else "." for step in range(self.total)),
+                            self.total)
+            if self.total and len(self.anchors) >= self.total:
+                self.stop(f"anchor_steps lists all {self.total} steps" if text else
+                          f"warm-up {settings.warmup_steps} and every {settings.refresh_interval} steps leave "
+                          f"no step of {self.total} to cache; set settings to custom with a shorter warm-up, "
+                          f"or list anchor_steps")
             if settings.rank_policy == "fixed":
                 keep = 1 if settings.forecast == "reuse" else settings.max_order + 1
                 self.capture_steps, self.fit_steps = plan(self.anchors, self.total, keep, settings.fit_min_gap)
@@ -723,17 +744,23 @@ class _Holder:
     def report(self) -> dict:
         full = set(self.full_steps)
         skipped = set(self.skip_steps) - full
+        if self.off is not None:
+            # Steps after a stop sample in full outside the cache's own count.
+            full = set(range(self.total)) - skipped
         pattern = "".join("F" if s in full else ("." if s in skipped else "?") for s in range(self.total))
         streams = {}
         for unit in self.units.values():
             for stream in unit.streams:
                 streams.setdefault(stream.name, stream)
         calls = self.full_calls + self.skip_calls
+        ratio = calls / max(1, self.full_calls) if calls else 1.0
+        if self.off is not None:
+            ratio = self.total / max(1, len(full))
         return {
             "total": self.total,
             "full": len(full),
             "skipped": len(skipped),
-            "ratio": calls / max(1, self.full_calls) if calls else 1.0,
+            "ratio": ratio,
             "pattern": pattern,
             "seconds": time.perf_counter() - self.started if self.started else 0.0,
             "streams": streams,
@@ -1049,7 +1076,10 @@ def _publish(holder: _Holder) -> None:
         facts = {
             "steps": report["pattern"] or "-",
             "model": holder.binding.name,
-            "schedule": settings.schedule,
+            "schedule": (settings.schedule if settings.schedule != "fixed"
+                         else "anchor_steps" if settings.anchor_steps.strip()
+                         else f"{settings.speed}, warm-up {settings.warmup_steps}, every "
+                              f"{settings.refresh_interval} steps"),
             "cache": (f"{report['peak'] / 2 ** 30:.2f} GiB {'in system memory' if report['host'] else 'on the GPU'}, "
                       f"rank {settings.gate_rank}, {settings.forecast} order {settings.max_order}"),
             "sampled in": f"{report['seconds']:.1f} s",
@@ -1077,14 +1107,13 @@ def _publish(holder: _Holder) -> None:
         logger.debug("the LiteCa report was not published (%s)", error)
 
 
-def apply(model, settings: Settings, node_id=None, preset: bool = False):
+def apply(model, settings: Settings, node_id=None):
     """A copy of a model whose sampling takes some steps from LiteCa's caches.
 
     Args:
         model: The ``ModelPatcher`` to patch.
         settings: The schedule, the caches and the correction.
         node_id: The node to file each run's report under, or None.
-        preset: Whether the model's published preset replaces the schedule, rank and forecaster.
 
     Returns:
         ``(model, binding, settings)``: the patched copy, the model binding it uses, and the
@@ -1107,7 +1136,7 @@ def apply(model, settings: Settings, node_id=None, preset: bool = False):
             f"LiteCa caches {supported()}. This model is a {type(diffusion).__name__}, which it has "
             "no gate layout for."
         )
-    if preset:
+    if settings.speed in schedule.SPEEDS:
         settings = dataclasses.replace(settings, **binding.preset, stream_ranks={}, basis_scope="shared")
     validate(settings)
     unknown = sorted(set(settings.stream_ranks) - set(binding.stream_names))

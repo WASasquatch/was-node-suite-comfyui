@@ -16065,17 +16065,21 @@ Make sampling faster by running some steps through the whole transformer and reb
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `model` | `MODEL` | Yes |  |  | The diffusion model to sample, after every LoRA and patch: MiniMax H3, Qwen-Image, FLUX.1, FLUX.2, HunyuanVideo or Wan. |
-| `settings` | `COMBO` | Yes | model preset | `model preset`, `custom` | model preset = the published warm-up, interval, order and rank: MiniMax H3 8, 5, 1, 3; Qwen-Image 5, 6, 2, 1; FLUX 3, 6, 2, 1; HunyuanVideo 5, 5, 1, 1; Wan 8, 5, 1, 1. custom = the six values below. |
-| `gate_rank` | `INT` | Yes | 1 |  | Feature caches kept beside the residual cache, under custom. 0 = residual caching; 1 to 3 follow the model's changing gates more closely for one more hidden-state copy each. |
-| `warmup_steps` | `INT` | Yes | 3 |  | Leading steps that all sample in full, under custom: 3 for a 20 step run, 5 to 8 for 50. Composition forms here, so fewer costs more quality than it saves time. |
-| `refresh_interval` | `INT` | Yes | 6 |  | Steps from one full step to the next after the warm-up, under custom: 5 samples every 5th step, 1 samples every step in full. |
-| `max_order` | `INT` | Yes | 2 |  | Highest derivative the forecast uses, under custom: 0 = repeat the last full step, 1 = a straight line, 2 = a curve. One more full step is cached per order. |
-| `forecast` | `COMBO` | Yes | taylor | `taylor`, `hermite`, `ema`, `reuse` | How cached steps are carried forward, under custom: `taylor` is TaylorSeer, `hermite` is HiCache, `ema` a running average, `reuse` the last full step as it is. |
-| `correction` | `COMBO` | Yes | ttc | `ttc`, `fixed` | ttc = re-weight the feature caches at every full step against the model's own output layer; fixed = keep every weight at 1. Read under custom. |
-| `anchor_steps` | `STRING` | No |  |  | Full steps as a list counting from 0, such as 0, 1, 4, 8, 11 for 12 steps. Empty uses the warm-up and the interval. Replaces both under either setting. |
+| `settings` | `COMBO` | Yes | balanced | `quality`, `balanced`, `fast`, `custom` | `quality`, `balanced`, `fast` = full steps planned from the run's step count: the first 15% and the last full, then up to 1, 2 or 3 cached steps in a row from 20 steps, every other step under 20. `custom` = the six values below. |
+| `gate_rank` | `INT` | Yes | 3 |  | Feature caches kept beside the residual cache: 3 = MiniMax H3's published value, 1 for the other models; 0 = residual caching. Each one more is one more hidden-state copy. |
+| `warmup_steps` | `INT` | Yes | 8 |  | Leading steps that all sample in full. Published for 50 steps: 8 = MiniMax H3 and Wan, 5 = Qwen-Image and HunyuanVideo, 3 = FLUX. Composition forms here, so fewer costs more quality than it saves time. |
+| `refresh_interval` | `INT` | Yes | 5 |  | Steps from one full step to the next after the warm-up: 5 = MiniMax H3, HunyuanVideo and Wan published, 6 = Qwen-Image and FLUX; 1 samples every step in full. The last step is always full. |
+| `max_order` | `INT` | Yes | 1 |  | Highest derivative the forecast uses: 0 = repeat the last full step, 1 = a straight line, MiniMax H3's published value, 2 = a curve, Qwen-Image's and FLUX's. One more full step is cached per order. |
+| `forecast` | `COMBO` | Yes | taylor | `taylor`, `hermite`, `ema`, `reuse` | How cached steps are carried forward: `taylor` is TaylorSeer, `hermite` is HiCache, `ema` a running average, `reuse` the last full step as it is. |
+| `correction` | `COMBO` | Yes | ttc | `ttc`, `fixed` | ttc = re-weight the feature caches at every full step against the model's own output layer; fixed = keep every weight at 1. |
+| `anchor_steps` | `STRING` | No |  |  | Full steps as a list counting from 0, such as 0, 1, 4, 8, 11 for 12 steps. Empty follows speed. Replaces the speed's plan or the warm-up and interval. |
+| `schedule` | `COMBO` | No | fixed | `fixed`, `cg-taylor`, `dicache`, `rcs`, `teacache`, `seacache` | What picks the full steps. `fixed` = speed; `cg-taylor`, `dicache`, `rcs`, `seacache` and, on FLUX.1, `teacache` watch the first block each step and refresh when it has drifted by the threshold. |
+| `threshold` | `FLOAT` | No | 0.0 |  | Drift a host schedule allows before a full step. 0 = its own: cg-taylor 0.03, dicache 0.4, rcs 0.1, teacache 0.6, seacache 0.4. Higher means fewer full steps. |
+| `cache_device` | `COMBO` | No | gpu | `gpu`, `system memory` | `gpu` keeps the cached steps on the graphics card; `system memory` keeps them in RAM, leaving the card to the model on long or large video. A card with no room moves them to RAM by itself, with the same result. |
+| `cache_precision` | `COMBO` | No | model | `model`, `float32` | model = caches in the model's own number format, half the memory; float32 = caches in full precision, twice the memory. |
 | `rank_policy` | `COMBO` | No | fixed | `fixed`, `auto lowering`, `auto free` | `fixed` always uses every feature cache; `auto lowering` drops caches that stop helping and never brings one back; `auto free` drops and brings back. Both automatic policies need `ttc`. |
 | `rank_tolerance` | `FLOAT` | No | 0.02 |  | How much worse than the best choice an automatic rank may be to keep fewer caches: 0.02 for 2% of the uncorrected error, 0 always takes the best. |
-| `rank_scope` | `COMBO` | No | global | `global`, `per_stream` | global = one set of weights for the whole sequence; per_stream = MiniMax H3's video, text and sound each weighted and ranked on their own. Under model preset it is global. |
+| `rank_scope` | `COMBO` | No | global | `global`, `per_stream` | global = one set of weights for the whole sequence; per_stream = MiniMax H3's video, text and sound each weighted and ranked on their own. Under quality, balanced and fast it is global. |
 | `basis_scope` | `COMBO` | No | shared | `shared`, `per_stream` | shared = one gate basis from every stream's gates; per_stream = a basis per stream. Read with rank_scope per_stream. |
 | `stream_ranks` | `STRING` | No |  |  | Rank of each MiniMax H3 stream under rank_scope per_stream, such as video:3, audio:1. A stream left out uses gate_rank. |
 | `ridge` | `FLOAT` | No | 0.1 |  | Ridge weight of the correction fit: 0.1; 0 fits exactly, 1 holds the weights nearer 0. |
@@ -16083,10 +16087,6 @@ Make sampling faster by running some steps through the whole transformer and reb
 | `bound_high` | `FLOAT` | No | 5.0 |  | Highest correction weight: 5; 1 never strengthens a cache past its own size. |
 | `fit_min_gap` | `INT` | No | 1 |  | Fewest steps since the last full step for a correction fit: 1 fits at every full step, 2 skips the warm-up's back to back steps. |
 | `ema_alpha` | `FLOAT` | No | 0.5 |  | Weight of each newer full step in the ema forecast: 0.5; 1 is the last step alone. |
-| `cache_precision` | `COMBO` | No | model | `model`, `float32` | model = caches in the model's own number format, half the memory; float32 = caches in full precision, twice the memory. |
-| `cache_device` | `COMBO` | No | gpu | `gpu`, `system memory` | `gpu` keeps the cached steps on the graphics card; `system memory` keeps them in RAM, leaving the card to the model on long or large video. A card with no room moves them to RAM by itself, with the same result. |
-| `schedule` | `COMBO` | No | fixed | `fixed`, `cg-taylor`, `dicache`, `rcs`, `teacache`, `seacache` | What picks the full steps. `fixed` = the warm-up and interval; `cg-taylor`, `dicache`, `rcs`, `seacache` and, on FLUX.1, `teacache` watch the first block each step and refresh when it has drifted by the threshold. |
-| `threshold` | `FLOAT` | No | 0.0 |  | Drift a host schedule allows before a full step. 0 = its own: cg-taylor 0.03, dicache 0.4, rcs 0.1, teacache 0.6, seacache 0.4. Higher means fewer full steps. |
 
 **Outputs**
 

@@ -94,7 +94,7 @@ branch = "main"
 docs = "https://github.com/WASasquatch/was-node-suite-comfyui/blob/main/NODES.md"
 funding = "https://paypal.me/ThompsonJordan?country.x=US&locale.x=en_US"
 release_note = """
-New Tile Captioned KSampler and Custom Sampler for high resolution image upscaling with VLM guidance for each tile.
+New LiteCa Feature Cache for up to 4x faster sampling on MiniMax H3, Qwen-Image, FLUX, HunyuanVideo and Wan, and H3 RAMP for a strength on each MiniMax H3 reference.
 """
 themes = ["themes/was-node-suite-dark/was-node-suite.json", "themes/was-node-suite-light/was-node-suite.json"]
 example_workflows = [

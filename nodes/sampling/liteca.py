@@ -11,7 +11,7 @@ logger = get_logger("nodes.sampling.liteca")
 
 NODE_NAME = "LiteCa Feature Cache"
 
-PRESET = "model preset"
+DEFAULT_SPEED = "balanced"
 CUSTOM = "custom"
 
 
@@ -72,48 +72,51 @@ class LiteCaFeatureCache(io.ComfyNode):
                     ),
                 ),
                 io.Combo.Input(
-                    "settings", options=[PRESET, CUSTOM], default=PRESET,
+                    "settings", options=[*liteca.SPEEDS, CUSTOM], default=DEFAULT_SPEED,
+                    display_name="speed",
                     tooltip=(
-                        "model preset = the published warm-up, interval, order and rank: MiniMax "
-                        "H3 8, 5, 1, 3; Qwen-Image 5, 6, 2, 1; FLUX 3, 6, 2, 1; HunyuanVideo 5, 5, "
-                        "1, 1; Wan 8, 5, 1, 1. custom = the six values below."
+                        "`quality`, `balanced`, `fast` = full steps planned from the run's step "
+                        "count: the first 15% and the last full, then up to 1, 2 or 3 cached steps "
+                        "in a row from 20 steps, every other step under 20. `custom` = the six "
+                        "values below."
                     ),
                 ),
                 io.Int.Input(
-                    "gate_rank", default=1, min=0, max=8,
+                    "gate_rank", default=3, min=0, max=8,
                     tooltip=(
-                        "Feature caches kept beside the residual cache, under custom. 0 = residual "
-                        "caching; 1 to 3 follow the model's changing gates more closely for one "
-                        "more hidden-state copy each."
+                        "Feature caches kept beside the residual cache: 3 = MiniMax H3's published "
+                        "value, 1 for the other models; 0 = residual caching. Each one more is one "
+                        "more hidden-state copy."
                     ),
                 ),
                 io.Int.Input(
-                    "warmup_steps", default=3, min=1, max=200,
+                    "warmup_steps", default=8, min=1, max=200,
                     tooltip=(
-                        "Leading steps that all sample in full, under custom: 3 for a 20 step run, "
-                        "5 to 8 for 50. Composition forms here, so fewer costs more quality than "
-                        "it saves time."
+                        "Leading steps that all sample in full. Published for 50 steps: 8 = MiniMax "
+                        "H3 and Wan, 5 = Qwen-Image and HunyuanVideo, 3 = FLUX. Composition forms "
+                        "here, so fewer costs more quality than it saves time."
                     ),
                 ),
                 io.Int.Input(
-                    "refresh_interval", default=6, min=1, max=50,
+                    "refresh_interval", default=5, min=1, max=50,
                     tooltip=(
-                        "Steps from one full step to the next after the warm-up, under custom: 5 "
-                        "samples every 5th step, 1 samples every step in full."
+                        "Steps from one full step to the next after the warm-up: 5 = MiniMax H3, "
+                        "HunyuanVideo and Wan published, 6 = Qwen-Image and FLUX; 1 samples every "
+                        "step in full. The last step is always full."
                     ),
                 ),
                 io.Int.Input(
-                    "max_order", default=2, min=0, max=4,
+                    "max_order", default=1, min=0, max=4,
                     tooltip=(
-                        "Highest derivative the forecast uses, under custom: 0 = repeat the last "
-                        "full step, 1 = a straight line, 2 = a curve. One more full step is cached "
-                        "per order."
+                        "Highest derivative the forecast uses: 0 = repeat the last full step, 1 = a "
+                        "straight line, MiniMax H3's published value, 2 = a curve, Qwen-Image's and "
+                        "FLUX's. One more full step is cached per order."
                     ),
                 ),
                 io.Combo.Input(
                     "forecast", options=list(liteca.METHODS), default="taylor",
                     tooltip=(
-                        "How cached steps are carried forward, under custom: `taylor` is "
+                        "How cached steps are carried forward: `taylor` is "
                         "TaylorSeer, `hermite` is HiCache, `ema` a running average, `reuse` the "
                         "last full step as it is."
                     ),
@@ -122,16 +125,50 @@ class LiteCaFeatureCache(io.ComfyNode):
                     "correction", options=list(liteca.CORRECTIONS), default="ttc",
                     tooltip=(
                         "ttc = re-weight the feature caches at every full step against the "
-                        "model's own output layer; fixed = keep every weight at 1. Read under "
-                        "custom."
+                        "model's own output layer; fixed = keep every weight at 1."
                     ),
                 ),
                 io.String.Input(
                     "anchor_steps", default="", optional=True, advanced=True,
                     tooltip=(
                         "Full steps as a list counting from 0, such as 0, 1, 4, 8, 11 for 12 "
-                        "steps. Empty uses the warm-up and the interval. Replaces both under "
-                        "either setting."
+                        "steps. Empty follows speed. Replaces the speed's plan or the warm-up "
+                        "and interval."
+                    ),
+                ),
+                io.Combo.Input(
+                    "schedule", options=list(liteca.SCHEDULES), default="fixed", optional=True,
+                    advanced=True,
+                    tooltip=(
+                        "What picks the full steps. `fixed` = speed; `cg-taylor`, "
+                        "`dicache`, `rcs`, `seacache` and, on FLUX.1, `teacache` watch the first "
+                        "block each step and refresh when it has drifted by the threshold."
+                    ),
+                ),
+                io.Float.Input(
+                    "threshold", default=0.0, min=0.0, max=10.0, step=0.01, optional=True,
+                    advanced=True,
+                    tooltip=(
+                        "Drift a host schedule allows before a full step. 0 = its own: cg-taylor "
+                        "0.03, dicache 0.4, rcs 0.1, teacache 0.6, seacache 0.4. Higher means "
+                        "fewer full steps."
+                    ),
+                ),
+                io.Combo.Input(
+                    "cache_device", options=list(liteca.DEVICES), default="gpu", optional=True,
+                    advanced=True,
+                    tooltip=(
+                        "`gpu` keeps the cached steps on the graphics card; `system memory` keeps "
+                        "them in RAM, leaving the card to the model on long or large video. A card "
+                        "with no room moves them to RAM by itself, with the same result."
+                    ),
+                ),
+                io.Combo.Input(
+                    "cache_precision", options=list(liteca.PRECISIONS), default="model",
+                    optional=True, advanced=True,
+                    tooltip=(
+                        "model = caches in the model's own number format, half the memory; "
+                        "float32 = caches in full precision, twice the memory."
                     ),
                 ),
                 io.Combo.Input(
@@ -158,7 +195,7 @@ class LiteCaFeatureCache(io.ComfyNode):
                     tooltip=(
                         "global = one set of weights for the whole sequence; per_stream = MiniMax "
                         "H3's video, text and sound each weighted and ranked on their own. Under "
-                        "model preset it is global."
+                        "quality, balanced and fast it is global."
                     ),
                 ),
                 io.Combo.Input(
@@ -202,41 +239,6 @@ class LiteCaFeatureCache(io.ComfyNode):
                     advanced=True,
                     tooltip="Weight of each newer full step in the ema forecast: 0.5; 1 is the last step alone.",
                 ),
-                io.Combo.Input(
-                    "cache_precision", options=list(liteca.PRECISIONS), default="model",
-                    optional=True, advanced=True,
-                    tooltip=(
-                        "model = caches in the model's own number format, half the memory; "
-                        "float32 = caches in full precision, twice the memory."
-                    ),
-                ),
-                io.Combo.Input(
-                    "cache_device", options=list(liteca.DEVICES), default="gpu", optional=True,
-                    advanced=True,
-                    tooltip=(
-                        "`gpu` keeps the cached steps on the graphics card; `system memory` keeps "
-                        "them in RAM, leaving the card to the model on long or large video. A card "
-                        "with no room moves them to RAM by itself, with the same result."
-                    ),
-                ),
-                io.Combo.Input(
-                    "schedule", options=list(liteca.SCHEDULES), default="fixed", optional=True,
-                    advanced=True,
-                    tooltip=(
-                        "What picks the full steps. `fixed` = the warm-up and interval; `cg-taylor`, "
-                        "`dicache`, `rcs`, `seacache` and, on FLUX.1, `teacache` watch the first "
-                        "block each step and refresh when it has drifted by the threshold."
-                    ),
-                ),
-                io.Float.Input(
-                    "threshold", default=0.0, min=0.0, max=10.0, step=0.01, optional=True,
-                    advanced=True,
-                    tooltip=(
-                        "Drift a host schedule allows before a full step. 0 = its own: cg-taylor "
-                        "0.03, dicache 0.4, rcs 0.1, teacache 0.6, seacache 0.4. Higher means "
-                        "fewer full steps."
-                    ),
-                ),
             ],
             outputs=[
                 io.Model.Output(
@@ -248,8 +250,8 @@ class LiteCaFeatureCache(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, model, settings=PRESET, gate_rank=1, warmup_steps=3, refresh_interval=6,
-                max_order=2, forecast="taylor", correction="ttc", anchor_steps="",
+    def execute(cls, model, settings=DEFAULT_SPEED, gate_rank=3, warmup_steps=8, refresh_interval=5,
+                max_order=1, forecast="taylor", correction="ttc", anchor_steps="",
                 rank_policy="fixed", rank_tolerance=0.02, rank_scope="global", basis_scope="shared",
                 stream_ranks="", ridge=0.1, bound_low=-5.0, bound_high=5.0, fit_min_gap=1,
                 ema_alpha=0.5, cache_precision="model", cache_device="gpu", schedule="fixed",
@@ -258,7 +260,7 @@ class LiteCaFeatureCache(io.ComfyNode):
 
         Args:
             model: The model.
-            settings: ``model preset`` or ``custom``.
+            settings: The speed: ``quality``, ``balanced``, ``fast`` or ``custom``.
             gate_rank: Feature caches kept beside the residual cache.
             warmup_steps: Leading steps sampled in full.
             refresh_interval: Steps between full steps after the warm-up.
@@ -285,7 +287,7 @@ class LiteCaFeatureCache(io.ComfyNode):
             The patched model.
         """
         chosen = liteca.Settings(
-            gate_rank=int(gate_rank), warmup_steps=int(warmup_steps),
+            speed=str(settings), gate_rank=int(gate_rank), warmup_steps=int(warmup_steps),
             refresh_interval=int(refresh_interval), max_order=int(max_order),
             forecast=str(forecast), correction=str(correction), rank_policy=str(rank_policy),
             rank_tolerance=float(rank_tolerance), rank_scope=str(rank_scope),
@@ -295,11 +297,12 @@ class LiteCaFeatureCache(io.ComfyNode):
             cache_precision=str(cache_precision), cache_device=str(cache_device),
             schedule=str(schedule), threshold=float(threshold),
         )
-        patched, binding, used = liteca.apply(
-            model, chosen, node_id=cls.hidden.unique_id, preset=str(settings) == PRESET)
+        patched, binding, used = liteca.apply(model, chosen, node_id=cls.hidden.unique_id)
+        plan = ("full steps planned from the step count" if used.speed in liteca.SPEEDS
+                else f"warm-up {used.warmup_steps}, every {used.refresh_interval} steps")
         logger.info(
-            "%s on %s: warm-up %d, every %d steps, %s order %d, rank %d, %s",
-            NODE_NAME, binding.name, used.warmup_steps, used.refresh_interval, used.forecast,
-            used.max_order, used.gate_rank, used.correction,
+            "%s on %s, %s: %s, %s order %d, rank %d, %s",
+            NODE_NAME, binding.name, used.speed, plan, used.forecast, used.max_order, used.gate_rank,
+            used.correction,
         )
         return io.NodeOutput(patched)

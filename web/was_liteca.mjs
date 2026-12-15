@@ -8,6 +8,7 @@
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
 import { registerExtension } from "./interface/loader.mjs";
+import { setWidgetHidden } from "./interface/visibility.mjs";
 
 const EXT_NAME = "WASNodeSuite.LiteCaUI";
 const NODE_ID = "WASLiteCa";
@@ -25,6 +26,51 @@ const EMPTY_LABEL = "sample with the model to see which steps ran in full";
 
 const UI_WIDGET_NAME = "was_liteca_ui";
 const UI_WIDGET_TYPE = "was_liteca";
+
+// The widget choosing between the model's preset and the values below it.
+const SETTINGS_WIDGET = "settings";
+const CUSTOM = "custom";
+
+// The values a model preset replaces, drawn only under custom.
+const CUSTOM_WIDGETS = ["gate_rank", "warmup_steps", "refresh_interval", "max_order", "forecast", "correction"];
+
+/**
+ * Draw the custom values only while settings is custom, and refit the node's height.
+ *
+ * @param {object} node - A LiteCa Feature Cache node.
+ * @returns {void}
+ */
+function presentSettings(node) {
+  const widgets = node.widgets || [];
+  const custom = widgets.find(widget => widget.name === SETTINGS_WIDGET)?.value === CUSTOM;
+  let moved = false;
+  for (const name of CUSTOM_WIDGETS) {
+    moved = setWidgetHidden(widgets.find(widget => widget.name === name), !custom) || moved;
+  }
+  if (!moved) return;
+  const fitted = node.computeSize?.();
+  if (fitted) node.setSize?.([Math.max(node.size?.[0] ?? 0, fitted[0]), fitted[1]]);
+  node.setDirtyCanvas?.(true, true);
+}
+
+/**
+ * Present the custom values now, and again whenever settings changes.
+ *
+ * @param {object} node - A LiteCa Feature Cache node.
+ * @returns {void}
+ */
+function watchSettings(node) {
+  const widget = (node.widgets || []).find(entry => entry.name === SETTINGS_WIDGET);
+  if (widget) {
+    const previous = widget.callback;
+    widget.callback = function callback(...args) {
+      const answer = previous?.apply(this, args);
+      presentSettings(node);
+      return answer;
+    };
+  }
+  presentSettings(node);
+}
 
 registerExtension({
   name: EXT_NAME,
@@ -50,6 +96,7 @@ registerExtension({
           failure: "Failed to read the LiteCa report:",
         });
         appendInterfaceWidget(this, panel, { name: UI_WIDGET_NAME, type: UI_WIDGET_TYPE });
+        watchSettings(this);
 
         const originalOnRemoved = this.onRemoved;
         this.onRemoved = function (...args) {
@@ -63,6 +110,17 @@ registerExtension({
         };
       } catch (error) {
         console.error(`[${EXT_NAME}] Failed to build the LiteCa panel:`, error);
+      }
+      return result;
+    };
+
+    const originalOnConfigure = proto.onConfigure;
+    proto.onConfigure = function (...args) {
+      const result = originalOnConfigure?.apply(this, args);
+      try {
+        presentSettings(this);
+      } catch (error) {
+        console.error(`[${EXT_NAME}] Failed to fold the LiteCa custom values:`, error);
       }
       return result;
     };

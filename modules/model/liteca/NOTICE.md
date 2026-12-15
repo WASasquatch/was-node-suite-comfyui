@@ -17,7 +17,7 @@ Yu-Lun Liu.
 | `forecast.py` | `src/liteca/forecasters/`, `src/liteca/core/forecast.py` | The Taylor, Hermite, average and reuse series, kept as scalar weights over the cached steps |
 | `basis.py` | `src/liteca/core/precision.py`, `src/liteca/core/basis.py` | The pooled temporal gate factorisation, with the generic basis's test for a direction without energy |
 | `correction.py` | `src/liteca/core/solver.py`, `src/liteca/core/calibration.py`, `src/liteca/core/rank_policy.py`, `src/liteca/bindings/readout.py` | The box ridge solve, nested prefix fits, rank selection and the norm tangent, as plain functions |
-| `schedule.py` | `src/liteca/schedules/fixed.py`, `src/liteca/schedules/manual.py` | The fixed and listed schedules, as sets of step indices |
+| `schedule.py` | `src/liteca/schedules/fixed.py`, `src/liteca/schedules/manual.py` | The fixed and listed schedules, as sets of step indices; the fixed schedule always samples the last step in full. The speeds, planned from a run's step count, are the pack's own |
 | `hosts.py` | `src/liteca/schedules/cgtaylor.py`, `dicache.py`, `rcs.py`, `teacache.py`, `seacache.py` | The five host schedules as classes over one watched tensor; SeaCache's filter also runs per frame of a clip |
 
 ## Written for this pack

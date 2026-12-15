@@ -122,7 +122,7 @@
       "file": "liteca-feature-cache.json",
       "section": "Image generation and sampling",
       "title": "LiteCa Feature Cache",
-      "description": "One Qwen-Image prompt sampled twice on the same seed: 50 steps in full, and LiteCa Feature Cache taking 38 of them from its caches, with the two pictures compared."
+      "description": "One Qwen-Image prompt sampled twice on the same seed: 50 steps in full, and LiteCa Feature Cache at balanced taking 31 of them from its caches, with the two pictures compared."
     },
     {
       "file": "fast-samplers-and-savers.json",

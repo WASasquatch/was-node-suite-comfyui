@@ -1,12 +1,25 @@
-"""Which steps of a LiteCa run sample in full: a warm-up with a fixed refresh interval, or a list."""
+"""Which steps of a LiteCa run sample in full: a speed planned from the step count, a warm-up with a
+fixed refresh interval, or a list."""
 
 from __future__ import annotations
 
-__all__ = ["fixed", "parse_steps"]
+__all__ = ["SPEEDS", "fixed", "planned", "parse_steps"]
+
+#: Speed -> (fewest cached steps in a row, run steps per further cached step in a row).
+RUNS = {"quality": (1, 25), "balanced": (2, 16), "fast": (3, 10)}
+
+#: Speed -> (run steps, most cached steps in a row) for runs shorter than that many steps.
+SHORT_RUNS = {"quality": (), "balanced": ((20, 1),), "fast": ((20, 1),)}
+
+#: The speeds that plan their own full steps.
+SPEEDS = tuple(RUNS)
+
+#: Share of a run's leading steps that sample in full under a speed.
+WARMUP_SHARE = 0.15
 
 
 def fixed(total: int, warmup_steps: int, refresh_interval: int) -> set[int]:
-    """Full steps of a run with a warm-up and a fixed refresh interval.
+    """Full steps of a run with a warm-up, a fixed refresh interval and a full last step.
 
     Args:
         total: Steps in the run.
@@ -18,7 +31,30 @@ def fixed(total: int, warmup_steps: int, refresh_interval: int) -> set[int]:
     """
     warmup = max(1, int(warmup_steps))
     interval = max(1, int(refresh_interval))
-    return {step for step in range(total) if step < warmup or (step - warmup + 1) % interval == 0}
+    return {step for step in range(total) if step < warmup or step == total - 1 or (step - warmup + 1) % interval == 0}
+
+
+def planned(total: int, speed: str, max_order: int) -> tuple[set[int], int, int]:
+    """Full steps a speed plans for a run of ``total`` steps.
+
+    Args:
+        total: Steps in the run.
+        speed: One of :data:`SPEEDS`.
+        max_order: Highest derivative the forecast uses; the warm-up holds one more full step.
+
+    Returns:
+        ``(steps, warmup, interval)``: the full step indices counting from 0, the warm-up and the
+        refresh interval they follow.
+    """
+    shortest, per = RUNS[speed]
+    cached = max(shortest, int(total) // per)
+    for below, most in SHORT_RUNS[speed]:
+        if int(total) < below:
+            cached = min(cached, most)
+            break
+    interval = cached + 1
+    warmup = max(int(max_order) + 1, round(int(total) * WARMUP_SHARE))
+    return fixed(total, warmup, interval), warmup, interval
 
 
 def parse_steps(text: str, total: int) -> set[int]:

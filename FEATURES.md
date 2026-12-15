@@ -1527,6 +1527,12 @@ the rest from them, between `start_percent` and `end_percent` of the model's noi
 FLUX.1, Fibo 2, Qwen-Image, Wan and MiniMax H3 forecast their last block; other models forecast
 their output. Forecast steps soften fine detail.
 
+**LiteCa Feature Cache** runs some steps through the whole transformer and rebuilds the rest from
+caches of those steps, re-weighted at every full step. `speed` plans the full steps from the run's
+own step count: `quality`, `balanced` or `fast`, with the first steps and the last one always full.
+`custom` sets the warm-up, the interval and the forecast by hand. It works on MiniMax H3,
+Qwen-Image, FLUX.1, FLUX.2, HunyuanVideo and Wan with any sampler.
+
 **Adaptive Detail** tells the model a slightly lower noise level on the steps where detail forms,
 and the picture comes out with more fine texture in the composition its plain steps make. `detail`
 sets how much, and the push stops at `end_percent`, leaving the last steps to clean it up. `extra`
@@ -1539,8 +1545,9 @@ refined.
 
 For faster sampling, and for more fine detail from the same steps without moving the picture.
 
-[`NODES.md`](NODES.md) under **WAS Suite/Sampling**. Graph:
-[`spectrum-and-adaptive-detail.json`](docs/workflows/spectrum-and-adaptive-detail.json).
+[`NODES.md`](NODES.md) under **WAS Suite/Sampling**. Graphs:
+[`spectrum-and-adaptive-detail.json`](docs/workflows/spectrum-and-adaptive-detail.json),
+[`liteca-feature-cache.json`](docs/workflows/liteca-feature-cache.json).
 
 ---
 

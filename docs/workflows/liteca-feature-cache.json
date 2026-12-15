@@ -1067,14 +1067,18 @@
         }
       ],
       "widgets_values": [
-        "model preset",
-        1,
+        "balanced",
         3,
-        6,
-        2,
+        8,
+        5,
+        1,
         "taylor",
         "ttc",
         "",
+        "fixed",
+        0.0,
+        "gpu",
+        "model",
         "fixed",
         0.02,
         "global",
@@ -1084,19 +1088,21 @@
         -5,
         5,
         1,
-        0.5,
-        "model",
-        "gpu"
+        0.5
       ],
       "widgets_values_named": {
-        "settings": "model preset",
-        "gate_rank": 1,
-        "warmup_steps": 3,
-        "refresh_interval": 6,
-        "max_order": 2,
+        "settings": "balanced",
+        "gate_rank": 3,
+        "warmup_steps": 8,
+        "refresh_interval": 5,
+        "max_order": 1,
         "forecast": "taylor",
         "correction": "ttc",
         "anchor_steps": "",
+        "schedule": "fixed",
+        "threshold": 0.0,
+        "cache_device": "gpu",
+        "cache_precision": "model",
         "rank_policy": "fixed",
         "rank_tolerance": 0.02,
         "rank_scope": "global",
@@ -1106,9 +1112,7 @@
         "bound_low": -5,
         "bound_high": 5,
         "fit_min_gap": 1,
-        "ema_alpha": 0.5,
-        "cache_precision": "model",
-        "cache_device": "gpu"
+        "ema_alpha": 0.5
       }
     },
     {
