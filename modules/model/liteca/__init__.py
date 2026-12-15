@@ -7,10 +7,10 @@ from .correction import RANK_POLICIES
 from .forecast import METHODS
 from .schedule import SPEEDS
 from .run import (
-    BASIS_SCOPES, CORRECTIONS, DEVICES, KEY, PRECISIONS, SCHEDULES, SCOPES, Settings, apply, validate,
+    BASIS_SCOPES, CAPTURES, CORRECTIONS, DEVICES, KEY, PRECISIONS, SCHEDULES, SCOPES, Settings, apply, validate,
 )
 
 __all__ = [
-    "BASIS_SCOPES", "BINDINGS", "CORRECTIONS", "DEVICES", "KEY", "METHODS", "PRECISIONS",
+    "BASIS_SCOPES", "BINDINGS", "CAPTURES", "CORRECTIONS", "DEVICES", "KEY", "METHODS", "PRECISIONS",
     "RANK_POLICIES", "SCHEDULES", "SCOPES", "SPEEDS", "Settings", "apply", "supported", "validate",
 ]

@@ -158,9 +158,9 @@ class LiteCaFeatureCache(io.ComfyNode):
                     "cache_device", options=list(liteca.DEVICES), default="system memory",
                     optional=True, advanced=True,
                     tooltip=(
-                        "`system memory` = cached steps wait in RAM and reach the card a block at a "
-                        "time, leaving it to the model's weights; `gpu` = they stay on the card, "
-                        "for cards with room to spare."
+                        "`system memory` = cached steps wait in RAM and reach the card a chunk at a "
+                        "time; `pinned memory` = the same in page-locked RAM, read back faster, within "
+                        "ComfyUI's pinned budget; `gpu` = they stay on the card, for cards with room."
                     ),
                 ),
                 io.Combo.Input(
@@ -239,6 +239,15 @@ class LiteCaFeatureCache(io.ComfyNode):
                     advanced=True,
                     tooltip="Weight of each newer full step in the ema forecast: 0.5; 1 is the last step alone.",
                 ),
+                io.Combo.Input(
+                    "capture_device", options=list(liteca.CAPTURES), default="gpu", optional=True,
+                    advanced=True,
+                    tooltip=(
+                        "Where a full step adds up its feature caches. `gpu` = on the card, fastest; "
+                        "`system memory` = in RAM while the card runs on, for cards with no room for "
+                        "them. Needs cache_device system memory or pinned memory."
+                    ),
+                ),
             ],
             outputs=[
                 io.Model.Output(
@@ -255,7 +264,7 @@ class LiteCaFeatureCache(io.ComfyNode):
                 rank_policy="fixed", rank_tolerance=0.02, rank_scope="global", basis_scope="shared",
                 stream_ranks="", ridge=0.1, bound_low=-5.0, bound_high=5.0, fit_min_gap=1,
                 ema_alpha=0.5, cache_precision="model", cache_device="system memory", schedule="fixed",
-                threshold=0.0) -> io.NodeOutput:
+                threshold=0.0, capture_device="gpu") -> io.NodeOutput:
         """Patch the model to take steps from LiteCa's caches.
 
         Args:
@@ -282,6 +291,7 @@ class LiteCaFeatureCache(io.ComfyNode):
             cache_device: ``gpu`` or ``system memory``.
             schedule: ``fixed`` or a host schedule.
             threshold: The host schedule's threshold; 0 takes its own.
+            capture_device: ``gpu`` or ``system memory``.
 
         Returns:
             The patched model.
@@ -295,7 +305,7 @@ class LiteCaFeatureCache(io.ComfyNode):
             anchor_steps=str(anchor_steps or ""), ridge=float(ridge), bound_low=float(bound_low),
             bound_high=float(bound_high), fit_min_gap=int(fit_min_gap), ema_alpha=float(ema_alpha),
             cache_precision=str(cache_precision), cache_device=str(cache_device),
-            schedule=str(schedule), threshold=float(threshold),
+            schedule=str(schedule), threshold=float(threshold), capture_device=str(capture_device),
         )
         patched, binding, used = liteca.apply(model, chosen, node_id=cls.hidden.unique_id)
         plan = ("full steps planned from the step count" if used.speed in liteca.SPEEDS

@@ -16075,7 +16075,7 @@ Make sampling faster by running some steps through the whole transformer and reb
 | `anchor_steps` | `STRING` | No |  |  | Full steps as a list counting from 0, such as 0, 1, 4, 8, 11 for 12 steps. Empty follows speed. Replaces the speed's plan or the warm-up and interval. |
 | `schedule` | `COMBO` | No | fixed | `fixed`, `cg-taylor`, `dicache`, `rcs`, `teacache`, `seacache` | What picks the full steps. `fixed` = speed; `cg-taylor`, `dicache`, `rcs`, `seacache` and, on FLUX.1, `teacache` watch the first block each step and refresh when it has drifted by the threshold. |
 | `threshold` | `FLOAT` | No | 0.0 |  | Drift a host schedule allows before a full step. 0 = its own: cg-taylor 0.03, dicache 0.4, rcs 0.1, teacache 0.6, seacache 0.4. Higher means fewer full steps. |
-| `cache_device` | `COMBO` | No | system memory | `system memory`, `gpu` | `system memory` = cached steps wait in RAM and reach the card a block at a time, leaving it to the model's weights; `gpu` = they stay on the card, for cards with room to spare. |
+| `cache_device` | `COMBO` | No | system memory | `system memory`, `gpu`, `pinned memory` | `system memory` = cached steps wait in RAM and reach the card a chunk at a time; `pinned memory` = the same in page-locked RAM, read back faster, within ComfyUI's pinned budget; `gpu` = they stay on the card, for cards with room. |
 | `cache_precision` | `COMBO` | No | model | `model`, `float32`, `int8` | model = caches in the model's own number format; float32 = twice that memory; int8 = half of it, read back with one scale per token. |
 | `rank_policy` | `COMBO` | No | fixed | `fixed`, `auto lowering`, `auto free` | `fixed` always uses every feature cache; `auto lowering` drops caches that stop helping and never brings one back; `auto free` drops and brings back. Both automatic policies need `ttc`. |
 | `rank_tolerance` | `FLOAT` | No | 0.02 |  | How much worse than the best choice an automatic rank may be to keep fewer caches: 0.02 for 2% of the uncorrected error, 0 always takes the best. |
@@ -16087,6 +16087,7 @@ Make sampling faster by running some steps through the whole transformer and reb
 | `bound_high` | `FLOAT` | No | 5.0 |  | Highest correction weight: 5; 1 never strengthens a cache past its own size. |
 | `fit_min_gap` | `INT` | No | 1 |  | Fewest steps since the last full step for a correction fit: 1 fits at every full step, 2 skips the warm-up's back to back steps. |
 | `ema_alpha` | `FLOAT` | No | 0.5 |  | Weight of each newer full step in the ema forecast: 0.5; 1 is the last step alone. |
+| `capture_device` | `COMBO` | No | gpu | `gpu`, `system memory` | Where a full step adds up its feature caches. `gpu` = on the card, fastest; `system memory` = in RAM while the card runs on, for cards with no room for them. Needs cache_device system memory or pinned memory. |
 
 **Outputs**
 

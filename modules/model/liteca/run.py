@@ -10,6 +10,8 @@ import contextlib
 import copy
 import dataclasses
 import math
+import queue
+import threading
 import time
 from dataclasses import dataclass, field
 
@@ -43,7 +45,13 @@ SCHEDULES = ("fixed", *hosts.NAMES)
 ROWS = 16384
 
 #: Where the cached steps are kept: on the model's device, or in system memory.
-DEVICES = ("system memory", "gpu")
+DEVICES = ("system memory", "gpu", "pinned memory")
+
+#: Where a full step adds up its feature caches: on the GPU, or in RAM beside it.
+CAPTURES = ("gpu", "system memory")
+
+#: Pinned buffers a RAM capture streams block outputs through.
+STAGING_BUFFERS = 3
 
 #: VRAM kept free beside a full step's caches for the blocks' own temporaries, in bytes.
 ROOM_MARGIN = 512 * 2 ** 20
@@ -90,6 +98,7 @@ class Settings:
         ema_alpha: Weight of each newer full step in the ``ema`` forecaster.
         cache_precision: One of :data:`PRECISIONS`.
         cache_device: One of :data:`DEVICES`.
+        capture_device: One of :data:`CAPTURES`.
         schedule: One of :data:`SCHEDULES`.
         threshold: A host schedule's threshold; 0 takes the schedule's own.
     """
@@ -116,6 +125,7 @@ class Settings:
     cache_device: str = "system memory"
     schedule: str = "fixed"
     threshold: float = 0.0
+    capture_device: str = "gpu"
 
 
 def validate(settings: Settings) -> None:
@@ -144,6 +154,11 @@ def validate(settings: Settings) -> None:
         )
     if settings.rank_scope == "global" and (settings.stream_ranks or settings.basis_scope != "shared"):
         raise ValueError("stream_ranks and a per_stream basis_scope need rank_scope set to per_stream.")
+    if settings.capture_device not in CAPTURES:
+        raise ValueError(f"capture_device `{settings.capture_device}` is not one of {', '.join(CAPTURES)}.")
+    if settings.capture_device != "gpu" and settings.cache_device == "gpu":
+        raise ValueError("capture_device system memory keeps the caches in RAM: set cache_device to system memory "
+                         "or pinned memory.")
     if settings.anchor_steps.strip():
         schedule.parse_steps(settings.anchor_steps, 1 << 30)
 
@@ -255,6 +270,77 @@ class _Packed:
         return _Packed(self.values.cpu(), self.scales.cpu())
 
 
+class _RamCapture:
+    """A full step's feature caches added up in RAM by a worker thread, fed through pinned staging buffers."""
+
+    def __init__(self, banks: torch.Tensor):
+        import comfy.model_management
+
+        self.banks = banks
+        rank, batch, _tokens, channels = banks.shape
+        self.pool = queue.Queue()
+        self.pinned = []
+        for _ in range(STAGING_BUFFERS):
+            buffer = torch.empty((batch, ROWS, channels), dtype=banks.dtype)
+            if comfy.model_management.pin_memory(buffer):
+                self.pinned.append(buffer)
+            self.pool.put(buffer)
+        self.work = queue.Queue()
+        self.error = None
+        self.thread = threading.Thread(target=self._run, name="liteca-capture", daemon=True)
+        self.thread.start()
+
+    def add(self, part: torch.Tensor, low: int, scale: torch.Tensor) -> None:
+        """Queue ``part`` (on the GPU), times ``scale`` per rank, into tokens ``low`` onward."""
+        if self.error is not None:
+            raise self.error
+        scale = scale.to("cpu", self.banks.dtype)
+        for offset in range(0, part.shape[1], ROWS):
+            rows = min(ROWS, part.shape[1] - offset)
+            buffer = self.pool.get()
+            buffer[:, :rows].copy_(part[:, offset:offset + rows], non_blocking=True)
+            ready = torch.cuda.Event() if part.is_cuda else None
+            if ready is not None:
+                ready.record()
+            share = scale[:, :, offset:offset + rows] if scale.shape[2] > 1 else scale
+            self.work.put((buffer, rows, low + offset, share, ready))
+
+    def _run(self) -> None:
+        with torch.inference_mode():
+            self._drain()
+
+    def _drain(self) -> None:
+        while True:
+            item = self.work.get()
+            if item is None:
+                return
+            buffer, rows, low, share, ready = item
+            try:
+                if self.error is None:
+                    if ready is not None:
+                        ready.synchronize()
+                    self.banks[:, :, low:low + rows].addcmul_(buffer[:, :rows].unsqueeze(0), share)
+            except Exception as error:
+                self.error = error
+            finally:
+                self.pool.put(buffer)
+
+    def close(self) -> torch.Tensor:
+        """Wait for every queued block, return the pinned buffers and hand back the caches."""
+        if self.thread is not None:
+            self.work.put(None)
+            self.thread.join()
+            self.thread = None
+            import comfy.model_management
+
+            for buffer in self.pinned:
+                comfy.model_management.unpin_memory(buffer)
+            self.pinned = []
+        if self.error is not None:
+            raise RuntimeError(f"LiteCa: adding a block's features up in RAM failed: {self.error}") from self.error
+        return self.banks
+
+
 def _nbytes(tensor) -> int:
     return tensor.nbytes if isinstance(tensor, _Packed) else tensor.numel() * tensor.element_size()
 
@@ -267,9 +353,34 @@ class _Node:
     residual: torch.Tensor
     banks: torch.Tensor | None
     alphas: dict
+    pins: list = field(default_factory=list)
 
     def size(self) -> int:
         return sum(_nbytes(t) for t in (self.residual, self.banks) if t is not None)
+
+    def pin(self) -> None:
+        """Register the caches' RAM as pinned through ComfyUI, within its pinned-memory budget."""
+        import comfy.model_management
+
+        parts = []
+        for held in (self.residual, self.banks):
+            if isinstance(held, _Packed):
+                parts += [held.values, held.scales]
+            elif held is not None:
+                parts.append(held)
+        for part in parts:
+            if part.device.type == "cpu" and comfy.model_management.pin_memory(part):
+                self.pins.append(part)
+
+    def release(self) -> None:
+        """Return the caches' pinned RAM to ComfyUI's budget."""
+        if not self.pins:
+            return
+        import comfy.model_management
+
+        for part in self.pins:
+            comfy.model_management.unpin_memory(part)
+        self.pins.clear()
 
     def store(self, host: bool, packed: bool) -> None:
         """Move the caches to system memory, pack them to int8, or both."""
@@ -295,6 +406,7 @@ class _Unit:
     layout: object = None
     streams: list = field(default_factory=list)
     weights: list = field(default_factory=list)
+    cpu_weights: dict = field(default_factory=dict)
     first: torch.Tensor | None = None
     first_step: int = -1
     rank: int = 0
@@ -305,6 +417,9 @@ class _Unit:
     def clear(self) -> None:
         """Forget the layout and every cached step."""
         self.layout = None
+        self.cpu_weights = {}
+        for node in self.nodes:
+            node.release()
         self.nodes.clear()
 
 
@@ -339,6 +454,7 @@ class _Call:
     raw: dict = field(default_factory=dict)
     residual: torch.Tensor | None = None
     banks: torch.Tensor | None = None
+    ram: object = None
     start: torch.Tensor | None = None
     check: torch.Tensor | None = None
     check_class: torch.Tensor | None = None
@@ -373,7 +489,16 @@ class _Holder:
     def clone(self) -> "_Holder":
         return _Holder(copy.copy(self.settings), self.binding, self.slot, self.taps, self.node_id)
 
+    def release(self) -> None:
+        """Return every pinned buffer the run holds."""
+        for unit in getattr(self, "units", {}).values():
+            unit.clear()
+        for capture in getattr(self, "ram_captures", []):
+            capture.close()
+
     def reset(self) -> None:
+        self.release()
+        self.ram_captures: list = []
         self.sigmas: list[float] = []
         self.total = 0
         self.anchors: set[int] = set()
@@ -451,6 +576,7 @@ class _Holder:
             logger.warning("LiteCa: %s. Every step of this run samples in full.", cause)
         self.off = cause
         self.pending = []
+        self.release()
         self.units = {}
         self.bases = {}
 
@@ -530,6 +656,7 @@ class _Holder:
         spans = dict(layout.streams)
         unit.layout = layout
         unit.weights = basis["weights"]
+        unit.cpu_weights = {}
         unit.first = basis["first"]
         unit.first_step = basis["step"]
         unit.rank = basis["top"]
@@ -545,27 +672,41 @@ class _Holder:
     # ----------------------------------------------------------------- a full step
 
     @staticmethod
-    def _open(call: _Call, region: torch.Tensor, dtype, host: bool) -> None:
-        """Allocate a full step's feature caches on the model's device, and its residual there or in RAM."""
+    def _open(call: _Call, region: torch.Tensor, dtype, host: bool, ram: bool = False) -> None:
+        """Allocate a full step's feature caches on the model's device or in RAM, and its residual."""
         call.residual = region.to(torch.device("cpu") if host else region.device, dtype).neg()
         if call.unit.rank:
-            call.banks = torch.zeros((call.unit.rank, *region.shape), dtype=dtype, device=region.device)
+            call.banks = torch.zeros((call.unit.rank, *region.shape), dtype=dtype,
+                                     device=torch.device("cpu") if ram else region.device)
+
+    def _close_ram(self, call: _Call) -> None:
+        """Finish a RAM capture: wait for its queued blocks and hand its caches back to the step."""
+        if call.ram is None:
+            return
+        capture, call.ram = call.ram, None
+        if capture in self.ram_captures:
+            self.ram_captures.remove(capture)
+        call.banks = capture.close()
 
     def make_room(self, needed: int, device) -> None:
-        """Stream the sampled model's dynamic-VRAM weights out until ``needed`` bytes and a margin are free."""
-        patcher = self.patcher
-        if patcher is None or device is None or getattr(device, "type", "cpu") == "cpu":
+        """Free VRAM for ``needed`` bytes and a margin: idle models first, then the sampled model's streamed weights."""
+        if device is None or getattr(device, "type", "cpu") == "cpu":
             return
         try:
-            import comfy.model_management
+            import comfy.model_management as management
 
-            if not patcher.is_dynamic():
+            want = needed + ROOM_MARGIN
+            if management.get_free_memory(device) >= want:
                 return
-            short = needed + ROOM_MARGIN - comfy.model_management.get_free_memory(device)
-            if short > 0:
-                freed = patcher.partially_unload(patcher.offload_device, short)
-                logger.debug("LiteCa: streamed %.2f GiB of weights out for %.2f GiB of caches",
-                             freed / 2 ** 30, needed / 2 ** 30)
+            patcher = self.patcher
+            sampled = [loaded for loaded in management.current_loaded_models
+                       if patcher is not None and (loaded.model is patcher or patcher.is_clone(loaded.model))]
+            management.free_memory(want, device, keep_loaded=sampled)
+            short = want - management.get_free_memory(device)
+            if short > 0 and patcher is not None and patcher.is_dynamic():
+                patcher.partially_unload(patcher.offload_device, short)
+            logger.debug("LiteCa: %.2f GiB free for %.2f GiB of caches",
+                         management.get_free_memory(device) / 2 ** 30, needed / 2 ** 30)
         except Exception as error:
             logger.debug("LiteCa: ComfyUI freed no VRAM for the caches (%s)", error)
 
@@ -598,21 +739,27 @@ class _Holder:
         if unit.layout is None:
             self._setup(unit, args, call, region)
         dtype = torch.float32 if self.settings.cache_precision == "float32" else region.dtype
-        needed = (unit.rank + int(not self.host)) * region.numel() * torch.empty((), dtype=dtype).element_size()
-        self.make_room(needed, region.device)
+        ram = self.settings.capture_device == "system memory"
+        copies = 0 if ram else unit.rank + int(not self.host)
+        needed = copies * region.numel() * torch.empty((), dtype=dtype).element_size()
+        if needed:
+            self.make_room(needed, region.device)
         with _outside_graph():
             try:
-                self._open(call, region, dtype, self.host)
+                self._open(call, region, dtype, self.host, ram)
             except torch.OutOfMemoryError:
                 call.residual = call.banks = None
                 if not self.host:
                     self._to_host(needed)
                 self.make_room(needed, region.device)
                 try:
-                    self._open(call, region, dtype, self.host)
+                    self._open(call, region, dtype, self.host, ram)
                 except torch.OutOfMemoryError:
                     call.residual = call.banks = None
                     raise RuntimeError(self._no_room(needed)) from None
+            if ram and call.banks is not None:
+                call.ram = _RamCapture(call.banks)
+                self.ram_captures.append(call.ram)
             on_grid = abs(call.position - call.step) < 1e-9 and call.step == unit.first_step
             if self.check is None and on_grid and unit.rank:
                 tokens = unit.layout.tokens
@@ -640,6 +787,8 @@ class _Holder:
         call.cursors[tap] = stop
         if call.banks is not None and self.taps[tap].gated:
             weight = unit.weights[tap]
+            if call.ram is not None:
+                weight = unit.cpu_weights.setdefault(tap, weight.cpu())
             for a, b, owner in unit.layout.ranges:
                 low, high = max(a, start), min(b, stop)
                 if low >= high:
@@ -653,7 +802,10 @@ class _Holder:
                     scale = weight[:, owner[low - a:high - a].to(weight.device)].unsqueeze(1)
                 else:
                     scale = weight[:, owner][:, None, None, :]
-                call.banks[:, :, low:high].addcmul_(part.unsqueeze(0), scale)
+                if call.ram is not None:
+                    call.ram.add(part, low, scale)
+                else:
+                    call.banks[:, :, low:high].addcmul_(part.unsqueeze(0), scale)
         if call.check is not None:
             inside = (call.check >= start) & (call.check < stop)
             if bool(inside.any()):
@@ -675,6 +827,7 @@ class _Holder:
         """Close a full step: fit statistics from the cached steps, then the step's own caches."""
         if call.residual is None:
             return
+        self._close_ram(call)
         settings = self.settings
         unit = call.unit
         region = self.binding.region(out, call.prefix)
@@ -761,12 +914,18 @@ class _Holder:
         for proposal in pending:
             nodes = proposal.unit.nodes
             if nodes and abs(nodes[-1].position - proposal.node.position) < 1e-9:
+                if nodes[-1] is not proposal.node:
+                    nodes[-1].release()
                 nodes[-1] = proposal.node
             else:
                 nodes.append(proposal.node)
+            for dropped in nodes[:-keep]:
+                dropped.release()
             del nodes[:-keep]
             if self.host or settings.cache_precision == "int8":
                 proposal.node.store(self.host, settings.cache_precision == "int8")
+            if settings.cache_device == "pinned memory":
+                proposal.node.pin()
         self.peak = max(self.peak, sum(node.size() for unit in self.units.values() for node in unit.nodes))
 
     # ------------------------------------------------------------- host schedules
@@ -793,6 +952,7 @@ class _Holder:
             return
         if call.residual is not None:
             # Blocks already ran this step: the forecast starts from the stack's own input.
+            self._close_ram(call)
             call.start = call.residual.neg_()
             call.residual = call.banks = call.check = call.check_sum = None
         call.mode = "skip"
@@ -1171,6 +1331,13 @@ def _nudge(node_id) -> None:
         logger.debug("the LiteCa panel was not told of the step (%s)", error)
 
 
+def _where(settings: Settings, report: dict) -> str:
+    """Where the cached steps are kept, and where a full step adds them up when that is RAM too."""
+    held = "on the GPU" if not report["host"] else (
+        "in pinned memory" if settings.cache_device == "pinned memory" else "in system memory")
+    return held + (", added up in RAM" if settings.capture_device == "system memory" else "")
+
+
 def _plan(holder: _Holder) -> str:
     """The run's planned full steps and the passes they save, or what picks them."""
     if holder.settings.schedule != "fixed":
@@ -1206,7 +1373,7 @@ def _publish(holder: _Holder, live: bool = False) -> None:
                          else "anchor_steps" if settings.anchor_steps.strip()
                          else f"{settings.speed}, warm-up {settings.warmup_steps}, every "
                               f"{settings.refresh_interval} steps"),
-            "cache": (f"{report['peak'] / 2 ** 30:.2f} GiB {'in system memory' if report['host'] else 'on the GPU'}, "
+            "cache": (f"{report['peak'] / 2 ** 30:.2f} GiB {_where(settings, report)}, "
                       f"rank {settings.gate_rank}, {settings.forecast} order {settings.max_order}"),
             "sampled in": f"{report['seconds']:.1f} s",
         }
@@ -1244,7 +1411,7 @@ def _publish_live(holder: _Holder, report: dict, settings: Settings) -> None:
             "steps": report["pattern"][:done] or "-",
             "plan": _plan(holder),
             "model": holder.binding.name,
-            "cache": (f"{report['peak'] / 2 ** 30:.2f} GiB {'in system memory' if report['host'] else 'on the GPU'}, "
+            "cache": (f"{report['peak'] / 2 ** 30:.2f} GiB {_where(settings, report)}, "
                       f"rank {settings.gate_rank}, {settings.forecast} order {settings.max_order}"),
         }
         for name, stream in report["streams"].items():
