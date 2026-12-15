@@ -5,6 +5,8 @@
  * time taken through `run_result`.
  */
 
+import { api } from "../../scripts/api.js";
+import { executionId } from "./interface/preview.mjs";
 import { createReportPanel } from "./interface/report_panel.mjs";
 import { appendInterfaceWidget } from "./interface/widget.mjs";
 import { registerExtension } from "./interface/loader.mjs";
@@ -26,6 +28,9 @@ const EMPTY_LABEL = "sample with the model to see which steps ran in full";
 
 const UI_WIDGET_NAME = "was_liteca_ui";
 const UI_WIDGET_TYPE = "was_liteca";
+
+// The socket event the sampler sends when the run moves on a step.
+const LIVE_EVENT = "was.liteca.live";
 
 // The widget choosing between the model's preset and the values below it.
 const SETTINGS_WIDGET = "settings";
@@ -98,10 +103,17 @@ registerExtension({
         appendInterfaceWidget(this, panel, { name: UI_WIDGET_NAME, type: UI_WIDGET_TYPE });
         watchSettings(this);
 
+        // The run so far is read again each time the sampler moves on a step.
+        const onLive = (event) => {
+          if (String(event?.detail?.node_id ?? "") === executionId(this)) panel.refresh();
+        };
+        api.addEventListener(LIVE_EVENT, onLive);
+
         const originalOnRemoved = this.onRemoved;
         this.onRemoved = function (...args) {
           const removed = originalOnRemoved?.apply(this, args);
           try {
+            api.removeEventListener(LIVE_EVENT, onLive);
             panel.dispose();
           } catch (error) {
             console.error(`[${EXT_NAME}] Failed to release the LiteCa panel:`, error);
