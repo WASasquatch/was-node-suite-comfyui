@@ -155,20 +155,20 @@ class LiteCaFeatureCache(io.ComfyNode):
                     ),
                 ),
                 io.Combo.Input(
-                    "cache_device", options=list(liteca.DEVICES), default="gpu", optional=True,
-                    advanced=True,
+                    "cache_device", options=list(liteca.DEVICES), default="system memory",
+                    optional=True, advanced=True,
                     tooltip=(
-                        "`gpu` keeps the cached steps on the graphics card; `system memory` keeps "
-                        "them in RAM, leaving the card to the model on long or large video. A card "
-                        "with no room moves them to RAM by itself, with the same result."
+                        "`system memory` = cached steps wait in RAM and reach the card a block at a "
+                        "time, leaving it to the model's weights; `gpu` = they stay on the card, "
+                        "for cards with room to spare."
                     ),
                 ),
                 io.Combo.Input(
                     "cache_precision", options=list(liteca.PRECISIONS), default="model",
                     optional=True, advanced=True,
                     tooltip=(
-                        "model = caches in the model's own number format, half the memory; "
-                        "float32 = caches in full precision, twice the memory."
+                        "model = caches in the model's own number format; float32 = twice that "
+                        "memory; int8 = half of it, read back with one scale per token."
                     ),
                 ),
                 io.Combo.Input(
@@ -254,7 +254,7 @@ class LiteCaFeatureCache(io.ComfyNode):
                 max_order=1, forecast="taylor", correction="ttc", anchor_steps="",
                 rank_policy="fixed", rank_tolerance=0.02, rank_scope="global", basis_scope="shared",
                 stream_ranks="", ridge=0.1, bound_low=-5.0, bound_high=5.0, fit_min_gap=1,
-                ema_alpha=0.5, cache_precision="model", cache_device="gpu", schedule="fixed",
+                ema_alpha=0.5, cache_precision="model", cache_device="system memory", schedule="fixed",
                 threshold=0.0) -> io.NodeOutput:
         """Patch the model to take steps from LiteCa's caches.
 
@@ -278,7 +278,7 @@ class LiteCaFeatureCache(io.ComfyNode):
             bound_high: Highest correction weight.
             fit_min_gap: Fewest steps since the last full step for a fit.
             ema_alpha: Weight of each newer step in the ``ema`` forecast.
-            cache_precision: ``model`` or ``float32``.
+            cache_precision: ``model``, ``float32`` or ``int8``.
             cache_device: ``gpu`` or ``system memory``.
             schedule: ``fixed`` or a host schedule.
             threshold: The host schedule's threshold; 0 takes its own.

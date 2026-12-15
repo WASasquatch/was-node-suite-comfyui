@@ -29,7 +29,7 @@ __all__ = ["DEVICES", "KEY", "PRECISIONS", "SCHEDULES", "SCOPES", "Settings", "a
 KEY = "was_liteca"
 
 #: Where a cache is kept: in the model's own dtype, or in float32.
-PRECISIONS = ("model", "float32")
+PRECISIONS = ("model", "float32", "int8")
 
 #: Rank and basis scopes: one for the whole sequence, or one per stream.
 SCOPES = ("global", "per_stream")
@@ -43,7 +43,7 @@ SCHEDULES = ("fixed", *hosts.NAMES)
 ROWS = 16384
 
 #: Where the cached steps are kept: on the model's device, or in system memory.
-DEVICES = ("gpu", "system memory")
+DEVICES = ("system memory", "gpu")
 
 #: Tokens the capture check reads.
 CHECK_ROWS = 64
@@ -107,7 +107,7 @@ class Settings:
     fit_min_gap: int = 1
     ema_alpha: float = 0.5
     cache_precision: str = "model"
-    cache_device: str = "gpu"
+    cache_device: str = "system memory"
     schedule: str = "fixed"
     threshold: float = 0.0
 
@@ -203,6 +203,55 @@ class _Stream:
         return torch.lerp(self.alpha[low], self.alpha[low + 1], part)
 
 
+class _Packed:
+    """A tensor kept as int8 with a float32 scale per row; ``to`` and ``index_select`` read float32."""
+
+    def __init__(self, values: torch.Tensor, scales: torch.Tensor):
+        self.values = values
+        self.scales = scales
+
+    @classmethod
+    def pack(cls, tensor: torch.Tensor, device) -> "_Packed":
+        """Pack a tensor a block of rows at a time, onto ``device``."""
+        rows = tensor.reshape(-1, tensor.shape[-1])
+        values = torch.empty(rows.shape, dtype=torch.int8, device=device)
+        scales = torch.empty((rows.shape[0], 1), dtype=torch.float32, device=device)
+        for low in range(0, rows.shape[0], ROWS):
+            part = rows[low:low + ROWS].float()
+            scale = part.abs().amax(1, keepdim=True).div_(127.0).clamp_min_(1e-30)
+            values[low:low + ROWS] = part.div_(scale).round_().clamp_(-127, 127).to(torch.int8).to(device)
+            scales[low:low + ROWS] = scale.to(device)
+        return cls(values.view(tensor.shape), scales.view(*tensor.shape[:-1], 1))
+
+    @property
+    def shape(self):
+        return self.values.shape
+
+    @property
+    def device(self):
+        return self.values.device
+
+    @property
+    def nbytes(self) -> int:
+        return self.values.numel() + self.scales.numel() * 4
+
+    def __getitem__(self, key) -> "_Packed":
+        return _Packed(self.values[key], self.scales[key])
+
+    def to(self, device) -> torch.Tensor:
+        return self.values.to(device, non_blocking=True).float().mul_(self.scales.to(device, non_blocking=True))
+
+    def index_select(self, dim: int, index: torch.Tensor) -> torch.Tensor:
+        return self.values.index_select(dim, index).float().mul_(self.scales.index_select(dim, index))
+
+    def cpu(self) -> "_Packed":
+        return _Packed(self.values.cpu(), self.scales.cpu())
+
+
+def _nbytes(tensor) -> int:
+    return tensor.nbytes if isinstance(tensor, _Packed) else tensor.numel() * tensor.element_size()
+
+
 @dataclass
 class _Node:
     """The caches of one full step."""
@@ -213,13 +262,23 @@ class _Node:
     alphas: dict
 
     def size(self) -> int:
-        return sum(t.numel() * t.element_size() for t in (self.residual, self.banks) if t is not None)
+        return sum(_nbytes(t) for t in (self.residual, self.banks) if t is not None)
+
+    def store(self, host: bool, packed: bool) -> None:
+        """Move the caches to system memory, pack them to int8, or both."""
+        if packed and not isinstance(self.residual, _Packed):
+            device = torch.device("cpu") if host else self.residual.device
+            self.residual = _Packed.pack(self.residual, device)
+            if self.banks is not None:
+                self.banks = _Packed.pack(self.banks, device)
+        elif host:
+            self.residual = self.residual.cpu()
+            if self.banks is not None:
+                self.banks = self.banks.cpu()
 
     def to_host(self) -> None:
         """Move the caches to system memory."""
-        self.residual = self.residual.cpu()
-        if self.banks is not None:
-            self.banks = self.banks.cpu()
+        self.store(True, False)
 
 
 @dataclass
@@ -453,7 +512,7 @@ class _Holder:
 
     def _setup(self, unit: _Unit, args, call: _Call, region: torch.Tensor) -> None:
         layout = self.binding.layout(args, call.context)
-        dtype = region.dtype if self.settings.cache_precision == "model" else torch.float32
+        dtype = torch.float32 if self.settings.cache_precision == "float32" else region.dtype
         with _outside_graph():
             basis = self._basis(layout, args, call, dtype, region.device)
         spans = dict(layout.streams)
@@ -508,7 +567,7 @@ class _Holder:
             unit.clear()
         if unit.layout is None:
             self._setup(unit, args, call, region)
-        dtype = region.dtype if self.settings.cache_precision == "model" else torch.float32
+        dtype = torch.float32 if self.settings.cache_precision == "float32" else region.dtype
         with _outside_graph():
             try:
                 self._open(call, region, dtype)
@@ -668,8 +727,8 @@ class _Holder:
             else:
                 nodes.append(proposal.node)
             del nodes[:-keep]
-            if self.host:
-                proposal.node.to_host()
+            if self.host or settings.cache_precision == "int8":
+                proposal.node.store(self.host, settings.cache_precision == "int8")
         self.peak = max(self.peak, sum(node.size() for unit in self.units.values() for node in unit.nodes))
 
     # ------------------------------------------------------------- host schedules

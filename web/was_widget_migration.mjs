@@ -226,8 +226,8 @@ const RENAMED_OPTIONS = {
       BEN2: "ben2/ben2-base.safetensors",
     },
   ],
-  // LiteCa Feature Cache's `model preset` became the speeds.
-  WASLiteCa: [["settings"], { "model preset": "balanced" }],
+  // LiteCa Feature Cache's `model preset` became the speeds, and its caches moved off the GPU.
+  WASLiteCa: [["settings", "cache_device"], { "model preset": "balanced", gpu: "system memory" }],
 };
 
 // Node id -> a function rewriting a save in place before the node builds its widgets from it.

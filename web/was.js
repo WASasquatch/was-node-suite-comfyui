@@ -938,6 +938,7 @@ const ON_DEMAND = {
     "WASH3ExtendWindow",
     "WASH3SparseAttention",
     "WASImageGradientMapNative",
+    "WASLiteCa",
     "WASMiniMaxH3Conditioning",
     "WASRembgModelLoader",
     "WASResolutionSelector",

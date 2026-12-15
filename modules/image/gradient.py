@@ -132,6 +132,9 @@ def gradient(
     return img
 
 
+# Based on the gradient_map fix by Alexander G. Morano (Joviex, Amorano on GitHub) for WAS
+# Node Suite v2: the whole gradient resampled to 256 colours, indexed by luminance. He will be
+# missed.
 def gradient_map(
     image: Image.Image,
     gradient_map_input: Image.Image | None = None,
