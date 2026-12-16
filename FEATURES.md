@@ -1888,7 +1888,8 @@ For long videos, loops and overnight batches on a card that runs hot.
 
 **Bus Node** and **Bus Node (Dynamic)** carry many wires as one. **Fast Groups** toggles groups
 of nodes. **Free Memory** releases VRAM mid-graph. **Display Any**, **Text to Console** and
-**Debug Number to Console** print what is on a wire. **Image History Loader** and **Text File
+**Debug Number to Console** print what is on a wire. The text Display Any shows selects with the
+pointer, and its Copy button copies the whole value. **Image History Loader** and **Text File
 History Loader** reopen what a previous run produced. **App Workflow** turns a graph into a
 form.
 

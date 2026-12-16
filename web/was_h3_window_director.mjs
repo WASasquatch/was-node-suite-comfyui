@@ -666,26 +666,45 @@ function createPanel(node) {
       + "align-items:center;justify-content:center");
     const still = previewAddress(status, number, "png");
     const moving = previewAddress(status, number, "webp");
+    const numeral = el("span", `font:600 18px/1 ${SANS};color:${CARD_LOOK.muted};opacity:0.55`, String(number));
     if (still) {
       const picture = document.createElement("img");
       picture.alt = `Window ${number}`;
       picture.draggable = false;
       picture.decoding = "async";
       picture.style.cssText = "display:block;width:100%;height:100%;object-fit:cover";
-      picture.onerror = () => {
-        if (moving && picture.src !== moving) picture.src = moving;
-        else picture.style.visibility = "hidden";
+      // Addresses that answered with no picture, each asked for once.
+      const missing = new Set();
+      let asked = "";
+      const show = (...wanted) => {
+        const address = wanted.find((each) => each && !missing.has(each)) ?? "";
+        if (address === asked) return;
+        asked = address;
+        if (address) {
+          picture.src = address;
+        } else {
+          picture.remove();
+          well.append(numeral);
+        }
       };
-      picture.src = still;
+      let hovered = false;
+      const settle = () => (hovered ? show(moving, still) : show(still, moving));
+      picture.onerror = () => {
+        missing.add(asked);
+        settle();
+      };
       well.append(picture);
+      settle();
       element.onmouseenter = () => {
-        if (moving) picture.src = moving;
+        hovered = true;
+        settle();
       };
       element.onmouseleave = () => {
-        picture.src = still;
+        hovered = false;
+        settle();
       };
     } else {
-      well.append(el("span", `font:600 18px/1 ${SANS};color:${CARD_LOOK.muted};opacity:0.55`, String(number)));
+      well.append(numeral);
     }
     if (state === "making" && typeof well.animate === "function") {
       well.animate([{ opacity: 1 }, { opacity: 0.45 }], {

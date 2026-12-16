@@ -1,9 +1,11 @@
 /**
  * One body of a report drawn as a listing, one entry per line, paged as it is scrolled.
  *
- * `listingWindow` and `pagesNeeded` are the geometry behind it, in lines, rows and pixels.
+ * `listingWindow` and `pagesNeeded` are its geometry in lines, rows and pixels, and `readWhole`
+ * answers a whole body for copying.
  */
 
+import { selectableText } from "./pointer.mjs";
 import { themeVar } from "./theme.mjs";
 
 const LOG_NAME = "WASNodeSuite.Listing";
@@ -40,6 +42,9 @@ const SETTLE_MS = 60;
 
 // Requests in flight at once.
 const MAX_REQUESTS = 2;
+
+// The most lines `readWhole` reads from one body.
+const MAX_WHOLE_LINES = 2000000;
 
 // The height of the position chip before it has been drawn, in CSS pixels.
 const CHIP_HEIGHT = 15;
@@ -161,6 +166,8 @@ export function createListing(text, options = {}) {
     + `align-content:start;column-gap:${COLUMN_GAP}px;row-gap:${ROW_GAP}px;`
     + `grid-auto-rows:min-content;color:${themeVar("fg")};`
     + `grid-template-columns:${columnsOf(widest)}`;
+
+  selectableText(listing);
 
   const lead = spacer();
   const tail = spacer();
@@ -561,6 +568,7 @@ function space(gap, height) {
 function position() {
   const chip = document.createElement("div");
   chip.style.cssText = "position:absolute;right:2px;display:none;pointer-events:none;"
+    + "user-select:none;"
     + "padding:0 5px;border-radius:3px;font-size:9px;line-height:1.6;white-space:nowrap;"
     + `background:${themeVar("panelBg")};color:${themeVar("fgMuted")};`
     + `border:1px solid ${themeVar("border")}`;
@@ -579,7 +587,34 @@ function written(text) {
   block.style.cssText = "margin:0;white-space:pre-wrap;word-break:break-word;"
     + `overflow:auto;min-height:0;color:${themeVar("fg")}`;
   block.textContent = text;
-  return block;
+  return selectableText(block);
+}
+
+/**
+ * The whole text of one body, read through its page reader where the report carried a piece.
+ *
+ * @param {string} text - The text the report carried.
+ * @param {object} [options] - The options `createListing` takes for the same body.
+ * @returns {Promise<string>} Every line still held, or the carried text where no more can be
+ *   read.
+ */
+export async function readWhole(text, options = {}) {
+  const carried = typeof text === "string" ? text : String(text ?? "");
+  const read = typeof options.page === "function" ? options.page : null;
+  if (options.whole !== false || !read || count(options.offset) !== 0) return carried;
+  const name = typeof options.name === "string" ? options.name : "";
+  const run = count(options.run);
+  const lines = [];
+  for (let start = 0; start < MAX_WHOLE_LINES; start += PAGE_LINES) {
+    const answer = await read(start, PAGE_LINES);
+    if (!answer || !Array.isArray(answer.lines)) break;
+    if (name && answer.name && answer.name !== name) break;
+    if (run && answer.run && answer.run !== run) break;
+    lines.push(...answer.lines);
+    const held = count(answer.held) || count(answer.total);
+    if (answer.lines.length < PAGE_LINES || start + PAGE_LINES >= held) break;
+  }
+  return lines.length ? lines.join("\n") : carried;
 }
 
 /**

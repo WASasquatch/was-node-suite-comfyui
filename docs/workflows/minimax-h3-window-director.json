@@ -1323,37 +1323,7 @@
           "color_restricted": 0
         },
         "Node name for S&R": "WASMiniMaxH3WindowDirector",
-        "was_show_advanced": false,
-        "was_h3_take": {
-          "run": "canal",
-          "total": 3,
-          "approved": 3,
-          "pending": 0,
-          "blended": true,
-          "joined": true,
-          "message": "all 3 windows joined as made",
-          "previews": {
-            "1": 1797099685,
-            "2": 1797099742,
-            "3": 1797099790
-          },
-          "windows": [
-            [
-              0,
-              124
-            ],
-            [
-              102,
-              226
-            ],
-            [
-              204,
-              328
-            ]
-          ],
-          "aspect": 1.7333,
-          "subfolder": "was_window_director/canal"
-        }
+        "was_show_advanced": false
       },
       "inputs": [
         {

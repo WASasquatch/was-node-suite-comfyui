@@ -1,7 +1,8 @@
 /**
- * Where a pointer is in the pixels an interface draws in, and which wheel gestures a panel keeps.
+ * Pointer positions in the pixels an interface draws in, the wheel gestures a panel keeps, and
+ * the text a pointer selects.
  *
- * A canvas inside a node is scaled by the graph's zoom, so client pixels are not its own pixels.
+ * A canvas inside a node is scaled by the graph's zoom.
  */
 
 import { app } from "../../../scripts/app.js";
@@ -85,4 +86,22 @@ export function captureWheel(element, onWheel) {
     element.removeEventListener("wheel", handler);
     if (onWheel) element.removeAttribute("data-capture-wheel");
   };
+}
+
+/**
+ * Let an element's text be selected with the pointer and copied.
+ *
+ * A press on it does not drag the node.
+ *
+ * @param {HTMLElement} element - The element holding the text.
+ * @returns {HTMLElement} The same element.
+ */
+export function selectableText(element) {
+  element.style.userSelect = "text";
+  element.style.webkitUserSelect = "text";
+  element.style.cursor = "text";
+  for (const type of ["pointerdown", "mousedown"]) {
+    element.addEventListener(type, (event) => event.stopPropagation());
+  }
+  return element;
 }

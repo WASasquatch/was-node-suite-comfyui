@@ -7,8 +7,9 @@
 
 import { api } from "../../../scripts/api.js";
 import { CARD_LOOK, cardRule } from "./card.mjs";
-import { createListing } from "./listing.mjs";
-import { captureWheel, wheelPixels } from "./pointer.mjs";
+import { copyText } from "./clipboard.mjs";
+import { createListing, readWhole } from "./listing.mjs";
+import { captureWheel, selectableText, wheelPixels } from "./pointer.mjs";
 import { PREVIEW_STATE, executionId } from "./preview.mjs";
 import { onNodeFinished, onRunEnded } from "./run_events.mjs";
 import { RUN_LABELS, fetchRunResult, fetchRunResultPage, whenReadable } from "./run_result.mjs";
@@ -35,6 +36,12 @@ const TEXT_FONT = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
 
 // Height one text keeps, label included, while a report carries more than one.
 const SEVERAL_BODY_MIN = 76;
+
+// What a copy control says, and how long it says what happened, in milliseconds.
+const COPY_LABEL = "Copy";
+const COPIED_LABEL = "Copied";
+const COPY_FAILED_LABEL = "Not copied";
+const COPY_SAID_MS = 1400;
 
 // Height of a frame tab strip, and of a tab inside it, in CSS pixels.
 const TAB_STRIP_HEIGHT = 22;
@@ -167,6 +174,45 @@ export function createFrameTabs(onPick, options = {}) {
   };
 
   return { element: strip, draw };
+}
+
+/**
+ * The control that copies one body of a report, whole.
+ *
+ * @param {() => Promise<string>} whole - Reads the body's whole text.
+ * @param {string} [logName] - The name a failure is logged under.
+ * @returns {HTMLButtonElement} The control.
+ */
+function copyControl(whole, logName = LOG_NAME) {
+  const control = document.createElement("button");
+  control.type = "button";
+  control.textContent = COPY_LABEL;
+  control.title = "Copy the whole text";
+  control.style.cssText = "flex:0 0 auto;margin:0;padding:0 5px;border-radius:3px;cursor:pointer;"
+    + `font:9px/1.6 system-ui,sans-serif;background:${themeVar("panelBg")};`
+    + `color:${themeVar("fgMuted")};border:1px solid ${themeVar("border")}`;
+  let timer = 0;
+  const say = (label) => {
+    control.textContent = label;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = 0;
+      control.textContent = COPY_LABEL;
+    }, COPY_SAID_MS);
+  };
+  for (const type of ["pointerdown", "mousedown"]) {
+    control.addEventListener(type, (event) => event.stopPropagation());
+  }
+  control.addEventListener("click", async (event) => {
+    event.stopPropagation();
+    try {
+      say(await copyText(await whole()) ? COPIED_LABEL : COPY_FAILED_LABEL);
+    } catch (error) {
+      console.error(`[${logName}] Failed to copy the text:`, error);
+      say(COPY_FAILED_LABEL);
+    }
+  });
+  return control;
 }
 
 /**
@@ -314,6 +360,7 @@ export function createReportPanel(node, options = {}) {
   const summary = document.createElement("div");
   summary.style.cssText = "font-weight:650;overflow:hidden;text-overflow:ellipsis"
     + (flow || asFooter ? `;margin-bottom:${asFooter ? 0 : 2}px` : ";flex:0 0 auto");
+  selectableText(summary);
   if (withSummary) head.appendChild(summary);
   // The accent line under the title, shown once there is a report to title.
   const rule = cardRule();
@@ -452,6 +499,7 @@ export function createReportPanel(node, options = {}) {
         + (flow ? ";white-space:pre-wrap" : ";white-space:nowrap");
       val.textContent = value;
       val.title = String(value ?? "");
+      selectableText(val);
       row.append(key, val);
       table.appendChild(row);
     }
@@ -473,28 +521,34 @@ export function createReportPanel(node, options = {}) {
     carriedBodies.forEach((carried, index) => {
       const { name, text, whole, lines, offset } = carried;
       if (!text) return;
-      const listing = createListing(text, {
+      const reading = {
         lines,
         whole,
         offset,
         name,
         run: report.run,
         page: (start, wanted) => readPage(index, start, wanted),
-      });
+      };
+      const listing = createListing(text, reading);
       drawn.push(listing);
       const block = document.createElement("div");
       block.style.cssText = "display:flex;flex-direction:column;gap:2px;"
         + `min-height:${several ? SEVERAL_BODY_MIN : 0}px`;
+      // The body's name on the left and its copy control on the right.
+      const heading = document.createElement("div");
+      heading.style.cssText = "flex:0 0 auto;display:flex;align-items:center;gap:6px;"
+        + "justify-content:space-between";
+      const label = document.createElement("div");
+      label.style.cssText = `min-width:0;color:${themeVar("fgMuted")};font-size:9px`;
+      heading.append(label, copyControl(() => readWhole(text, reading), logName));
+      block.appendChild(heading);
       if (name) {
-        const label = document.createElement("div");
-        label.style.cssText = `color:${themeVar("fgMuted")};font-size:9px`;
         // A body longer than the report carries arrives as a piece of itself, and where the
         // rest of it cannot be read a page at a time the heading counts what is drawn rather
         // than letting the total stand for it.
         label.textContent = whole === false && listing.dataset.wasPaged !== "1"
           ? `${name}, ${String(text).split("\n").length} drawn`
           : name;
-        block.appendChild(label);
       }
       block.appendChild(listing);
       bodies.appendChild(block);
