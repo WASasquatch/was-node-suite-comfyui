@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **836** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **837** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-748 of them load in a fresh install. The other 88 wait behind a switch that starts off.
+749 of them load in a fresh install. The other 88 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 586 |
+| [Always loaded](#always-loaded) | always on | 587 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`features.triton`](#featurestriton) | off | 1 |
@@ -42,7 +42,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-586 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+587 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
@@ -86,7 +86,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Logic/Switch](#was-suitelogicswitch) (9)
 - [WAS Suite/Number](#was-suitenumber) (7)
 - [WAS Suite/Number/Operations](#was-suitenumberoperations) (21)
-- [WAS Suite/Sampling](#was-suitesampling) (49)
+- [WAS Suite/Sampling](#was-suitesampling) (50)
 - [WAS Suite/Text](#was-suitetext) (14)
 - [WAS Suite/Text/Dictionary](#was-suitetextdictionary) (7)
 - [WAS Suite/Text/List](#was-suitetextlist) (12)
@@ -15828,6 +15828,39 @@ Run every MiniMax H3 model call in overlapping tiles across the frame and window
 |---|---|---|
 | `model` | `MODEL` | The model for the sampler that refines the latent. |
 | `report` | `STRING` | How many cuts the latent records; where there are several time windows, none crosses one. |
+
+</details>
+
+<a id="node-wash3tokencounter"></a>
+<details>
+<summary><b>H3 Token Counter</b></summary>
+
+Count the tokens a MiniMax H3 run attends over before it samples, split into text, keyframes, references, sound and video, with the memory one copy of them takes. It sits before the sampler and hands the model, prompts and latent on, then shows the tokens in use at every step and the memory a pass took.
+
+| | |
+|---|---|
+| Node id | `WASH3TokenCounter` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 or H3 Image model, after any LoRA or patch. |
+| `positive` | `CONDITIONING` | Yes |  |  | The positive prompt the sampler takes. Its text, keyframes and references are all counted. |
+| `latent` | `LATENT` | Yes |  |  | The latent the sampler takes: MiniMax H3's video and sound pair, or an H3 Image latent. |
+| `negative` | `CONDITIONING` | No |  |  | The negative prompt, counted as a pass of its own. Unwired = the positive prompt alone. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The same model, reporting to this node while it samples. Connect it to the sampler or guider. |
+| `positive` | `CONDITIONING` | The positive prompt, unchanged. |
+| `latent` | `LATENT` | The latent, unchanged. |
+| `negative` | `CONDITIONING` | The negative prompt, unchanged. Blocked while none is wired in. |
+| `tokens` | `INT` | Tokens in the longest pass, positive or negative. |
+| `breakdown` | `STRING` | The count as text, one line per part: total, text, references, sound, video and the size of one copy. |
 
 </details>
 

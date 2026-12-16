@@ -228,6 +228,8 @@ function reportOf(answer) {
  *   and with null where the node has not run, for a node reading its own figures back.
  * @param {boolean} [options.summary] - Draw the summary line. On by default, and it is where
  *   the words for a node that has not reported are drawn.
+ * @param {boolean} [options.counts] - Draw the counts. On by default. Off for a panel whose
+ *   sketch draws the same figures itself.
  * @param {boolean} [options.tiles] - Draw the counts as figure tiles. Off draws them as one
  *   line of `name value` pairs.
  * @param {boolean} [options.facts] - Draw the fact rows. On by default.
@@ -265,6 +267,7 @@ export function createReportPanel(node, options = {}) {
   const flow = options.layout === "flow";
   const shape = flow ? LAYOUTS.flow : LAYOUTS.column;
   const withSummary = options.summary !== false;
+  const withCounts = options.counts !== false;
   const withTiles = options.tiles !== false;
   const withFacts = options.facts !== false;
   const withBodies = options.bodies !== false;
@@ -326,7 +329,7 @@ export function createReportPanel(node, options = {}) {
       + (flow ? `;margin-bottom:${blockGap}px` : ";flex:0 0 auto")
     : (flow ? `margin-bottom:${blockGap}px` : "flex:0 0 auto"))
     + `;color:${themeVar("fgMuted")}`;
-  head.appendChild(counts);
+  if (withCounts) head.appendChild(counts);
 
   const band = typeof options.sketch === "function" ? options.sketch() : null;
   if (band?.element) head.appendChild(band.element);

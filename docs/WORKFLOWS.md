@@ -1,6 +1,6 @@
 # Workflow index
 
-All 174 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
+All 175 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
 
 | Section | Workflows |
 |---|--:|
@@ -10,7 +10,7 @@ All 174 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 | [Colour, HDR and scopes](#colour-hdr-and-scopes) | 6 |
 | [Masks, regions and subjects](#masks-regions-and-subjects) | 7 |
 | [Filters, layers and preprocessors](#filters-layers-and-preprocessors) | 10 |
-| [MiniMax H3 video](#minimax-h3-video) | 37 |
+| [MiniMax H3 video](#minimax-h3-video) | 38 |
 | [Kandinsky 6 video](#kandinsky-6-video) | 3 |
 | [Video editing and restoration](#video-editing-and-restoration) | 11 |
 | [3D and Three.js](#3d-and-threejs) | 25 |
@@ -151,6 +151,7 @@ All 174 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **Structure video rendered with H3** | A grey-box square turning around a standing figure, rendered in Three, then turned into finished MiniMax H3 footage in four steps with H3 Structure Video and H3 Structure Renderer. | [open](workflows/minimax-h3-solar-renderer.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-solar-renderer.json) |
 |  | **Long structure video rendered in context windows** | An 18 second grey-box square filmed in Three and rendered as finished MiniMax H3 footage in three context windows with H3 Structure Context Windows, each window reading its own stretch of the structure video. | [open](workflows/minimax-h3-solar-renderer-context-windows.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-solar-renderer-context-windows.json) |
 |  | **H3 in four steps with PTD** | H3 PTD Patch on an fl2va model for text to video with sound, and on a ref2va model from one reference picture, each in four steps. | [open](workflows/minimax-h3-ptd.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-ptd.json) |
+|  | **H3 Token Counter** | A MiniMax H3 clip from one reference picture with H3 Token Counter on the model: the tokens counted by part before sampling, then the tokens in use and the memory a pass took while it samples. | [open](workflows/h3-token-counter.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/h3-token-counter.json) |
 |  | **Prompts built from conditioning stems** | A scene with its reference picture is saved as a stem, and Conditioning Stem Builder joins it to a sound block that it keeps as a second stem, sampled in four steps. | [open](workflows/conditioning-stems.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/conditioning-stems.json) |
 |  | **Character stems from a reference picture** | A character is saved as a stem with its reference picture two ways, with Encode Conditioning Stem and with a builder block that names a picture file, and the stem is then used in a prompt sampled in four steps. | [open](workflows/conditioning-stem-references.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/conditioning-stem-references.json) |
 |  | **A library of preset conditioning stems** | Fills the stem library with 366 MiniMax H3 text stems, from film, animation and art looks to colour, light, camera, physics, acting, places, ambience, recording and music, and 12 characters saved with pictures made by MiniMax H3 Image. | [open](workflows/conditioning-stem-library.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/conditioning-stem-library.json) |

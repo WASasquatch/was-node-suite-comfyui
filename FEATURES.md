@@ -1195,6 +1195,20 @@ For finished H3 clips at a fraction of the usual steps.
 [`docs/MODELS.md`](docs/MODELS.md#minimax-h3). Graph:
 [`minimax-h3-ptd.json`](docs/workflows/minimax-h3-ptd.json).
 
+## The tokens a MiniMax H3 run takes
+
+**H3 Token Counter** sits before the sampler, passes the model, prompts and latent through, and
+counts the sequence MiniMax H3 or H3 Image attends over before the run samples: the text,
+keyframes, references, sound and video tokens, the longer of the positive and negative prompts,
+and the memory one copy of that sequence takes. Its panel then follows the run pass by pass: the
+tokens in use at each step, as a patch such as **H3 Reference Token Prune** changes them, and the
+most memory a pass allocated.
+
+For sizing an H3 run to a graphics card before it samples, and seeing what a patch saved.
+
+[`NODES.md`](NODES.md) under **WAS Suite/Sampling**. Graph:
+[`h3-token-counter.json`](docs/workflows/h3-token-counter.json).
+
 ---
 
 ## MiniMax H3 Image at 16 megapixels

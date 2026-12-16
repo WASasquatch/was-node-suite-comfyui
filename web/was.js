@@ -350,6 +350,9 @@ const ON_DEMAND = {
   "was_h3_tiled_sampler_wip.mjs": [
     "WASH3TiledSamplerWIP",
   ],
+  "was_h3_token_counter.mjs": [
+    "WASH3TokenCounter",
+  ],
   "was_h3_window_director.mjs": [
     "WASMiniMaxH3WindowDirector",
   ],

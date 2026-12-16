@@ -497,6 +497,12 @@
       "description": "H3 PTD Patch on an fl2va model for text to video with sound, and on a ref2va model from one reference picture, each in four steps."
     },
     {
+      "file": "h3-token-counter.json",
+      "section": "MiniMax H3 video",
+      "title": "H3 Token Counter",
+      "description": "A MiniMax H3 clip from one reference picture with H3 Token Counter on the model: the tokens counted by part before sampling, then the tokens in use and the memory a pass took while it samples."
+    },
+    {
       "file": "conditioning-stems.json",
       "section": "MiniMax H3 video",
       "title": "Prompts built from conditioning stems",
