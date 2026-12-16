@@ -16066,6 +16066,8 @@ Make sampling faster by running some steps through the whole transformer and reb
 |---|---|---|---|---|---|
 | `model` | `MODEL` | Yes |  |  | The diffusion model to sample, after every LoRA and patch: MiniMax H3, Qwen-Image, FLUX.1, FLUX.2, HunyuanVideo or Wan. |
 | `settings` | `COMBO` | Yes | balanced | `quality`, `balanced`, `fast`, `custom` | `quality`, `balanced`, `fast` = full steps planned from the run's step count: the first 15% and the last full, then up to 1, 2 or 3 cached steps in a row from 20 steps, every other step under 20. `custom` = the six values below. |
+| `start_percent` | `FLOAT` | Yes | 0.15 |  | Share of the run that samples in full before any step is cached, under the speeds: 0.15 = default; higher keeps more of the composition's steps full. |
+| `end_percent` | `FLOAT` | Yes | 1.0 |  | Share of the run after which every step samples in full: 1.0 = only the last step; 0.7 keeps the final 30% full, where fine detail and speech form. |
 | `gate_rank` | `INT` | Yes | 3 |  | Feature caches kept beside the residual cache: 3 = MiniMax H3's published value, 1 for the other models; 0 = residual caching. Each one more is one more hidden-state copy. |
 | `warmup_steps` | `INT` | Yes | 8 |  | Leading steps that all sample in full. Published for 50 steps: 8 = MiniMax H3 and Wan, 5 = Qwen-Image and HunyuanVideo, 3 = FLUX. Composition forms here, so fewer costs more quality than it saves time. |
 | `refresh_interval` | `INT` | Yes | 5 |  | Steps from one full step to the next after the warm-up: 5 = MiniMax H3, HunyuanVideo and Wan published, 6 = Qwen-Image and FLUX; 1 samples every step in full. The last step is always full. |

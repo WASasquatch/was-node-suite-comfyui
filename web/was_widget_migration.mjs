@@ -59,6 +59,14 @@ const LITECA_ORDER = [
   "threshold",
 ];
 
+// LiteCa Feature Cache's widgets before start_percent and end_percent, advanced inputs reordered.
+const LITECA_SPEED_ORDER = [
+  "settings", "gate_rank", "warmup_steps", "refresh_interval", "max_order", "forecast", "correction",
+  "anchor_steps", "schedule", "threshold", "cache_device", "cache_precision", "rank_policy", "rank_tolerance",
+  "rank_scope", "basis_scope", "stream_ranks", "ridge", "bound_low", "bound_high", "fit_min_gap", "ema_alpha",
+  "capture_device",
+];
+
 // Node id -> the widgets an earlier save's `widgets_values` holds, in the order it holds them. Read
 // left to right against the node's current widgets: anything the node has that is not named here
 // is new, and takes its default rather than a value that was meant for the widget before it. A
@@ -147,10 +155,13 @@ const V2_WIDGET_ORDER = {
     h3Layout(7, true),
     h3Layout(10, true, true),
   ],
-  // LiteCa Feature Cache before its advanced inputs were reordered, with and without the host schedule.
+  // LiteCa Feature Cache before its advanced inputs were reordered, with and without the host schedule,
+  // and before start_percent and end_percent joined the speed.
   WASLiteCa: [
     { names: LITECA_ORDER, when: (saved) => ["global", "per_stream"].includes(saved[10]) },
     LITECA_ORDER.slice(0, 20),
+    LITECA_SPEED_ORDER,
+    LITECA_SPEED_ORDER.slice(0, 22),
   ],
 };
 

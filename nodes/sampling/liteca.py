@@ -81,6 +81,20 @@ class LiteCaFeatureCache(io.ComfyNode):
                         "values below."
                     ),
                 ),
+                io.Float.Input(
+                    "start_percent", default=0.15, min=0.0, max=0.99, step=0.01,
+                    tooltip=(
+                        "Share of the run that samples in full before any step is cached, under the "
+                        "speeds: 0.15 = default; higher keeps more of the composition's steps full."
+                    ),
+                ),
+                io.Float.Input(
+                    "end_percent", default=1.0, min=0.01, max=1.0, step=0.01,
+                    tooltip=(
+                        "Share of the run after which every step samples in full: 1.0 = only the "
+                        "last step; 0.7 keeps the final 30% full, where fine detail and speech form."
+                    ),
+                ),
                 io.Int.Input(
                     "gate_rank", default=3, min=0, max=8,
                     tooltip=(
@@ -259,7 +273,7 @@ class LiteCaFeatureCache(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, model, settings=DEFAULT_SPEED, gate_rank=3, warmup_steps=8, refresh_interval=5,
+    def execute(cls, model, settings=DEFAULT_SPEED, start_percent=0.15, end_percent=1.0, gate_rank=3, warmup_steps=8, refresh_interval=5,
                 max_order=1, forecast="taylor", correction="ttc", anchor_steps="",
                 rank_policy="fixed", rank_tolerance=0.02, rank_scope="global", basis_scope="shared",
                 stream_ranks="", ridge=0.1, bound_low=-5.0, bound_high=5.0, fit_min_gap=1,
@@ -270,6 +284,8 @@ class LiteCaFeatureCache(io.ComfyNode):
         Args:
             model: The model.
             settings: The speed: ``quality``, ``balanced``, ``fast`` or ``custom``.
+            start_percent: Share of the run sampled in full first, under the speeds.
+            end_percent: Share of the run after which every step is full.
             gate_rank: Feature caches kept beside the residual cache.
             warmup_steps: Leading steps sampled in full.
             refresh_interval: Steps between full steps after the warm-up.
@@ -297,7 +313,8 @@ class LiteCaFeatureCache(io.ComfyNode):
             The patched model.
         """
         chosen = liteca.Settings(
-            speed=str(settings), gate_rank=int(gate_rank), warmup_steps=int(warmup_steps),
+            speed=str(settings), start_percent=float(start_percent), end_percent=float(end_percent),
+            gate_rank=int(gate_rank), warmup_steps=int(warmup_steps),
             refresh_interval=int(refresh_interval), max_order=int(max_order),
             forecast=str(forecast), correction=str(correction), rank_policy=str(rank_policy),
             rank_tolerance=float(rank_tolerance), rank_scope=str(rank_scope),

@@ -1068,6 +1068,8 @@
       ],
       "widgets_values": [
         "balanced",
+        0.15,
+        1.0,
         3,
         8,
         5,
@@ -1088,10 +1090,13 @@
         -5,
         5,
         1,
-        0.5
+        0.5,
+        "gpu"
       ],
       "widgets_values_named": {
         "settings": "balanced",
+        "start_percent": 0.15,
+        "end_percent": 1.0,
         "gate_rank": 3,
         "warmup_steps": 8,
         "refresh_interval": 5,
@@ -1112,7 +1117,8 @@
         "bound_low": -5,
         "bound_high": 5,
         "fit_min_gap": 1,
-        "ema_alpha": 0.5
+        "ema_alpha": 0.5,
+        "capture_device": "gpu"
       }
     },
     {

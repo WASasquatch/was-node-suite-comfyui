@@ -1529,7 +1529,8 @@ their output. Forecast steps soften fine detail.
 
 **LiteCa Feature Cache** runs some steps through the whole transformer and rebuilds the rest from
 caches of those steps, re-weighted at every full step. `speed` plans the full steps from the run's
-own step count: `quality`, `balanced` or `fast`, with the first steps and the last one always full.
+own step count: `quality`, `balanced` or `fast`, with `start_percent` and `end_percent` setting how much of
+the start and the end of the run stays full.
 `custom` sets the warm-up, the interval and the forecast by hand. It works on MiniMax H3,
 Qwen-Image, FLUX.1, FLUX.2, HunyuanVideo and Wan with any sampler.
 

@@ -3,7 +3,7 @@ fixed refresh interval, or a list."""
 
 from __future__ import annotations
 
-__all__ = ["SPEEDS", "fixed", "planned", "parse_steps"]
+__all__ = ["SPEEDS", "cooldown", "fixed", "planned", "parse_steps"]
 
 #: Speed -> (fewest cached steps in a row, run steps per further cached step in a row).
 RUNS = {"quality": (1, 25), "balanced": (2, 16), "fast": (3, 10)}
@@ -34,13 +34,30 @@ def fixed(total: int, warmup_steps: int, refresh_interval: int) -> set[int]:
     return {step for step in range(total) if step < warmup or step == total - 1 or (step - warmup + 1) % interval == 0}
 
 
-def planned(total: int, speed: str, max_order: int) -> tuple[set[int], int, int]:
+def cooldown(total: int, end: float) -> set[int]:
+    """The steps from ``end`` of the run onward, which all sample in full.
+
+    Args:
+        total: Steps in the run.
+        end: Share of the run after which every step is full; 1.0 keeps only the last step.
+
+    Returns:
+        The step indices counting from 0.
+    """
+    first = min(int(total) - 1, round(int(total) * float(end)))
+    return set(range(max(0, first), int(total)))
+
+
+def planned(total: int, speed: str, max_order: int, start: float = WARMUP_SHARE,
+            end: float = 1.0) -> tuple[set[int], int, int]:
     """Full steps a speed plans for a run of ``total`` steps.
 
     Args:
         total: Steps in the run.
         speed: One of :data:`SPEEDS`.
         max_order: Highest derivative the forecast uses; the warm-up holds one more full step.
+        start: Share of the run that all samples in full first.
+        end: Share of the run after which every step samples in full.
 
     Returns:
         ``(steps, warmup, interval)``: the full step indices counting from 0, the warm-up and the
@@ -53,8 +70,8 @@ def planned(total: int, speed: str, max_order: int) -> tuple[set[int], int, int]
             cached = min(cached, most)
             break
     interval = cached + 1
-    warmup = max(int(max_order) + 1, round(int(total) * WARMUP_SHARE))
-    return fixed(total, warmup, interval), warmup, interval
+    warmup = max(int(max_order) + 1, round(int(total) * float(start)))
+    return fixed(total, warmup, interval) | cooldown(total, end), warmup, interval
 
 
 def parse_steps(text: str, total: int) -> set[int]:

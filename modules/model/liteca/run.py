@@ -77,6 +77,8 @@ class Settings:
     Attributes:
         speed: One of :data:`schedule.SPEEDS`, planning the full steps from the run's step count
             with the model's published rank and order, or ``custom``.
+        start_percent: Share of the run a speed samples in full first.
+        end_percent: Share of the run after which every step samples in full.
         gate_rank: Gate-weighted feature caches kept beside the residual cache; 0 is residual
             caching.
         warmup_steps: Leading steps that all sample in full.
@@ -104,6 +106,8 @@ class Settings:
     """
 
     speed: str = "custom"
+    start_percent: float = schedule.WARMUP_SHARE
+    end_percent: float = 1.0
     gate_rank: int = 1
     warmup_steps: int = 3
     refresh_interval: int = 6
@@ -154,6 +158,9 @@ def validate(settings: Settings) -> None:
         )
     if settings.rank_scope == "global" and (settings.stream_ranks or settings.basis_scope != "shared"):
         raise ValueError("stream_ranks and a per_stream basis_scope need rank_scope set to per_stream.")
+    if not 0.0 <= settings.start_percent < settings.end_percent <= 1.0:
+        raise ValueError(f"start_percent {settings.start_percent} must be below end_percent {settings.end_percent}, "
+                         "both from 0 to 1.")
     if settings.capture_device not in CAPTURES:
         raise ValueError(f"capture_device `{settings.capture_device}` is not one of {', '.join(CAPTURES)}.")
     if settings.capture_device != "gpu" and settings.cache_device == "gpu":
@@ -540,11 +547,13 @@ class _Holder:
             if text and self.total:
                 self.anchors = schedule.parse_steps(text, self.total)
             elif settings.speed in schedule.SPEEDS:
-                self.anchors, warmup, interval = schedule.planned(self.total, settings.speed, settings.max_order)
+                self.anchors, warmup, interval = schedule.planned(self.total, settings.speed, settings.max_order,
+                                                                  settings.start_percent, settings.end_percent)
                 self.settings = settings = dataclasses.replace(settings, warmup_steps=warmup,
                                                                refresh_interval=interval)
             else:
-                self.anchors = schedule.fixed(self.total, settings.warmup_steps, settings.refresh_interval)
+                self.anchors = (schedule.fixed(self.total, settings.warmup_steps, settings.refresh_interval)
+                                | schedule.cooldown(self.total, settings.end_percent))
             if self.total:
                 logger.info("LiteCa on %s, %s: %s for %d steps (F full, . cached)", self.binding.name,
                             "anchor_steps" if text else settings.speed,
