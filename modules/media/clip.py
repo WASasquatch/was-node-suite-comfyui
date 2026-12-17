@@ -53,13 +53,16 @@ class Clip:
     color_space: str
 
 
-def open_clip(video, name: str, compact: bool = False) -> Clip:
+def open_clip(video, name: str, compact: bool = False, ahead: int | None = None) -> Clip:
     """A ``VIDEO`` or an ``IMAGE`` batch, taken apart.
 
     Args:
         video: A ``VIDEO`` object, or an ``IMAGE`` tensor.
         name: The node reading it, for the message.
         compact: Decode an untrimmed 8-bit video file to uint8 codes, a quarter of the memory.
+        ahead: Read an 8-bit video file, trimmed or not, as
+            :class:`~modules.media.sections.Sections` whose steadying blocks read this many
+            frames past their end. ``None`` decodes the whole clip.
 
     Returns:
         The :class:`Clip`. An ``IMAGE`` batch is given :data:`DEFAULT_RATE` and no audio.
@@ -68,7 +71,9 @@ def open_clip(video, name: str, compact: bool = False) -> Clip:
         ValueError: The clip holds no frames.
         MemoryError: A compact clip fits neither in memory nor on a scratch drive.
     """
-    clip = _compact(video, name) if compact else None
+    clip = _sectioned(video, int(ahead)) if ahead is not None else None
+    if clip is None and compact:
+        clip = _compact(video, name)
     if clip is None and hasattr(video, "get_components"):
         parts = video.get_components()
         clip = Clip(
@@ -85,6 +90,29 @@ def open_clip(video, name: str, compact: bool = False) -> Clip:
     if getattr(clip.frames, "ndim", 0) != 4 or int(clip.frames.shape[0]) < 1:
         raise ValueError(f"{name} needs a clip with at least one frame.")
     return clip
+
+
+def _sectioned(video, ahead: int) -> Clip | None:
+    """An 8-bit video file read in windows, or ``None`` for any other video."""
+    from . import frame_cache
+    from .reader import audio_span
+    from .sections import open_sections
+
+    if frame_cache.cached(video):
+        return None
+    opened = open_sections(video, ahead)
+    if opened is None:
+        return None
+    frames, rate, (start, seconds) = opened
+    return Clip(
+        frames=frames,
+        alpha=None,
+        audio=audio_span(frames.path, start, seconds),
+        rate=rate,
+        metadata=None,
+        bit_depth=8,
+        color_space=str(getattr(video, "get_color_space", lambda: "sRGB")()),
+    )
 
 
 def _cached(video, name: str) -> Clip | None:

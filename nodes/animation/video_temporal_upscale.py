@@ -54,7 +54,7 @@ class VideoTemporalUpscale(io.ComfyNode):
                 io.UpscaleModel.Input(
                     "upscale_model",
                     tooltip=(
-                        "The upscale model, from Load Upscale Model. A 4x model can make a 2x "
+                        "The upscale model, from Upscale Model Loader or Load Upscale Model. A 4x model can make a 2x "
                         "result."
                     ),
                 ),
@@ -187,6 +187,7 @@ class VideoTemporalUpscale(io.ComfyNode):
         import folder_paths
         from comfy_api.latest import InputImpl
 
+        from ...modules.image import temporal_consistency
         from ...modules.media import clip as clips
         from ...modules.interface.channel import temp_prefix
         from ...modules.interface.compare_files import keep_ui
@@ -196,7 +197,7 @@ class VideoTemporalUpscale(io.ComfyNode):
         require_input(
             upscale_model, NODE_NAME, "upscale_model", "model", "Load Upscale Model", "UPSCALE_MODEL"
         )
-        clip = clips.open_clip(source, NODE_NAME, compact=True)
+        clip = clips.open_clip(source, NODE_NAME, compact=True, ahead=temporal_consistency.LOOKAHEAD)
         height, width = (int(side) for side in clip.frames.shape[1:3])
         factor = max(float(upscale_factor), 1.0)
         temp = folder_paths.get_temp_directory()

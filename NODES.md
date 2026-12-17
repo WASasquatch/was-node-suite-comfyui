@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **837** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **838** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-749 of them load in a fresh install. The other 88 wait behind a switch that starts off.
+750 of them load in a fresh install. The other 88 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 587 |
+| [Always loaded](#always-loaded) | always on | 588 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`features.triton`](#featurestriton) | off | 1 |
@@ -42,7 +42,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-587 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+588 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
@@ -79,7 +79,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Latent/Transform](#was-suitelatenttransform) (5)
 - [WAS Suite/Latent/Video](#was-suitelatentvideo) (35)
 - [WAS Suite/LoRA](#was-suitelora) (1)
-- [WAS Suite/Loaders](#was-suiteloaders) (16)
+- [WAS Suite/Loaders](#was-suiteloaders) (17)
 - [WAS Suite/Logic](#was-suitelogic) (6)
 - [WAS Suite/Logic/Boolean](#was-suitelogicboolean) (16)
 - [WAS Suite/Logic/Loop](#was-suitelogicloop) (6)
@@ -2190,7 +2190,7 @@ Upscale a clip with an upscale model, holding the added detail steady along its 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `source` | `VIDEO,IMAGE` | Yes |  |  | The clip to upscale, as a VIDEO or IMAGE frames. A VIDEO gives the result its frame rate and audio; frames play at 24 fps with none. |
-| `upscale_model` | `UPSCALE_MODEL` | Yes |  |  | The upscale model, from Load Upscale Model. A 4x model can make a 2x result. |
+| `upscale_model` | `UPSCALE_MODEL` | Yes |  |  | The upscale model, from Upscale Model Loader or Load Upscale Model. A 4x model can make a 2x result. |
 | `upscale_factor` | `FLOAT` | Yes | 4.0 |  | Final size against the source: 2.0 = double; 4.0 = four times. Sides are rounded to even numbers of pixels. |
 | `strength` | `FLOAT` | Yes | 0.8 |  | Share of each frame's detail taken from its neighbours: 0 = each frame upscaled alone; 0.8 = default; 1.0 = detail held until a surface changes (or the next block of frames, on a clip too large to hold at once). |
 | `frame_rate` | `FLOAT` | Yes | 0.0 |  | Frames per second of the result: 0 = the source's; 30 = 30 fps. The length is kept, so the audio stays in sync. |
@@ -2250,7 +2250,7 @@ Burn a running SMPTE timecode, a frame number or both into every frame, in a mon
 <details>
 <summary><b>Video Track Crop</b></summary>
 
-Cut the subject a mask follows, such as a face, out of every frame at one fixed size, centred and steadied, however far away it is. Restore or edit the crops as their own clip, then lay them back with Video Track Paste.
+Cut the subject a mask follows, such as a face or a whole person, out of every frame at one fixed size, centred and locked to its own pixels, however far away it is. Restore or edit the crops as their own clip, then lay them back with Video Track Paste.
 
 | | |
 |---|---|
@@ -2265,8 +2265,9 @@ Cut the subject a mask follows, such as a face, out of every frame at one fixed 
 | `mask` | `MASK` | Yes |  |  | The subject on every frame: white = subject. Wire Image Track Subject's mask; frames where it is empty take the window from the frames around them. |
 | `width` | `INT` | Yes | 512 |  | Width of every crop in pixels: 512 = MiniMax H3 at a fast size; 768 = more detail. |
 | `height` | `INT` | Yes | 512 |  | Height of every crop in pixels: 512 with width 512 = square. |
-| `margin` | `FLOAT` | Yes | 2.0 |  | Window size against the subject's: 1.3 = the face alone; 2 = face, hair and neck; 4 = head and shoulders. |
-| `smoothing` | `FLOAT` | Yes | 0.25 |  | Seconds of movement averaged in the window's path and size: 0 = locked to the mask; 0.25 = steady; 1 = slow drift. |
+| `margin` | `FLOAT` | Yes | 1.6 |  | Window height against the height of the subject's box: 1.2 = the face alone; 1.6 = face, hair and neck; 3 = head and shoulders; 1.1 = a whole person. |
+| `smoothing` | `FLOAT` | Yes | 0.5 |  | Seconds over which the window is held to the mask and its size evened; in between it follows the subject's own pixels: 0 = locked to the mask; 0.5 = steady; 2 = slow correction. |
+| `face_model` | `YUNET_MODEL` | No |  |  | YuNet Track Model Loader, for a face: the window locks to the eyes, nose and mouth on every frame and turns with the head. Empty = the mask alone, as for a whole person. |
 
 **Outputs**
 
@@ -2284,7 +2285,7 @@ Cut the subject a mask follows, such as a face, out of every frame at one fixed 
 <details>
 <summary><b>Video Track Paste</b></summary>
 
-Lay crops cut by Video Track Crop back into the clip they came from, such as a restored face, each through its soft mask at the size and place it was cut. Frames where the original subject was already as sharp as the crop keep their own.
+Lay crops cut by Video Track Crop back into the clip they came from, such as restored faces, each through its soft mask at the size and place it was cut. Every subject of a list lands in the one clip. Frames where the original was already as sharp keep their own.
 
 | | |
 |---|---|
@@ -2296,14 +2297,16 @@ Lay crops cut by Video Track Crop back into the clip they came from, such as a r
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `video` | `VIDEO` | Yes |  |  | The clip the crops were cut from, or an upscaled copy of it, such as 2x, where the crops land with more pixels. |
-| `crops` | `IMAGE` | Yes |  |  | The crops to lay back, one per frame from the first, at any size of the same shape: the restored or edited crops. |
-| `track` | `WAS_VIDEO_TRACK` | Yes |  |  | Video Track Crop's track. |
+| `crops` | `IMAGE` | Yes |  |  | The crops to lay back, one per frame from the first, at any size of the same shape: the restored or edited crops. A list of them, one per subject, lands in order, the last on top. |
+| `track` | `WAS_VIDEO_TRACK` | Yes |  |  | Video Track Crop's track, or a list of them in the same order as the crops. |
 | `grow` | `FLOAT` | Yes | 12.0 |  | Pixels of the crop the mask is grown by before its edge is softened: 12 = past the hairline; 0 = as cut; -8 = inside it. |
 | `feather` | `FLOAT` | Yes | 12.0 |  | Softness of the edge in pixels of the crop: 12 = a soft join; 0 = hard. |
 | `color_match` | `BOOLEAN` | Yes | True |  | `true` = each crop takes the original's colour and light, blurred over an eighth of the crop, and keeps all its own features; `false` = laid back as it is. |
 | `align` | `BOOLEAN` | Yes | True |  | `true` = each crop is shifted onto the original crop before it is laid back, so a restored face that drifted lands on the face; `false` = laid back where it is. |
 | `keep_original` | `FLOAT` | Yes | 1.0 |  | Magnification at or below which a frame keeps its own subject, fading to the crop in full by 1.5 times it: 1 = wherever the frame held as many pixels as the crop; 0 = every frame takes the crop. |
 | `masks` | `MASK` | No |  |  | What of each crop is laid back: Video Track Crop's masks. Empty = an ellipse filling the crop. |
+| `face_model` | `YUNET_MODEL` | No |  |  | YuNet Track Model Loader, for faces: with `align`, each restored face is moved, sized and turned so its eyes, nose and mouth land on the original's. Empty = shifted only. |
+| `motion_model` | `WAS_MOTION_MODEL` | No |  |  | Video Motion Model Loader's SEA-RAFT: with `align`, each crop is bent onto the original's shapes, so a jaw, a hand or a sleeve drawn a little off lands on it instead of doubling. Empty = moved as a whole. |
 
 **Outputs**
 
@@ -8474,7 +8477,7 @@ An elliptical mask, like a photo editor's radial gradient: full effect inside, f
 <details>
 <summary><b>Image Track Subject</b></summary>
 
-Pick a subject on any frame, by clicking it on the node or naming it, and follow it forward and backward through a video or batch as a soft matte. Feed the matte to Image Spotlight, or to a grade's mask, to change only the subject.
+Pick a subject on any frame, by clicking it or naming it, or take every find of a name, such as every face, and follow them forward and backward through a video or batch as soft mattes. Feed a matte to Image Spotlight or a grade's mask to change only that subject, or to Video Track Crop to restore it.
 
 | | |
 |---|---|
@@ -8493,6 +8496,8 @@ Pick a subject on any frame, by clicking it on the node or naming it, and follow
 | `track` | `COMBO` | Yes |  | `both ways`, `forward`, `backward` | `both ways` = from the key frame to both ends; `forward` = on to the last frame; `backward` = back to the first. Frames not reached get no matte. |
 | `grow` | `FLOAT` | Yes | 0.0 |  | Grows the matte, in hundredths of the short side. 0.3 = a little past the edge, to keep hair; -0.3 = pulled in. |
 | `feather` | `FLOAT` | Yes | 0.3 |  | Softens the matte's edge, in hundredths of the short side. 0 = crisp; 0.3 = natural; 2 = a soft glow. |
+| `follow` | `COMBO` | Yes |  | `pick`, `every find` | `pick` = the one find `pick` names; `every find` = every find of `subject` on the key frame, largest first, up to `limit`, such as every face, each on its own matte in `masks`. |
+| `limit` | `INT` | Yes | 8 |  | Most subjects `every find` follows, largest first: 2 = the two largest faces. Read only by `every find`. |
 | `clip` | `CLIP` | No |  |  | SAM 3's text encoder, the CLIP from the same Load Checkpoint. Needed for `subject` and the outlines on the panel. |
 | `mask` | `MASK` | No |  |  | A mask of the subject on the key frame, from a brush or another node. Used in place of points and `subject`. |
 
@@ -8500,7 +8505,9 @@ Pick a subject on any frame, by clicking it on the node or naming it, and follow
 
 | Name | Type | What it is |
 |---|---|---|
-| `mask` | `MASK` | The subject's matte on every frame: 1 = the subject, 0 = everything else. |
+| `mask` | `MASK` | The subject's matte on every frame: 1 = the subject, 0 = everything else. With `every find`, every subject on one matte. |
+| `masks` | `MASK` | Each subject's matte on its own, largest first, as a list: every node it feeds runs once per subject, such as Video Track Crop for each face. |
+| `count` | `INT` | How many subjects were followed: 1 for `pick`. |
 
 </details>
 
@@ -11818,7 +11825,8 @@ Prompt every segment of a MiniMax H3 video on one node, each row with its own pr
 | `last_frame` | `IMAGE` | No |  |  | The frame the clip closes on, cropped to cover the canvas. |
 | `images` | `IMAGE` | No |  |  | The pictures `fl2va_batched` runs between, in order. Segment 1 runs from picture 1 to picture 2, segment 2 from 2 to 3, and so on, so 5 pictures cover 4 segments. Read by `fl2va_batched` only. |
 | `audio_vae` | `VAE` | No |  |  | The H3 audio VAE, which encodes the reference soundtracks and audio. Needed by `ref2va` when any audio is wired, and by any asset carrying sound. |
-| `ref_image_size` | `COMBO` | No | match | `match`, `256`, `512`, `768`, `1024`, `1536`, `2048`, `max` | Size each reference picture is encoded at. `match` = scaled down to the clip's area; `256` to `2048` = longest side at most that; `max` = up to a 2048 pixel short edge, closest likeness, heaviest. Read by `ref2va` and reference assets. |
+| `ref_image_size` | `COMBO` | No | match | `match`, `256`, `512`, `768`, `1024`, `1536`, `2048`, `max` | Size each reference picture is encoded at, short edge never under ref_min_edge. `match` = scaled down to the clip's area; `256` to `2048` = longest side at most that; `max` = up to a 2048 pixel short edge, heaviest. Read by `ref2va` and reference assets. |
+| `ref_min_edge` | `INT` | No | 1024 |  | Shortest edge in pixels a reference picture is encoded at, beating ref_image_size where they differ; smaller pictures are enlarged, bilinear: `1024` = default; `256` = small pictures kept near their own size, lightest. Read by `ref2va` and reference assets. |
 | `ref_image_1` | `IMAGE` | No |  |  | A reference picture for `ref2va`, named `<Picture 1>`, `<Picture 2>` and on in the prompt, counting the wired ones in order, as `<Picture 1> steps out of the car`. The report lists every tag. |
 | `ref_image_2` | `IMAGE` | No |  |  | A reference picture for `ref2va`, named `<Picture 1>`, `<Picture 2>` and on in the prompt, counting the wired ones in order, as `<Picture 1> steps out of the car`. The report lists every tag. |
 | `ref_image_3` | `IMAGE` | No |  |  | A reference picture for `ref2va`, named `<Picture 1>`, `<Picture 2>` and on in the prompt, counting the wired ones in order, as `<Picture 1> steps out of the car`. The report lists every tag. |
@@ -12829,6 +12837,30 @@ Load a Qwen4-35B-A3B text encoder as a CLIP for CLIP Text Encode, such as the on
 | Name | Type | What it is |
 |---|---|---|
 | `<output0>` | `CLIP` | The encoder, for CLIP Text Encode or Text Encoder Bridge. |
+
+</details>
+
+<a id="node-wasupscalemodelloader"></a>
+<details>
+<summary><b>Upscale Model Loader</b></summary>
+
+Load an image upscale model for any node that takes UPSCALE_MODEL. Reads every file Load Upscale Model reads plus SPAN-F, and runs SPAN models faster with the same output. The panel shows the architecture, scale and size it found.
+
+| | |
+|---|---|
+| Node id | `WASUpscaleModelLoader` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_name` | `COMBO,STRING` | Yes |  |  | An upscale model in models/upscale_models, such as ESRGAN, SPAN, SPAN-F, DAT or HAT. Its own scale, usually 2x or 4x, sets how much larger the result is. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `<output0>` | `UPSCALE_MODEL` | The loaded model, for Upscale Image (using Model), Tiled Image Upscale (With Model) or Video Temporal Upscale. |
 
 </details>
 
@@ -24027,7 +24059,7 @@ Upscale pictures with a loaded upscale model, one overlapping tile at a time, so
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `upscale_model` | `UPSCALE_MODEL` | Yes |  |  | The upscale model to run, from a Load Upscale Model node. Its own scale does not have to match upscale_factor: a 4x model can produce a 2x result. |
+| `upscale_model` | `UPSCALE_MODEL` | Yes |  |  | The upscale model to run, from Upscale Model Loader or Load Upscale Model. Its own scale does not have to match upscale_factor: a 4x model can produce a 2x result. |
 | `image` | `IMAGE` | Yes |  |  | The pictures to enlarge, one frame at a time. A result too large for free memory is kept in a temporary file in ComfyUI's temp folder, or in the folder paths.scratch names in config.yaml. |
 | `upscale_factor` | `FLOAT` | Yes | 4.0 |  | Final size relative to the input. 2.0 doubles both sides, 4.0 quadruples them, 1.0 keeps the original size while still passing the picture through the model. |
 | `tile_size` | `INT` | Yes | 512 |  | Tile edge in input pixels. `256` and `512` both suit most cards and run at much the same speed; a larger tile needs more video memory without being faster. If the card runs out, the tile is halved and the run retried. |
@@ -26682,7 +26714,7 @@ Find a face with YuNet and crop a square around it, together with the crop windo
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `image` | `IMAGE` | Yes |  |  | The image to search for a face in. A batch is searched on its first image and every image is then cut to that same window. |
-| `yunet_model` | `YUNET_MODEL` | Yes |  |  | The detector, from YuNet Model Loader. |
+| `yunet_model` | `YUNET_MODEL` | Yes |  |  | The detector, from YuNet Track Model Loader. |
 | `crop_padding_factor` | `FLOAT` | Yes | 0.25 |  | How much room to leave around the detected face, as a fraction of its size. 0.0 crops tight to the detection, 0.25 leaves a quarter of the face size as margin, and 2.0 pulls back far enough to include the shoulders. |
 | `confidence` | `FLOAT` | Yes | 0.6 |  | How sure the detector must be that a region is a face. Lower finds more faces and more false positives: 0.3 = catches small, blurred or stylised faces; 0.9 = rejects false detections on a busy background. |
 | `select` | `COMBO` | Yes |  | `largest`, `highest confidence`, `leftmost`, `rightmost` | Which face to crop when several are found. `largest` = the most pixels, usually the subject; `highest confidence` = the one the detector is surest of, for a crowd; `leftmost`, `rightmost` = by position. |
@@ -26702,9 +26734,9 @@ Find a face with YuNet and crop a square around it, together with the crop windo
 
 <a id="node-wasyunetmodelloader"></a>
 <details>
-<summary><b>YuNet Model Loader</b></summary>
+<summary><b>YuNet Track Model Loader</b></summary>
 
-Load the YuNet face detector for Image Crop Face (YuNet). The weights ship with the pack, so there is nothing to download and nothing to install: connect this to Image Crop Face (YuNet) and run it. The detector runs on whatever device ComfyUI is using.
+Load the YuNet face detector, which finds faces with their eyes, nose and mouth, for Image Crop Face (YuNet) and for locking Video Track Crop and Video Track Paste onto a face. The weights ship with the pack, so there is nothing to download or install, and it runs on whatever device ComfyUI is using.
 
 | | |
 |---|---|
@@ -26715,7 +26747,7 @@ Load the YuNet face detector for Image Crop Face (YuNet). The weights ship with 
 
 | Name | Type | What it is |
 |---|---|---|
-| `yunet_model` | `YUNET_MODEL` | The loaded detector, for the yunet_model input of Image Crop Face (YuNet). |
+| `yunet_model` | `YUNET_MODEL` | The loaded detector, for Image Crop Face (YuNet)'s yunet_model and the face_model of Video Track Crop and Video Track Paste. |
 
 </details>
 
@@ -26937,7 +26969,7 @@ Deprecated: use ComfyUI's unCLIP Checkpoint Loader instead. Loads an unCLIP chec
 <details>
 <summary><b>Upscale Model Loader (Advanced)</b></summary>
 
-Deprecated: use ComfyUI's Load Upscale Model instead. Loads an upscale model and returns it, plus the file name it came from as a string. That name is already on the model_name widget.
+Deprecated: use Upscale Model Loader instead, which loads the same files. Loads an upscale model and returns it, plus the file name it came from as a string. That name is already on the model_name widget.
 
 | | |
 |---|---|

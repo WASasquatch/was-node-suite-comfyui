@@ -343,6 +343,21 @@ encoder are not read at all.
 `diffsynth` is the one package the pack imports for this that ComfyUI does not already have.
 The checkout's own requirements file names the rest.
 
+## SPAN-F upscale models
+
+**Upscale Model Loader** reads SPAN-F files placed in `ComfyUI/models/upscale_models`, as `.pth`
+or `.safetensors`, beside every file Load Upscale Model reads. Load Upscale Model does not read
+SPAN-F.
+
+| File | Goes in | Size | Read by | Licence |
+|---|---|--:|---|---|
+| [`4x-SPANF-NTIRE2025.safetensors`](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/spanf/upscale_models/4x-SPANF-NTIRE2025.safetensors) | `ComfyUI/models/upscale_models` | 0.6 MB | Upscale Model Loader, `model_name` | MIT |
+
+That file is the 4x SPAN-F entered in the NTIRE 2025 efficient super-resolution challenge,
+`team24_spanf.pth` in [Amazingren/NTIRE2025_ESR](https://github.com/Amazingren/NTIRE2025_ESR)
+converted to safetensors with every tensor unchanged. The `.pth` reads the same. Any SPAN-F file
+in the folder can be picked in its place.
+
 ## Kandinsky 6
 
 Nothing is fetched. The pack publishes the files at
@@ -879,6 +894,7 @@ beside the SFT.
 | `qwen_3_4b.safetensors` | `ComfyUI/models/text_encoders` | 8.0 GB | [Comfy-Org/z_image_turbo](https://huggingface.co/Comfy-Org/z_image_turbo/blob/main/split_files/text_encoders/qwen_3_4b.safetensors) | Apache-2.0 | `fast-generate-text.json` |
 | `qwen3_32b_w4a8.safetensors` | `ComfyUI/models/text_encoders` | 19.1 GB | [WAS/LLM](https://huggingface.co/WAS/LLM/blob/main/Qwen3-32B/qwen3_32b_w4a8.safetensors) | Apache-2.0 | `language-model-loader.json` |
 | `4xNomosWebPhoto_RealPLKSR.safetensors` | `ComfyUI/models/upscale_models` | 30 MB | [Phips/4xNomosWebPhoto_RealPLKSR](https://huggingface.co/Phips/4xNomosWebPhoto_RealPLKSR/blob/main/4xNomosWebPhoto_RealPLKSR.safetensors) | CC-BY-4.0 | `vtc_temporal_upscale.json` |
+| `4x-SPANF-NTIRE2025.safetensors` | `ComfyUI/models/upscale_models` | 0.6 MB | [WAS/was-node-suite-weights](https://huggingface.co/WAS/was-node-suite-weights/blob/main/models/spanf/upscale_models/4x-SPANF-NTIRE2025.safetensors) | MIT | `spanf-video-upscale.json` |
 | `skin_detail_slider_krea2_ZT-V1.safetensors` | `ComfyUI/models/loras` | 1.2 MB | [Skin Detail Slider on Civitai](https://civitai.com/models/2936275?modelVersionId=3323867), version `V1` | On the Civitai page | `power-lora-stack.json` |
 | `day_&_night_slider_0ts-krea2-v1.safetensors` | `ComfyUI/models/loras` | 1.2 MB | [Day & Night Slider on Civitai](https://civitai.com/models/2957416?modelVersionId=3350109), version `V1` | On the Civitai page | `power-lora-stack.json` |
 
@@ -892,6 +908,7 @@ beside the SFT.
 | The Prompt Timeline's Preview reads `Invalid MiniMax H3 Preview VAE` | The file is not the `taeh3.safetensors` in the MiniMax H3 table. Replace it; the next run reads it |
 | The Prompt Timeline's Preview reads `MiniMax H3 Preview Failed` | Decoding a step raised. Hover **Unavailable** for the error; sampling goes on without previews |
 | The file is on disk but not in the menu | Press **R** on the canvas |
+| `holds no upscale architecture this install knows` | The file in **Upscale Model Loader** is not an image upscale model, or is one in an architecture this install does not read. Pick another upscale model |
 | A BiRefNet file is on disk but not in the cutout menu | It is a Lite file or another architecture. The menu lists full size BiRefNet and BEN2 base files only |
 | `is a link to ..., which ComfyUI cannot open` | The model folder or file is a link that does not resolve from ComfyUI. Recreate it with `mklink` on Windows, or point `extra_model_paths.yaml` at the real folder |
 | `was not found ... Setting features.network: true` | The run wanted a file you have not got, with fetching off |

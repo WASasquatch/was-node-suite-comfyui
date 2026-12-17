@@ -850,6 +850,9 @@ const ON_DEMAND = {
     "WASTiledCaptionedCustomSampler",
     "WASTiledCaptionedKSampler",
   ],
+  "was_upscale_model_report.mjs": [
+    "WASUpscaleModelLoader",
+  ],
   "was_video_blueprint.mjs": [
     "WASVideoBlueprint",
   ],

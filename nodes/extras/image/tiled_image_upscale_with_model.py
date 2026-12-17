@@ -40,7 +40,7 @@ class TiledImageUpscaleWithModel(io.ComfyNode):
                 io.UpscaleModel.Input(
                     "upscale_model",
                     tooltip=(
-                        "The upscale model to run, from a Load Upscale Model node. Its own "
+                        "The upscale model to run, from Upscale Model Loader or Load Upscale Model. Its own "
                         "scale does not have to match upscale_factor: a 4x model can produce "
                         "a 2x result."
                     ),
@@ -190,17 +190,14 @@ class TiledImageUpscaleWithModel(io.ComfyNode):
         )
         memory_required += in_height * in_width * channels * element_size
         memory_required += target_height * target_width * (out_channels + 1) * 4
-        device = tiling.place(upscale_model, memory_required)
-        working = tiling.pick_dtype(precision, upscale_model, device)
-        if working is not torch.float32:
-            upscale_model.model.to(working)
-            logger.info("running the upscale model in %s", working)
-
         source = image.movedim(-1, -3).to("cpu")
         current_tile = int(tile_size)
         result = None
 
-        try:
+        with tiling.Running(upscale_model, precision, memory_required) as model:
+            working = model.dtype
+            if working is not torch.float32:
+                logger.info("running the upscale model in %s", working)
             while result is None:
                 try:
                     steps = source.shape[0] * comfy.utils.get_tiled_scale_steps(
@@ -209,9 +206,7 @@ class TiledImageUpscaleWithModel(io.ComfyNode):
                     )
                     result = tiling.tiled_upscale(
                         samples=source,
-                        function=lambda tile: upscale_model(
-                            tile.to(working).contiguous(memory_format=torch.channels_last)
-                        ).float(),
+                        function=model,
                         tile_size=current_tile,
                         overlap=overlap,
                         output_device="cpu",
@@ -220,7 +215,7 @@ class TiledImageUpscaleWithModel(io.ComfyNode):
                         target_height=target_height,
                         target_width=target_width,
                         resample_method=resample_method,
-                        device=device,
+                        device=model.device,
                         out=frames,
                         limits=(0.0, 1.0),
                     )
@@ -232,8 +227,6 @@ class TiledImageUpscaleWithModel(io.ComfyNode):
                         "the upscale ran out of memory; retrying with %d pixel tiles",
                         current_tile,
                     )
-        finally:
-            tiling.release(upscale_model)
 
         size_report.publish(
             image,

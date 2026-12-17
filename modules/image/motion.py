@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import torch
 import torch.nn.functional as F
 
-from . import optical_flow
+from . import optical_flow, scratch
 
 __all__ = [
     "CHANGED_LEVELS",
@@ -28,11 +28,33 @@ __all__ = [
 #: Long side, in pixels, motion is measured at by default.
 MOTION_SIDE = 768
 
-#: Frame pairs measured together.
+#: Frame pairs a pass over a clip's measured motion handles together.
 PAIR_BATCH = 8
 
 #: Pixels of frame pairs a flow network measures together.
 NETWORK_PIXELS = 32 * 768 * 432
+
+#: Pixels of frame pairs the texture flow measures together at most.
+TEXTURE_PIXELS = 32 * 768 * 432
+
+#: Bytes of working memory the texture flow takes per pixel of one frame pair.
+TEXTURE_PAIR_BYTES = 224
+
+
+def _texture_batch(height: int, width: int, pairs: int, device) -> int:
+    """Frame pairs the texture flow measures together: :data:`TEXTURE_PIXELS` where memory allows.
+
+    Room is made through ComfyUI's model management first; with less free, the batch shrinks.
+    """
+    wanted = max(1, min(int(pairs), TEXTURE_PIXELS // max(height * width, 1)))
+    if device.type != "cuda":
+        return wanted
+    from comfy import model_management
+
+    per_pair = height * width * TEXTURE_PAIR_BYTES
+    model_management.free_memory(wanted * per_pair, device)
+    room = model_management.get_free_memory(device)
+    return max(1, min(wanted, int(room // per_pair)))
 
 #: What :attr:`Motion.engine` holds for motion measured without a network.
 CLASSICAL = "texture flow"
@@ -101,7 +123,7 @@ def _match_cost(here, flow, target):
     """Windowed mean difference between a frame and its neighbour pulled back along ``flow``.
 
     Returns:
-        ``(1, 1, h, w)`` in levels of 255, averaged over a ``2 * SNAP_RADIUS + 1`` window.
+        ``(batch, 1, h, w)`` in levels of 255, averaged over a ``2 * SNAP_RADIUS + 1`` window.
     """
     mismatch = (optical_flow.warp(target, flow) - here).abs()
     window = 2 * SNAP_RADIUS + 1
@@ -112,9 +134,9 @@ def _snap(here, flow, target):
     """Give pixels near a motion edge the motion, their own or a neighbour's, that best matches.
 
     Args:
-        here: Luminance of the frame, ``(1, 1, h, w)``.
-        flow: Flow from the frame onto ``target``, ``(1, 2, h, w)``.
-        target: Luminance of the frame the flow maps onto.
+        here: Luminance of the frames, ``(batch, 1, h, w)``.
+        flow: Flow from each frame onto its ``target``, ``(batch, 2, h, w)``.
+        target: Luminance of the frames the flow maps onto.
 
     Returns:
         ``(flow, cost)``: the flow with its edges moved onto the edges the frames agree on, and
@@ -277,18 +299,42 @@ class Motion:
             is 1 where the pixel is seen in the neighbour. ``None`` where there is no neighbour
             or the pair is a cut.
         """
-        other = index + step
-        if other < 0 or other >= self.count:
-            return None
-        pair = min(index, other)
-        if float(self.agreement[pair]) < CUT_SHARE:
-            return None
-        ahead, behind = self._pair(pair, device)
+        return self.towards([index], step, device)[0]
+
+    def towards(self, indices, step: int, device) -> list:
+        """:meth:`toward` for several frames at once, measured together.
+
+        Args:
+            indices: The frames.
+            step: ``1`` for the next frame, ``-1`` for the previous one.
+            device: Where the answers are placed.
+
+        Returns:
+            One entry per index, as :meth:`toward` answers it.
+        """
+        found = [None] * len(indices)
+        kept = []
+        for slot, index in enumerate(indices):
+            other = int(index) + step
+            if other < 0 or other >= self.count:
+                continue
+            if float(self.agreement[min(int(index), other)]) < CUT_SHARE:
+                continue
+            kept.append((slot, int(index), other))
+        if not kept:
+            return found
+        pairs = [min(index, other) for _, index, other in kept]
+        ahead = self.forward[pairs].to(device=device, dtype=torch.float32)
+        behind = self.backward[pairs].to(device=device, dtype=torch.float32)
         flow, back = (ahead, behind) if step > 0 else (behind, ahead)
-        agree = optical_flow.consistent(flow, back)
+        seen = optical_flow.consistent(flow, back).float()
         if self.snap:
-            flow, _ = _snap(self._plane(index, device), flow, self._plane(other, device))
-        return flow, agree.float()
+            here = self.luma[[index for _, index, _ in kept]].to(device=device, dtype=torch.float32)
+            there = self.luma[[other for _, _, other in kept]].to(device=device, dtype=torch.float32)
+            flow, _ = _snap(here, flow, there)
+        for row, (slot, _, _) in enumerate(kept):
+            found[slot] = (flow[row:row + 1], seen[row:row + 1])
+        return found
 
     def paths(self, index: int, device):
         """Path terms and the hidden band for one frame, at the measured size.
@@ -357,16 +403,17 @@ def measure(frames, side: int = MOTION_SIDE, device=None, progress=None, network
     size = working_size(height, width, int(side))
     h, w = size
     pairs = max(count - 1, 0)
-    forward = torch.zeros(pairs, 2, h, w, dtype=torch.float16)
-    backward = torch.zeros_like(forward)
-    luma = torch.zeros(count, 1, h, w, dtype=torch.uint8)
+    advice = "A shorter clip, or motion measured at a smaller size, also fits it."
+    forward = scratch.allocate((pairs, 2, h, w), torch.float16, advice=advice)
+    backward = scratch.allocate((pairs, 2, h, w), torch.float16, advice=advice)
+    luma = scratch.allocate((count, 1, h, w), torch.uint8, advice=advice)
     agreement = torch.ones(pairs)
     mismatch = torch.zeros(pairs)
     change = torch.zeros(pairs)
     if count == 1:
         plane = optical_flow.resize(optical_flow.luminance(optical_flow.unit(frames[:1], device)), h, w)
         luma[0] = plane.round().clamp(0, 255).to(torch.uint8).cpu()[0]
-    batch = PAIR_BATCH if network is None else max(1, NETWORK_PIXELS // (h * w))
+    batch = _texture_batch(h, w, pairs, device) if network is None else max(1, NETWORK_PIXELS // (h * w))
     for start in range(0, pairs, batch):
         stop = min(start + batch, pairs)
         chunk = optical_flow.unit(frames[start:stop + 1], device)

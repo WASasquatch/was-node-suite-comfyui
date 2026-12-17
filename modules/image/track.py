@@ -1,4 +1,4 @@
-"""One subject picked on a key frame and followed through a batch with SAM 3, as a soft matte.
+"""Subjects picked on a key frame and followed through a batch with SAM 3, as soft mattes.
 
 Frames are ``(batch, height, width, channels)`` picture codes; mattes are ``(batch, height,
 width)`` floats in 0 to 1.
@@ -33,6 +33,9 @@ FIND_THRESHOLD = 0.4
 #: Guided filter radius that snaps a matte to the picture's edges, as a share of the short side.
 EDGE_RADIUS = 0.004
 
+#: Share of a find's box inside a larger find's box past which it is the same subject and is skipped.
+NESTED_SHARE = 0.5
+
 
 class Pick:
     """The subject on its key frame and how it was chosen.
@@ -41,7 +44,7 @@ class Pick:
         mask: ``(height, width)`` float mask.
         source: ``points``, ``text`` or ``mask``.
         candidates: Text finds as ``{"index", "box", "score"}``, largest first.
-        picked: Index of the find used, or -1.
+        picked: Index of the find used, a list of them when several are followed, or -1.
     """
 
     def __init__(self, mask, source, candidates=(), picked=-1):
@@ -109,8 +112,17 @@ def _pointed(model, picture: torch.Tensor, points, node: str) -> torch.Tensor:
     return (F.interpolate(logits[:, :1].float(), size=(height, width), mode="bilinear", align_corners=False)[0, 0].cpu() > 0).float()
 
 
-def pick_subject(model, clip, picture: torch.Tensor, subject: str, points, pick: int, mask, node: str) -> Pick:
-    """Choose the subject on the key frame.
+def _inside_share(box, outer) -> float:
+    """Share of ``box`` lying inside ``outer``; boxes are ``(left, top, right, bottom)``."""
+    left, top = max(box[0], outer[0]), max(box[1], outer[1])
+    right, bottom = min(box[2], outer[2]), min(box[3], outer[3])
+    area = max(1e-9, (box[2] - box[0]) * (box[3] - box[1]))
+    return max(0.0, right - left) * max(0.0, bottom - top) / area
+
+
+def pick_subject(model, clip, picture: torch.Tensor, subject: str, points, pick: int, mask, node: str,
+                 every: int = 0) -> Pick:
+    """Choose the subject, or every subject, on the key frame.
 
     Args:
         model: SAM 3 as a MODEL.
@@ -121,9 +133,12 @@ def pick_subject(model, clip, picture: torch.Tensor, subject: str, points, pick:
         pick: Which text find to use, 0 being the largest.
         mask: ``(height, width)`` mask that decides on its own, or None.
         node: The node's name, for messages.
+        every: Up to this many text finds, largest first, in place of ``pick``, skipping a find that lies
+            mostly inside one already taken; 0 = ``pick`` alone.
 
     Returns:
-        A :class:`Pick`. Text finds are listed whenever a CLIP is wired.
+        A :class:`Pick`. Text finds are listed whenever a CLIP is wired. With ``every`` its mask is
+        ``(subjects, height, width)`` and ``picked`` lists the finds used.
 
     Raises:
         ValueError: Nothing can say what the subject is, or the text finds nothing.
@@ -154,63 +169,95 @@ def pick_subject(model, clip, picture: torch.Tensor, subject: str, points, pick:
             f"{node} found no '{subject}' on frame shown as the key frame. Name it another way, move key_frame to "
             "a frame where it is clear, or click it on the panel."
         )
-    index = min(max(int(pick), 0), len(finds) - 1)
+    if every > 0:
+        chosen = []
+        for at, found in enumerate(finds):
+            if len(chosen) >= int(every):
+                break
+            if any(_inside_share(found.box, finds[kept].box) > NESTED_SHARE for kept in chosen):
+                continue
+            chosen.append(at)
+        masks = torch.stack([edit_regions.segment_mask(model, picture, finds[at], node).float().cpu() for at in chosen])
+        return Pick(masks, "text", candidates, chosen)
+    index = max(int(pick), 0)
+    if index >= len(finds):
+        raise ValueError(
+            f"{node} found {len(finds)} '{subject}' on the key frame, numbered 0 to {len(finds) - 1}, and pick is "
+            f"{index}. Lower pick, or move key_frame to a frame where that one shows."
+        )
     return Pick(edit_regions.segment_mask(model, picture, finds[index], node), "text", candidates, index)
 
 
-def _follow(model, frames: torch.Tensor, key: torch.Tensor, node: str) -> torch.Tensor:
-    """Masks for every frame of ``frames``, starting from ``key`` on frame 0."""
+def _follow(model, frames: torch.Tensor, keys: torch.Tensor, node: str) -> torch.Tensor:
+    """Masks for every subject on every frame of ``frames``, starting from ``keys`` on frame 0.
+
+    Args:
+        model: SAM 3 as a MODEL.
+        frames: ``(batch, height, width, channels)``.
+        keys: ``(subjects, height, width)`` masks on the first frame.
+        node: The node's name, for messages.
+
+    Returns:
+        ``(subjects, batch, height, width)`` masks.
+    """
     import comfy.model_management as management
     import comfy.utils
     from comfy.ldm.sam3.tracker import unpack_masks
 
     count, height, width = int(frames.shape[0]), int(frames.shape[1]), int(frames.shape[2])
+    subjects = int(keys.shape[0])
     if count == 1:
-        return key[None].clone()
+        return keys[:, None].clone()
     sam = edit_regions.sam_network(model, node)
     management.load_model_gpu(model)
     device, dtype = model.load_device, model.model.get_dtype()
     with torch.no_grad():
         result = sam.forward_video(
-            images=frames[..., :3].movedim(-1, 1), initial_masks=key[None, None].to(device=device, dtype=dtype),
-            pbar=comfy.utils.ProgressBar(count), text_prompts=None, new_det_thresh=0.5, max_objects=1,
+            images=frames[..., :3].movedim(-1, 1), initial_masks=keys[:, None].to(device=device, dtype=dtype),
+            pbar=comfy.utils.ProgressBar(count), text_prompts=None, new_det_thresh=0.5, max_objects=subjects,
             detect_interval=1, target_device=device, target_dtype=dtype,
         )
+    out = torch.zeros((subjects, count, height, width))
+    out[:, 0] = keys
     packed = result.get("packed_masks")
     if packed is None or packed.shape[1] == 0:
-        logger.warning("%s lost the subject straight away; only its key frame carries a matte", node)
-        empty = torch.zeros((count, height, width))
-        empty[0] = key
-        return empty
-    masks = unpack_masks(packed[:, 0]).float()[:, None]
-    return F.interpolate(masks, size=(height, width), mode="bilinear", align_corners=False)[:, 0].cpu()
+        logger.warning("%s lost every subject straight away; only the key frame carries a matte", node)
+        return out
+    for subject in range(min(subjects, int(packed.shape[1]))):
+        masks = unpack_masks(packed[:, subject]).float()[:, None]
+        out[subject] = F.interpolate(masks, size=(height, width), mode="bilinear", align_corners=False)[:, 0].cpu()
+    return out
 
 
-def track(model, frames: torch.Tensor, key_frame: int, key: torch.Tensor, mode: str, node: str) -> torch.Tensor:
-    """Follow the subject from its key frame through the batch.
+def track(model, frames: torch.Tensor, key_frame: int, keys: torch.Tensor, mode: str, node: str) -> torch.Tensor:
+    """Follow every subject from its key frame through the batch, all in one pass.
 
     Args:
         model: SAM 3 as a MODEL.
         frames: ``(batch, height, width, channels)``.
-        key_frame: Index of the frame the subject was picked on.
-        key: Its ``(height, width)`` mask there.
+        key_frame: Index of the frame the subjects were picked on.
+        keys: ``(subjects, height, width)`` masks there, or one ``(height, width)`` mask.
         mode: One of :data:`TRACK_MODES`.
         node: The node's name, for messages.
 
     Returns:
-        ``(batch, height, width)`` mattes; frames the mode does not reach are empty.
+        ``(subjects, batch, height, width)`` mattes, or ``(batch, height, width)`` for one
+        ``(height, width)`` key; frames the mode does not reach are empty.
     """
     if mode not in TRACK_MODES:
         raise ValueError(f"{node}: track must be one of {', '.join(TRACK_MODES)}.")
+    single = keys.ndim == 2
+    keys = keys[None] if single else keys
+    subjects = int(keys.shape[0])
     count, height, width = int(frames.shape[0]), int(frames.shape[1]), int(frames.shape[2])
-    mattes = torch.zeros((count, height, width))
+    mattes = torch.zeros((subjects, count, height, width))
     if mode in ("both ways", "forward"):
-        mattes[key_frame:] = _follow(model, frames[key_frame:], key, node)
+        mattes[:, key_frame:] = _follow(model, frames[key_frame:], keys, node)
     if mode in ("both ways", "backward") and key_frame > 0:
-        back = _follow(model, frames[:key_frame + 1].flip(0), key, node).flip(0)
-        mattes[:key_frame] = back[:key_frame]
-    mattes[key_frame] = key
-    return mattes
+        back = _follow(model, frames[:key_frame + 1].flip(0), keys, node).flip(1)
+        mattes[:, :key_frame] = back[:, :key_frame]
+    mattes[:, key_frame] = keys
+    return mattes[0] if single else mattes
 
 
 def finish(mattes: torch.Tensor, frames: torch.Tensor, grow: float, feather: float) -> torch.Tensor:

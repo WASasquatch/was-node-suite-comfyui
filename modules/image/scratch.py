@@ -18,7 +18,8 @@ import torch
 from .. import config, log
 
 __all__ = [
-    "DISK_RESERVE", "MEMORY_SHARE", "FrameStore", "allocate", "join", "room", "spelled", "stack",
+    "DISK_RESERVE", "MEMORY_SHARE", "FrameStore", "allocate", "available_memory", "join", "room",
+    "spelled", "stack",
     "trim",
 ]
 
@@ -51,7 +52,7 @@ def spelled(count: int) -> str:
     return f"{count / 1024 ** 2:.1f} MB"
 
 
-def _available_memory() -> int:
+def available_memory() -> int:
     """Bytes of system memory free now, measured the way ComfyUI's cache measures it."""
     try:
         from comfy import system_memory
@@ -103,7 +104,7 @@ def room() -> int:
     Returns:
         The larger of the two, never below 0.
     """
-    best = _available_memory() * MEMORY_SHARE
+    best = available_memory() * MEMORY_SHARE
     for directory in _directories():
         best = max(best, _free_disk(directory) - DISK_RESERVE)
     return max(0, int(best))
@@ -207,7 +208,7 @@ def allocate(shape, dtype: torch.dtype = torch.float32, node: str = "", advice: 
     shape = tuple(int(side) for side in shape)
     count = math.prod(shape)
     needed = count * dtype.itemsize
-    free = _available_memory()
+    free = available_memory()
     if count == 0 or needed <= free * MEMORY_SHARE:
         return torch.empty(shape, dtype=dtype)
 
@@ -265,7 +266,7 @@ class FrameStore:
             return
         needed = self.frame_bytes * self.count
         alongside = max(int(alongside), 0)
-        free = _available_memory()
+        free = available_memory()
         if needed + alongside <= free * MEMORY_SHARE:
             self.tensor = torch.empty((self.count,) + self.shape, dtype=self.dtype)
             return
@@ -352,7 +353,7 @@ class FrameStore:
             frame = self.tensor[slot]
             if channels is not None:
                 frame = frame[..., :channels]
-            answer = frame.to(device=device, dtype=torch.float32, copy=True)
+            answer = frame.to(device=device, copy=True).to(torch.float32)
             trim(self.tensor[slot])
             return answer
         if self.buffer is None:
@@ -366,7 +367,7 @@ class FrameStore:
                 raise OSError(f"a scratch file ends {self.frame_bytes - done} byte(s) short of a frame")
             done += got
         frame = self.buffer if channels is None else self.buffer[..., :channels]
-        return frame.to(device=device, dtype=torch.float32, copy=True)
+        return frame.to(device=device, copy=True).to(torch.float32)
 
     def release(self, index: int) -> None:
         """Let go of one frame, freeing its place for another.

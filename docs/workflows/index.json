@@ -635,6 +635,12 @@
       "description": "A clip upscaled 4x by Video Temporal Upscale with detail held steady along its motion, then scaled by half and saved with its sound."
     },
     {
+      "file": "spanf-video-upscale.json",
+      "section": "Video editing and restoration",
+      "title": "SPAN-F video upscale",
+      "description": "A SPAN-F model from Upscale Model Loader doubling a MiniMax H3 clip in Video Temporal Upscale, and the same model enlarging one frame of it in Upscale Image (using Model)."
+    },
+    {
       "file": "video-smooth-motion.json",
       "section": "Video editing and restoration",
       "title": "Video smooth motion",
@@ -1047,6 +1053,12 @@
       "section": "Video editing and restoration",
       "title": "Restore a far-away face with MiniMax H3",
       "description": "Image Track Subject follows a face up a walk-up shot, Video Track Crop holds it centred, MiniMax H3 ref2va redraws it with the clearest frame as reference, and Video Track Paste lays it back at 1x and 2x."
+    },
+    {
+      "file": "h3-video-faces-restore.json",
+      "section": "Video editing and restoration",
+      "title": "Restore several faces in one shot with MiniMax H3",
+      "description": "Every face is tracked in one pass, cropped locked to its eyes, nose and mouth, redrawn by MiniMax H3 ref2va from its own clearest frame and line of description, and laid back on its landmarks at 1x and 2x."
     },
     {
       "file": "audio-overdub.json",

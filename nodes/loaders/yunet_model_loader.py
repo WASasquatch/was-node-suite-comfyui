@@ -17,7 +17,7 @@ class YuNetModelLoader(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="WASYuNetModelLoader",
-            display_name="YuNet Model Loader",
+            display_name="YuNet Track Model Loader",
             search_aliases=[
                 "WASYuNetModelLoader",
                 "YuNet Model Loader",
@@ -27,18 +27,18 @@ class YuNetModelLoader(io.ComfyNode):
             ],
             category="WAS Suite/Loaders",
             description=(
-                "Load the YuNet face detector for Image Crop Face (YuNet). The weights "
-                "ship with the pack, so there is nothing to download and nothing to "
-                "install: connect this to Image Crop Face (YuNet) and run it. The detector "
-                "runs on whatever device ComfyUI is using."
+                "Load the YuNet face detector, which finds faces with their eyes, nose and mouth, "
+                "for Image Crop Face (YuNet) and for locking Video Track Crop and Video Track Paste "
+                "onto a face. The weights ship with the pack, so there is nothing to download or "
+                "install, and it runs on whatever device ComfyUI is using."
             ),
             inputs=[],
             outputs=[
                 YUNET_MODEL.Output(
                     display_name="yunet_model",
                     tooltip=(
-                        "The loaded detector, for the yunet_model input of Image Crop Face "
-                        "(YuNet)."
+                        "The loaded detector, for Image Crop Face (YuNet)'s yunet_model and the "
+                        "face_model of Video Track Crop and Video Track Paste."
                     ),
                 ),
             ],

@@ -5,7 +5,7 @@ from __future__ import annotations
 from comfy_api.latest import io
 
 from ...modules import log
-from ...modules.compat.types import VIDEO_TRACK
+from ...modules.compat.types import VIDEO_TRACK, YUNET_MODEL
 
 logger = log.get_logger("nodes.video_track_crop")
 
@@ -43,9 +43,9 @@ class VideoTrackCrop(io.ComfyNode):
             category="WAS Suite/Animation",
             is_output_node=True,
             description=(
-                "Cut the subject a mask follows, such as a face, out of every frame at one fixed "
-                "size, centred and steadied, however far away it is. Restore or edit the crops as "
-                "their own clip, then lay them back with Video Track Paste."
+                "Cut the subject a mask follows, such as a face or a whole person, out of every frame at "
+                "one fixed size, centred and locked to its own pixels, however far away it is. Restore or "
+                "edit the crops as their own clip, then lay them back with Video Track Paste."
             ),
             inputs=[
                 io.Video.Input("video", tooltip="The clip to crop from."),
@@ -74,22 +74,33 @@ class VideoTrackCrop(io.ComfyNode):
                 ),
                 io.Float.Input(
                     "margin",
-                    default=2.0,
+                    default=1.6,
                     min=1.0,
                     max=8.0,
                     step=0.05,
                     tooltip=(
-                        "Window size against the subject's: 1.3 = the face alone; 2 = face, hair and "
-                        "neck; 4 = head and shoulders."
+                        "Window height against the height of the subject's box: 1.2 = the face alone; "
+                        "1.6 = face, hair and neck; 3 = head and shoulders; 1.1 = a whole person."
                     ),
                 ),
                 io.Float.Input(
                     "smoothing",
-                    default=0.25,
+                    default=0.5,
                     min=0.0,
                     max=5.0,
                     step=0.05,
-                    tooltip="Seconds of movement averaged in the window's path and size: 0 = locked to the mask; 0.25 = steady; 1 = slow drift.",
+                    tooltip=(
+                        "Seconds over which the window is held to the mask and its size evened; in between it "
+                        "follows the subject's own pixels: 0 = locked to the mask; 0.5 = steady; 2 = slow correction."
+                    ),
+                ),
+                YUNET_MODEL.Input(
+                    "face_model",
+                    optional=True,
+                    tooltip=(
+                        "YuNet Track Model Loader, for a face: the window locks to the eyes, nose and mouth on every "
+                        "frame and turns with the head. Empty = the mask alone, as for a whole person."
+                    ),
                 ),
             ],
             outputs=[
@@ -120,7 +131,7 @@ class VideoTrackCrop(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, video, mask, width=512, height=512, margin=2.0, smoothing=0.25) -> io.NodeOutput:
+    def execute(cls, video, mask, width=512, height=512, margin=1.6, smoothing=0.5, face_model=None) -> io.NodeOutput:
         """Plan the window, cut every frame and write both sides for the comparison on the node.
 
         Raises:
@@ -145,16 +156,17 @@ class VideoTrackCrop(io.ComfyNode):
                 f"Connect one mask per frame of the clip, as Image Track Subject answers."
             )
         size = (int(height), int(width))
+        device = comfy.model_management.get_torch_device()
         try:
             track = track_crop.plan(
-                mask, count, (frame_h, frame_w), size, float(margin), float(smoothing) * float(source.rate)
+                mask, count, (frame_h, frame_w), size, float(margin), float(smoothing) * float(source.rate),
+                frames=frames, device=device, detector=face_model,
             )
         except ValueError:
             raise ValueError(
                 f"{NODE_NAME} found no subject: the mask is empty on every frame. Check Image Track "
                 f"Subject found it, or wire a mask that covers it."
             ) from None
-        device = comfy.model_management.get_torch_device()
         advice = "A shorter clip or a smaller crop also fits it."
         crops = scratch.allocate((count, size[0], size[1], 3), torch.float32, NODE_NAME, advice)
         masks = scratch.allocate((count, size[0], size[1]), torch.float32, NODE_NAME, advice)

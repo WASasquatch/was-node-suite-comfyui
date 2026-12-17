@@ -14,6 +14,7 @@ from .h3_conditioning import fitted_batch
 __all__ = [
     "IMAGE_EDGE",
     "IMAGE_SIZES",
+    "MIN_EDGE",
     "MOST_AUDIOS",
     "MOST_IMAGES",
     "MOST_VIDEOS",
@@ -36,6 +37,7 @@ __all__ = [
     "encode_video",
     "image_canvas",
     "image_name",
+    "resized_picture",
     "room",
     "sound_latent",
     "soundtrack_name",
@@ -62,6 +64,9 @@ IMAGE_EDGE = 2048
 #: Fewest and most pixels a reference picture has on a side.
 SMALLEST_SIDE = 256
 LARGEST_SIDE = 5760
+
+#: Short edge MiniMax H3 Conditioning encodes a reference picture at, at least, by default.
+MIN_EDGE = 1024
 
 #: Frames between the reference video frames the text encoder reads, 2 a second.
 QWEN_STRIDE = h3_extend.FPS // 2
@@ -221,7 +226,7 @@ def _snapped(value: float) -> int:
 
 
 def image_canvas(width: int, height: int, canvas_width: int, canvas_height: int,
-                 size: str) -> tuple[int, int]:
+                 size: str, least: int = SMALLEST_SIDE) -> tuple[int, int]:
     """The size a reference picture is encoded at.
 
     Args:
@@ -230,10 +235,12 @@ def image_canvas(width: int, height: int, canvas_width: int, canvas_height: int,
         canvas_width: The clip's width in pixels.
         canvas_height: The clip's height in pixels.
         size: An entry from :data:`IMAGE_SIZES`.
+        least: Short edge in pixels the picture is never encoded under, :data:`SMALLEST_SIDE`
+            at the least.
 
     Returns:
         ``(width, height)``, each a multiple of :data:`CANVAS_MULTIPLE`, scaled down only,
-        except where a side would fall under :data:`SMALLEST_SIDE`, and never past
+        except where the short side would fall under ``least``, and never past
         :data:`LARGEST_SIDE`.
     """
     width, height = max(1, int(width)), max(1, int(height))
@@ -243,9 +250,28 @@ def image_canvas(width: int, height: int, canvas_width: int, canvas_height: int,
         scale = min(1.0, (canvas_width * canvas_height / (width * height)) ** 0.5)
     else:
         scale = min(1.0, int(size) / max(width, height))
-    scale = max(scale, SMALLEST_SIDE / min(width, height))
+    scale = max(scale, max(SMALLEST_SIDE, int(least)) / min(width, height))
     scale = min(scale, LARGEST_SIDE / max(width, height))
     return _snapped(width * scale), _snapped(height * scale)
+
+
+def resized_picture(picture, width: int, height: int):
+    """A picture brought to a size, bilinear where it is enlarged and lanczos where it is reduced.
+
+    Args:
+        picture: A ``[B, H, W, C]`` tensor.
+        width: Width in pixels.
+        height: Height in pixels.
+
+    Returns:
+        A ``[B, height, width, 3]`` tensor.
+    """
+    if width <= picture.shape[2] and height <= picture.shape[1]:
+        return fitted_batch(picture, width, height)
+    import comfy.utils
+
+    samples = picture[..., :3].movedim(-1, 1)
+    return comfy.utils.common_upscale(samples, width, height, "bilinear", "disabled").movedim(1, -1)
 
 
 def audio_latent(audio_vae, audio: dict):
@@ -309,7 +335,7 @@ def _seconds(audio: dict) -> float:
 
 
 def encode_picture(vae, picture, canvas_width: int, canvas_height: int,
-                   size: str = "match") -> Picture:
+                   size: str = "match", least: int = SMALLEST_SIDE) -> Picture:
     """One reference picture encoded once.
 
     Args:
@@ -318,13 +344,14 @@ def encode_picture(vae, picture, canvas_width: int, canvas_height: int,
         canvas_width: The clip's width in pixels.
         canvas_height: The clip's height in pixels.
         size: An entry from :data:`IMAGE_SIZES`.
+        least: Short edge in pixels the picture is never encoded under.
 
     Returns:
         The encoded picture.
     """
     wide, high = image_canvas(picture.shape[2], picture.shape[1], canvas_width,
-                              canvas_height, size)
-    resized = fitted_batch(picture[:1], wide, high)
+                              canvas_height, size, least)
+    resized = resized_picture(picture[:1], wide, high)
     return Picture(
         {"type": "image", "data": resized},
         {"kind": "image", "latent_h": high // SPATIAL_STRIDE, "latent_w": wide // SPATIAL_STRIDE,
@@ -488,7 +515,7 @@ def room(conditioning, kind: str) -> int:
 
 
 def build(vae, audio_vae, images: list, videos: list, audios: list, canvas_width: int,
-          canvas_height: int, longest: int, size: str = "match") -> References:
+          canvas_height: int, longest: int, size: str = "match", least: int = SMALLEST_SIDE) -> References:
     """Every reference encoded once, for each segment's prompt to carry.
 
     Args:
@@ -501,6 +528,7 @@ def build(vae, audio_vae, images: list, videos: list, audios: list, canvas_width
         canvas_height: The clip's height in pixels.
         longest: Frames the longest segment runs for, which no video runs past.
         size: An entry from :data:`IMAGE_SIZES`.
+        least: Short edge in pixels no picture is encoded under.
 
     Returns:
         The references, in presentation order.
@@ -513,7 +541,7 @@ def build(vae, audio_vae, images: list, videos: list, audios: list, canvas_width
             "a reference audio or video soundtrack is wired and audio_vae is not, so "
             "there is nothing to encode it with. Wire the H3 audio VAE into audio_vae"
         )
-    pictures = [encode_picture(vae, picture, canvas_width, canvas_height, size)
+    pictures = [encode_picture(vae, picture, canvas_width, canvas_height, size, least)
                 for picture in images]
     clips = [encode_video(vae, audio_vae, frames, soundtrack, longest, video_name(slot))
              for slot, frames, soundtrack in videos]

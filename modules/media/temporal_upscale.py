@@ -20,7 +20,7 @@ from . import clip as clips
 from . import retime, temp_video, video
 
 __all__ = [
-    "CUT_SIDE", "MINIMUM_BLOCK", "MINIMUM_TILE", "RATE_MATCH", "ROOM_SHARE", "Result", "output_rate",
+    "CUT_SIDE", "MINIMUM_BLOCK", "MINIMUM_TILE", "RATE_MATCH", "Result", "output_rate",
     "render",
 ]
 
@@ -34,9 +34,6 @@ MINIMUM_TILE = 64
 
 #: Fewest frames steadied together when the clip does not fit whole.
 MINIMUM_BLOCK = 8
-
-#: Share of the roomiest place, memory or scratch drive, the steadying keeps its frames in.
-ROOM_SHARE = 0.5
 
 #: Share two frame rates may differ by and still be read as the same rate.
 RATE_MATCH = 1e-3
@@ -96,16 +93,6 @@ def output_rate(source_rate, wanted: float) -> Fraction:
 def _even(length: float) -> int:
     """``length`` rounded to an even number of pixels, at least 2."""
     return max(2, 2 * int(round(length / 2.0)))
-
-
-def _codes(frame, bit_depth: int):
-    """A ``(1, 3, height, width)`` frame as a ``(height, width, 3)`` uint8 or uint16 numpy array."""
-    import numpy as np
-
-    frame = frame[0].clamp(0.0, 1.0).permute(1, 2, 0)
-    if bit_depth >= 10:
-        return (frame * 65535.0).round().to(torch.int32).contiguous().cpu().numpy().astype(np.uint16)
-    return (frame * 255.0).round().to(torch.uint8).contiguous().cpu().numpy()
 
 
 def render(
@@ -195,13 +182,18 @@ def render(
         "Lowering upscale_factor or frame_rate, or upscaling the clip in shorter parts, "
         "also fits it."
     )
-    residuals = behind = None
+    residuals = behind = model = None
     block = None
     if steady:
         per_frame = height * width * 3 * 2
-        budget = int(scratch.room() * ROOM_SHARE)
+        # Blocks sized to stay in memory; a store too large even for the smallest block spills to disk.
+        budget = int(scratch.available_memory() * scratch.MEMORY_SHARE)
         if 2 * total * per_frame > budget:
             block = max(MINIMUM_BLOCK, (budget // per_frame - temporal_consistency.LOOKAHEAD) // 2)
+        # A clip read in windows is steadied in blocks that fit one window.
+        windowed = getattr(frames, "block", None) if where is None else None
+        if windowed:
+            block = windowed if block is None else min(block, windowed)
         keep = total if block is None else min(total, block + temporal_consistency.LOOKAHEAD)
         hold = total if block is None else min(total, block)
         residuals = scratch.FrameStore(
@@ -251,14 +243,9 @@ def render(
 
         required = tile_size * tile_size * 3 * 4 * max(float(getattr(upscale_model, "scale", 4)), 1.0) * 384
         required += height * width * 4 * 4 * 6
-        tiled_upscale.place(upscale_model, required)
-        working = tiled_upscale.pick_dtype(precision, upscale_model, device)
-        if working is not torch.float32:
-            upscale_model.model.to(working)
+        model = tiled_upscale.Running(upscale_model, precision, required, device)
+        working = model.dtype
         tile = int(tile_size)
-
-        def model(piece):
-            return upscale_model(piece.to(working).contiguous(memory_format=torch.channels_last)).float()
 
         def upscaled(index):
             nonlocal tile
@@ -307,7 +294,7 @@ def render(
                 return None
             return stack.enter_context(video.Encoder(
                 path, "h264", shown[0], shown[1], rate_out, options=temp_video.PREVIEW_OPTIONS,
-                color_space="sRGB",
+                color_space="sRGB", threaded=True,
             ))
 
         try:
@@ -315,6 +302,7 @@ def render(
                 finished = stack.enter_context(video.Encoder(
                     target, "h264", width, height, rate_out, audio=sound,
                     options={"crf": f"{float(crf):g}"}, color_space="sRGB", bit_depth=bit_depth,
+                    threaded=True,
                 ))
                 plain_side = opened(stack, before)
                 small_side = opened(stack, after)
@@ -323,14 +311,14 @@ def render(
                 ):
                     under = base(index)
                     done = under + steadied
-                    finished.write_rgb(_codes(done, bit_depth))
+                    finished.write_frame(done)
                     plain = last.pop(index)
                     if residuals is not None:
                         residuals.release(index)
                     if plain_side is not None:
-                        plain_side.write_rgb(temp_video.shrink(under + plain, shown))
+                        plain_side.write_frame(temp_video.shrunk(under + plain, shown))
                     if small_side is not None:
-                        small_side.write_rgb(temp_video.shrink(done, shown))
+                        small_side.write_frame(temp_video.shrunk(done, shown))
         except BaseException:
             for path in written:
                 try:
@@ -338,9 +326,9 @@ def render(
                 except OSError:
                     pass
             raise
-        finally:
-            tiled_upscale.release(upscale_model)
     finally:
+        if model is not None:
+            model.close()
         for store in (residuals, behind):
             if store is not None:
                 store.close()

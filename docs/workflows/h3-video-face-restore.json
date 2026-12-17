@@ -652,8 +652,8 @@
       "widgets_values": [
         512,
         512,
-        2,
-        0.1
+        1.6,
+        0.5
       ],
       "widgets_values_named": {
         "width": 512,

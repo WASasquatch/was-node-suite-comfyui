@@ -46,6 +46,28 @@ def preview_size(width: int, height: int) -> tuple[int, int]:
     )
 
 
+def shrunk(frame, size: tuple[int, int]):
+    """One frame at a playback size, on its own device.
+
+    Args:
+        frame: ``(height, width, channels)`` or ``(1, channels, height, width)`` in ``[0, 1]``,
+            on any device.
+        size: ``(width, height)``.
+
+    Returns:
+        A ``(1, 3, height, width)`` float tensor.
+    """
+    import torch.nn.functional as F
+
+    if frame.ndim == 3:
+        frame = frame[..., :3].permute(2, 0, 1).unsqueeze(0)
+    width, height = size
+    frame = frame[:, :3].float()
+    if tuple(frame.shape[-2:]) != (height, width):
+        frame = F.interpolate(frame, size=(height, width), mode="bilinear", align_corners=False, antialias=True)
+    return frame
+
+
 def shrink(frame, size: tuple[int, int]):
     """One frame at a playback size, as the encoder takes it.
 
@@ -58,15 +80,8 @@ def shrink(frame, size: tuple[int, int]):
         A ``(height, width, 3)`` uint8 numpy array.
     """
     import torch
-    import torch.nn.functional as F
 
-    if frame.ndim == 3:
-        frame = frame[..., :3].permute(2, 0, 1).unsqueeze(0)
-    width, height = size
-    frame = frame[:, :3].float()
-    if tuple(frame.shape[-2:]) != (height, width):
-        frame = F.interpolate(frame, size=(height, width), mode="bilinear", align_corners=False, antialias=True)
-    codes = frame[0].clamp(0.0, 1.0).mul(255.0).round().to(torch.uint8).permute(1, 2, 0)
+    codes = shrunk(frame, size)[0].clamp(0.0, 1.0).mul(255.0).round().to(torch.uint8).permute(1, 2, 0)
     return codes.contiguous().cpu().numpy()
 
 

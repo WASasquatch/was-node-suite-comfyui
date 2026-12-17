@@ -1,4 +1,4 @@
-"""Pick a subject on one frame and follow it through a batch with SAM 3, as a soft matte."""
+"""Pick a subject, or every find of one, on one frame and follow it through a batch with SAM 3."""
 
 from __future__ import annotations
 
@@ -22,9 +22,15 @@ SHOWN_EDGE = 384
 #: Text finds listed on the panel.
 MAX_CANDIDATES = 12
 
+#: What is followed: the one find `pick` names, or every find.
+FOLLOW_MODES = ("pick", "every find")
+
+#: Most subjects followed at once.
+MAX_SUBJECTS = 32
+
 
 class ImageTrackSubject(io.ComfyNode):
-    """Follow one subject through a video or batch from a frame it was picked on."""
+    """Follow one subject, or every find of one, through a video or batch from a frame it was picked on."""
 
     @classmethod
     def define_schema(cls) -> io.Schema:
@@ -37,9 +43,10 @@ class ImageTrackSubject(io.ComfyNode):
             ],
             category="WAS Suite/Image/Masking",
             description=(
-                "Pick a subject on any frame, by clicking it on the node or naming it, and follow it "
-                "forward and backward through a video or batch as a soft matte. Feed the matte to Image "
-                "Spotlight, or to a grade's mask, to change only the subject."
+                "Pick a subject on any frame, by clicking it or naming it, or take every find of a name, "
+                "such as every face, and follow them forward and backward through a video or batch as soft "
+                "mattes. Feed a matte to Image Spotlight or a grade's mask to change only that subject, or to "
+                "Video Track Crop to restore it."
             ),
             inputs=[
                 io.Image.Input(
@@ -79,6 +86,18 @@ class ImageTrackSubject(io.ComfyNode):
                     "feather", default=0.3, min=0.0, max=5.0, step=0.05,
                     tooltip="Softens the matte's edge, in hundredths of the short side. 0 = crisp; 0.3 = natural; 2 = a soft glow.",
                 ),
+                io.Combo.Input(
+                    "follow",
+                    options=list(FOLLOW_MODES),
+                    tooltip=(
+                        "`pick` = the one find `pick` names; `every find` = every find of `subject` on the key "
+                        "frame, largest first, up to `limit`, such as every face, each on its own matte in `masks`."
+                    ),
+                ),
+                io.Int.Input(
+                    "limit", default=8, min=1, max=MAX_SUBJECTS,
+                    tooltip="Most subjects `every find` follows, largest first: 2 = the two largest faces. Read only by `every find`.",
+                ),
                 io.Clip.Input(
                     "clip", optional=True,
                     tooltip="SAM 3's text encoder, the CLIP from the same Load Checkpoint. Needed for `subject` and the outlines on the panel.",
@@ -91,46 +110,65 @@ class ImageTrackSubject(io.ComfyNode):
             outputs=[
                 io.Mask.Output(
                     display_name="mask",
-                    tooltip="The subject's matte on every frame: 1 = the subject, 0 = everything else.",
+                    tooltip="The subject's matte on every frame: 1 = the subject, 0 = everything else. With `every find`, every subject on one matte.",
                 ),
+                io.Mask.Output(
+                    display_name="masks",
+                    is_output_list=True,
+                    tooltip=(
+                        "Each subject's matte on its own, largest first, as a list: every node it feeds runs once "
+                        "per subject, such as Video Track Crop for each face."
+                    ),
+                ),
+                io.Int.Output(display_name="count", tooltip="How many subjects were followed: 1 for `pick`."),
             ],
         )
 
     @classmethod
     def execute(cls, images, model, subject="person", key_frame=0, pick=0, points="", track="both ways",
-                grow=0.0, feather=0.3, clip=None, mask=None) -> io.NodeOutput:
+                grow=0.0, feather=0.3, follow="pick", limit=8, clip=None, mask=None) -> io.NodeOutput:
+        import torch
+
         if images is None or images.ndim != 4 or int(images.shape[0]) == 0:
             raise ValueError(f"{NODE} needs at least one frame on `images`.")
+        if follow not in FOLLOW_MODES:
+            raise ValueError(f"{NODE}: follow must be one of {', '.join(FOLLOW_MODES)}.")
         count = int(images.shape[0])
         key = min(max(int(key_frame), 0), count - 1)
         clicked = tracking.parse_points(points, NODE)
         given = develop.matte_for(images, mask)[key] if mask is not None else None
-        chosen = tracking.pick_subject(model, clip, images[key], subject, clicked, pick, given, NODE)
-        mattes = tracking.track(model, images, key, chosen.mask, track, NODE)
-        mattes = tracking.finish(mattes, images, grow, feather)
-        tracked = int((mattes.flatten(1).amax(dim=1) > 0.5).sum())
+        every = int(limit) if follow == "every find" and not clicked and given is None else 0
+        chosen = tracking.pick_subject(model, clip, images[key], subject, clicked, pick, given, NODE, every=every)
+        keys = chosen.mask if chosen.mask.ndim == 3 else chosen.mask[None]
+        mattes = tracking.track(model, images, key, keys, track, NODE)
+        mattes = torch.stack([tracking.finish(each, images, grow, feather) for each in mattes])
+        union = mattes.amax(dim=0)
+        tracked = int((union.flatten(1).amax(dim=1) > 0.5).sum())
+        followed = int(mattes.shape[0])
         shown = cls.shown_frames(count, key)
         preview.publish_frames(cls.thumbnails(images[shown]), slot="images")
-        preview.publish_mask_output_frames(cls.thumbnails(mattes[shown][..., None])[..., 0], slot="mask")
+        preview.publish_mask_output_frames(cls.thumbnails(union[shown][..., None])[..., 0], slot="mask")
         candidates = [
             {"index": found["index"], "box": [round(v, 3) for v in found["box"]], "score": round(found["score"], 2)}
             for found in chosen.candidates[:MAX_CANDIDATES]
         ]
+        picked = chosen.picked if isinstance(chosen.picked, list) else [chosen.picked]
+        noun = "subject" if followed == 1 else f"{followed} subjects"
         run_result.publish(
             status=run_result.OK if tracked else run_result.WARNING,
-            summary=f"followed the subject on {tracked} of {count} frame(s) from frame {key}",
-            counts={"frames": count, "key_frame": key, "tracked": tracked},
+            summary=f"followed the {noun} on {tracked} of {count} frame(s) from frame {key}",
+            counts={"frames": count, "key_frame": key, "tracked": tracked, "subjects": followed},
             facts={
                 "source": chosen.source,
                 "key_frame": key,
-                "picked": chosen.picked,
+                "picked": json.dumps(picked, separators=(",", ":")),
                 "candidates": json.dumps(candidates, separators=(",", ":")),
                 "points": json.dumps([{"x": round(x, 4), "y": round(y, 4), "keep": keep} for x, y, keep in clicked]),
                 "shown": json.dumps(shown, separators=(",", ":")),
             },
         )
-        logger.info("%s followed the subject on %d of %d frame(s)", NODE, tracked, count)
-        return io.NodeOutput(mattes)
+        logger.info("%s followed %d subject(s) on %d of %d frame(s)", NODE, followed, tracked, count)
+        return io.NodeOutput(union, [each for each in mattes], followed)
 
     @staticmethod
     def shown_frames(count: int, key: int) -> list[int]:

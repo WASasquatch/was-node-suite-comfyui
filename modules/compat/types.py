@@ -404,7 +404,7 @@ LORA_STACK = io.Custom("LORA_STACK")
 #: file behind it. Kept off the DICT wire so the reader's socket accepts only a video's figures.
 WAS_VIDEO_METADATA = io.Custom("WAS_VIDEO_METADATA")
 
-#: `YuNet Model Loader` -> `Image Crop Face (YuNet)`. Carries a
+#: `YuNet Track Model Loader` -> `Image Crop Face (YuNet)`, `Video Track Crop`, `Video Track Paste`. Carries a
 #: `modules.model.yunet.Detector`, which holds the torch network and the input size
 #: it was built for, rather than a bare session.
 YUNET_MODEL = io.Custom("YUNET_MODEL")

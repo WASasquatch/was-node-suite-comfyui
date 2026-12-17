@@ -14,6 +14,7 @@ import torch.nn.functional as F
 
 __all__ = [
     "Track",
+    "face_points",
     "crop_frames",
     "crop_one",
     "detail",
@@ -47,6 +48,33 @@ ALIGN_BLUR = 96.0
 #: Least phase correlation peak that counts as a match.
 ALIGN_PEAK = 0.02
 
+#: Share of the subject's weight left outside its box on each side, so stray pixels do not stretch it.
+EXTENT_TAIL = 0.02
+
+#: Height, in pixels, of the crop consecutive frames are registered on to follow the subject.
+FOLLOW_SIDE = 192
+
+#: Largest move between two frames the registration reads, as a share of the window.
+FOLLOW_REACH = 0.25
+
+#: Blur of the subject's mask before it weights the registration, as a share of the crop's height.
+FOLLOW_SOFTEN = 0.03
+
+#: Height, in pixels, of the crop a face's landmarks are looked for in.
+RIG_PROBE = 320
+
+#: Size of the window landmarks are looked for in, against the subject's window.
+RIG_PROBE_GROW = 1.6
+
+#: Least confidence a face must reach to place the rig.
+RIG_SCORE = 0.5
+
+#: Least mask weight under a face's landmarks for it to belong to the subject.
+RIG_MASK = 0.25
+
+#: Frames the rig must be found on before it steers the window.
+RIG_LEAST = 3
+
 
 @dataclass
 class Track:
@@ -59,6 +87,7 @@ class Track:
         sides: Window height per frame, in frame pixels.
         found: Whether the mask held the subject on each frame.
         reference: Index of the frame where the subject is largest.
+        angles: Window turn per frame in radians, clockwise on screen, or None for upright.
     """
 
     frame: tuple
@@ -67,6 +96,7 @@ class Track:
     sides: list
     found: list
     reference: int = 0
+    angles: list | None = None
 
     @property
     def count(self) -> int:
@@ -77,12 +107,18 @@ class Track:
         """Frame pixels per crop pixel on one frame."""
         return float(self.sides[index]) / float(self.size[0])
 
+    def angle(self, index: int) -> float:
+        """The window's turn on one frame, in radians."""
+        return float(self.angles[index]) if self.angles else 0.0
+
     def box(self, index: int) -> tuple:
-        """``(left, top, right, bottom)`` of the window on one frame, in frame pixels."""
+        """``(left, top, right, bottom)`` holding the window on one frame, in frame pixels."""
         x, y = self.centres[index]
         height = float(self.sides[index])
         width = height * self.size[1] / self.size[0]
-        return x - width / 2.0, y - height / 2.0, x + width / 2.0, y + height / 2.0
+        cos, sin = abs(math.cos(self.angle(index))), abs(math.sin(self.angle(index)))
+        across, down = width * cos + height * sin, width * sin + height * cos
+        return x - across / 2.0, y - down / 2.0, x + across / 2.0, y + down / 2.0
 
 
 def _interpolated(values: list, known: list) -> list:
@@ -103,16 +139,167 @@ def _interpolated(values: list, known: list) -> list:
     return out
 
 
-def plan(masks: torch.Tensor, count: int, frame: tuple, size: tuple, margin: float, smoothing: float) -> Track:
-    """Place the window on every frame from the subject's mask.
+def _quantile(profile: torch.Tensor, share: float, cell: float) -> float:
+    """Where a share of a 1-D weight profile has been passed, in pixels, linearly interpolated."""
+    total = float(profile.sum())
+    running = torch.cumsum(profile, 0) / max(total, 1e-12)
+    above = int(torch.searchsorted(running, torch.tensor(share, dtype=running.dtype)))
+    above = min(max(above, 0), int(profile.shape[0]) - 1)
+    before = float(running[above - 1]) if above > 0 else 0.0
+    step = float(running[above]) - before
+    part = 0.0 if step <= 1e-12 else (share - before) / step
+    return (above + min(max(part, 0.0), 1.0)) * cell
+
+
+def _weighted_smooth(values: list, weights: list, sigma: float) -> list:
+    """A Gaussian-smoothed copy of ``values`` in which each value counts by its weight."""
+    from ..image import camera_motion
+
+    if sigma <= 0:
+        return list(values)
+    top = camera_motion.smooth([v * w for v, w in zip(values, weights)], sigma)
+    bottom = camera_motion.smooth([float(w) for w in weights], sigma)
+    return [t / b if b > 1e-6 else v for t, b, v in zip(top, bottom, values)]
+
+
+def _measure(masks: torch.Tensor, count: int, frame: tuple, aspect: float, margin: float) -> tuple:
+    """Per frame, the subject's box centre and the window height holding it, from its mask."""
+    height, width = frame
+    factor = min(1.0, MEASURE_SIDE / max(height, width))
+    small = (max(8, round(height * factor)), max(8, round(width * factor)))
+    cell_y, cell_x = height / small[0], width / small[1]
+    centres_x, centres_y, sides, found = [], [], [], []
+    for index in range(count):
+        plane = masks[min(index, int(masks.shape[0]) - 1)].float().cpu()
+        if tuple(plane.shape[-2:]) != (height, width):
+            plane = F.interpolate(plane.view(1, 1, *plane.shape[-2:]), size=(height, width), mode="bilinear", align_corners=False)[0, 0]
+        plane = F.interpolate(plane.view(1, 1, height, width), size=small, mode="area")[0, 0].clamp(0.0, 1.0)
+        if float(plane.sum()) < MIN_COVER * small[0] * small[1]:
+            centres_x.append(0.0)
+            centres_y.append(0.0)
+            sides.append(0.0)
+            found.append(False)
+            continue
+        across, down = plane.sum(0), plane.sum(1)
+        left, right = _quantile(across, EXTENT_TAIL, cell_x), _quantile(across, 1.0 - EXTENT_TAIL, cell_x)
+        top, bottom = _quantile(down, EXTENT_TAIL, cell_y), _quantile(down, 1.0 - EXTENT_TAIL, cell_y)
+        centres_x.append(0.5 * (left + right))
+        centres_y.append(0.5 * (top + bottom))
+        tall = max(bottom - top, (right - left) / aspect, cell_y)
+        sides.append(math.log(max(MIN_SIDE, margin * tall)))
+        found.append(True)
+    return centres_x, centres_y, sides, found
+
+
+def _motion(frames, masks, track: Track, device) -> list:
+    """Per pair of frames, how far the subject's pixels moved, in frame pixels, or None where unclear."""
+    rows = FOLLOW_SIDE
+    cols = max(16, int(round(rows * track.size[1] / track.size[0])))
+    probe = Track(frame=track.frame, size=(rows, cols), centres=track.centres, sides=track.sides,
+                  found=track.found, reference=0)
+    from ..image import develop
+
+    soften = max(1.0, FOLLOW_SOFTEN * rows)
+
+    def weight_on(frame_index, window_index):
+        plane = masks[min(frame_index, int(masks.shape[0]) - 1)].float().unsqueeze(-1)
+        cut = crop_one(plane, probe, window_index, device)[0][..., 0]
+        return develop.soft_blur(cut.view(1, 1, rows, cols), soften)[0, 0]
+
+    moves = []
+    for index in range(track.count - 1):
+        if not (track.found[index] and track.found[index + 1]):
+            moves.append(None)
+            continue
+        previous = crop_one(frames[index][..., :3], probe, index, device)[0]
+        following = crop_one(frames[index + 1][..., :3], probe, index, device)[0]
+        dy, dx, clear = register(following, previous, weight_on(index, index), FOLLOW_REACH * min(rows, cols),
+                                 report=True, floor=0.0, moving_weight=weight_on(index + 1, index))
+        scale = probe.scale(index)
+        moves.append((-dx * scale, -dy * scale) if clear else None)
+    return moves
+
+
+def face_points(frames, masks, track: Track, detector, device) -> list:
+    """Per frame, the five landmarks of the face lying inside the subject, in frame pixels.
+
+    Args:
+        frames: ``(frames, height, width, channels)`` of the clip.
+        masks: ``(frames, height, width)`` subject mask, or one frame for all.
+        track: A window that holds the subject on every frame.
+        detector: A loaded YuNet detector.
+        device: Where to cut the probe windows.
+
+    Returns:
+        One ``(5, 2)`` array per frame, right eye, left eye, nose tip, right and left mouth
+        corners, or None where no face of the subject was found.
+    """
+    import numpy as np
+
+    from ..model import yunet
+
+    rows = RIG_PROBE
+    cols = max(32, int(round(rows * track.size[1] / track.size[0])))
+    probe = Track(frame=track.frame, size=(rows, cols), centres=track.centres,
+                  sides=[side * RIG_PROBE_GROW for side in track.sides], found=track.found)
+    points = []
+    for index in range(track.count):
+        if not track.found[index]:
+            points.append(None)
+            continue
+        picture = crop_one(frames[index][..., :3], probe, index, device)[0]
+        pixels = (picture * 255.0).round().to(torch.uint8).cpu().numpy()
+        plane = masks[min(index, int(masks.shape[0]) - 1)].float().unsqueeze(-1)
+        weight = crop_one(plane, probe, index, device)[0][..., 0].cpu().numpy()
+        best, best_score = None, 0.0
+        for row in yunet.detect(detector, pixels, score_threshold=RIG_SCORE, landmarks=True):
+            marks = row[5:15].reshape(5, 2)
+            middle_x, middle_y = marks.mean(axis=0)
+            cover = float(weight[int(min(max(middle_y, 0), rows - 1)), int(min(max(middle_x, 0), cols - 1))])
+            if cover >= RIG_MASK and float(row[4]) * cover > best_score:
+                best, best_score = marks, float(row[4]) * cover
+        if best is None:
+            points.append(None)
+            continue
+        scale = probe.scale(index)
+        x, y = probe.centres[index]
+        points.append(np.stack([x + (best[:, 0] - cols / 2.0) * scale, y + (best[:, 1] - rows / 2.0) * scale], 1))
+    return points
+
+
+def _rig(points) -> tuple:
+    """``(x, y, side, angle)`` of a face from its five landmarks, as face crops are aligned."""
+    eyes = (points[0] + points[1]) / 2.0
+    mouth = (points[3] + points[4]) / 2.0
+    across = points[1] - points[0]
+    down = mouth - eyes
+    axis_x, axis_y = across[0] + down[1], across[1] - down[0]
+    side = 2.0 * max(math.hypot(*across) * 2.0, math.hypot(*down) * 1.8)
+    return float(eyes[0] + 0.1 * down[0]), float(eyes[1] + 0.1 * down[1]), side, math.atan2(axis_y, axis_x)
+
+
+def _median(values: list) -> float:
+    """The middle of a list of floats."""
+    ordered = sorted(values)
+    middle = len(ordered) // 2
+    return ordered[middle] if len(ordered) % 2 else 0.5 * (ordered[middle - 1] + ordered[middle])
+
+
+def plan(masks: torch.Tensor, count: int, frame: tuple, size: tuple, margin: float, smoothing: float,
+         frames=None, device=None, detector=None) -> Track:
+    """Place the window on every frame from the subject's mask, locked to its pixels when frames are given.
 
     Args:
         masks: ``(frames, height, width)`` subject mask, or one frame for all.
         count: Frames in the clip.
         frame: ``(height, width)`` of the clip.
         size: ``(height, width)`` of the crop.
-        margin: Window side against the side of a square holding the subject's area.
-        smoothing: Gaussian sigma, in frames, of the window's path and size.
+        margin: Window height against the height of the subject's box, fitted to the crop's shape.
+        smoothing: Gaussian sigma, in frames, over which the path is held to the mask and the size is smoothed.
+        frames: ``(frames, height, width, channels)`` of the clip, to follow the subject's pixels, or None.
+        device: Where to register frames.
+        detector: A loaded YuNet detector, to hold the window on the subject's face rig and turn it with
+            the head; needs ``frames``. None = the mask alone.
 
     Returns:
         The :class:`Track`.
@@ -124,44 +311,70 @@ def plan(masks: torch.Tensor, count: int, frame: tuple, size: tuple, margin: flo
 
     height, width = frame
     aspect = size[1] / size[0]
-    factor = min(1.0, MEASURE_SIDE / max(height, width))
-    small = (max(8, round(height * factor)), max(8, round(width * factor)))
-    ys = (torch.arange(small[0], dtype=torch.float32).view(-1, 1) + 0.5) * (height / small[0])
-    xs = (torch.arange(small[1], dtype=torch.float32).view(1, -1) + 0.5) * (width / small[1])
-    cell = (height / small[0]) * (width / small[1])
-    centres_x, centres_y, sides, found = [], [], [], []
-    for index in range(count):
-        plane = masks[min(index, int(masks.shape[0]) - 1)].float().cpu()
-        if tuple(plane.shape[-2:]) != (height, width):
-            plane = F.interpolate(plane.view(1, 1, *plane.shape[-2:]), size=(height, width), mode="bilinear", align_corners=False)[0, 0]
-        plane = F.interpolate(plane.view(1, 1, height, width), size=small, mode="area")[0, 0].clamp(0.0, 1.0)
-        total = float(plane.sum())
-        if total < MIN_COVER * small[0] * small[1]:
-            centres_x.append(0.0)
-            centres_y.append(0.0)
-            sides.append(0.0)
-            found.append(False)
-            continue
-        centres_x.append(float((plane * xs).sum()) / total)
-        centres_y.append(float((plane * ys).sum()) / total)
-        sides.append(math.log(max(MIN_SIDE, margin * math.sqrt(total * cell / aspect))))
-        found.append(True)
+    centres_x, centres_y, sides, found = _measure(masks, count, frame, aspect, margin)
     if not any(found):
         raise ValueError("no frame's mask holds the subject")
-    centres_x = camera_motion.smooth(_interpolated(centres_x, found), smoothing)
-    centres_y = camera_motion.smooth(_interpolated(centres_y, found), smoothing)
+    raw_x, raw_y = _interpolated(centres_x, found), _interpolated(centres_y, found)
     logs = camera_motion.smooth(_interpolated(sides, found), smoothing)
     tallest = MAX_FRAMES * max(float(height), float(width) / aspect)
     heights = [min(tallest, max(MIN_SIDE, math.exp(value))) for value in logs]
+    weights = [1.0 if ok else 0.0 for ok in found]
+    path_x = _weighted_smooth(raw_x, weights, smoothing)
+    path_y = _weighted_smooth(raw_y, weights, smoothing)
+    angles = None
+    if detector is not None and frames is not None:
+        rough = Track(frame=(int(height), int(width)), size=(int(size[0]), int(size[1])),
+                      centres=list(zip(path_x, path_y)), sides=heights, found=found)
+        rigs = [None if marks is None else _rig(marks)
+                for marks in face_points(frames, masks, rough, detector, device or torch.device("cpu"))]
+        both = [index for index in range(count) if rigs[index] is not None and found[index]]
+        if len(both) >= RIG_LEAST:
+            ratio = _median([math.exp(sides[index]) / rigs[index][2] for index in both])
+            shift_x = _median([(raw_x[index] - rigs[index][0]) / rigs[index][2] for index in both])
+            shift_y = _median([(raw_y[index] - rigs[index][1]) / rigs[index][2] for index in both])
+            known = [rig is not None or ok for rig, ok in zip(rigs, found)]
+            sides = [math.log(max(MIN_SIDE, ratio * rig[2])) if rig is not None else value
+                     for rig, value in zip(rigs, sides)]
+            for index, rig in enumerate(rigs):
+                if rig is not None:
+                    centres_x[index], centres_y[index] = rig[0], rig[1]
+                elif found[index]:
+                    face = math.exp(sides[index]) / ratio
+                    centres_x[index] -= shift_x * face
+                    centres_y[index] -= shift_y * face
+            raw_x, raw_y = _interpolated(centres_x, known), _interpolated(centres_y, known)
+            turns = [rig[3] if rig is not None else 0.0 for rig in rigs]
+            angles = camera_motion.smooth(_interpolated(turns, [rig is not None for rig in rigs]), smoothing)
+            logs = camera_motion.smooth(_interpolated(sides, known), smoothing)
+            heights = [min(tallest, max(MIN_SIDE, math.exp(value))) for value in logs]
+            weights = [1.0 if rig is not None else (0.25 if ok else 0.0) for rig, ok in zip(rigs, found)]
+            path_x = _weighted_smooth(raw_x, weights, smoothing)
+            path_y = _weighted_smooth(raw_y, weights, smoothing)
+            found = known
+    if frames is not None and count > 1:
+        rough = Track(frame=(int(height), int(width)), size=(int(size[0]), int(size[1])),
+                      centres=list(zip(path_x, path_y)), sides=heights, found=found)
+        moves = _motion(frames, masks, rough, device if device is not None else torch.device("cpu"))
+        follow_x, follow_y = [raw_x[0]], [raw_y[0]]
+        for index, move in enumerate(moves):
+            if move is None:
+                move = (path_x[index + 1] - path_x[index], path_y[index + 1] - path_y[index])
+            follow_x.append(follow_x[-1] + move[0])
+            follow_y.append(follow_y[-1] + move[1])
+        pull_x = _weighted_smooth([r - f for r, f in zip(raw_x, follow_x)], weights, smoothing)
+        pull_y = _weighted_smooth([r - f for r, f in zip(raw_y, follow_y)], weights, smoothing)
+        path_x = [f + p for f, p in zip(follow_x, pull_x)]
+        path_y = [f + p for f, p in zip(follow_y, pull_y)]
     measured = [math.exp(value) if ok else 0.0 for value, ok in zip(sides, found)]
     reference = max(range(count), key=lambda index: measured[index])
     return Track(
         frame=(int(height), int(width)),
         size=(int(size[0]), int(size[1])),
-        centres=list(zip(centres_x, centres_y)),
+        centres=list(zip(path_x, path_y)),
         sides=heights,
         found=found,
         reference=reference,
+        angles=angles,
     )
 
 
@@ -200,12 +413,15 @@ def crop_one(picture: torch.Tensor, track: Track, index: int, device) -> tuple:
         planes = F.interpolate(planes, size=(height, width), mode="bilinear", align_corners=False)
     scale = track.scale(index)
     x, y = track.centres[index]
-    xs = x + (torch.arange(crop_w, device=device, dtype=torch.float32) + 0.5 - crop_w / 2.0) * scale
-    ys = y + (torch.arange(crop_h, device=device, dtype=torch.float32) + 0.5 - crop_h / 2.0) * scale
+    us = (torch.arange(crop_w, device=device, dtype=torch.float32) + 0.5 - crop_w / 2.0) * scale
+    vs = (torch.arange(crop_h, device=device, dtype=torch.float32) + 0.5 - crop_h / 2.0) * scale
+    vv, uu = torch.meshgrid(vs, us, indexing="ij")
+    cos, sin = math.cos(track.angle(index)), math.sin(track.angle(index))
+    xx, yy = x + uu * cos - vv * sin, y + uu * sin + vv * cos
+    grid = torch.stack([2.0 * xx / width - 1.0, 2.0 * yy / height - 1.0], -1).unsqueeze(0)
     mode = "bicubic" if scale < REDUCE_FROM else "bilinear"
-    cut = F.grid_sample(_reduced(planes, scale), _grid(xs, ys, width, height), mode=mode,
-                        padding_mode="border", align_corners=False)
-    inside = ((xs >= 0) & (xs <= width)).view(1, -1) & ((ys >= 0) & (ys <= height)).view(-1, 1)
+    cut = F.grid_sample(_reduced(planes, scale), grid, mode=mode, padding_mode="border", align_corners=False)
+    inside = (xx >= 0) & (xx <= width) & (yy >= 0) & (yy <= height)
     return cut[0].permute(1, 2, 0).clamp(0.0, 1.0), inside.float()
 
 
@@ -262,10 +478,12 @@ def scaled(track: Track, frame: tuple) -> Track:
         frame=(int(frame[0]), int(frame[1])), size=track.size,
         centres=[(x * ratio, y * ratio) for x, y in track.centres],
         sides=[side * ratio for side in track.sides], found=list(track.found), reference=track.reference,
+        angles=list(track.angles) if track.angles else None,
     )
 
 
-def register(moving: torch.Tensor, fixed: torch.Tensor, weight: torch.Tensor, limit: float) -> tuple:
+def register(moving: torch.Tensor, fixed: torch.Tensor, weight: torch.Tensor, limit: float, report: bool = False,
+             floor: float = 0.25, moving_weight=None) -> tuple:
     """The shift that lays ``moving`` over ``fixed``, by phase correlation of their blurred luma.
 
     Args:
@@ -273,9 +491,13 @@ def register(moving: torch.Tensor, fixed: torch.Tensor, weight: torch.Tensor, li
         fixed: ``(height, width, channels)`` picture it should land on.
         weight: ``(height, width)`` where to compare, 0 to 1.
         limit: Largest shift allowed on either axis, in pixels.
+        report: Whether to also answer if a clear peak was found.
+        floor: Weight everything outside ``weight`` still carries, 0 to 1.
+        moving_weight: ``(height, width)`` where to compare on ``moving``, or None for ``weight``.
 
     Returns:
         ``(dy, dx)`` in pixels, subpixel; ``(0, 0)`` when no clear peak lies within ``limit``.
+        With ``report``, ``(dy, dx, clear)``.
     """
     from ..image import develop
 
@@ -286,9 +508,15 @@ def register(moving: torch.Tensor, fixed: torch.Tensor, weight: torch.Tensor, li
     for picture in (fixed, moving):
         luma = (picture[..., :3].float() * coefficients).sum(-1)
         planes.append(develop.soft_blur(luma.view(1, 1, height, width), sigma)[0, 0])
-    window = torch.hann_window(height, device=moving.device).view(-1, 1) * torch.hann_window(width, device=moving.device).view(1, -1)
-    window = window * (0.25 + 0.75 * weight.to(moving.device, torch.float32))
-    spectra = [torch.fft.rfft2((plane - (plane * window).sum() / window.sum()) * window) for plane in planes]
+    hann = torch.hann_window(height, device=moving.device).view(-1, 1) * torch.hann_window(width, device=moving.device).view(1, -1)
+    windows = [
+        hann * (floor + (1.0 - floor) * plane_weight.to(moving.device, torch.float32))
+        for plane_weight in (weight, weight if moving_weight is None else moving_weight)
+    ]
+    spectra = [
+        torch.fft.rfft2((plane - (plane * window).sum() / window.sum().clamp(min=1e-6)) * window)
+        for plane, window in zip(planes, windows)
+    ]
     cross = spectra[0] * spectra[1].conj()
     surface = torch.fft.irfft2(cross / (cross.abs() + 1e-9), s=(height, width))
     surface = torch.fft.fftshift(surface)
@@ -298,7 +526,7 @@ def register(moving: torch.Tensor, fixed: torch.Tensor, weight: torch.Tensor, li
     peak = int(torch.argmax(local))
     row, col = divmod(peak, int(local.shape[1]))
     if float(local[row, col]) < ALIGN_PEAK:
-        return 0.0, 0.0
+        return (0.0, 0.0, False) if report else (0.0, 0.0)
 
     def offset(values, at):
         if at <= 0 or at >= len(values) - 1:
@@ -309,7 +537,7 @@ def register(moving: torch.Tensor, fixed: torch.Tensor, weight: torch.Tensor, li
 
     dy = row - reach + offset(local[:, col], row)
     dx = col - reach + offset(local[row, :], col)
-    return float(dy), float(dx)
+    return (float(dy), float(dx), True) if report else (float(dy), float(dx))
 
 
 def shifted(picture: torch.Tensor, dy: float, dx: float) -> torch.Tensor:
@@ -338,7 +566,7 @@ def native(track: Track, index: int, limit: int) -> Track:
     size = (max(crop_h, int(round(crop_h * grow / 8)) * 8), max(crop_w, int(round(crop_w * grow / 8)) * 8))
     return Track(
         frame=track.frame, size=size, centres=[track.centres[index]], sides=[track.sides[index]],
-        found=[track.found[index]], reference=0,
+        found=[track.found[index]], reference=0, angles=[track.angle(index)],
     )
 
 
@@ -414,9 +642,13 @@ def paste_frames(frames: torch.Tensor, crops: torch.Tensor, alpha: torch.Tensor,
             continue
         scale = track.scale(index)
         x, y = track.centres[index]
-        xs = (torch.arange(x0, x1, device=device, dtype=torch.float32) + 0.5 - x) / scale + crop_w / 2.0
-        ys = (torch.arange(y0, y1, device=device, dtype=torch.float32) + 0.5 - y) / scale + crop_h / 2.0
-        grid = _grid(xs, ys, crop_w, crop_h)
+        dxs = torch.arange(x0, x1, device=device, dtype=torch.float32) + 0.5 - x
+        dys = torch.arange(y0, y1, device=device, dtype=torch.float32) + 0.5 - y
+        dy, dx = torch.meshgrid(dys, dxs, indexing="ij")
+        cos, sin = math.cos(track.angle(index)), math.sin(track.angle(index))
+        us = (dx * cos + dy * sin) / scale + crop_w / 2.0
+        vs = (-dx * sin + dy * cos) / scale + crop_h / 2.0
+        grid = torch.stack([2.0 * us / crop_w - 1.0, 2.0 * vs / crop_h - 1.0], -1).unsqueeze(0)
         picture = crops[slot].to(device=device, dtype=torch.float32)[..., :channels].permute(2, 0, 1).unsqueeze(0)
         cover = weight.to(device=device, dtype=torch.float32).view(1, 1, crop_h, crop_w)
         shrink = 1.0 / scale

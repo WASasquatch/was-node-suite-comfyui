@@ -27,9 +27,9 @@ class UpscaleModelLoader(io.ComfyNode):
             search_aliases=["Upscale Model Loader", "upscale", "esrgan", "load upscaler"],
             category="WAS Suite/Loaders",
             description=(
-                "Deprecated: use ComfyUI's Load Upscale Model instead. Loads an upscale "
-                "model and returns it, plus the file name it came from as a string. That "
-                "name is already on the model_name widget."
+                "Deprecated: use Upscale Model Loader instead, which loads the same files. "
+                "Loads an upscale model and returns it, plus the file name it came from as a "
+                "string. That name is already on the model_name widget."
             ),
             inputs=[
                 picker.path_input(io.Combo.Input(
@@ -59,7 +59,7 @@ class UpscaleModelLoader(io.ComfyNode):
 
     @classmethod
     def execute(cls, model_name) -> io.NodeOutput:
-        from comfy_extras.nodes_upscale_model import UpscaleModelLoader as CoreLoader
+        from ...loaders.upscale_model_loader import load
 
         model_name = picker.model_name(model_name, ("upscale_models",))
-        return io.NodeOutput(CoreLoader.execute(model_name).result[0], model_name)
+        return io.NodeOutput(load(model_name), model_name)

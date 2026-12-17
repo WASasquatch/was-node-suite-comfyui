@@ -15,17 +15,20 @@ const H3_ROW_FIELDS = [
 ];
 
 /**
- * One earlier MiniMax H3 Conditioning widget order, from before `context_windows`.
+ * One earlier MiniMax H3 Conditioning widget order, from before `ref_min_edge`.
  *
  * @param {number} fields - How many of each row's widgets the layout held.
  * @param {boolean} refSize - Whether the layout holds `ref_image_size` after the rows.
  * @param {boolean} [loop] - Whether the layout holds `loop` after that.
  * @param {boolean} [cache] - Whether the layout ends on `cache_prompts`.
+ * @param {boolean} [windows] - Whether the layout holds the context window widgets after `height`.
  * @returns {string[]} The widget names, in saved order.
  */
-function h3Layout(fields, refSize, loop = false, cache = false) {
+function h3Layout(fields, refSize, loop = false, cache = false, windows = false) {
   return [
-    "mode", "aspect_ratio", "megapixels", "width", "height", "prompt_header", "prompt_footer",
+    "mode", "aspect_ratio", "megapixels", "width", "height",
+    ...(windows ? ["context_windows", "context_length", "context_overlap"] : []),
+    "prompt_header", "prompt_footer",
     ...Array.from({ length: 24 }, (unused, index) =>
       H3_ROW_FIELDS.slice(0, fields).map((field) => `${field}_${index + 1}`)).flat(),
     ...(refSize ? ["ref_image_size"] : []),
@@ -149,8 +152,8 @@ const V2_WIDGET_ORDER = {
   // MiniMax H3 Conditioning gained a continuity menu on each row, after that row's overlap,
   // then a source, a header and footer menu, a model menu, then a hold, a sound and a seed,
   // then an on switch after each row's seed, then cache_prompts at the end, then
-  // context_windows, context_length and context_overlap after height. One earlier order per
-  // layout a save may hold.
+  // context_windows, context_length and context_overlap after height, then ref_min_edge after
+  // ref_image_size. One earlier order per layout a save may hold.
   WASMiniMaxH3Conditioning: [
     h3Layout(3, false),
     h3Layout(4, false),
@@ -161,6 +164,7 @@ const V2_WIDGET_ORDER = {
     h3Layout(10, true, true),
     h3Layout(11, true, true),
     h3Layout(11, true, true, true),
+    h3Layout(11, true, true, true, true),
   ],
   // LiteCa Feature Cache before its advanced inputs were reordered, with and without the host schedule,
   // and before start_percent and end_percent joined the speed.

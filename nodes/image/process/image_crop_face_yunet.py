@@ -55,7 +55,7 @@ class ImageCropFaceYuNet(io.ComfyNode):
                 ),
                 YUNET_MODEL.Input(
                     "yunet_model",
-                    tooltip="The detector, from YuNet Model Loader.",
+                    tooltip="The detector, from YuNet Track Model Loader.",
                 ),
                 io.Float.Input(
                     "crop_padding_factor",
@@ -141,7 +141,7 @@ class ImageCropFaceYuNet(io.ComfyNode):
             "Image Crop Face (YuNet)",
             "yunet_model",
             "detector",
-            "YuNet Model Loader",
+            "YuNet Track Model Loader",
         )
 
         frames = [np.array(tensor2pil(plane).convert("RGB")) for plane in image_planes(image)]

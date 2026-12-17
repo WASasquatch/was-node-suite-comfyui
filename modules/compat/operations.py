@@ -35,7 +35,9 @@ def upscale_with_model(upscale_model, image: torch.Tensor) -> torch.Tensor:
     import comfy.model_management
     import comfy.utils
 
-    scale = max(float(getattr(upscale_model, "scale", 1.0)), 1.0)
+    from ..model import upscale_models
+
+    scale =max(float(getattr(upscale_model, "scale", 1.0)), 1.0)
     wanted = (TILE * TILE * 3) * image.element_size() * scale * TILE_MEMORY
     wanted += image.nelement() * image.element_size()
     comfy.model_management.load_models_gpu(
@@ -46,25 +48,29 @@ def upscale_with_model(upscale_model, image: torch.Tensor) -> torch.Tensor:
     output_device = comfy.model_management.intermediate_device()
 
     tile = TILE
-    while True:
-        try:
-            steps = source.shape[0] * comfy.utils.get_tiled_scale_steps(
-                source.shape[3], source.shape[2], tile_x=tile, tile_y=tile, overlap=OVERLAP
-            )
-            enlarged = comfy.utils.tiled_scale(
-                source,
-                lambda read: upscale_model(read.float()),
-                tile_x=tile,
-                tile_y=tile,
-                overlap=OVERLAP,
-                upscale_amount=scale,
-                pbar=comfy.utils.ProgressBar(steps),
-                output_device=output_device,
-            )
-            break
-        except comfy.model_management.OOM_EXCEPTION:
-            tile //= 2
-            if tile < MINIMUM_TILE:
-                raise
+    folded = upscale_models.fold(upscale_model.model)
+    try:
+        while True:
+            try:
+                steps = source.shape[0] * comfy.utils.get_tiled_scale_steps(
+                    source.shape[3], source.shape[2], tile_x=tile, tile_y=tile, overlap=OVERLAP
+                )
+                enlarged = comfy.utils.tiled_scale(
+                    source,
+                    lambda read: upscale_model(read.float()),
+                    tile_x=tile,
+                    tile_y=tile,
+                    overlap=OVERLAP,
+                    upscale_amount=scale,
+                    pbar=comfy.utils.ProgressBar(steps),
+                    output_device=output_device,
+                )
+                break
+            except comfy.model_management.OOM_EXCEPTION:
+                tile //= 2
+                if tile < MINIMUM_TILE:
+                    raise
+    finally:
+        upscale_models.unfold(folded)
 
     return enlarged.movedim(-3, -1).clamp(0.0, 1.0)

@@ -30,7 +30,6 @@ __all__ = [
     "DEFAULT_RATE",
     "FALLBACK_PAD",
     "LISTING_TTL",
-    "MAX_BATCH_PIXELS",
     "MAX_FRAMES",
     "MAX_RATE",
     "Metadata",
@@ -56,10 +55,6 @@ VIDEO_EXTENSIONS = (
 #: Most frames one read answers. The frames become a single tensor, so the ceiling is what
 #: keeps a feature-length file from being read into memory whole.
 MAX_FRAMES = 4096
-
-#: How many pixels one read may answer in total, counting every frame it keeps. A colour
-#: batch costs twelve bytes a pixel as float32.
-MAX_BATCH_PIXELS = 192 * 1024 * 1024
 
 #: Closing sentence of the refusal for a batch that does not fit.
 SMALLER = "Keep fewer frames with num_frames, or set a smaller width and height."
@@ -327,7 +322,7 @@ def read(
         chosen = chosen[: max(1, int(limit))]
 
         target = frame_size((source.width, source.height), width, height, max_size)
-        _affordable(len(chosen), target)
+        _affordable(len(chosen), target, 4 if channels == "RGBA" else 3)
         batch = _allocated(len(chosen), target, 4 if channels == "RGBA" else 3)
         decoded = _decoded(
             container, stream, chosen, batch, target, resize_mode, interpolation, align, pad,
@@ -556,25 +551,30 @@ def _retimed(frames: list[int], source_fps: float, target_fps: float) -> list[in
     return [frames[min(len(frames) - 1, int(index * step))] for index in range(count)]
 
 
-def _affordable(frames: int, target: tuple[int, int]) -> None:
-    """Refuse a batch too large to hold, before any of it is decoded.
+def _affordable(frames: int, target: tuple[int, int], channels: int = 3) -> None:
+    """Refuse a batch that would not stay in memory, before any of it is decoded.
 
     Args:
         frames: How many frames the read would answer.
         target: ``(width, height)`` every one of them is brought to.
+        channels: 3 or 4.
 
     Raises:
-        BatchTooLarge: The batch would hold more than :data:`MAX_BATCH_PIXELS` pixels.
+        BatchTooLarge: The batch as float32 is more than :data:`~modules.image.scratch.MEMORY_SHARE`
+            of the memory free now.
     """
-    pixels = frames * target[0] * target[1]
-    if pixels <= MAX_BATCH_PIXELS:
+    frame_bytes = target[0] * target[1] * channels * 4
+    needed = frames * frame_bytes
+    free = scratch.available_memory()
+    room = int(free * scratch.MEMORY_SHARE)
+    if needed <= room:
         return
-    allowed = max(1, MAX_BATCH_PIXELS // (target[0] * target[1]))
+    allowed = max(1, room // frame_bytes)
     raise BatchTooLarge(
-        f"{frames} frame(s) at {target[0]}x{target[1]} come to about "
-        f"{pixels * 12 / 1024 ** 3:.1f} GiB as one batch, which is more than one load will "
-        f"hold in memory. Set num_frames to {allowed} or fewer, lower target_fps, or bring "
-        f"the frames down with max_size, width and height",
+        f"{frames} frame(s) at {target[0]}x{target[1]} come to {scratch.spelled(needed)} as one "
+        f"batch, and with {scratch.spelled(free)} of memory free one load holds "
+        f"{scratch.spelled(room)}. Set num_frames to {allowed} or fewer, lower target_fps, or "
+        f"bring the frames down with max_size, width and height",
         frames, target,
     )
 

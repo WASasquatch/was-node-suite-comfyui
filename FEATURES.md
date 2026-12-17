@@ -227,6 +227,24 @@ For tiled work and for fitting an image to a target without leaving the canvas.
 
 ---
 
+## SPAN-F and faster SPAN upscales
+
+**Upscale Model Loader** loads every image upscale model Load Upscale Model reads, and SPAN-F as
+well: the lighter SPAN entered in the NTIRE 2025 efficient super-resolution challenge, with about
+a third of SPAN's parameters. A SPAN model it loads runs with its weights
+folded once, and **Tiled Image Upscale (With Model)** and **Video Temporal Upscale** fold SPAN from
+either loader for the length of a run, with the same output. The model it hands on works in
+**Upscale Image (using Model)** too, and its panel shows the architecture, scale, parameters and
+file size.
+
+For quick, faithful enlargements of long clips that are finished in post afterwards.
+
+[`NODES.md`](NODES.md) under **WAS Suite/Loaders**. Weights:
+[`docs/MODELS.md`](docs/MODELS.md#span-f-upscale-models). Graph:
+[`spanf-video-upscale.json`](docs/workflows/spanf-video-upscale.json).
+
+---
+
 ## Colour, levels and LUTs
 
 16 nodes. **Image Levels Adjustment**, **Image Curves**, **Image Auto Levels**, **Image Color
@@ -838,20 +856,24 @@ For old, grainy or dusty footage, and for taking a passer-by out of a shot.
 
 ---
 
-## A face restored through a whole shot
+## Faces restored through a whole shot
 
-**Video Track Crop** cuts the subject a mask follows, such as a face from Image Track Subject,
-out of every frame at one fixed size, centred and steadied however far away it is, and hands on
-the frame that shows it in most detail at that frame's own resolution. Restore the crops as their
-own clip, and **Video Track Paste** lays them back where they were cut, shifted onto the original
-subject, its colour and light matched, into the clip or an upscaled copy of it. Frames where the
-subject already held more detail than the crop keep their own.
+**Image Track Subject** with `follow` on `every find` follows every face, or every person, in
+one pass, each on its own matte, and hands them on as a list, so everything downstream runs once
+per subject. **Video Track Crop** cuts each subject out of every frame at one fixed size, its
+window locked to the subject's own pixels and sized from its whole extent; with a YuNet face
+model it locks to the eyes, nose and mouth and turns with the head. It also hands on the frame
+that shows the subject in most detail, at that frame's own resolution. **Video Track Paste** lays
+every subject's crops back into one clip, or an upscaled copy of it, each restored face moved,
+sized and turned onto the original's landmarks and its colour and light matched. Frames where a
+subject already held more detail than its crop keep their own.
 
-For a face that is only a smudge for most of a walk-up shot, redrawn by MiniMax H3 with the
-close-up as the identity reference.
+For faces that are only smudges for most of a walk-up shot, restored by MiniMax H3 one face at a
+time with each one's clearest frame as the identity reference.
 
-[`NODES.md`](NODES.md) under **WAS Suite/Animation**. Graph:
-[`h3-video-face-restore.json`](docs/workflows/h3-video-face-restore.json).
+[`NODES.md`](NODES.md) under **WAS Suite/Animation** and **WAS Suite/Image/Masking**. Graphs:
+[`h3-video-face-restore.json`](docs/workflows/h3-video-face-restore.json),
+[`h3-video-faces-restore.json`](docs/workflows/h3-video-faces-restore.json).
 
 ---
 
@@ -867,7 +889,8 @@ replaces theirs for that row, and `header_footer_N` takes either, both or neithe
 no pictures, `i2va` opens on a first frame, `fl2va` closes on a last one, `fl2va_batched` runs
 every segment between a neighbouring pair out of one batch, and `ref2va` builds every segment on
 shared references: up to 9 pictures, 3 clips each with its own soundtrack, and 3 sounds, named
-`<Picture 1>`, `<Video 1>` and `<Audio 1>` in the prompts, at the size `ref_image_size` sets.
+`<Picture 1>`, `<Video 1>` and `<Audio 1>` in the prompts, at the size `ref_image_size` sets and
+never under the short edge `ref_min_edge` sets, a smaller picture enlarged before it is encoded.
 `aspect_ratio` and `megapixels` pick the canvas, a `width` or `height` above `0` sets that side,
 and `loop` closes the last scene on the video's first frame. With `model_fl2va` and
 `model_ref2va` both wired, each row's `model_N` picks the one that samples it: `auto` is ref2va

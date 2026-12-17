@@ -127,9 +127,10 @@ def _decode(outputs: dict, width: int, height: int, threshold: float) -> tuple[n
         threshold: Least confidence a detection must reach.
 
     Returns:
-        ``(boxes, scores)``, boxes as ``(x, y, w, h)`` rows in input pixels.
+        ``(boxes, scores, points)``: boxes as ``(x, y, w, h)`` rows in input pixels, and the five
+        landmarks of each as ``(x0, y0, ... x4, y4)`` rows.
     """
-    boxes, scores = [], []
+    boxes, scores, points = [], [], []
     for stride in STRIDES:
         cls = outputs[f"cls_{stride}"].reshape(-1)
         obj = outputs[f"obj_{stride}"].reshape(-1)
@@ -151,10 +152,12 @@ def _decode(outputs: dict, width: int, height: int, threshold: float) -> tuple[n
         box_h = np.exp(offsets[:, 3]) * stride
         boxes.append(np.stack([centre_x - box_w / 2, centre_y - box_h / 2, box_w, box_h], axis=1))
         scores.append(confidence[keep])
+        marks = outputs[f"kps_{stride}"].reshape(-1, 10)[keep].reshape(-1, 5, 2)
+        points.append(((anchors[:, None, :] + marks) * stride).reshape(-1, 10))
 
     if not boxes:
-        return np.zeros((0, 4), dtype=np.float32), np.zeros((0,), dtype=np.float32)
-    return np.concatenate(boxes), np.concatenate(scores)
+        return np.zeros((0, 4), dtype=np.float32), np.zeros((0,), dtype=np.float32), np.zeros((0, 10), dtype=np.float32)
+    return np.concatenate(boxes), np.concatenate(scores), np.concatenate(points)
 
 
 def _suppress(boxes: np.ndarray, scores: np.ndarray, threshold: float) -> list[int]:
@@ -190,6 +193,7 @@ def detect(
     image: np.ndarray,
     score_threshold: float = 0.6,
     nms_threshold: float = 0.3,
+    landmarks: bool = False,
 ) -> np.ndarray:
     """Find faces in one image.
 
@@ -199,6 +203,8 @@ def detect(
         score_threshold: Least confidence a detection must reach, 0.0 to 1.0. Lower finds
             more faces and more false positives.
         nms_threshold: Overlap above which two detections are treated as one face.
+        landmarks: Whether each row also carries the five landmarks: right eye, left eye, nose
+            tip, right and left mouth corners, as ten more columns ``x0, y0 ... x4, y4``.
 
     Returns:
         One row per face as ``(x, y, width, height, score)`` in the source image's own
@@ -216,16 +222,21 @@ def detect(
         answered = backend.model(torch.from_numpy(blob).to(device))
     outputs = {name: value.detach().cpu().float().numpy() for name, value in answered.items()}
 
-    boxes, scores = _decode(outputs, detector.width, detector.height, score_threshold)
+    boxes, scores, points = _decode(outputs, detector.width, detector.height, score_threshold)
     if not len(boxes):
-        return np.zeros((0, 5), dtype=np.float32)
+        return np.zeros((0, 15 if landmarks else 5), dtype=np.float32)
 
     kept = _suppress(boxes, scores, nms_threshold)
-    boxes, scores = boxes[kept], scores[kept]
+    boxes, scores, points = boxes[kept], scores[kept], points[kept]
 
     # Back out of the letterbox: undo the padding, then the scale.
     boxes[:, 0] = (boxes[:, 0] - left) / scale
     boxes[:, 1] = (boxes[:, 1] - top) / scale
     boxes[:, 2] = boxes[:, 2] / scale
     boxes[:, 3] = boxes[:, 3] / scale
+    if landmarks:
+        points = points.copy()
+        points[:, 0::2] = (points[:, 0::2] - left) / scale
+        points[:, 1::2] = (points[:, 1::2] - top) / scale
+        return np.column_stack([boxes, scores, points]).astype(np.float32)
     return np.column_stack([boxes, scores]).astype(np.float32)

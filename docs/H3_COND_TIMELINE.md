@@ -36,6 +36,7 @@ rows itself.
 | `context_windows`, `context_length`, `context_overlap` | Every row snapped to a whole number of context windows of that size, for [Rows for context windows](#rows-for-context-windows) |
 | `prompt_header`, `prompt_footer` | Text put before and after every row that takes them; a section a row writes itself replaces theirs |
 | `ref_image_size` | The size reference pictures are encoded at |
+| `ref_min_edge` | The shortest edge a reference picture is encoded at, `1024` by default; a smaller picture is enlarged, bilinear, and this wins over `ref_image_size` |
 | `loop` | Closes the last scene on the video's first frame |
 | `assets` | The last node of a chain of MiniMax H3 Asset and MiniMax H3 RefMod nodes |
 | `vlm_clip` | A language model for the window's writing tools; never loaded by a render |

@@ -153,6 +153,23 @@ function readShown(text, held) {
 }
 
 /**
+ * The finds a report says were followed.
+ *
+ * @param {*} text - The `picked` fact: one index, or a JSON list of them.
+ * @returns {Set<number>} The indices.
+ */
+function readPicked(text) {
+  let value;
+  try {
+    value = JSON.parse(String(text ?? ""));
+  } catch {
+    return new Set();
+  }
+  const list = Array.isArray(value) ? value : [value];
+  return new Set(list.map(Number).filter((index) => Number.isInteger(index) && index >= 0));
+}
+
+/**
  * The points a widget holds.
  *
  * @param {*} value - The `points` widget's value.
@@ -593,7 +610,7 @@ function createPanel(node) {
   function paintCandidates(ctx, rect, theme) {
     const candidates = readCandidates(fact("candidates"));
     if (!candidates.length) return;
-    const picked = Number(fact("picked"));
+    const picked = readPicked(fact("picked"));
     const usingPoints = readPoints(findWidget(node, POINTS)?.value).points.length > 0;
     ctx.save();
     ctx.font = `700 10px ${SANS}`;
@@ -601,7 +618,7 @@ function createPanel(node) {
     ctx.textAlign = "center";
     for (const candidate of candidates) {
       const [x0, y0, x1, y1] = candidate.box;
-      const chosen = !usingPoints && candidate.index === picked;
+      const chosen = !usingPoints && picked.has(candidate.index);
       const left = rect.x + x0 * rect.width;
       const top = rect.y + y0 * rect.height;
       ctx.lineWidth = chosen ? 2 : 1;

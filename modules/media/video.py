@@ -1,7 +1,8 @@
 """Writing video files with PyAV.
 
-Codecs are named by four-character code. Frames are ``bgr24`` numpy arrays; pixel formats
-are 4:2:0 for lossy codecs and packed BGRA for lossless ffv1.
+Codecs are named by four-character code. Frames are ``bgr24`` numpy arrays, or RGB tensors
+given to :meth:`Encoder.write_frame`; pixel formats are 4:2:0 for lossy codecs and packed BGRA
+for lossless ffv1.
 """
 
 from __future__ import annotations
@@ -45,9 +46,48 @@ __all__ = [
     "require_codec",
     "resize_frame",
     "write_frames",
+    "yuv420",
 ]
 
 logger = log.get_logger("media.video")
+
+#: Frames an encoder fed from its own thread holds before a write waits.
+QUEUE_DEPTH = 4
+
+#: Pixel formats :meth:`Encoder.write_frame` converts on the frame's own device, with their bits.
+DEVICE_FORMATS = {"yuv420p": 8, "yuv420p10le": 10}
+
+
+def yuv420(frame, bits: int = 8) -> np.ndarray:
+    """One RGB frame as BT.709 limited-range 4:2:0 codes, chroma the mean of each 2x2 block.
+
+    Args:
+        frame: ``(1, channels, height, width)`` in ``[0, 1]``, height and width even; the first
+            three channels are read as R, G and B.
+        bits: 8 for ``yuv420p``, 10 for ``yuv420p10le``.
+
+    Returns:
+        ``(height * 3 // 2, width)`` codes: the Y plane, then U and V, uint8 or uint16.
+    """
+    import torch
+    import torch.nn.functional as F
+
+    rgb = frame[:, :3].float().clamp(0.0, 1.0)
+    height, width = int(rgb.shape[2]), int(rgb.shape[3])
+    red, green, blue = rgb[:, 0:1], rgb[:, 1:2], rgb[:, 2:3]
+    luma = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    step = float(1 << (int(bits) - 8))
+    planes = torch.cat([
+        (16.0 * step + 219.0 * step * luma).flatten(),
+        (128.0 * step + 224.0 * step * F.avg_pool2d((blue - luma) / 1.8556, 2)).flatten(),
+        (128.0 * step + 224.0 * step * F.avg_pool2d((red - luma) / 1.5748, 2)).flatten(),
+    ])
+    planes = planes.round_().clamp_(0.0, float((1 << int(bits)) - 1))
+    if int(bits) > 8:
+        codes = planes.to(torch.int16).cpu().numpy().view(np.uint16)
+    else:
+        codes = planes.to(torch.uint8).cpu().numpy()
+    return codes.reshape(height * 3 // 2, width)
 
 
 def resize_frame(image: np.ndarray, width: int, height: int) -> np.ndarray:
@@ -852,6 +892,8 @@ class Encoder:
             converter's default untagged.
         bit_depth: 10 or more writes a 10-bit 4:2:0 stream where the encoder takes one.
         alpha: Write a pixel format from :data:`ALPHA_FORMATS`, fed by :meth:`write_rgba`.
+        threaded: Encode on a thread of its own, up to :data:`QUEUE_DEPTH` frames behind the
+            writes; an encoding error is raised by the next write or on closing.
 
     Raises:
         DependencyError: av is not installed.
@@ -863,10 +905,14 @@ class Encoder:
     def __init__(
         self, path: str, codec: str, width: int, height: int, rate, audio=None, options=None,
         color_space: str | None = None, bit_depth: int = 8, alpha: bool = False,
+        threaded: bool = False,
     ):
         av = deps.require("av")
 
         self.av = av
+        self.queue = None
+        self.worker = None
+        self.failure = None
         self.width = int(width)
         self.height = int(height)
         self.audio = audio
@@ -930,12 +976,51 @@ class Encoder:
         except Exception:
             self.container.close()
             raise
+        if threaded:
+            import queue
+            import threading
+
+            self.queue = queue.Queue(maxsize=QUEUE_DEPTH)
+            self.worker = threading.Thread(target=self._drain, name="was-encoder", daemon=True)
+            self.worker.start()
 
     def __enter__(self) -> "Encoder":
         return self
 
+    def _drain(self) -> None:
+        """Run queued encodes in order until the closing marker; after a failure, discard the rest."""
+        while True:
+            job = self.queue.get()
+            if job is None:
+                return
+            if self.failure is None:
+                try:
+                    job()
+                except BaseException as error:
+                    self.failure = error
+
+    def _run(self, job) -> None:
+        """Run one encode now, or queue it for the encoder's own thread."""
+        if self.failure is not None:
+            raise self.failure
+        if self.queue is None:
+            job()
+            return
+        self.queue.put(job)
+
+    def _stop(self) -> None:
+        """Let the encoder's own thread finish what is queued, then end it."""
+        if self.worker is None:
+            return
+        self.queue.put(None)
+        self.worker.join()
+        self.worker = None
+
     def __exit__(self, kind, value, traceback) -> bool:
         try:
+            self._stop()
+            if kind is None and self.failure is not None:
+                raise self.failure
             if kind is None:
                 for packet in self.stream.encode():
                     self.container.mux(packet)
@@ -972,16 +1057,50 @@ class Encoder:
         # An encoder is opened once for a fixed frame size.
         if array.shape[0] != self.height or array.shape[1] != self.width:
             array = resize_frame(array, self.width, self.height)
-        self._encode(self.av.VideoFrame.from_ndarray(array, format="bgr24"))
+        self._run(lambda: self._encode(self.av.VideoFrame.from_ndarray(array, format="bgr24")))
 
     def write_rgba(self, array: np.ndarray) -> None:
         """Encode one ``(height, width, 4)`` uint8 RGBA array of the stream's size, alpha straight."""
-        self._encode(self.av.VideoFrame.from_ndarray(np.ascontiguousarray(array), format="rgba"))
+        array = np.ascontiguousarray(array)
+        self._run(lambda: self._encode(self.av.VideoFrame.from_ndarray(array, format="rgba")))
 
     def write_rgb(self, array: np.ndarray) -> None:
         """Encode one ``(height, width, 3)`` array of the stream's size, uint8 or uint16 RGB."""
         packed = "rgb48le" if array.dtype == np.uint16 else "rgb24"
-        self._encode(self.av.VideoFrame.from_ndarray(np.ascontiguousarray(array), format=packed))
+        array = np.ascontiguousarray(array)
+        self._run(lambda: self._encode(self.av.VideoFrame.from_ndarray(array, format=packed)))
+
+    def write_frame(self, frame) -> None:
+        """Encode one ``(1, channels, height, width)`` RGB tensor in ``[0, 1]``, converted on its device where it can be.
+
+        Raises:
+            ValueError: The frame is not the stream's size.
+        """
+        if tuple(int(side) for side in frame.shape[-2:]) != (self.height, self.width):
+            raise ValueError(
+                f"a {int(frame.shape[-1])}x{int(frame.shape[-2])} frame was written to a "
+                f"{self.width}x{self.height} video stream"
+            )
+        bits = DEVICE_FORMATS.get(self.pixel_format)
+        if self.color_space != "sRGB" or bits is None:
+            import torch
+
+            picture = frame[0, :3].clamp(0.0, 1.0).permute(1, 2, 0)
+            if self.pixel_format.endswith(("10le", "16le")) or self.pixel_format.startswith("p0"):
+                codes = (picture * 65535.0).round().to(torch.int32).cpu().numpy().astype(np.uint16)
+            else:
+                codes = (picture * 255.0).round().to(torch.uint8).cpu().numpy()
+            self.write_rgb(codes)
+            return
+        codes = yuv420(frame, bits)
+
+        def job():
+            picture = self.av.VideoFrame.from_ndarray(codes, format=self.pixel_format)
+            _tag_bt709(picture)
+            for packet in self.stream.encode(picture):
+                self.container.mux(packet)
+
+        self._run(job)
 
     def write_codes(self, codes: np.ndarray) -> None:
         """Encode one ``(height, width, 3)`` float array of RGB codes in ``[0, 1]``.
@@ -991,10 +1110,14 @@ class Encoder:
         if self.tags is None or self.tags.bits < 10 or not self.yuv:
             self.write_rgb(np.floor(np.asarray(codes, dtype=np.float64) * 65535.0 + 0.5).astype(np.uint16))
             return
-        frame = _deep_frame(self.av, codes, self.tags.matrix, self.pixel_format)
-        _tag(frame, self.tags, True)
-        for packet in self.stream.encode(frame):
-            self.container.mux(packet)
+
+        def job():
+            frame = _deep_frame(self.av, codes, self.tags.matrix, self.pixel_format)
+            _tag(frame, self.tags, True)
+            for packet in self.stream.encode(frame):
+                self.container.mux(packet)
+
+        self._run(job)
 
     def _encode(self, frame) -> None:
         """Convert one frame to the stream's pixel format and encode it."""

@@ -38,9 +38,9 @@ REF_AUDIO_HINT = (
 )
 
 REF_SIZE_HINT = (
-    "Size each reference picture is encoded at. `match` = scaled down to the clip's area; "
-    "`256` to `2048` = longest side at most that; `max` = up to a 2048 pixel short edge, "
-    "closest likeness, heaviest. Read by `ref2va` and reference assets."
+    "Size each reference picture is encoded at, short edge never under ref_min_edge. "
+    "`match` = scaled down to the clip's area; `256` to `2048` = longest side at most that; "
+    "`max` = up to a 2048 pixel short edge, heaviest. Read by `ref2va` and reference assets."
 )
 
 MODEL_FL2VA_HINT = (
@@ -78,6 +78,19 @@ REFERENCE_INPUTS = [
         default=h3_references.IMAGE_SIZES[0],
         optional=True,
         tooltip=REF_SIZE_HINT,
+    ),
+    io.Int.Input(
+        "ref_min_edge",
+        default=h3_references.MIN_EDGE,
+        min=h3_references.SMALLEST_SIDE,
+        max=h3_references.IMAGE_EDGE,
+        step=h3_references.CANVAS_MULTIPLE,
+        optional=True,
+        tooltip=(
+            "Shortest edge in pixels a reference picture is encoded at, beating ref_image_size where "
+            "they differ; smaller pictures are enlarged, bilinear: `1024` = default; `256` = small "
+            "pictures kept near their own size, lightest. Read by `ref2va` and reference assets."
+        ),
     ),
     io.Image.Input("ref_image_1", optional=True, tooltip=REF_IMAGE_HINT),
     io.Image.Input("ref_image_2", optional=True, tooltip=REF_IMAGE_HINT),
@@ -1553,7 +1566,8 @@ class MiniMaxH3Conditioning(io.ComfyNode):
     def execute(cls, clip, vae, mode, aspect_ratio, megapixels, width, height,
                 context_windows=False, context_length=192, context_overlap=22, prompt_header="", prompt_footer="", model_fl2va=None, model_ref2va=None,
                 first_frame=None, last_frame=None, images=None, audio_vae=None,
-                ref_image_size="match", assets=None, loop=False, vlm_clip=None, cache_prompts=True,
+                ref_image_size="match", ref_min_edge=h3_references.MIN_EDGE, assets=None, loop=False,
+                vlm_clip=None, cache_prompts=True,
                 **rows) -> io.NodeOutput:
         """Encode every filled row and size the opening segment's latent.
 
@@ -1665,7 +1679,7 @@ class MiniMaxH3Conditioning(io.ComfyNode):
             )
         # Every reference is encoded once, whichever segments carry it.
         shared = (
-            [h3_references.encode_picture(vae, picture, width, height, ref_image_size)
+            [h3_references.encode_picture(vae, picture, width, height, ref_image_size, ref_min_edge)
              for picture in ref_images],
             [h3_references.encode_video(vae, audio_vae, frames, sound, longest,
                                         h3_references.video_name(slot))
@@ -1688,7 +1702,7 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                 extra.extend(asset for asset in ref.assets if all(asset is not each for each in extra))
             pictures_, videos_, sounds_ = h3_assets.reference_parts(
                 vae, audio_vae, h3_assets.for_segment(assets, index) + extra, width, height,
-                longest, ref_image_size, encoded,
+                longest, ref_image_size, encoded, ref_min_edge,
             )
             parts = (shared[0] + pictures_, shared[1] + videos_, shared[2] + sounds_)
             references = h3_references.assemble(*parts, named=named) if any(parts) else None

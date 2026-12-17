@@ -10,7 +10,7 @@ import torch
 
 from . import scratch
 
-__all__ = ["PRECISIONS", "pick_dtype", "place", "release", "tiled_upscale"]
+__all__ = ["PRECISIONS", "Running", "pick_dtype", "place", "release", "tiled_upscale"]
 
 #: What an upscale model may run in, `auto` following what the model declares it supports.
 PRECISIONS = ("auto", "32 bit float", "16 bit float", "bfloat16")
@@ -86,17 +86,91 @@ def place(upscale_model, working_memory: float = 0.0):
 
 
 def release(upscale_model) -> None:
-    """Return an upscale model to float32 and drop the tile caches.
+    """Drop the tile caches, and move an upscale model without a ``patcher`` back to the CPU.
 
     Args:
-        upscale_model: The loaded upscale model. One without a ``patcher`` also goes back to
-            the CPU; one with a patcher stays where ComfyUI's model management put it.
+        upscale_model: The loaded upscale model. One with a patcher stays where ComfyUI's
+            model management put it.
     """
-    upscale_model.model.to(torch.float32)
     if getattr(upscale_model, "patcher", None) is None:
         upscale_model.to("cpu")
     _AXES.clear()
     _MASKS.clear()
+
+
+class Running:
+    """An upscale model readied for tiles, called on one tile; :meth:`close` restores it exactly.
+
+    Attributes:
+        dtype: What the model runs in.
+        device: The device it runs on.
+    """
+
+    def __init__(self, upscale_model, precision: str, working_memory: float = 0.0, device=None):
+        """Place the model, fold SPAN and cast it.
+
+        Args:
+            upscale_model: The loaded upscale model.
+            precision: An entry from :data:`PRECISIONS`.
+            working_memory: Bytes the tiles and buffers need beside the weights.
+            device: The device tiles run on. None takes the one the model was placed on.
+        """
+        from ..model import upscale_models
+
+        self._upscale_model = upscale_model
+        self._kept = None
+        self._attributes = []
+        self._folded = []
+        placed = place(upscale_model, working_memory)
+        self.device = placed if device is None else device
+        self.dtype = pick_dtype(precision, upscale_model, self.device)
+        model = upscale_model.model
+        self._was = next(model.parameters()).dtype
+        try:
+            self._kept = {
+                name: value.detach().to("cpu", copy=True)
+                for name, value in model.state_dict().items()
+            }
+            # Tensors held as plain attributes, outside the state dict.
+            self._attributes = [
+                (module, name, value)
+                for module in model.modules()
+                for name, value in vars(module).items()
+                if isinstance(value, torch.Tensor)
+            ]
+            self._folded = upscale_models.fold(model)
+            if any(value.dtype != self.dtype for value in model.parameters()):
+                model.to(self.dtype)
+        except BaseException:
+            self.close()
+            raise
+
+    def __call__(self, tile: torch.Tensor) -> torch.Tensor:
+        return self._upscale_model(
+            tile.to(self.dtype).contiguous(memory_format=torch.channels_last)
+        ).float()
+
+    def close(self) -> None:
+        """Restore the model's weights, dtype and convolutions, and drop the tile caches."""
+        from ..model import upscale_models
+
+        model = self._upscale_model.model
+        upscale_models.unfold(self._folded)
+        self._folded = []
+        if self._kept is not None:
+            model.to(self._was)
+            model.load_state_dict(self._kept)
+            self._kept = None
+        for module, name, value in self._attributes:
+            setattr(module, name, value)
+        self._attributes = []
+        release(self._upscale_model)
+
+    def __enter__(self) -> "Running":
+        return self
+
+    def __exit__(self, *_) -> None:
+        self.close()
 
 
 def _axis_weights(size_in: int, size_out: int, device) -> torch.Tensor:

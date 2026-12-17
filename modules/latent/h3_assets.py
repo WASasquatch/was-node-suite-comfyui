@@ -395,7 +395,8 @@ def keyframes(vae, audio_vae, assets: list[Asset], width: int, height: int, head
 
 
 def reference_parts(vae, audio_vae, assets: list[Asset], canvas_width: int, canvas_height: int,
-                    longest: int, size: str, cache: dict) -> tuple[list, list, list]:
+                    longest: int, size: str, cache: dict,
+                    least: int = h3_references.SMALLEST_SIDE) -> tuple[list, list, list]:
     """A segment's referencing assets, each encoded once across the run.
 
     Args:
@@ -407,6 +408,7 @@ def reference_parts(vae, audio_vae, assets: list[Asset], canvas_width: int, canv
         longest: Frames the longest segment runs for, which no clip runs past.
         size: An entry from :data:`h3_references.IMAGE_SIZES`.
         cache: Encoded assets by identity, shared across segments.
+        least: Short edge in pixels no reference picture is encoded under.
 
     Returns:
         ``(pictures, videos, sounds)``, as :func:`h3_references.assemble` takes them.
@@ -430,7 +432,7 @@ def reference_parts(vae, audio_vae, assets: list[Asset], canvas_width: int, canv
                         f"Pick an image file on its MiniMax H3 Asset node, or wire one in"
                     )
                 cache[key] = h3_references.encode_picture(
-                    vae, asset.frames[:1], canvas_width, canvas_height, size
+                    vae, asset.frames[:1], canvas_width, canvas_height, size, least
                 )
             elif asset.role == REFERENCE_CLIP:
                 if asset.frames is None:

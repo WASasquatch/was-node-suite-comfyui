@@ -3873,6 +3873,7 @@
         0,
         true,
         "match",
+        1024,
         false,
         true
       ],
@@ -4152,6 +4153,7 @@
         "seed_24": 0,
         "enabled_24": true,
         "ref_image_size": "match",
+        "ref_min_edge": 1024,
         "loop": false,
         "cache_prompts": true
       }
