@@ -127,6 +127,10 @@ ENCODING_KEY = "encoding"
 #: switched-off rows counted.
 NUMBER_KEY = "number"
 
+#: Bundle entry key holding ``(length, overlap)`` in frames of the context windows the rows were
+#: snapped to, absent when they were not.
+WINDOWS_KEY = "context_windows"
+
 #: Prompt keys a prompt encoded again keeps from the one it replaces.
 KEPT_KEYS = ("minimax_keyframes", "minimax_visual_cond_noise_aug", "minimax_audio_cond_noise_aug")
 
@@ -942,6 +946,52 @@ def snap_overlap_for(frames: int, overlap: int) -> int:
     if int(overlap) <= 0:
         return 0
     return min(h3_extend.snap_overlap(overlap), h3_extend.floor_overlap(frames))
+
+
+def window_grid(length: int, overlap: int) -> tuple[int, int]:
+    """A context window's frames and the frames neighbouring windows share, on the model's grid.
+
+    Args:
+        length: Frames asked for in one window.
+        overlap: Frames asked for in common between neighbours.
+
+    Returns:
+        ``(length, overlap)``, both of the form ``17k + 5``, the overlap at least one clip short
+        of the length.
+    """
+    size = max(h3_extend.CLIP_LEAD + h3_extend.CLIP_FRAMES, h3_extend.snap_clip(length))
+    return size, min(h3_extend.snap_overlap(overlap), size - h3_extend.CLIP_FRAMES)
+
+
+def windowed_row(frames: int, overlap: int, continuity: str, opening: bool, length: int,
+                 shared: int) -> tuple[int, int, int]:
+    """A row's frames and overlap snapped so its new frames fill a whole number of windows.
+
+    Args:
+        frames: Frames the row asks for, carried frames included.
+        overlap: Frames the row asks to carry, ``0`` for a cut.
+        continuity: The row's continuity once its sound choice is applied.
+        opening: True for the row that opens the clip.
+        length: Frames in one window, from :func:`window_grid`.
+        shared: Frames neighbouring windows share, from :func:`window_grid`.
+
+    Returns:
+        ``(frames, overlap, windows)``: a carried shot carries ``shared``, and the row's new
+        frames are ``windows`` times ``length - shared``, at least one window, the count
+        nearest the frames asked for.
+    """
+    step = int(length) - int(shared)
+    overlap = int(overlap)
+    if not opening and continuity in h3_extend.CARRIED_PICTURES and overlap > 0:
+        overlap = int(shared)
+    if opening:
+        carried = int(shared)
+    elif continuity in CUT_LIKE or overlap <= 0:
+        carried = h3_extend.CLIP_LEAD
+    else:
+        carried = h3_extend.snap_overlap(overlap)
+    windows = max(1, (2 * (int(frames) - carried) + step) // (2 * step))
+    return windows * step + carried, overlap, windows
 
 
 #: A timeline line in a row's prompt, as ``0.8–2.2 seconds:``.

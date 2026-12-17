@@ -142,11 +142,17 @@ class MiniMaxH3ContextWindowPrompts(io.ComfyNode):
                 ),
                 io.Int.Input(
                     "context_length", default=192, min=22, max=LONGEST_WINDOW, step=17,
-                    tooltip="Frames in one window, on `17n + 5`: `192` = default, 8 seconds; `124` = about 5 seconds.",
+                    tooltip=(
+                        "Frames in one window, on `17n + 5`: `192` = default, 8 seconds; `124` = about 5 "
+                        "seconds. Prompts snapped by context_windows on MiniMax H3 Conditioning set it there."
+                    ),
                 ),
                 io.Int.Input(
                     "context_overlap", default=22, min=5, max=LONGEST_WINDOW, step=17,
-                    tooltip="Frames neighbouring windows share, on `17n + 5`: `22` = default; `39` = more shared, more windows.",
+                    tooltip=(
+                        "Frames neighbouring windows share, on `17n + 5`: `22` = default; `39` = more shared, "
+                        "more windows. Prompts snapped by context_windows on MiniMax H3 Conditioning set it there."
+                    ),
                 ),
                 io.Float.Input(
                     "chain_until", default=0.0, min=0.0, max=1.0, step=0.01,
@@ -341,6 +347,10 @@ class MiniMaxH3ContextWindowPrompts(io.ComfyNode):
                 "Conditioning and wire its prompts output in.")
         if PRESETS.get(preset):
             context_length, context_overlap, fuse_method, chain_until = PRESETS[preset]
+        grid = next((entry[h3_conditioning.WINDOWS_KEY] for entry in entries
+                     if entry.get(h3_conditioning.WINDOWS_KEY)), None)
+        if grid:
+            context_length, context_overlap = grid
         cut_rows = {index for index, entry in enumerate(entries)
                     if entry.get("continuity") in h3_conditioning.CUT_LIKE}
         plan = h3_windows.plan([int(entry["frames"]) for entry in entries], context_length, context_overlap,
@@ -382,6 +392,8 @@ class MiniMaxH3ContextWindowPrompts(io.ComfyNode):
             f"{plan.frames} frames ({clock(plan.frames)}) in {len(plan.windows)} window"
             f"{'' if len(plan.windows) == 1 else 's'} of {h3_windows.frames_in(plan.length)} frames, "
             f"{len(entries)} prompt{'' if len(entries) == 1 else 's'}"
+            + (f", windows of {grid[0]} sharing {grid[1]} set by context_windows on MiniMax H3 Conditioning"
+               if grid else "")
         ]
         for window in plan.windows:
             lines.append(

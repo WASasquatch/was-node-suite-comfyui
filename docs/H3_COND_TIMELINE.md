@@ -33,6 +33,7 @@ rows itself.
 |---|---|
 | `mode` | `t2va`, `i2va`, `fl2va`, `fl2va_batched` or `ref2va` |
 | `aspect_ratio`, `megapixels`, `width`, `height` | The canvas |
+| `context_windows`, `context_length`, `context_overlap` | Every row snapped to a whole number of context windows of that size, for [Rows for context windows](#rows-for-context-windows) |
 | `prompt_header`, `prompt_footer` | Text put before and after every row that takes them; a section a row writes itself replaces theirs |
 | `ref_image_size` | The size reference pictures are encoded at |
 | `loop` | Closes the last scene on the video's first frame |
@@ -192,6 +193,21 @@ At the default windows, 192 frames sharing 22, the step is 170 frames:
 A clip of these rows is 192 frames plus 170 for every row after the first: 10 rows run 72 seconds,
 14 rows 100 seconds.
 
+`context_windows` on MiniMax H3 Conditioning sets these lengths itself. Each row snaps to the
+nearest whole number of window steps, one at least, a carried row carries `context_overlap`, and
+MiniMax H3 Context Window Prompts samples in the windows the node names, whatever its own
+`context_length` and `context_overlap` say. The report lists each row's windows and every length
+it changed. At 192 frames sharing 22:
+
+| `duration_N` typed | First row | Later `carry` row | Later `cut` row |
+|---|---|---|---|
+| `5.0` | 8.00 s, 1 window | 8.00 s, 1 window | 7.29 s, 1 window |
+| `10.0` | 8.00 s, 1 window | 8.00 s, 1 window | 7.29 s, 1 window |
+| `12.0` | 15.08 s, 2 windows | 15.08 s, 2 windows | 14.38 s, 2 windows |
+| `20.0` | 22.17 s, 3 windows | 22.17 s, 3 windows | 21.46 s, 3 windows |
+
+A smaller `context_length` snaps rows in finer steps: at 124 sharing 22 the step is 4.25 seconds.
+
 | A row's prompt | Holds |
 |---|---|
 | Action | What happens in its own 8 seconds, opening where the row before ends |
@@ -206,7 +222,9 @@ A clip of these rows is 192 frames plus 170 for every row after the first: 10 ro
 | Light, colours or costumes change from window to window | The scene opens on a close-up. Open its first row on a wide shot of the place and cast |
 | Things fade in or morph over a second or two | The row carries into a new place. Set its `continuity_N` to `cut` |
 | An action plays slowly or holds still | The row's action is shorter than the row. Add the next beat, or shorten the row and the clip |
-| The last window plays the end of the row before it again | The clip is not a whole number of window steps. Set the durations from the table above |
+| The last window plays the end of the row before it again | The clip is not a whole number of window steps. Set the durations from the table above, or turn on `context_windows` |
+| A row runs shorter or longer than typed | `context_windows` is on and snapped it to whole windows. Rewrite its timeline for the length the report gives, or set a smaller `context_length` |
+| Changing `context_length` on MiniMax H3 Context Window Prompts changes nothing | `context_windows` is on, so the windows are the ones MiniMax H3 Conditioning names. Set them there |
 
 ## Scene tab
 
@@ -215,7 +233,7 @@ A clip of these rows is 192 frames plus 170 for every row after the first: 10 ro
 | Field | Sets |
 |---|---|
 | Prompt | The row's prompt; **Rewrite…** opens [Rewrite](#rewrite) |
-| Length | `duration_N` |
+| Length | `duration_N`; with `context_windows` on, the line under it gives the snapped length and its windows, and dragging a scene's end moves it a window at a time |
 | Transition in | `continuity_N` |
 | Sound | `sound_N`: As the transition, Carry over, Fresh |
 | Carried frames, Sound carried, Referenced frames | `overlap_N`, named for what the transition reads |
@@ -232,6 +250,7 @@ A clip of these rows is 192 frames plus 170 for every row after the first: 10 ro
 |---|---|
 | Mode | `mode` |
 | Aspect ratio, Megapixels, Width, Height | The canvas; the line under Megapixels gives the size in pixels |
+| Context windows, Window length, Window overlap | `context_windows`, `context_length`, `context_overlap`; the line under Context windows gives the step rows snap in |
 | Ending | `loop` |
 | Header, Footer | `prompt_header`, `prompt_footer` |
 | Wired into the node | Which inputs are connected |

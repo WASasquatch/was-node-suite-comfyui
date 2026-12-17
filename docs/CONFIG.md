@@ -32,6 +32,7 @@ they stay as a copy of the state at the moment it moved into the database.
 | `file_menus.json` | The files and folders the file and folder menus list, kept between starts. Each start rereads only the folders changed since; deleted, it is rebuilt from every folder at the next start. |
 | `wildcards/` | Wildcard `.txt` files, unless `paths.wildcards` names another directory. |
 | `cache/` | Files written by `Cache Node`, when `legacy.cache` is on. |
+| `prompt_cache/` | Prompts **MiniMax H3 Conditioning** encoded with `cache_prompts` on, one `.safetensors` file each, read back while the prompt, its references and the text encoder are unchanged. Held under 16 GB, the entry read longest ago removed first. Deleting the folder costs one encode per prompt. |
 
 Each release brings your file up to date from the template: new keys arrive at their default,
 retired keys are removed, and the file as it was is kept beside it as `config.yaml.bak`. Your
@@ -139,7 +140,7 @@ written.
 | ComfyUI `output/` | yes | yes |
 | ComfyUI `temp/` | yes | yes |
 | The pack's own directory, `<user_dir>/was-node-suite/`, or `$WAS_CONFIG_DIR` | yes, except the entries below | yes, except the entries below |
-| Every file in that directory whose name begins `config.yaml`, `config.json`, `was_state.db`, `was_suite_config.json`, `was_suite_settings.json`, `was_history.json` or `file_menus.json`; the config file in use and the file `WAS_CONFIG` names, with every file beside them whose name begins with theirs | **no** | **no** |
+| Every file in that directory whose name begins `config.yaml`, `config.json`, `was_state.db`, `was_suite_config.json`, `was_suite_settings.json`, `was_history.json`, `file_menus.json`, `image_library`, `civitai_cache` or `prompt_cache`; the config file in use and the file `WAS_CONFIG` names, with every file beside them whose name begins with theirs | **no** | **no** |
 | `viewer-extensions/` in that directory | yes | **no** |
 | Anything in `paths.allow_read` | yes, and listed, previewed and read by the pack's routes for any client that reaches ComfyUI | Image Save, Save Text File and Save Dataset only |
 | Anything in `paths.allow_write` | no | yes |

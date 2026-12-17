@@ -3603,6 +3603,9 @@
         0.79,
         832,
         480,
+        true,
+        192,
+        22,
         "",
         "",
         "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the clockmaker holds an open silver pocket watch in his left hand a few centimetres above the grey felt, and with his right hand he holds the black loupe to his right eye, his head bowed over the watch; the woman sits upright with both hands folded on the edge of the bench, watching his hands. He tilts the watch slightly toward the lamp and holds still for a moment, then lowers the loupe from his eye to the bench with his right hand, straightens his back and lifts his head to look at her over the top of his glasses. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] This watch has not run in years.</d> The woman's eyes drop to the watch and she gives one small nod. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] Eleven years.</d> Both of them stay still, he looking at her and she looking at the watch, while the pendulum keeps swinging behind them.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
@@ -3870,7 +3873,8 @@
         0,
         true,
         "match",
-        false
+        false,
+        true
       ],
       "widgets_values_named": {
         "mode": "t2va",
@@ -3878,6 +3882,9 @@
         "megapixels": 0.79,
         "width": 832,
         "height": 480,
+        "context_windows": true,
+        "context_length": 192,
+        "context_overlap": 22,
         "prompt_header": "",
         "prompt_footer": "",
         "prompt_1": "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a static medium two-shot at eye level looks across a scarred oak workbench in a small clock repair workshop in the late afternoon. The camera stays completely still for the whole shot. Behind the bench on the left sits the clockmaker, a man in his seventies with deep brown skin, close-cropped white hair, a neatly trimmed white beard and round brass-rimmed glasses, wearing a rust-brown wool cardigan with leather elbow patches over a cream collared shirt and a dark green canvas apron; he is turned three-quarters toward the right. Behind the bench on the right sits the customer, a woman in her thirties with shoulder-length auburn hair tucked behind her ears, pale freckled skin and grey eyes, wearing a navy raincoat with the collar turned up over a mustard-yellow knitted scarf; she is turned three-quarters toward the left, facing him. On the bench between them a square of grey felt lies in the warm pool of light from a brass desk lamp with a green glass shade that stands at the left edge of the bench; beside the felt are a row of five small screwdrivers with wooden handles, a black jeweller's loupe, a small brass oiler and a white ceramic dish of tiny screws. The wall behind them is crowded with clocks: a tall walnut grandfather clock stands in the centre between the two of them, its brass pendulum swinging slowly and evenly behind a glass door; a round white station clock hangs at the upper left above the clockmaker; a carved dark-wood cuckoo clock hangs at the upper right above the woman; small brass and wooden mantel clocks line a shelf at shoulder height. A narrow window at the far right edge lets in soft grey daylight that lights the woman's cheek, while the lamp lights the clockmaker's hands and the felt. The light is steady and does not change. At the start the clockmaker holds an open silver pocket watch in his left hand a few centimetres above the grey felt, and with his right hand he holds the black loupe to his right eye, his head bowed over the watch; the woman sits upright with both hands folded on the edge of the bench, watching his hands. He tilts the watch slightly toward the lamp and holds still for a moment, then lowers the loupe from his eye to the bench with his right hand, straightens his back and lifts his head to look at her over the top of his glasses. The clockmaker, a man in his seventies with a low, warm, gravelly voice and an unhurried pace (S1) says: <d>[English] This watch has not run in years.</d> The woman's eyes drop to the watch and she gives one small nod. The woman, in her thirties with a soft, clear, slightly husky voice (S2) says: <d>[English] Eleven years.</d> Both of them stay still, he looking at her and she looking at the watch, while the pendulum keeps swinging behind them.\n\noverall_soundscape: Many clocks ticking softly and slightly out of step, the slow deep tock of the grandfather clock's pendulum, the small sounds of metal tools and a watch case touching wood and felt, the rustle of a wool sleeve and a raincoat, quiet breathing.\n\nnon_diegetic_music: N/A",
@@ -4145,7 +4152,8 @@
         "seed_24": 0,
         "enabled_24": true,
         "ref_image_size": "match",
-        "loop": false
+        "loop": false,
+        "cache_prompts": true
       }
     },
     {

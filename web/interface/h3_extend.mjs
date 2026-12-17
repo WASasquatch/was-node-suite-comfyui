@@ -373,6 +373,43 @@ export function windowOf(frames, overlap, continuity, opening = false) {
 }
 
 /**
+ * A context window's frames and the frames neighbouring windows share, on the model's grid.
+ *
+ * @param {number} length - Frames asked for in one window.
+ * @param {number} overlap - Frames asked for in common between neighbours.
+ * @returns {{length: number, overlap: number}} Both of the form `17k + 5`, the overlap at least
+ *   one clip short of the length.
+ */
+export function windowGrid(length, overlap) {
+  const size = Math.max(CLIP_LEAD + CLIP_FRAMES, snapClip(whole(Number(length) || 0)));
+  return { length: size, overlap: Math.min(snapOverlap(whole(Number(overlap) || 0)), size - CLIP_FRAMES) };
+}
+
+/**
+ * A row's frames and overlap snapped so its new frames fill a whole number of windows.
+ *
+ * @param {number} frames - Frames the row asks for, carried frames included.
+ * @param {number} overlap - Frames the row asks to carry, 0 for a cut.
+ * @param {string} continuity - The row's continuity once its sound choice is applied.
+ * @param {boolean} opening - True for the row that opens the clip.
+ * @param {number} length - Frames in one window, from `windowGrid`.
+ * @param {number} shared - Frames neighbouring windows share, from `windowGrid`.
+ * @returns {{frames: number, overlap: number, windows: number}} A carried shot carries `shared`,
+ *   and the row's new frames are `windows` times `length - shared`, at least one window.
+ */
+export function windowedRow(frames, overlap, continuity, opening, length, shared) {
+  const step = whole(length) - whole(shared);
+  let carries = whole(overlap);
+  if (!opening && CARRIED_PICTURES.includes(continuity) && carries > 0) carries = whole(shared);
+  let carried;
+  if (opening) carried = whole(shared);
+  else if (CUT_LIKE.includes(continuity) || carries <= 0) carried = CLIP_LEAD;
+  else carried = snapOverlap(carries);
+  const windows = Math.max(1, Math.floor((2 * (whole(frames) - carried) + step) / (2 * step)));
+  return { frames: windows * step + carried, overlap: carries, windows };
+}
+
+/**
  * The finished segment a segment continues from.
  *
  * @param {number} source - Negative counts back from this segment, positive names one from 1, 0 the one before.
@@ -598,16 +635,24 @@ function appendWindow(clip, index, pass) {
  *
  * @param {Array<{seconds: number, overlap: number, continuity: string, source: number}>} rows -
  *   One entry per prompt row, in order.
- * @returns {Array<object|null>} One entry per row, in frames, ending on null at a row the nodes refuse.
+ * @param {{length: number, overlap: number}|null} [grid=null] - Context windows from
+ *   `windowGrid` that every row is snapped to, or null for the lengths as typed.
+ * @returns {Array<object|null>} One entry per row, in frames, ending on null at a row the nodes
+ *   refuse. With a grid, each entry's `windows` counts the windows its new frames fill.
  */
-export function timeline(rows) {
+export function timeline(rows, grid = null) {
   const entries = [];
   let clip = null;
   for (let index = 0; index < rows.length; index += 1) {
     const row = readRow(rows[index]);
-    const frames = framesOf(row.seconds);
     const opening = index === 0;
     const shape = geometryOf(row.continuity, row.sound);
+    let frames = framesOf(row.seconds);
+    let windows = 0;
+    if (grid) {
+      ({ frames, overlap: row.overlap, windows } = windowedRow(
+        frames, row.overlap, shape, opening, grid.length, grid.overlap));
+    }
     const { head, window } = windowOf(frames, row.overlap, shape, opening);
     const length = opening ? snapClip(frames) : snapSegment(frames, row.overlap, shape);
     const carried = opening ? 0 : snapOverlapFor(frames, row.overlap);
@@ -629,6 +674,8 @@ export function timeline(rows) {
       end,
       trimmed: before - start,
       source: pass.source,
+      overlap: row.overlap,
+      windows,
     });
   }
   return entries;

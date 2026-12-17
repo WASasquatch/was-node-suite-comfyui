@@ -268,7 +268,7 @@ also reads it as a single-file container.
 
 No node reads or writes the pack's settings. In the state directory, every file whose name
 begins `config.yaml`, `config.json`, `was_state.db`, `was_suite_config.json`,
-`was_suite_settings.json`, `was_history.json`, `file_menus.json`, `image_library` or `civitai_cache` is refused as a read and a
+`was_suite_settings.json`, `was_history.json`, `file_menus.json`, `image_library`, `civitai_cache` or `prompt_cache` is refused as a read and a
 write target. So are
 the config file in use and the one `WAS_CONFIG` names, with every file beside them whose name
 begins with theirs, and the `viewer-extensions/` folder as a write target. Names are compared
@@ -311,6 +311,7 @@ with its contents except a download folder, which the fetch made inside the mode
 | `modules/util/file_listing.py` | Its own `file_menus.json` in `ComfyUI/user/was-node-suite`, replaced through a `.tmp` file beside it, and that `.tmp` file when the write fails |
 | `modules/interface/civitai.py` | Its own files in `ComfyUI/user/was-node-suite/civitai_cache`: a file's earlier preview still or clip, named by 64 hex digits, its index and `.jpg`, `.png`, `.webp` or `.mp4`, before the new one is written, and its JSON files, each replaced through a `.tmp` file beside it |
 | `modules/image/image_library.py` | Its own vector files in `ComfyUI/user/was-node-suite/image_library`, named by 24 hex digits and `-text.npz` or `-picture.npz`, each replaced through a `.tmp` file beside it, and that `.tmp` file when the write fails |
+| `modules/latent/h3_prompt_cache.py` | Its own entries in `ComfyUI/user/was-node-suite/prompt_cache`, named by 40 hex digits and `.safetensors`, each written through a `.part` file beside it that is renamed over the entry once complete or removed when the write fails; an entry that cannot be read; and the entries read longest ago once the folder holds more than 16 GB |
 | `modules/interface/compare_files.py` | Files it kept for the compare panels in `ComfyUI/user/was-node-suite/compare`, named by 32 hex digits and `.mp4`, `.png`, `.wav` or `.json`, least recently used first once the folder holds more than 2 GB or 2000 of them, and its own `.part` files there older than an hour. A file is kept through a `.part` file renamed over its name |
 | `modules/viewer/parsers/canvas_parser.py` | The `.part` file the Content Viewer writes a picture into, renamed to `input/was_viewer/<md5>.png` once complete |
 | `modules/sampling/h3_window_takes.py` | In a take's folder `output/was_window_director/<take>/`, its own `window_NNN.safetensors`, `window_NNN.webp` and `window_NNN.png` from a window onward when MiniMax H3 Window Director makes an earlier window again, and those with `take.json` and then the folder once empty on Reset or when a resumable context windows run finishes. Each file is written through a `.tmp` file renamed over its name |

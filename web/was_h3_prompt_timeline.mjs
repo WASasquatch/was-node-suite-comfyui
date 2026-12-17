@@ -19,7 +19,7 @@ import {
 import {
   AUDIO_REFERENCE, BRIDGING, CONTINUITY, resolvedTransition, CUT_LIKE, EVERY_SEGMENT, FPS, MAX_ROWS, PREVIOUS_SOURCE,
   REFERENCE_FRAMES, REFERENCE_VIDEO, REFERENCING_PICTURES, ROW_CONTINUITY, bridgeFrames, durationOf, framesOf, guideLength, resolvedIndex, snapClip, snapOverlap,
-  snapOverlapFor, timeline,
+  snapOverlapFor, timeline, windowGrid,
 } from "./interface/h3_extend.mjs";
 import {
   REFMOD_KIND, ROLE_NAMES, TIMELINE_HEIGHT, TRANSITIONS, TRANSITION_TINTS, clockOf, createTimeline, drawnEndOf,
@@ -322,6 +322,24 @@ function widgetOf(node, name) {
 function valueOf(node, name, fallback) {
   const widget = widgetOf(node, name);
   return widget ? widget.value : fallback;
+}
+
+// The node's settings every scene is laid out by, beside its rows.
+const RUN_WIDGETS = Object.freeze([
+  "mode", "aspect_ratio", "megapixels", "width", "height", "context_windows", "context_length", "context_overlap",
+  "prompt_header", "prompt_footer", "loop",
+]);
+
+/**
+ * The context windows the node snaps every scene to.
+ *
+ * @param {object} node - The MiniMax H3 Conditioning node.
+ * @returns {{length: number, overlap: number}|null} The windows on the model's grid, or null
+ *   where `context_windows` is off.
+ */
+function windowGridOf(node) {
+  if (valueOf(node, "context_windows", false) !== true) return null;
+  return windowGrid(valueOf(node, "context_length", 192), valueOf(node, "context_overlap", 22));
 }
 
 /**
@@ -2327,8 +2345,7 @@ function createPromptTimeline(first) {
    * @returns {string} The settings, as text.
    */
   function stampOf(index) {
-    const run = ["mode", "aspect_ratio", "megapixels", "width", "height", "prompt_header", "prompt_footer", "loop"]
-      .map((name) => valueOf(node, name));
+    const run = RUN_WIDGETS.map((name) => valueOf(node, name));
     const scenes = state.scenes.slice(0, index + 1).map((scene, at) => [
       scene.prompt, scene.seconds, scene.overlap, scene.continuity, scene.source, scene.wrap, scene.model, scene.hold, scene.sound, scene.seed,
       state.assets.filter((asset) => asset.segment === at + 1 || asset.segment === EVERY_SEGMENT)
@@ -2767,25 +2784,29 @@ function createPromptTimeline(first) {
   }
 
   /**
-   * The context windows a MiniMax H3 Context Window Prompts node wired to this one samples in.
+   * The context windows the scenes are snapped to, or those a MiniMax H3 Context Window Prompts
+   * node wired to this one samples in.
    *
    * @returns {number[][]} Each window as `[start, end]` frames of the scenes played end to end,
-   *   or none when no such node is wired.
+   *   or none when the scenes are not snapped and no such node is wired.
    */
   function contextWindows() {
     try {
+      const played = [];
+      state.layout.forEach((entry, index) => {
+        if (!entry || state.scenes[index]?.enabled === false) return;
+        played.push(entry.end - (index && state.layout[index - 1] ? state.layout[index - 1].end : entry.start));
+      });
+      if (!played.length) return [];
+      const grid = windowGridOf(node);
+      if (grid) return windowsOver(played, grid.length, grid.overlap).windows;
       const output = (node.outputs ?? []).find((each) => each?.name === "prompts");
       for (const id of output?.links ?? []) {
         const link = node.graph?.links?.get?.(id) ?? node.graph?.links?.[id];
         const target = link ? node.graph?.getNodeById?.(link.target_id) : null;
         if (target?.type !== WINDOW_NODE_ID) continue;
         const value = (name) => (target.widgets ?? []).find((each) => each?.name === name)?.value;
-        const played = [];
-        state.layout.forEach((entry, index) => {
-          if (!entry || state.scenes[index]?.enabled === false) return;
-          played.push(entry.end - (index && state.layout[index - 1] ? state.layout[index - 1].end : entry.start));
-        });
-        return played.length ? windowsOver(played, value("context_length"), value("context_overlap")).windows : [];
+        return windowsOver(played, value("context_length"), value("context_overlap")).windows;
       }
     } catch (error) {
       console.error(`[${LOG_NAME}] Failed to read the context windows:`, error);
@@ -2811,6 +2832,7 @@ function createPromptTimeline(first) {
       playhead,
       dragging,
       windows: contextWindows(),
+      grid: windowGridOf(node),
     }),
     onSelect: (index) => {
       selectScene(index);
@@ -2915,7 +2937,7 @@ function createPromptTimeline(first) {
     tagReferences(assets, scenes.length, socketReferences(node));
     let layout = [];
     try {
-      layout = scenes.length ? timeline(scenes) : [];
+      layout = scenes.length ? timeline(scenes, windowGridOf(node)) : [];
     } catch (error) {
       console.error(`[${LOG_NAME}] The run could not be laid out:`, error);
     }
@@ -2938,8 +2960,7 @@ function createPromptTimeline(first) {
       assets: assets.map(({ node: unused, ...rest }) => rest),
       warnings: state.warnings, selected, selectedAsset, tab, showMore,
       wired: WATCHED_SOCKETS.map((name) => wiredInto(node, name)),
-      run: ["mode", "aspect_ratio", "megapixels", "width", "height", "prompt_header", "prompt_footer", "loop"]
-        .map((name) => valueOf(node, name)),
+      run: RUN_WIDGETS.map((name) => valueOf(node, name)),
     });
     if (next === signature && !force) return;
     signature = next;
@@ -3400,14 +3421,21 @@ function createPromptTimeline(first) {
     // The timing: length, transition, carried frames.
     const timing = el("div", "display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px 18px");
     const length = makeNumber(scene.seconds, { min: 0.2, max: 150, step: 0.1 }, "seconds");
-    const snapped = snapClip(framesOf(scene.seconds));
+    const windowed = windowGridOf(node);
+    const snapped = windowed && entry ? entry.frames : snapClip(framesOf(scene.seconds));
     length.input.addEventListener("change", () => {
       const seconds = Math.max(0.2, Math.min(150, Number(length.input.value) || scene.seconds));
       commit(node, () => write(node, `duration_${scene.row}`, seconds));
       refresh();
     });
-    timing.appendChild(field("Length", length.box, `${durationOf(snapped).toFixed(2)} s · ${snapped} frames sampled`,
-      "Snapped to the model's frame grid. Carried frames and the 5 a cut trims are not on screen."));
+    timing.appendChild(field("Length", length.box,
+      windowed && entry
+        ? `${durationOf(snapped).toFixed(2)} s · ${entry.windows} window${entry.windows === 1 ? "" : "s"}`
+        : `${durationOf(snapped).toFixed(2)} s · ${snapped} frames sampled`,
+      windowed
+        ? `Snapped to whole context windows of ${windowed.length} frames sharing ${windowed.overlap}. `
+          + "Carried frames and the 5 a cut trims are not on screen."
+        : "Snapped to the model's frame grid. Carried frames and the 5 a cut trims are not on screen."));
 
     const effective = effectiveTransition(scene.continuity, scene.overlap);
     if (index === 0) {
@@ -3445,7 +3473,8 @@ function createPromptTimeline(first) {
       });
       const bridged = bridgeFrames(snapOverlapFor(framesOf(scene.seconds), scene.overlap));
       const reach = (least) => Math.max(REFERENCE_FRAMES, least);
-      const carried = snapOverlap(scene.overlap);
+      const carried = snapOverlap(windowed && entry ? entry.overlap : scene.overlap);
+      const fixed = Boolean(windowed && entry && !sounding && scene.overlap > 0 && entry.overlap === windowed.overlap);
       if (effective === REFERENCE_VIDEO) {
         timing.appendChild(field("Referenced frames", overlap.box,
           `${reach(scene.overlap > 0 ? carried : 0)} frames`, "Frames of the scene before it references."));
@@ -3453,6 +3482,7 @@ function createPromptTimeline(first) {
         const meta = scene.overlap <= 0 ? "0 = cut"
           : effective === AUDIO_REFERENCE ? `${bridged} frames of sound · ${reach(bridged)} referenced`
           : sounding ? `${bridged} frames · ${durationOf(bridged).toFixed(2)} s`
+          : fixed ? `${carried} frames · set by context_overlap`
           : `${carried} frames · ${durationOf(carried).toFixed(2)} s`;
         timing.appendChild(field(sounding ? "Sound carried" : "Carried frames", overlap.box, meta,
           sounding ? "Sound of the scene before, carried across the cut in whole clips."
@@ -3771,6 +3801,30 @@ function createPromptTimeline(first) {
         refresh();
       });
       grid.appendChild(field(label, number.box, meta, tip));
+    }
+    const sized = windowGridOf(node);
+    const snapping = makeSelect([["false", "Lengths as typed"], ["true", "Snapped to context windows"]],
+      String(valueOf(node, "context_windows", false) === true));
+    snapping.addEventListener("change", () => {
+      commit(node, () => write(node, "context_windows", snapping.value === "true"));
+      refresh();
+    });
+    grid.appendChild(field("Context windows", snapping,
+      sized ? `rows step ${durationOf(sized.length - sized.overlap).toFixed(2)} s` : "",
+      "Snapped, every scene runs a whole number of context windows and starts on a join, and "
+      + "MiniMax H3 Context Window Prompts samples in these windows."));
+    for (const [label, name, fallback, least, tip] of [
+      ["Window length", "context_length", 192, 22, "Frames in one context window, on 17n + 5. 192 is 8 seconds."],
+      ["Window overlap", "context_overlap", 22, 5, "Frames neighbouring windows share, and the frames a carried scene carries."],
+    ]) {
+      const number = makeNumber(valueOf(node, name, fallback), { min: least, max: 1025, step: 17 }, "frames");
+      number.input.addEventListener("change", () => {
+        const value = Number(number.input.value);
+        if (!Number.isFinite(value)) return;
+        commit(node, () => write(node, name, Math.max(least, Math.min(1025, Math.round(value)))));
+        refresh();
+      });
+      grid.appendChild(field(label, number.box, sized ? `${name === "context_length" ? sized.length : sized.overlap} on the grid` : "off", tip));
     }
     pane.appendChild(grid);
     for (const [label, name, hint] of [

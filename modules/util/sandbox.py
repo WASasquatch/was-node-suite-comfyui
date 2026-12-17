@@ -72,6 +72,7 @@ PRIVATE = {
     "file_menus.json*": "file menu listing",
     "image_library*": "picture library vectors",
     "civitai_cache*": "Civitai lookups of LoRA files",
+    "prompt_cache*": "encoded MiniMax H3 prompts",
 }
 
 #: Characters of a refused value repeated in the refusal.

@@ -872,7 +872,10 @@ shared references: up to 9 pictures, 3 clips each with its own soundtrack, and 3
 and `loop` closes the last scene on the video's first frame. With `model_fl2va` and
 `model_ref2va` both wired, each row's `model_N` picks the one that samples it: `auto` is ref2va
 where the segment references anything and fl2va otherwise. Every prompt is encoded before
-sampling starts.
+sampling starts. With `cache_prompts` on, the default, each encoded prompt is kept in
+`<user_dir>/was-node-suite/prompt_cache/` and read back while its text, references and text
+encoder are unchanged, so editing one row encodes only that row, and a run whose rows are all
+kept never loads the text encoder.
 
 **MiniMax H3 Asset** gives a segment its own picture, clip or sound: the frame it opens or closes
 on, a keyframe pinned at any frame of it, or a reference its prompt names as `<Picture N>`,
@@ -994,7 +997,10 @@ window continues from the finished frames of the one before. `anchor_frame` show
 scene's first frame and `voice_anchor` lets it hear the scene's first window, so people, places and
 voices stay the same across the minute. `anchor_attention` makes that first frame outweigh the
 carried frames, so the last window keeps the light and look of the first, and `clip_in_ram` keeps the windows waiting their turn in system RAM. The chart on the node, and the
-marks on the Prompt Timeline, show where every window falls.
+marks on the Prompt Timeline, show where every window falls. `context_windows` on MiniMax H3
+Conditioning snaps every row to a whole number of windows of the size it sets, so every row starts
+on a join and changing a length never leaves a part window; this node then samples in those
+windows.
 
 **MiniMax H3 Conditioning Upscale** resizes the first frame a conditioning carries to a latent that
 was upscaled after it was encoded, so a second pass samples the bigger latent with the same prompts.

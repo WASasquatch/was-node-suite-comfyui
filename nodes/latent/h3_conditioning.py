@@ -8,7 +8,7 @@ from comfy_api.latest import io
 
 from ...modules.compat.types import H3_ASSETS, H3_PROMPTS
 from ...modules.interface import segment_preview
-from ...modules.latent import h3_assets, h3_conditioning, h3_extend, h3_references, h3_refmods
+from ...modules.latent import h3_assets, h3_conditioning, h3_extend, h3_prompt_cache, h3_references, h3_refmods
 
 MODE_HINT = (
     "`t2va` = prompt only; `i2va` = opens on first_frame; `fl2va` = opens on first_frame, "
@@ -224,8 +224,9 @@ class MiniMaxH3Conditioning(io.ComfyNode):
             description=(
                 "Prompt every segment of a MiniMax H3 video on one node, each row with its "
                 "own prompt, length, continuity, assets and model. Its Prompt Timeline window "
-                "writes the rows and places the assets. Send segments to a While Loop's count "
-                "and prompts to H3 Extend Window to sample one row per iteration."
+                "writes the rows and places the assets. Send prompts to H3 Extend Window to sample "
+                "one row per loop, or snap the rows to context windows for MiniMax H3 Context "
+                "Window Prompts."
             ),
             inputs=[
                 io.Clip.Input(
@@ -279,6 +280,29 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                     tooltip=(
                         "Canvas height in pixels, as `576`. `0` works it out from "
                         "megapixels. Rounded to a multiple of 32."
+                    ),
+                ),
+                io.Boolean.Input(
+                    "context_windows", default=False,
+                    tooltip=(
+                        "`false` = default, each row runs the length typed; `true` = each row is snapped "
+                        "to the nearest whole number of context windows, one at least, every row starts "
+                        "on a join, and MiniMax H3 Context Window Prompts samples in these windows."
+                    ),
+                ),
+                io.Int.Input(
+                    "context_length", default=192, min=22, max=1025, step=17,
+                    tooltip=(
+                        "Frames in one context window, on `17n + 5`: `192` = default, 8 seconds; `124` "
+                        "= about 5 seconds, so rows snap in finer steps. Read when context_windows is on."
+                    ),
+                ),
+                io.Int.Input(
+                    "context_overlap", default=22, min=5, max=1025, step=17,
+                    tooltip=(
+                        "Frames neighbouring windows share, on `17n + 5`, and the frames a carried row "
+                        "carries: `22` = default; `39` = more shared. Rows snap in steps of "
+                        "context_length less this. Read when context_windows is on."
                     ),
                 ),
                 io.String.Input(
@@ -1475,6 +1499,14 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                         "node."
                     ),
                 ),
+                io.Boolean.Input(
+                    "cache_prompts", default=True, optional=True,
+                    tooltip=(
+                        "`true` = default, each encoded prompt is kept and read back while its text, "
+                        "references and text encoder are unchanged, so editing one row encodes only that "
+                        "row; `false` = every prompt is encoded on every run."
+                    ),
+                ),
             ],
             outputs=[
                 io.Latent.Output(
@@ -1519,9 +1551,9 @@ class MiniMaxH3Conditioning(io.ComfyNode):
 
     @classmethod
     def execute(cls, clip, vae, mode, aspect_ratio, megapixels, width, height,
-                prompt_header="", prompt_footer="", model_fl2va=None, model_ref2va=None,
+                context_windows=False, context_length=192, context_overlap=22, prompt_header="", prompt_footer="", model_fl2va=None, model_ref2va=None,
                 first_frame=None, last_frame=None, images=None, audio_vae=None,
-                ref_image_size="match", assets=None, loop=False, vlm_clip=None,
+                ref_image_size="match", assets=None, loop=False, vlm_clip=None, cache_prompts=True,
                 **rows) -> io.NodeOutput:
         """Encode every filled row and size the opening segment's latent.
 
@@ -1548,6 +1580,7 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                 "MiniMax H3 Conditioning has no prompt. Write what the first segment shows "
                 "in the first box"
             )
+        clip, cache_note = h3_prompt_cache.wrap(clip) if cache_prompts else (clip, "")
         wraps = h3_conditioning.wraps_of(rows)
         choices = h3_conditioning.models_of(rows)
         holds = h3_conditioning.strengths_of(rows)
@@ -1568,6 +1601,18 @@ class MiniMaxH3Conditioning(io.ComfyNode):
             )
         if off:
             assets = h3_assets.renumbered(assets, numbers)
+        grid = h3_conditioning.window_grid(context_length, context_overlap) if context_windows else None
+        snapped = []
+        if grid:
+            resized = []
+            for index, (text, count, overlap, choice) in enumerate(filled):
+                shape = ("cut" if mode in h3_conditioning.BATCHED_MODES
+                         else h3_extend.geometry_of(choice, sounds[index]))
+                frames, carried, windows = h3_conditioning.windowed_row(
+                    count, overlap, shape, index == 0, *grid)
+                snapped.append((count, frames, windows))
+                resized.append((text, frames, carried, choice))
+            filled = resized
         mismatched = [
             f"segment {numbers[index]} states {stated:g}s and its duration is "
             f"{h3_conditioning.duration_of(count):g}s"
@@ -1775,6 +1820,22 @@ class MiniMaxH3Conditioning(io.ComfyNode):
         if off:
             report += (f"; segment(s) {', '.join(str(number) for number in off)} switched off, "
                        f"running {', '.join(str(number) for number in numbers)}")
+        if grid:
+            for entry in prompts:
+                entry[h3_conditioning.WINDOWS_KEY] = grid
+            report += (
+                f"; context windows of {grid[0]} frames sharing {grid[1]}, "
+                f"{sum(windows for _, _, windows in snapped)} in all: " + ", ".join(
+                    f"segment {numbers[index]} {windows} window{'' if windows == 1 else 's'}"
+                    + (f" (typed {h3_conditioning.duration_of(typed):g}s, snapped to "
+                       f"{h3_conditioning.duration_of(frames):g}s)" if typed != frames else "")
+                    for index, (typed, frames, windows) in enumerate(snapped)))
+        if isinstance(clip, h3_prompt_cache.CachedClip):
+            report += f"; {clip.summary()}"
+            logging.info("MiniMax H3 Conditioning: %s.", clip.summary())
+        elif cache_note:
+            report += f"; {cache_note}"
+            logging.info("MiniMax H3 Conditioning: %s.", cache_note)
         if named:
             report += "; names " + ", ".join(
                 f"{name} = {' or '.join(tags)}" for name, tags in named.items())
@@ -1796,8 +1857,10 @@ class MiniMaxH3Conditioning(io.ComfyNode):
         if mismatched:
             warning = (
                 f"{'; '.join(mismatched)}. The model paces a segment by its duration, so a "
-                f"timeline written for another length runs short or long. Set the duration "
-                f"to the length the prompt describes"
+                f"timeline written for another length runs short or long. "
+                + ("context_windows snapped these rows to whole windows, so rewrite each timeline "
+                   "for the snapped length, or turn context_windows off" if grid else
+                   "Set the duration to the length the prompt describes")
             )
             logging.warning("MiniMax H3 Conditioning: %s.", warning)
             report += f"; WARNING: {warning}"

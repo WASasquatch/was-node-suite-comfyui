@@ -11526,7 +11526,7 @@ Take one clip out of a MiniMax H3 run: its prompt, its model and its own empty l
 <details>
 <summary><b>MiniMax H3 Conditioning</b></summary>
 
-Prompt every segment of a MiniMax H3 video on one node, each row with its own prompt, length, continuity, assets and model. Its Prompt Timeline window writes the rows and places the assets. Send segments to a While Loop's count and prompts to H3 Extend Window to sample one row per iteration.
+Prompt every segment of a MiniMax H3 video on one node, each row with its own prompt, length, continuity, assets and model. Its Prompt Timeline window writes the rows and places the assets. Send prompts to H3 Extend Window to sample one row per loop, or snap the rows to context windows for MiniMax H3 Context Window Prompts.
 
 | | |
 |---|---|
@@ -11543,6 +11543,9 @@ Prompt every segment of a MiniMax H3 video on one node, each row with its own pr
 | `megapixels` | `FLOAT` | Yes | 0.4 |  | Canvas area in millions of pixels, as `0.4` for 832x480 or `1.0` for 1344x736. Worked against aspect_ratio. Ignored when both width and height are set. |
 | `width` | `INT` | Yes | 0 |  | Canvas width in pixels, as `1024`. `0` works it out from megapixels. Rounded to a multiple of 32. |
 | `height` | `INT` | Yes | 0 |  | Canvas height in pixels, as `576`. `0` works it out from megapixels. Rounded to a multiple of 32. |
+| `context_windows` | `BOOLEAN` | Yes | False |  | `false` = default, each row runs the length typed; `true` = each row is snapped to the nearest whole number of context windows, one at least, every row starts on a join, and MiniMax H3 Context Window Prompts samples in these windows. |
+| `context_length` | `INT` | Yes | 192 |  | Frames in one context window, on `17n + 5`: `192` = default, 8 seconds; `124` = about 5 seconds, so rows snap in finer steps. Read when context_windows is on. |
+| `context_overlap` | `INT` | Yes | 22 |  | Frames neighbouring windows share, on `17n + 5`, and the frames a carried row carries: `22` = default; `39` = more shared. Rows snap in steps of context_length less this. Read when context_windows is on. |
 | `prompt_header` | `STRING` | Yes |  |  | Text put before every segment's prompt, as the run's `subject_definitions:`. `<Subject 1: He-Man>` lets every prompt say He-Man; `<ref:alice>` loads that RefMod for each segment taking the header. A section a row writes replaces the header's; a `<d>` line here is spoken everywhere. |
 | `prompt_footer` | `STRING` | Yes |  |  | Text put after every segment's prompt, as `overall_soundscape:` and `non_diegetic_music:` for the whole run. Blank adds nothing. A section a row writes itself, as `overall_soundscape: Server hum.`, replaces the one here for that row. A `<d>` line here is spoken in every segment. |
 | `prompt_1` | `STRING` | Yes |  |  | One segment of the video, as `a lone astronaut walks across a red desert plain`. A blank row is skipped. `<Subject 1: He-Man>` names a tag; `<ref:alice>` or `<ref:cast/alice=image,audio:0.6>` loads that RefMod from models/refmods for this segment and becomes its tags. |
@@ -11837,6 +11840,7 @@ Prompt every segment of a MiniMax H3 video on one node, each row with its own pr
 | `assets` | `WAS_H3_ASSETS` | No |  |  | Pictures, clips and sounds from a chain of MiniMax H3 Asset nodes, each placed in its segment as an opening, closing or pinned frame, or a prompt reference. Wire the last asset of the chain here. |
 | `loop` | `BOOLEAN` | No | False |  | `true` = the last segment closes on the video's first frame, so the video plays round as a loop; `false` = it ends where its prompt takes it. |
 | `vlm_clip` | `CLIP` | No |  |  | A language model from Load CLIP, as `qwen3vl_8b_fp8_scaled.safetensors`, for the Prompt Timeline's Write scenes. Never loaded by a render of this node. |
+| `cache_prompts` | `BOOLEAN` | No | True |  | `true` = default, each encoded prompt is kept and read back while its text, references and text encoder are unchanged, so editing one row encodes only that row; `false` = every prompt is encoded on every run. |
 
 **Outputs**
 
@@ -11894,8 +11898,8 @@ Make one long MiniMax H3 clip in a single sampling pass with context windows. Ta
 | `model` | `MODEL` | Yes |  |  | The MiniMax H3 model the whole clip is sampled with. |
 | `prompts` | `WAS_H3_PROMPTS` | Yes |  |  | The timed prompts from MiniMax H3 Conditioning. Each row plays for the frames the Prompt Timeline draws it over, and the clip is as long as all of them. |
 | `preset` | `COMBO` | Yes | custom | `custom`, `long take` | `custom` = default, the settings below as typed; `long take` = 192 window, 22 overlap, every step chained. |
-| `context_length` | `INT` | Yes | 192 |  | Frames in one window, on `17n + 5`: `192` = default, 8 seconds; `124` = about 5 seconds. |
-| `context_overlap` | `INT` | Yes | 22 |  | Frames neighbouring windows share, on `17n + 5`: `22` = default; `39` = more shared, more windows. |
+| `context_length` | `INT` | Yes | 192 |  | Frames in one window, on `17n + 5`: `192` = default, 8 seconds; `124` = about 5 seconds. Prompts snapped by context_windows on MiniMax H3 Conditioning set it there. |
+| `context_overlap` | `INT` | Yes | 22 |  | Frames neighbouring windows share, on `17n + 5`: `22` = default; `39` = more shared, more windows. Prompts snapped by context_windows on MiniMax H3 Conditioning set it there. |
 | `chain_until` | `FLOAT` | Yes | 0.0 |  | Noise level down to which windows are sampled one after another, each continuing the last; below it they are sampled together: `0` = default, every step chained; `0.8` = chained while structure forms; `1` = never. |
 | `fuse_method` | `COMBO` | Yes | handover | `handover`, `pyramid`, `relative`, `flat`, `overlap-linear` | Who draws shared frames in the steps sampled together: `handover` = default, the earlier window alone; `pyramid` = both, strongest at each centre; `overlap-linear` = a straight fade; `flat` = an even average; `relative` = by distance from the centre. |
 | `moving_joins` | `BOOLEAN` | Yes | False |  | Where windows join in the steps sampled together: `false` = default, the same frames every step; `true` = different frames each step, so no frame is always a join. Adds one window a step. |

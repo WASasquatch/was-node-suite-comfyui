@@ -6,10 +6,10 @@
  */
 
 import {
-  AUDIO_CARRY, AUDIO_REFERENCE, BRIDGING, CARRY_REFERENCE, CONTINUITY, CUT_LIKE, CUT_PICTURES, FPS,
-  REFERENCE_VIDEO,
-  bridgeFrames, closingIndex, cutsInto, durationOf, framesOf, guideLength, resolvedIndex,
-  resolvedTransition, snapClip, snapOverlap, timeline,
+  AUDIO_CARRY, AUDIO_REFERENCE, BRIDGING, CARRIED_PICTURES, CARRY_REFERENCE, CONTINUITY, CUT_LIKE, CUT_PICTURES,
+  FPS, REFERENCE_VIDEO,
+  bridgeFrames, closingIndex, cutsInto, durationOf, framesOf, geometryOf, guideLength, resolvedIndex,
+  resolvedTransition, snapClip, snapOverlap, timeline, windowedRow,
 } from "./h3_extend.mjs";
 import { DRAG_TYPE, carriesFiles } from "./asset_browser.mjs";
 import { drawSheetFrame } from "./segment_previews.mjs";
@@ -394,7 +394,8 @@ function kindGlyph(kind) {
  *   `selected` a row index or null, `selectedAsset` an asset id or null, `playhead` in
  *   seconds, `dragging` the `{kind}` of a file being dragged from the media bin, or null.
  *   An optional `windows` lists context windows as `[start, end]` frames of the rows played
- *   end to end, marked on the ruler.
+ *   end to end, marked on the ruler. An optional `grid`, `{length, overlap}` from `windowGrid`,
+ *   snaps every row to whole context windows.
  * @param {(index: number) => void} options.onSelect - A scene was pressed.
  * @param {(id: number|null) => void} options.onSelectAsset - An asset was pressed.
  * @param {(change: object) => void} options.onChange - A gesture finished, as
@@ -507,6 +508,7 @@ export function createTimeline(options = {}) {
       playhead: Math.max(0, Number(value.playhead) || 0),
       dragging: value.dragging ?? null,
       windows: Array.isArray(value.windows) ? value.windows : [],
+      grid: value.grid && Number(value.grid.length) > Number(value.grid.overlap) ? value.grid : null,
     });
   };
 
@@ -519,7 +521,7 @@ export function createTimeline(options = {}) {
   const withLayout = (state) => {
     let layout = [];
     try {
-      layout = state.rows.length ? timeline(state.rows) : [];
+      layout = state.rows.length ? timeline(state.rows, state.grid) : [];
     } catch (error) {
       console.error(`[${logName}] The timeline could not be laid out:`, error);
     }
@@ -1669,12 +1671,13 @@ export function createTimeline(options = {}) {
       const entry = state.layout[region.index];
       onSelect(region.index);
       drag = { grip: GRIP.END, index: region.index, x, seconds: state.rows[region.index].seconds,
-        startX: xOf(entry.start - entry.head), readout: "" };
+        startX: xOf(entry.start - entry.head), readout: "", grid: state.grid, row: state.rows[region.index] };
     } else if (region.kind === GRIP.SEAM || region.kind === GRIP.HEAD) {
       const entry = state.layout[region.index];
       drag = { grip: region.kind, index: region.index, x, downX: x, moving: region.kind === GRIP.HEAD,
         frames: state.rows[region.index].overlap, edgeX: xOf(entry.start),
-        continuity: state.rows[region.index].continuity, readout: "" };
+        continuity: state.rows[region.index].continuity, readout: "", grid: state.grid,
+        shape: geometryOf(state.rows[region.index].continuity, state.rows[region.index].sound) };
     } else if (region.kind === GRIP.PIN || region.kind === "ref") {
       onSelectAsset(region.id);
       const asset = state.assets.find((each) => each.id === region.id);
@@ -1731,9 +1734,18 @@ export function createTimeline(options = {}) {
       scroll = clampScroll(drag.scroll + ((x - drag.downX) / Math.max(1, track - thumb)) * span);
     } else if (drag.grip === GRIP.END) {
       const asked = Math.max(MIN_SECONDS, Math.min(MAX_SECONDS, (frameAt(x) - frameAt(drag.startX)) / FPS));
-      const snapped = snapClip(framesOf(asked));
-      drag.seconds = durationOf(snapped);
-      drag.readout = `${drag.seconds.toFixed(2)}s  (${snapped} frames)`;
+      if (drag.grid) {
+        // A scene snapped to context windows grows and shrinks a whole window at a time.
+        const { row, grid } = drag;
+        const fitted = windowedRow(framesOf(asked), row.overlap, geometryOf(row.continuity, row.sound),
+          drag.index === 0, grid.length, grid.overlap);
+        drag.seconds = durationOf(fitted.frames);
+        drag.readout = `${drag.seconds.toFixed(2)}s  (${fitted.windows} window${fitted.windows === 1 ? "" : "s"})`;
+      } else {
+        const snapped = snapClip(framesOf(asked));
+        drag.seconds = durationOf(snapped);
+        drag.readout = `${drag.seconds.toFixed(2)}s  (${snapped} frames)`;
+      }
     } else if (drag.grip === GRIP.SEAM || drag.grip === GRIP.HEAD) {
       if (!drag.moving && Math.abs(x - drag.downX) > MOVE_THRESHOLD) drag.moving = true;
       if (drag.moving) {
@@ -1742,6 +1754,9 @@ export function createTimeline(options = {}) {
         if (pulled <= 2) {
           drag.frames = 0;
           drag.readout = "Hard cut, nothing carried";
+        } else if (drag.grid && CARRIED_PICTURES.includes(drag.shape)) {
+          drag.frames = drag.grid.overlap;
+          drag.readout = `${drag.frames} frames carried, set by context_overlap`;
         } else if (BRIDGING.includes(named)) {
           drag.frames = bridgeFrames(pulled);
           drag.readout = `${drag.frames} frames of sound carried (${durationOf(drag.frames)}s)`;
