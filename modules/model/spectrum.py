@@ -366,7 +366,8 @@ class _Holder:
         """What the run did, as the node's report."""
         full = set(self.ran_full)
         skipped = set(self.forecast_steps)
-        pattern = "".join("F" if s in full else ("." if s in skipped else "?") for s in range(self.total))
+        pattern = "".join("■" if s in full else ("□" if s in skipped else "·")
+                          for s in range(self.total))
         return {
             "total": self.total,
             "full": len(full),

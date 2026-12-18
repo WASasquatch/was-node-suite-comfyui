@@ -1575,7 +1575,10 @@ caches of those steps, re-weighted at every full step. `speed` plans the full st
 own step count: `quality`, `balanced` or `fast`, with `start_percent` and `end_percent` setting how much of
 the start and the end of the run stays full.
 `custom` sets the warm-up, the interval and the forecast by hand. It works on MiniMax H3,
-Qwen-Image, FLUX.1, FLUX.2, HunyuanVideo and Wan with any sampler.
+Qwen-Image, FLUX.1, FLUX.2, HunyuanVideo and Wan with any sampler. On samplers that add fresh noise
+each step, such as er_sde, lcm and the ancestral and SDE samplers, a speed caches from 45% of the run,
+the forecast goes no higher than order 1, and each cached step is a deterministic Euler step while
+the full steps run the chosen sampler; the panel names the change.
 
 **Adaptive Detail** tells the model a slightly lower noise level on the steps where detail forms,
 and the picture comes out with more fine texture in the composition its plain steps make. `detail`

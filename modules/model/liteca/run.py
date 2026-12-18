@@ -20,12 +20,22 @@ import torch
 from ... import log
 from ..adaptive_detail import EXTRA_PASS, SCHEDULE_SIGMA
 from . import basis as gate_math
-from . import correction, forecast, hosts, schedule
+from . import correction, forecast, hosts, noise, schedule
 from .bindings import find, supported
 
 logger = log.get_logger("modules.model.liteca")
 
-__all__ = ["DEVICES", "KEY", "PRECISIONS", "SCHEDULES", "SCOPES", "Settings", "apply", "plan", "validate"]
+__all__ = ["DEVICES", "KEY", "NOISY_ORDER", "NOISY_START", "PRECISIONS", "SCHEDULES", "SCOPES", "Settings", "apply",
+           "plan", "validate"]
+
+#: Earliest share of the run a speed or a host schedule caches once the sampler adds fresh noise.
+NOISY_START = 0.45
+
+#: Highest derivative a forecast uses once the sampler adds fresh noise.
+NOISY_ORDER = 1
+
+#: How a step map draws a step run in full, one taken from the cache, and one not run yet.
+FULL_MARK, CACHED_MARK, PENDING_MARK = "■", "□", "·"
 
 #: Key the holder, the wrappers, the injection and the block patches are filed under.
 KEY = "was_liteca"
@@ -533,6 +543,47 @@ class _Holder:
         self.patcher = None
         self.peak = 0
         self.started = 0.0
+        self.monitor = noise.Monitor()
+        self.fresh = False
+        self.adapted = False
+        self.moved_start: float | None = None
+        self.segmented = 0
+
+    @property
+    def order(self) -> int:
+        """The highest derivative in use: at most :data:`NOISY_ORDER` once the run adapted to fresh noise."""
+        return min(self.settings.max_order, NOISY_ORDER) if self.adapted else self.settings.max_order
+
+    def keep(self) -> int:
+        """Full steps the forecaster in use holds."""
+        return 1 if self.settings.forecast == "reuse" else self.order + 1
+
+    def noisy(self, step: int) -> None:
+        """Note that the sampler adds fresh noise, and adapt the rest of the run from ``step`` if set to."""
+        self.fresh = True
+        if self.adapted:
+            return
+        self.adapted = True
+        settings = self.settings
+        if self.policy is None and settings.speed in schedule.SPEEDS and not settings.anchor_steps.strip():
+            start = max(settings.start_percent, NOISY_START)
+            if start > settings.start_percent:
+                anchors = schedule.planned(self.total, settings.speed, settings.max_order, start,
+                                           settings.end_percent)[0]
+                self.anchors = {s for s in self.anchors if s < step} | {s for s in anchors if s >= step}
+                self.moved_start = start
+                if len(self.anchors) >= self.total:
+                    self.stop(f"the sampler adds fresh noise each step, so caching starts at {start:.0%} of the "
+                              f"run, which leaves no step of {self.total} to cache")
+        elif self.policy is not None:
+            self.moved_start = NOISY_START
+        if self.policy is None and settings.rank_policy == "fixed":
+            self.capture_steps, self.fit_steps = plan(self.anchors, self.total, self.keep(), settings.fit_min_gap)
+        plan_text = ("".join(FULL_MARK if s in self.anchors else CACHED_MARK for s in range(self.total))
+                     if self.policy is None else settings.schedule)
+        logger.info("LiteCa: the sampler adds fresh noise each step; %s, forecast order %d: %s",
+                    f"caching from {self.moved_start:.0%} of the run" if self.moved_start else "plan kept",
+                    self.order, plan_text)
 
     def prepare(self, sigmas, model_sampling=None) -> None:
         self.reset()
@@ -555,9 +606,9 @@ class _Holder:
                 self.anchors = (schedule.fixed(self.total, settings.warmup_steps, settings.refresh_interval)
                                 | schedule.cooldown(self.total, settings.end_percent))
             if self.total:
-                logger.info("LiteCa on %s, %s: %s for %d steps (F full, . cached)", self.binding.name,
+                logger.info("LiteCa on %s, %s: %s for %d steps (■ full, □ cached)", self.binding.name,
                             "anchor_steps" if text else settings.speed,
-                            "".join("F" if step in self.anchors else "." for step in range(self.total)),
+                            "".join(FULL_MARK if step in self.anchors else CACHED_MARK for step in range(self.total)),
                             self.total)
             if self.total and len(self.anchors) >= self.total:
                 self.stop(f"anchor_steps lists all {self.total} steps" if text else
@@ -565,8 +616,7 @@ class _Holder:
                           f"no step of {self.total} to cache; set settings to custom with a shorter warm-up, "
                           f"or list anchor_steps")
             if settings.rank_policy == "fixed":
-                keep = 1 if settings.forecast == "reuse" else settings.max_order + 1
-                self.capture_steps, self.fit_steps = plan(self.anchors, self.total, keep, settings.fit_min_gap)
+                self.capture_steps, self.fit_steps = plan(self.anchors, self.total, self.keep(), settings.fit_min_gap)
         self.started = time.perf_counter()
 
     def position(self, sigma: float) -> float:
@@ -846,7 +896,7 @@ class _Holder:
         lag = position - unit.nodes[-1].position if unit.nodes else 0.0
         if call.fit and settings.correction == "ttc" and unit.nodes and lag >= settings.fit_min_gap - 1e-9:
             past = forecast.weights(settings.forecast, [node.position for node in unit.nodes], position,
-                                    settings.max_order, settings.warmup_steps, settings.ema_alpha)
+                                    self.order, settings.warmup_steps, settings.ema_alpha)
             for stream in unit.streams:
                 if not stream.rank:
                     continue
@@ -919,7 +969,7 @@ class _Holder:
                 stream.fits = fits
                 stream.active = active
                 stream.coefficients = list(fits[active]) + [0.0] * (stream.rank - active)
-        keep = 1 if settings.forecast == "reuse" else settings.max_order + 1
+        keep = self.keep()
         for proposal in pending:
             nodes = proposal.unit.nodes
             if nodes and abs(nodes[-1].position - proposal.node.position) < 1e-9:
@@ -953,6 +1003,8 @@ class _Holder:
             step = hosts.Step(call.step, self.total, sigma, feature, self.binding.grid(args, call.context))
             full = bool(self.policy.full(step)) or call.step == 0
             self.decisions[key] = full
+        if self.moved_start is not None and call.position < self.moved_start * self.total - 1e-9:
+            full = True
         unit = call.unit
         if not unit.nodes or not self.verified or call.position <= unit.nodes[-1].position + 1e-9:
             full = True
@@ -981,7 +1033,7 @@ class _Holder:
             return False
         source = hidden if call.start is None else call.start
         past = forecast.weights(settings.forecast, [node.position for node in unit.nodes], call.position,
-                                settings.max_order, settings.warmup_steps, settings.ema_alpha)
+                                self.order, settings.warmup_steps, settings.ema_alpha)
         with _outside_graph():
             for stream in unit.streams:
                 alpha = stream.alpha_at(call.position)
@@ -1013,7 +1065,8 @@ class _Holder:
         if self.off is not None:
             # Steps after a stop sample in full outside the cache's own count.
             full = set(range(self.total)) - skipped
-        pattern = "".join("F" if s in full else ("." if s in skipped else "?") for s in range(self.total))
+        pattern = "".join(FULL_MARK if s in full else (CACHED_MARK if s in skipped else PENDING_MARK)
+                          for s in range(self.total))
         streams = {}
         for unit in self.units.values():
             for stream in unit.streams:
@@ -1036,6 +1089,12 @@ class _Holder:
             "plain": self.plain_calls,
             "captured": self.full_calls - self.plain_calls,
             "off": self.off,
+            "fresh": self.fresh,
+            "adapted": self.adapted,
+            "moved_start": self.moved_start,
+            "measured": self.monitor.measured if self.monitor is not None else 0,
+            "noisy": self.monitor.noisy if self.monitor is not None else 0,
+            "segmented": self.segmented,
         }
 
 
@@ -1283,11 +1342,26 @@ def _hook(slot: _Slot, tap_index: int, tap):
 
 
 def _predict_wrapper(executor, *args, **kwargs):
-    holder = _holder_of(args[2] if len(args) > 2 else kwargs.get("model_options"))
-    if holder is not None:
-        holder.scoped = True
-        holder.evaluation += 1
-    return executor(*args, **kwargs)
+    model_options = args[2] if len(args) > 2 else kwargs.get("model_options")
+    holder = _holder_of(model_options)
+    if holder is None:
+        return executor(*args, **kwargs)
+    holder.scoped = True
+    holder.evaluation += 1
+    monitor = holder.monitor
+    x = args[0] if args else kwargs.get("x")
+    timestep = args[1] if len(args) > 1 else kwargs.get("timestep")
+    options = (model_options or {}).get("transformer_options") or {}
+    if (monitor.done or holder.off is not None or holder.total < 2 or options.get(EXTRA_PASS)
+            or not torch.is_tensor(x) or not torch.is_tensor(timestep)):
+        return executor(*args, **kwargs)
+    # The latent's own noise level, where Adaptive Detail tells the model a lower one.
+    sigma = float(options[SCHEDULE_SIGMA]) if SCHEDULE_SIGMA in options else float(timestep.flatten()[0])
+    if monitor.measure(x, sigma):
+        holder.noisy(min(holder.total - 1, int(math.floor(holder.position(sigma) + 1e-6))))
+    out = executor(*args, **kwargs)
+    monitor.record(x, out, sigma)
+    return out
 
 
 def _cond_wrapper(executor, *args, **kwargs):
@@ -1317,6 +1391,17 @@ def _sample_wrapper(executor, *args, **kwargs):
         model_sampling = None
     holder.prepare(args[3], model_sampling)
     holder.patcher = guider.model_patcher
+    # The denoise mask in effect at each call: the frozen part an inpaint or a context window
+    # renoises is left out when the sampler's fresh noise is measured.
+    previous = guider.model_options.get("denoise_mask_function")
+
+    def record_mask(sigma, denoise_mask, extra_options=None):
+        if previous is not None:
+            denoise_mask = previous(sigma, denoise_mask, extra_options=extra_options)
+        holder.monitor.mask = denoise_mask
+        return denoise_mask
+
+    guider.model_options["denoise_mask_function"] = record_mask
     _publish(holder, live=True)
     try:
         return executor(*args, **kwargs)
@@ -1347,14 +1432,137 @@ def _where(settings: Settings, report: dict) -> str:
     return held + (", added up in RAM" if settings.capture_device == "system memory" else "")
 
 
+def _segments(holder: _Holder) -> list[tuple[int, int, bool]]:
+    """The run's steps as ``(first, stop, cached)`` stretches of one kind under its fixed plan."""
+    stretches: list[tuple[int, int, bool]] = []
+    for step in range(holder.total):
+        cached = step not in holder.anchors
+        if stretches and stretches[-1][2] == cached:
+            stretches[-1] = (stretches[-1][0], step + 1, cached)
+        else:
+            stretches.append((step, step + 1, cached))
+    return stretches
+
+
+def _continued(model_sampling, sigma, x, latent_image, noise, mask):
+    """The noise that starts a sampler at ``sigma`` on the latent ``x``, or None.
+
+    Args:
+        model_sampling: The model's noise schedule.
+        sigma: The noise level the sampler starts at.
+        x: The latent in the sampler's own scale.
+        latent_image: The run's latent image.
+        noise: The run's noise, kept where the denoise mask freezes the latent.
+        mask: The denoise mask, or None.
+
+    Returns:
+        The noise to hand the sampler, or None where the schedule cannot start from a latent.
+    """
+    image = latent_image if torch.is_tensor(latent_image) else torch.zeros_like(x)
+    offset = model_sampling.noise_scaling(sigma, torch.zeros_like(x), image, False)
+    scale = model_sampling.noise_scaling(sigma, torch.ones_like(x), image, False) - offset
+    if not bool(torch.isfinite(scale).all()) or float(scale.abs().min()) < 1e-6:
+        return None
+    start = (x - offset) / scale
+    if torch.is_tensor(mask):
+        start = start * mask + noise * (1.0 - mask)
+    return start
+
+
+def _unscaled(model_sampling, sigma, latent):
+    """The sampler's own latent behind what a sampler returned at ``sigma``, or None."""
+    offset = model_sampling.inverse_noise_scaling(sigma, torch.zeros_like(latent))
+    scale = model_sampling.inverse_noise_scaling(sigma, torch.ones_like(latent)) - offset
+    if not bool(torch.isfinite(scale).all()) or float(scale.abs().min()) < 1e-6:
+        return None
+    return (latent - offset) / scale
+
+
+#: Positions of the sampler call's arguments after the guider and the noise levels.
+_SAMPLE_ARGS = ("extra_args", "callback", "noise", "latent_image", "denoise_mask", "disable_pbar")
+
+
+def _sampler_wrapper(executor, *args, **kwargs):
+    import comfy.samplers
+
+    named = dict(zip(("guider", "sigmas", *_SAMPLE_ARGS), args))
+    named.update(kwargs)
+    extra_args = named.get("extra_args") or {}
+    holder = _holder_of(extra_args.get("model_options"))
+    sampler = executor.class_obj
+    if (holder is None or holder.off is not None or holder.total < 2 or holder.policy is not None
+            or not isinstance(sampler, comfy.samplers.KSAMPLER) or len(named) != 8):
+        return executor(*args, **kwargs)
+    guider, sigmas = named["guider"], named["sigmas"]
+    if not noise.stochastic(sampler.sampler_function, dict(sampler.extra_options or {}), guider, sigmas,
+                            extra_args.get("seed") or 0):
+        return executor(*args, **kwargs)
+    holder.noisy(0)
+    stretches = _segments(holder)
+    model_sampling = guider.inner_model.model_sampling
+    source = named["noise"]
+    if (holder.off is not None or not any(cached for _, _, cached in stretches)
+            or _continued(model_sampling, sigmas[stretches[-1][0]], torch.zeros_like(source),
+                          named["latent_image"], source, None) is None):
+        return executor(*args, **kwargs)
+    euler = comfy.samplers.ksampler("euler")
+    callback = named["callback"]
+    seed = int(extra_args.get("seed") or 0)
+    latent = None
+    out = None
+    for index, (first, stop, cached) in enumerate(stretches):
+        part = sigmas[first:stop + 1]
+
+        def shifted(step, denoised, current, _total, first=first):
+            if callback is not None:
+                callback(step + first, denoised, current, holder.total)
+
+        start = source if index == 0 else _continued(model_sampling, part[0], latent, named["latent_image"],
+                                                     source, named["denoise_mask"])
+        call = {**named, "sigmas": part, "callback": shifted, "noise": start,
+                "extra_args": {**extra_args, "seed": seed + index} if index else dict(extra_args)}
+        if cached:
+            # LiteCa's own cached stretch: a deterministic Euler step on each cached step.
+            out = euler.sample(call["guider"], *(call[name] for name in ("sigmas", *_SAMPLE_ARGS)))
+            holder.segmented += stop - first
+        else:
+            out = executor(call["guider"], *(call[name] for name in ("sigmas", *_SAMPLE_ARGS)))
+        if index < len(stretches) - 1:
+            latent = _unscaled(model_sampling, part[-1], out)
+            if latent is None:
+                raise RuntimeError("LiteCa: the model's noise schedule cannot resume a run part way through.")
+    return out
+
+
 def _plan(holder: _Holder) -> str:
     """The run's planned full steps and the passes they save, or what picks them."""
     if holder.settings.schedule != "fixed":
         return f"picked each step by {holder.settings.schedule}"
     if not holder.total or not holder.anchors:
         return "-"
-    steps = "".join("F" if step in holder.anchors else "." for step in range(holder.total))
+    steps = "".join(FULL_MARK if step in holder.anchors else CACHED_MARK for step in range(holder.total))
     return f"{steps}, {holder.total / len(holder.anchors):.2f}x fewer transformer passes"
+
+
+def _cache_fact(holder: _Holder, report: dict) -> str:
+    """The cache's size, place, rank and forecaster."""
+    settings = holder.settings
+    order = "" if settings.forecast == "reuse" else f" order {holder.order}"
+    return (f"{report['peak'] / 2 ** 30:.2f} GiB {_where(settings, report)}, "
+            f"rank {settings.gate_rank}, {settings.forecast}{order}")
+
+
+def _noise_fact(holder: _Holder, report: dict) -> str:
+    """What the sampler's fresh noise changed in the run, or empty where it added none."""
+    if not report["fresh"]:
+        return ""
+    start = report["moved_start"]
+    where = f"caching from {start:.0%} of the run" if start else "plan kept"
+    if holder.settings.forecast != "reuse" and holder.order < holder.settings.max_order:
+        where += f", forecast order {holder.order} in place of {holder.settings.max_order}"
+    if report["segmented"]:
+        where += f", {report['segmented']} cached step(s) taken as deterministic Euler steps"
+    return f"the sampler adds fresh noise each step: {where}"
 
 
 def _publish(holder: _Holder, live: bool = False) -> None:
@@ -1370,6 +1578,8 @@ def _publish(holder: _Holder, live: bool = False) -> None:
         holder.binding.name, report["full"], report["total"], report["skipped"], report["ratio"],
         report["peak"] / 2 ** 30, report["seconds"],
     )
+    if _noise_fact(holder, report):
+        logger.info("LiteCa: %s", _noise_fact(holder, report))
     if holder.node_id is None:
         return
     try:
@@ -1382,8 +1592,7 @@ def _publish(holder: _Holder, live: bool = False) -> None:
                          else "anchor_steps" if settings.anchor_steps.strip()
                          else f"{settings.speed}, warm-up {settings.warmup_steps}, every "
                               f"{settings.refresh_interval} steps"),
-            "cache": (f"{report['peak'] / 2 ** 30:.2f} GiB {_where(settings, report)}, "
-                      f"rank {settings.gate_rank}, {settings.forecast} order {settings.max_order}"),
+            "cache": _cache_fact(holder, report),
             "sampled in": f"{report['seconds']:.1f} s",
         }
         if report["plain"]:
@@ -1396,6 +1605,8 @@ def _publish(holder: _Holder, live: bool = False) -> None:
             facts[label] = f"{weights} ({stream.active} of {stream.rank} in use)"
         if report["check"] is not None:
             facts["capture check"] = f"{report['check'] * 100:.2f}% off the model's own block output"
+        if _noise_fact(holder, report):
+            facts["fresh noise"] = _noise_fact(holder, report)
         if report["off"]:
             facts["note"] = f"every step sampled in full: {report['off']}"
         run_result.publish(
@@ -1420,8 +1631,7 @@ def _publish_live(holder: _Holder, report: dict, settings: Settings) -> None:
             "steps": report["pattern"][:done] or "-",
             "plan": _plan(holder),
             "model": holder.binding.name,
-            "cache": (f"{report['peak'] / 2 ** 30:.2f} GiB {_where(settings, report)}, "
-                      f"rank {settings.gate_rank}, {settings.forecast} order {settings.max_order}"),
+            "cache": _cache_fact(holder, report),
         }
         for name, stream in report["streams"].items():
             if stream.rank and stream.fits is not None:
@@ -1429,6 +1639,8 @@ def _publish_live(holder: _Holder, report: dict, settings: Settings) -> None:
                 facts["weights" if name == "all" else f"{name} weights"] = f"{weights} ({stream.active} of {stream.rank} in use)"
         if report["check"] is not None:
             facts["capture check"] = f"{report['check'] * 100:.2f}% off the model's own block output"
+        if _noise_fact(holder, report):
+            facts["fresh noise"] = _noise_fact(holder, report)
         if report["off"]:
             facts["note"] = f"every step sampled in full: {report['off']}"
         run_result.publish(
@@ -1509,6 +1721,7 @@ def apply(model, settings: Settings, node_id=None):
     existing = patched.get_injections(KEY) or []
     patched.set_injections(KEY, [*existing, extension.PatcherInjection(inject=inject, eject=eject)])
     patched.add_wrapper_with_key(extension.WrappersMP.OUTER_SAMPLE, KEY, _sample_wrapper)
+    patched.add_wrapper_with_key(extension.WrappersMP.SAMPLER_SAMPLE, KEY, _sampler_wrapper)
     patched.add_wrapper_with_key(extension.WrappersMP.PREDICT_NOISE, KEY, _predict_wrapper)
     patched.add_wrapper_with_key(extension.WrappersMP.CALC_COND_BATCH, KEY, _cond_wrapper)
     patched.add_wrapper_with_key(extension.WrappersMP.DIFFUSION_MODEL, KEY, _diffusion_wrapper)
