@@ -113,9 +113,9 @@ class H3PinVideo(io.ComfyNode):
                     "mask",
                     optional=True,
                     tooltip=(
-                        "Canvas-sized area to hold: `0` = held as laid out, the video on black; "
-                        "`1` = redrawn. Unwired = the video's own area. Hold a whole top strip "
-                        "so its black sides stay black."
+                        "Canvas-sized area to hold: `0` = held as laid out, the video on black; `1` = "
+                        "redrawn; `0.5` = half redrawn. A batch is read one plane per clip frame at 24 "
+                        "fps, such as Beat Masks. Unwired = the video's own area."
                     ),
                 ),
             ],

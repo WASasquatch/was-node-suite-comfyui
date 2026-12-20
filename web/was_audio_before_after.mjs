@@ -414,6 +414,7 @@ const FAMILY = {
   WASAudioChannels: {},
   WASAudioRemoveSilence: { layers: [silenceLayer], initial: "out" },
   WASAudioJoin: { sides: [{ key: "out", label: "Joined" }], layers: [joinLayer] },
+  WASBeatGuideAudio: { sides: [{ key: "out", label: "Guide" }] },
   WASAudioTransition: { sides: [{ key: "out", label: "Result" }], layers: [seamLayer], tool: seamTool },
   WASAudioSaturator: { initial: "out", height: 330, extra: saturationSection },
   WASAudioBitcrusher: { initial: "out", figures: crusherFigures },

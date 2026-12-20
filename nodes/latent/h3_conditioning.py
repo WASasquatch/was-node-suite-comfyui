@@ -6,7 +6,7 @@ import logging
 
 from comfy_api.latest import io
 
-from ...modules.compat.types import H3_ASSETS, H3_PROMPTS
+from ...modules.compat.types import BEAT_KEYS, H3_ASSETS, H3_PROMPTS
 from ...modules.interface import segment_preview
 from ...modules.latent import h3_assets, h3_conditioning, h3_extend, h3_prompt_cache, h3_references, h3_refmods
 
@@ -1520,6 +1520,21 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                         "row; `false` = every prompt is encoded on every run."
                     ),
                 ),
+                BEAT_KEYS.Input(
+                    "keys", optional=True,
+                    tooltip=(
+                        "Beat keys from Beat Keys, on frames of the finished video. Assets set to `beat keyframes` "
+                        "pin pictures on the keys inside their scene, and a prompt closing with a `<beats>` block "
+                        "plays one of its lines from each key. The Prompt Timeline draws them."
+                    ),
+                ),
+                io.Mask.Input(
+                    "beat_mask", optional=True,
+                    tooltip=(
+                        "Where `<beats>` lines are heard, one plane per frame of the finished video at 24 fps: white "
+                        "= heard, black = only the scene prompt, such as Beat Masks. Unwired = the whole frame."
+                    ),
+                ),
             ],
             outputs=[
                 io.Latent.Output(
@@ -1567,7 +1582,7 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                 context_windows=False, context_length=192, context_overlap=22, prompt_header="", prompt_footer="", model_fl2va=None, model_ref2va=None,
                 first_frame=None, last_frame=None, images=None, audio_vae=None,
                 ref_image_size="match", ref_min_edge=h3_references.MIN_EDGE, assets=None, loop=False,
-                vlm_clip=None, cache_prompts=True,
+                vlm_clip=None, cache_prompts=True, keys=None, beat_mask=None,
                 **rows) -> io.NodeOutput:
         """Encode every filled row and size the opening segment's latent.
 
@@ -1594,6 +1609,30 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                 "MiniMax H3 Conditioning has no prompt. Write what the first segment shows "
                 "in the first box"
             )
+        from ...modules.latent import conditioning_stems
+        from ...modules.sampling import h3_prompt_relay as relay
+
+        beating = [numbers[index] for index, (text, _, _, _) in enumerate(filled) if relay.has_beats(text)]
+        if beating:
+            where = ", ".join(str(number) for number in beating)
+            if mode in h3_conditioning.BATCHED_MODES:
+                raise ValueError(
+                    f"segment(s) {where} carry beat prompts, which {mode} cannot play: it samples every segment "
+                    f"in one batch. Set mode to `fl2va` or `ref2va`, or take the <beats> block out"
+                )
+            if context_windows:
+                raise ValueError(
+                    f"segment(s) {where} carry beat prompts, which play on the segment-by-segment H3 loop. Turn "
+                    f"context_windows off, or take the <beats> block out and put MiniMax H3 Prompt Relay on the "
+                    f"model instead"
+                )
+            stems = [numbers[index] for index, (text, _, _, _) in enumerate(filled)
+                     if relay.has_beats(text) and conditioning_stems.has_marks(text)]
+            if stems:
+                raise ValueError(
+                    f"segment(s) {', '.join(str(n) for n in stems)} carry beat prompts and a <stem:...> or "
+                    f"<save:...> tag, which split the prompt the beat prompts must close. Keep one of the two"
+                )
         clip, cache_note = h3_prompt_cache.wrap(clip) if cache_prompts else (clip, "")
         wraps = h3_conditioning.wraps_of(rows)
         choices = h3_conditioning.models_of(rows)
@@ -1717,7 +1756,8 @@ class MiniMaxH3Conditioning(io.ComfyNode):
         wired = {h3_conditioning.FL2VA: model_fl2va, h3_conditioning.REF2VA: model_ref2va}
         progress = comfy.utils.ProgressBar(len(filled))
         if mode in h3_conditioning.BATCHED_MODES:
-            pinned = [asset for asset in assets if asset.role in h3_assets.PINNING]
+            pinned = [asset for asset in assets
+                      if asset.role in h3_assets.PINNING or asset.role == h3_assets.BEAT_KEYFRAMES]
             if pinned:
                 named = ", ".join(asset.name for asset in pinned)
                 raise ValueError(
@@ -1736,12 +1776,22 @@ class MiniMaxH3Conditioning(io.ComfyNode):
         else:
             segments = []
             wanted = h3_conditioning.MODE_IMAGES[mode]
+            # Frames each scene takes from the end of the one before when it cuts in.
+            leads = [
+                h3_extend.CLIP_LEAD if index and h3_assets.cuts_into(
+                    choice, h3_conditioning.snap_overlap_for(count, overlap), sources[index], index) else 0
+                for index, (_, count, overlap, choice) in enumerate(filled)
+            ] + [0]
+            clip_at = 0
             for index, (text, count, overlap, choice) in enumerate(filled):
                 opening = index == 0
                 closing = index == len(filled) - 1
                 shape = h3_extend.geometry_of(choice, sounds[index])
                 head, window = h3_conditioning.window_of(count, overlap, shape, opening)
-                own = h3_assets.for_segment(assets, index)
+                length = window if opening else h3_conditioning.snap_segment(count, overlap, shape)
+                scene_start, scene_new = clip_at - leads[index], length + leads[index] - leads[index + 1]
+                own = h3_assets.on_beats(h3_assets.for_segment(assets, index), keys, scene_start, scene_new)
+                clip_at += length
                 shown, blocks, lines = [], [], []
                 if opening or closing:
                     # An asset opening segment 1 or closing the last replaces the socket's picture.
@@ -1762,6 +1812,18 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                 )
                 shown, blocks = shown + more_shown, blocks + more_blocks
                 references, text, said, _ = references_for(index, text)
+                strikes = None
+                if keys is not None:
+                    scale = h3_extend.FPS / max(float(keys.fps), 1e-6)
+                    strikes = sorted({head + int(round(int(f) * scale)) - scene_start for f in keys.frames
+                                      if 0 <= int(round(int(f) * scale)) - scene_start < scene_new})
+                text, beat_spec, beat_note = relay.scene_relay(clip, text, strikes, head, scene_new,
+                                                               f"segment {numbers[index]}")
+                if beat_spec is not None and beat_mask is not None:
+                    beat_spec.mask = relay.window_mask(beat_mask, scene_start - head, window)
+                    beat_note += ", heard inside the beat mask"
+                if beat_note:
+                    said = said + [beat_note]
                 conditioning = h3_conditioning.encode(clip, text, shown, references)
                 encodings.append(h3_conditioning.encoding_of(clip, text, shown, references))
                 if blocks:
@@ -1782,8 +1844,18 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                     # Sampled on its own, a segment runs the whole window its prompt was timed to.
                     own_latent, _ = h3_conditioning.empty_latent(width, height, window)
                     carried, continuity = h3_conditioning.snap_overlap_for(count, overlap), choice
+                own_models = wired
+                if beat_spec is not None:
+                    if model is None:
+                        raise ValueError(
+                            f"segment {numbers[index]} carries beat prompts and no H3 model is wired into "
+                            f"MiniMax H3 Conditioning to play them on. Wire model_fl2va or model_ref2va"
+                        )
+                    own_models = {name: None if each is None else relay.apply(each, beat_spec)
+                                  for name, each in wired.items()}
+                    model = own_models.get(kind) or relay.apply(model, beat_spec)
                 segment = (conditioning, length, carried, own_latent, continuity, model, kind,
-                           choices[index], wired)
+                           choices[index], own_models)
                 segments.append(segment)
                 pinned_count += len(blocks)
                 notes.append(cls.describe(numbers[index] - 1, segment, lines + said, references))

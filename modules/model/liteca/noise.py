@@ -115,7 +115,7 @@ class Monitor:
             sigma: The latent's noise level.
 
         Returns:
-            True where the move carried fresh noise, or the schedule went back up. A noisy move,
+            True where the move carried fresh noise. A noisy move,
             or the last of :data:`CLEAN_MOVES` clean ones, settles the run.
         """
         if self.done:
@@ -132,11 +132,8 @@ class Monitor:
         if last is None or tuple(last[0].shape) != tuple(x.shape) or last[0].device != x.device:
             self.calls.clear()
             return False
-        if sigma > last[2] * (1.0 + 1e-6):
-            self.measured += 1
-            self.noisy += 1
-            return True
-        if not 0.0 < sigma < last[2] * (1.0 - 1e-6):
+        # A move back up the schedule is measured like a move down it.
+        if sigma <= 0.0 or abs(sigma - last[2]) <= last[2] * 1e-6:
             return False
         basis = [tensor for call in self.calls for tensor in call[:2]]
         level = fresh_noise(x.float(), basis, sigma, weights(self.mask, x))

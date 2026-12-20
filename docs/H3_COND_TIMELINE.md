@@ -111,6 +111,38 @@ takes the header or footer holding it, and is sent to the model as the tags it t
   `prompt <ref:alice=image> = <Picture 2>`. The Prompt Timeline shows each on the References track
   with its tags, and in the Scene tab marked **In the prompt**.
 
+### Beat prompts
+
+A `<beats>` block closing a scene's prompt holds beat prompts, one per line. With Beat Keys wired
+into `keys`, each beat key inside the scene starts the next line, cycling, while the scene's own
+prompt holds the shot; before the first key the scene's prompt plays alone. Without `keys`, the lines
+share the scene evenly. The model wired into `model_fl2va` or `model_ref2va` is patched for that scene
+alone.
+
+```
+The dancer moves through a concrete garage lit by warm sodium lamps.
+
+<beats mode="envelope" hold="0.25" release="0.5" curve="ease out">
+Every ceiling lamp flashes cold white.
+The lamps turn deep blue.
+</beats>
+```
+
+| Setting | Values | Default |
+|---|---|---|
+| `mode` | `gaussian`, as published, fades each line softly past its span; `hard` switches on the frame; `envelope` strikes each line on its key, holds it, then releases it back to the scene's prompt | `gaussian` |
+| `strength` | How firmly each line keeps to its time; `0` plays every line throughout, `2` switches sharper. `hard` ignores it | `1` |
+| `sigma` | `gaussian` fade past a span, in latent frames of 4 video frames | `0.932` |
+| `attack` | `envelope` seconds a line rises before its key | `0` |
+| `hold` | `envelope` seconds a line stays at full after its key | `0.25` |
+| `release` | `envelope` seconds a line falls after the hold | `0.5` |
+| `curve` | Shape of the `envelope` rise and fall: `linear`, `ease in`, `ease out`, `ease in-out`, `exponential` | `ease out` |
+
+- `prompt_footer` is heard across the whole scene, after the beat prompts.
+- The node's report lists each scene's beat prompts and the frames their keys fall on.
+- Graph: [`was-beat-prompts.json`](workflows/was-beat-prompts.json).
+- Beat maps, keys and what shows on screen: [`H3_BEATMAPS.md`](H3_BEATMAPS.md).
+
 ## The window
 
 | Area | Shows |
@@ -119,7 +151,7 @@ takes the header or footer holding it, and is sent to the model as the tags it t
 | Scene, Video settings, LLM settings | The chosen scene, the whole video, and the language model tools |
 | Monitor | **Preview**, each segment as it samples, and **Final**, the video the run saved |
 | Timeline bar | Add scene, Write scenes, Plan transitions, Duplicate, Delete, the run's length, the transition legend and zoom |
-| Tracks | Scenes, Pinned frames, References and All scenes, on one time ruler |
+| Tracks | Beats, Scenes, Pinned frames, References and All scenes, on one time ruler |
 
 ## Tracks
 
@@ -145,6 +177,7 @@ takes the header or footer holding it, and is sent to the model as the tags it t
 | Any | Click an asset | Shows it full size in the monitor |
 | Any | Right-click an asset | Gives it another part from the role list |
 | Ruler | Click or drag | Moves the playhead |
+| Beats | Hover a pip or a span | Names the section, bar, beat, drum hit, beat key or beat prompt under it |
 
 A frame of the video being made is saved as a picture in `input/` when it is pinned. It can be
 pinned once a preview or the Final video has drawn it. A RefMod is a reference only and is never
@@ -233,7 +266,8 @@ A smaller `context_length` snaps rows in finer steps: at 124 sharing 22 the step
 
 | Field | Sets |
 |---|---|
-| Prompt | The row's prompt; **Rewrite…** opens [Rewrite](#rewrite) |
+| Prompt | The row's prompt without its `<beats>` block; **Rewrite…** opens [Rewrite](#rewrite) |
+| Beat prompts | The scene's [beat prompts](#beat-prompts): one box per line, how they play, and for `envelope` the attack, hold, release and curve |
 | Length | `duration_N`; with `context_windows` on, the line under it gives the snapped length and its windows, and dragging a scene's end moves it a window at a time |
 | Transition in | `continuity_N` |
 | Sound | `sound_N`: As the transition, Carry over, Fresh |
@@ -395,3 +429,7 @@ the asset reads the frame from the video as it is made, and reaches the scenes a
 | A RefMod chip reads `numbered after a run` | Its name or a RefMod Stack is wired into the node; after one run the chip shows its tags |
 | MiniMax H3 Save RefMod refuses its name | A file of that name was written by something else and is left as it is; type another name |
 | A RefMod tile shows no picture | The RefMod stores no picture; place a `.png` of the same name beside it |
+| The report says no beat key falls inside a scene | Its beat prompts do not play there; pick keys on Beat Keys that land inside the scene, or move the scene |
+| The run stops: beat prompts and no H3 model | Wire the H3 model into `model_fl2va` or `model_ref2va` on MiniMax H3 Conditioning |
+| The run stops: beat prompts with `context_windows` | Turn `context_windows` off, or put MiniMax H3 Prompt Relay on the model instead |
+| The run stops: Prompt Relay cannot share a model with H3 Apply RAMP | Take H3 Apply RAMP off the model of the scenes carrying beat prompts |

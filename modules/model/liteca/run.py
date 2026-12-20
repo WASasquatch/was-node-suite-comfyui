@@ -25,14 +25,27 @@ from .bindings import find, supported
 
 logger = log.get_logger("modules.model.liteca")
 
-__all__ = ["DEVICES", "KEY", "NOISY_ORDER", "NOISY_START", "PRECISIONS", "SCHEDULES", "SCOPES", "Settings", "apply",
-           "plan", "validate"]
+__all__ = ["DEVICES", "HYBRID_BOUND", "HYBRID_RIDGE", "KEY", "MODES", "NOISY_ORDER", "NOISY_START", "PRECISIONS",
+           "SCHEDULES", "SCOPES", "Settings", "X0_TREND", "apply", "plan", "validate"]
 
 #: Earliest share of the run a speed or a host schedule caches once the sampler adds fresh noise.
 NOISY_START = 0.45
 
 #: Highest derivative a forecast uses once the sampler adds fresh noise.
 NOISY_ORDER = 1
+
+#: How cached steps are built: the paper's residual forecast, or the hybrid that carries the last full
+#: step's block output and forecasts the denoised latent.
+MODES = ("liteca", "hybrid")
+
+#: Widest correction weight the hybrid fits, either way.
+HYBRID_BOUND = 1.5
+
+#: Least ridge weight the hybrid fits with.
+HYBRID_RIDGE = 0.25
+
+#: Share of the denoised latent's forecast trend the hybrid adds to a cached step.
+X0_TREND = 0.25
 
 #: How a step map draws a step run in full, one taken from the cache, and one not run yet.
 FULL_MARK, CACHED_MARK, PENDING_MARK = "■", "□", "·"
@@ -113,6 +126,7 @@ class Settings:
         capture_device: One of :data:`CAPTURES`.
         schedule: One of :data:`SCHEDULES`.
         threshold: A host schedule's threshold; 0 takes the schedule's own.
+        mode: One of :data:`MODES`.
     """
 
     speed: str = "custom"
@@ -140,6 +154,7 @@ class Settings:
     schedule: str = "fixed"
     threshold: float = 0.0
     capture_device: str = "gpu"
+    mode: str = "liteca"
 
 
 def validate(settings: Settings) -> None:
@@ -171,6 +186,8 @@ def validate(settings: Settings) -> None:
     if not 0.0 <= settings.start_percent < settings.end_percent <= 1.0:
         raise ValueError(f"start_percent {settings.start_percent} must be below end_percent {settings.end_percent}, "
                          "both from 0 to 1.")
+    if settings.mode not in MODES:
+        raise ValueError(f"mode `{settings.mode}` is not one of {', '.join(MODES)}.")
     if settings.capture_device not in CAPTURES:
         raise ValueError(f"capture_device `{settings.capture_device}` is not one of {', '.join(CAPTURES)}.")
     if settings.capture_device != "gpu" and settings.cache_device == "gpu":
@@ -430,6 +447,7 @@ class _Unit:
     batch: int = 0
     nodes: list = field(default_factory=list)
     evaluation: int = -1
+    latents: list = field(default_factory=list)
 
     def clear(self) -> None:
         """Forget the layout and every cached step."""
@@ -438,6 +456,18 @@ class _Unit:
         for node in self.nodes:
             node.release()
         self.nodes.clear()
+        self.latents.clear()
+
+
+@dataclass
+class _Latent:
+    """A full step's latent and denoised prediction, as the hybrid forecasts and reprojects from them."""
+
+    position: float
+    step: int
+    x: torch.Tensor
+    denoised: torch.Tensor
+    sigma: float
 
 
 @dataclass
@@ -548,14 +578,27 @@ class _Holder:
         self.adapted = False
         self.moved_start: float | None = None
         self.segmented = 0
+        self.noise_fixes: list[float] = []
+        self.seen: tuple | None = None
+        self.reprojected = 0
+        self.trended = 0
+
+    @property
+    def hybrid(self) -> bool:
+        """True under the hybrid mode."""
+        return self.settings.mode == "hybrid"
 
     @property
     def order(self) -> int:
         """The highest derivative in use: at most :data:`NOISY_ORDER` once the run adapted to fresh noise."""
+        if self.hybrid:
+            return self.settings.max_order
         return min(self.settings.max_order, NOISY_ORDER) if self.adapted else self.settings.max_order
 
     def keep(self) -> int:
-        """Full steps the forecaster in use holds."""
+        """Full steps whose hidden-state caches the forecaster in use holds."""
+        if self.hybrid:
+            return 1
         return 1 if self.settings.forecast == "reuse" else self.order + 1
 
     def noisy(self, step: int) -> None:
@@ -565,6 +608,10 @@ class _Holder:
             return
         self.adapted = True
         settings = self.settings
+        if self.hybrid:
+            logger.info("LiteCa: the sampler adds fresh noise each step; hybrid cached steps follow the "
+                        "deterministic path from the last full step, plan kept")
+            return
         if self.policy is None and settings.speed in schedule.SPEEDS and not settings.anchor_steps.strip():
             start = max(settings.start_percent, NOISY_START)
             if start > settings.start_percent:
@@ -894,7 +941,10 @@ class _Holder:
         alphas = {stream.name: stream.alpha_at(position) for stream in unit.streams}
         proposal = _Proposal(call.branch, unit, _Node(position, call.residual, call.banks, alphas))
         lag = position - unit.nodes[-1].position if unit.nodes else 0.0
-        if call.fit and settings.correction == "ttc" and unit.nodes and lag >= settings.fit_min_gap - 1e-9:
+        fitting = call.fit and settings.correction == "ttc" and unit.nodes and lag >= settings.fit_min_gap - 1e-9
+        if fitting and self.hybrid:
+            self._fit_hybrid(proposal, unit, args, call, region, alphas, lag)
+        elif fitting:
             past = forecast.weights(settings.forecast, [node.position for node in unit.nodes], position,
                                     self.order, settings.warmup_steps, settings.ema_alpha)
             for stream in unit.streams:
@@ -939,12 +989,61 @@ class _Holder:
                     "changes those modules after LiteCa reads them. Place LiteCa Feature Cache last on "
                     "the model, after every LoRA and patch node."
                 )
+        if self.hybrid:
+            # The hybrid keeps the block output itself in place of its residual.
+            call.residual.copy_(region.to(call.residual.device))
         self.pending.append(proposal)
         packed = settings.cache_precision == "int8"
         if self.host or packed:
             # The step's caches leave the GPU as soon as the step ends.
             proposal.node.store(self.host, packed)
             call.residual = call.banks = None
+
+    def _fit_hybrid(self, proposal: _Proposal, unit: _Unit, args, call: _Call, region: torch.Tensor,
+                    alphas: dict, lag: float) -> None:
+        """Fit statistics of the hybrid's correction: probes of the last full step through the real output layer.
+
+        Args:
+            proposal: The full step's proposal the statistics are filed on.
+            unit: The conditioning batch.
+            args: The last block's arguments.
+            call: The full step's call.
+            region: The full step's own block output.
+            alphas: Gate coordinates of each stream at the full step.
+            lag: Steps since the last full step.
+        """
+        settings = self.settings
+        anchor = unit.nodes[-1]
+        for stream in unit.streams:
+            if not stream.rank:
+                continue
+            readout = self.binding.readout(stream.name, unit.layout, args, call.context)
+            if readout is None:
+                continue
+            held = readout.take(anchor.residual)
+            goal = readout.evaluate(readout.take(region))
+            base = readout.evaluate(held)
+            reach = 0.1 * max(float(held.square().mean().sqrt()), 1.0)
+            directions, columns = [], []
+            for k in range(stream.rank):
+                change = float(alphas[stream.name][k] - anchor.alphas[stream.name][k])
+                direction = readout.take(anchor.banks[k]).mul_(change)
+                size = float(direction.square().mean().sqrt())
+                directions.append(direction)
+                if size <= 1e-12:
+                    columns.append(torch.zeros_like(base))
+                    continue
+                probe = min(max(reach / size, 1e-3), 1e2)
+                columns.append((readout.evaluate(held + probe * direction) - base) / probe)
+            proposal.systems[stream.name] = correction.system(columns, goal - base)
+            if settings.rank_policy != "fixed" and stream.fits is not None and lag >= 2 - 1e-9:
+                errors = []
+                for prefix in stream.fits:
+                    hidden = held.clone()
+                    for value, direction in zip(prefix, directions):
+                        hidden.add_(direction, alpha=value)
+                    errors.append(float((readout.evaluate(hidden) - goal).square().sum()))
+                proposal.errors[stream.name] = errors
 
     def flush(self) -> None:
         """Fit the correction weights over every conditioning of a step, then file its caches."""
@@ -1031,6 +1130,9 @@ class _Holder:
         hidden = self.binding.region(args, call.prefix)
         if tuple(hidden.shape) != tuple(unit.nodes[-1].residual.shape):
             return False
+        if self.hybrid:
+            self._predict_hybrid(unit, hidden, call.position)
+            return True
         source = hidden if call.start is None else call.start
         past = forecast.weights(settings.forecast, [node.position for node in unit.nodes], call.position,
                                 self.order, settings.warmup_steps, settings.ema_alpha)
@@ -1056,6 +1158,90 @@ class _Holder:
                                     total.add_(node.banks[k][:, low:high].to(total.device), alpha=scale)
                         hidden[:, low:high] = total.to(hidden.dtype)
         return True
+
+    def _predict_hybrid(self, unit: _Unit, hidden: torch.Tensor, position: float) -> None:
+        """Write the last full step's block output, moved along its gate-weighted caches, over a skipped step."""
+        node = unit.nodes[-1]
+        with _outside_graph():
+            for stream in unit.streams:
+                alpha = stream.alpha_at(position)
+                scales = [value * float(alpha[k] - node.alphas[stream.name][k])
+                          for k, value in enumerate(stream.coefficients)]
+                for start, stop in stream.spans:
+                    for low in range(start, stop, ROWS):
+                        high = min(stop, low + ROWS)
+                        total = node.residual[:, low:high].to(hidden.device).to(torch.float32, copy=True)
+                        for k, scale in enumerate(scales):
+                            if scale:
+                                total.add_(node.banks[k][:, low:high].to(total.device), alpha=scale)
+                        hidden[:, low:high] = total.to(hidden.dtype)
+
+    # --------------------------------------------------------- the denoised latent
+
+    def record_latent(self, unit: _Unit, position: float, step: int, x: torch.Tensor, denoised: torch.Tensor,
+                      sigma: float) -> None:
+        """File a full step's latent and denoised prediction, one per step, for the hybrid's trend and reprojection."""
+        latents = unit.latents
+        while latents and latents[-1].position > position + 1e-9:
+            latents.pop()
+        if latents and latents[-1].step == step:
+            return
+        latents.append(_Latent(position, step, x.detach().clone(), denoised.detach().float().clone(), sigma))
+        del latents[:-(self.order + 1)]
+
+    def refine(self, unit: _Unit, position: float, x: torch.Tensor, denoised: torch.Tensor,
+               sigma: float) -> torch.Tensor:
+        """A cached step's denoised prediction, reprojected onto the deterministic path and moved along its trend.
+
+        Args:
+            unit: The conditioning batch.
+            position: The step's schedule position.
+            x: The latent the sampler handed the model.
+            denoised: The prediction the cached step read out.
+            sigma: The noise level the prediction was read at.
+
+        Returns:
+            The prediction handed back to the sampler.
+        """
+        latents = [entry for entry in unit.latents if entry.position < position - 1e-9]
+        if not latents:
+            return denoised
+        result = denoised.float()
+        last = latents[-1]
+        if self.fresh and last.sigma > 0 and tuple(last.x.shape) == tuple(x.shape):
+            # The prediction for the deterministic latent: the read-out one moved by its difference from x.
+            shadow = last.denoised + (sigma / last.sigma) * (last.x.float() - last.denoised)
+            result = result + (shadow.to(result.device) - x.float())
+            self.reprojected += 1
+        trend = self._trend(latents, position, sigma)
+        if trend is not None:
+            result = result + trend.to(result.device)
+            self.trended += 1
+        return result.to(denoised.dtype)
+
+    def _trend(self, latents: list, position: float, sigma: float):
+        """The forecast move of the denoised latent from the last full step, damped by lag and noise level, or None."""
+        settings = self.settings
+        recent = latents[-(self.order + 1):]
+        if self.order < 1 or len(recent) < 2 or settings.forecast == "reuse":
+            return None
+        steps = [entry.position for entry in recent]
+        lag = position - steps[-1]
+        spacing = steps[-1] - steps[-2]
+        if lag <= 0 or spacing <= 0:
+            return None
+        reach = lag / (1.0 + lag / spacing) * min(max(1.0 - sigma, 0.0), 1.0)
+        if reach <= 0:
+            return None
+        weights = forecast.weights(settings.forecast, steps, steps[-1] + reach, self.order, 1, settings.ema_alpha)
+        move = None
+        for weight, entry in zip(weights, recent):
+            if weight:
+                part = entry.denoised * weight
+                move = part if move is None else move + part
+        if move is None:
+            return None
+        return (move - recent[-1].denoised) * X0_TREND
 
     # ------------------------------------------------------------------- report
 
@@ -1095,6 +1281,9 @@ class _Holder:
             "measured": self.monitor.measured if self.monitor is not None else 0,
             "noisy": self.monitor.noisy if self.monitor is not None else 0,
             "segmented": self.segmented,
+            "noise_fixes": list(self.noise_fixes),
+            "reprojected": self.reprojected,
+            "trended": self.trended,
         }
 
 
@@ -1194,6 +1383,7 @@ def _diffusion_wrapper(executor, *args, **kwargs):
         else:
             holder.stop(cause)
         holder.ran(step, True, plain=True)
+        holder.seen = (unit, "full", position, step)
         return executor(*args, **kwargs)
 
     if holder.policy is not None:
@@ -1202,12 +1392,14 @@ def _diffusion_wrapper(executor, *args, **kwargs):
         if call.mode == "skip":
             if call.used:
                 holder.ran(step, False)
+                holder.seen = (unit, "skip", position, step)
                 return out
             return again(f"a step reached the model without passing LiteCa's last block hook. {PLACE}")
         confirm(call)
         if call.mode == "probe" and holder.off is None:
             holder.stop("the model never reached the block the host schedule watches")
         holder.ran(step, True)
+        holder.seen = (unit, "full", position, step)
         return out
 
     full = (step in holder.anchors or not unit.nodes or not holder.verified
@@ -1220,6 +1412,7 @@ def _diffusion_wrapper(executor, *args, **kwargs):
         out = _run(holder, call, executor, args, kwargs, hooks=capture)
         confirm(call)
         holder.ran(step, True, plain=not capture)
+        holder.seen = (unit, "full", position, step)
         return out
 
     call = _Call("skip", branch, unit, position, step, context, control=control)
@@ -1228,6 +1421,7 @@ def _diffusion_wrapper(executor, *args, **kwargs):
     out = _run(holder, call, executor, args, kwargs, hooks=False)
     if call.used:
         holder.ran(step, False)
+        holder.seen = (unit, "skip", position, step)
         return out
     options["prefetch_dynamic_vbars"] = prefetch
     return again(f"a step reached the model without passing LiteCa's last block hook. {PLACE}")
@@ -1341,6 +1535,28 @@ def _hook(slot: _Slot, tap_index: int, tap):
     return hook
 
 
+def _apply_wrapper(executor, *args, **kwargs):
+    """The hybrid's view of a model call: full steps file their denoised latent, cached steps are refined."""
+    options = args[5] if len(args) > 5 else kwargs.get("transformer_options")
+    holder = options.get(KEY) if isinstance(options, dict) else None
+    if holder is None or not holder.hybrid or holder.off is not None or holder.total < 2:
+        return executor(*args, **kwargs)
+    x = args[0] if args else kwargs.get("x")
+    timestep = args[1] if len(args) > 1 else kwargs.get("t")
+    holder.seen = None
+    out = executor(*args, **kwargs)
+    seen, holder.seen = holder.seen, None
+    if (seen is None or holder.off is not None or not torch.is_tensor(x) or not torch.is_tensor(out)
+            or not torch.is_tensor(timestep) or tuple(out.shape) != tuple(x.shape)):
+        return out
+    unit, mode, position, step = seen
+    sigma = float(timestep.flatten()[0])
+    if mode == "full":
+        holder.record_latent(unit, position, step, x, out, sigma)
+        return out
+    return holder.refine(unit, position, x, out, sigma)
+
+
 def _predict_wrapper(executor, *args, **kwargs):
     model_options = args[2] if len(args) > 2 else kwargs.get("model_options")
     holder = _holder_of(model_options)
@@ -1389,6 +1605,15 @@ def _sample_wrapper(executor, *args, **kwargs):
         model_sampling = guider.model_patcher.get_model_object("model_sampling")
     except Exception:
         model_sampling = None
+    if holder.hybrid:
+        import comfy.model_sampling
+
+        if not isinstance(model_sampling, comfy.model_sampling.CONST):
+            guider.model_options = original
+            raise ValueError(
+                f"LiteCa's hybrid mode reads cached steps as flow-matching predictions, and this "
+                f"{holder.binding.name} samples as {type(model_sampling).__name__}. Set mode to liteca."
+            )
     holder.prepare(args[3], model_sampling)
     holder.patcher = guider.model_patcher
     # The denoise mask in effect at each call: the frozen part an inpaint or a context window
@@ -1482,6 +1707,53 @@ def _unscaled(model_sampling, sigma, latent):
 _SAMPLE_ARGS = ("extra_args", "callback", "noise", "latent_image", "denoise_mask", "disable_pbar")
 
 
+def _local_mean(tensor: torch.Tensor) -> torch.Tensor:
+    """Each latent's 3x3 neighbourhood mean over the last two axes, edges repeated."""
+    shape = tensor.shape
+    if tensor.dim() < 3:
+        return tensor
+    flat = tensor.reshape(-1, 1, shape[-2], shape[-1])
+    padded = torch.nn.functional.pad(flat, (1, 1, 1, 1), mode="replicate")
+    return torch.nn.functional.avg_pool2d(padded, 3, stride=1).reshape(shape)
+
+
+class _Cleaned:
+    """A guider whose cached predictions lose the noise a renoising sampler added after the last full step.
+
+    Attributes:
+        guider: The guider it stands in for.
+        anchor: ``(latent, denoised, sigma)`` of the last full step.
+        fixes: The noise level of each cached prediction the fresh noise was taken out of.
+    """
+
+    def __init__(self, guider, anchor, fixes: list):
+        self.guider = guider
+        self.anchor = anchor
+        self.fixes = fixes
+        self.fresh = None
+        self.fresh_sigma = None
+
+    def __getattr__(self, name):
+        return getattr(self.guider, name)
+
+    def __call__(self, x, sigma, *args, **kwargs):
+        denoised = self.guider(x, sigma, *args, **kwargs)
+        latent, clean, at = self.anchor
+        level = float(sigma.reshape(-1)[0]) if torch.is_tensor(sigma) else float(sigma)
+        if at <= 0 or level <= 0 or latent.shape != x.shape:
+            return denoised
+        if self.fresh is None:
+            # Where a deterministic step from the last full step lands; of the rest, the part that is white
+            # from one latent to the next is the noise added since, the smooth part the picture moving on.
+            expected = clean + (level / at) * (latent - clean)
+            gap = (x - expected).float()
+            self.fresh = gap - _local_mean(gap)
+            self.fresh_sigma = level
+        # The fresh noise is taken out whole, shrunk with the noise level as the Euler steps go.
+        self.fixes.append(level)
+        return (denoised.float() - self.fresh * (level / self.fresh_sigma)).to(denoised.dtype)
+
+
 def _sampler_wrapper(executor, *args, **kwargs):
     import comfy.samplers
 
@@ -1490,6 +1762,14 @@ def _sampler_wrapper(executor, *args, **kwargs):
     extra_args = named.get("extra_args") or {}
     holder = _holder_of(extra_args.get("model_options"))
     sampler = executor.class_obj
+    if holder is not None and holder.hybrid:
+        # The hybrid keeps the user's sampler on every step and reprojects cached steps instead.
+        if (holder.off is None and holder.total >= 2 and isinstance(sampler, comfy.samplers.KSAMPLER)
+                and len(named) == 8 and noise.stochastic(sampler.sampler_function, dict(sampler.extra_options or {}),
+                                                         named["guider"], named["sigmas"],
+                                                         extra_args.get("seed") or 0)):
+            holder.noisy(0)
+        return executor(*args, **kwargs)
     if (holder is None or holder.off is not None or holder.total < 2 or holder.policy is not None
             or not isinstance(sampler, comfy.samplers.KSAMPLER) or len(named) != 8):
         return executor(*args, **kwargs)
@@ -1510,10 +1790,13 @@ def _sampler_wrapper(executor, *args, **kwargs):
     seed = int(extra_args.get("seed") or 0)
     latent = None
     out = None
+    anchor = {}
     for index, (first, stop, cached) in enumerate(stretches):
         part = sigmas[first:stop + 1]
 
-        def shifted(step, denoised, current, _total, first=first):
+        def shifted(step, denoised, current, _total, first=first, cached=cached):
+            if not cached:
+                anchor["step"] = (current.detach(), denoised.detach(), float(sigmas[step + first]))
             if callback is not None:
                 callback(step + first, denoised, current, holder.total)
 
@@ -1522,8 +1805,12 @@ def _sampler_wrapper(executor, *args, **kwargs):
         call = {**named, "sigmas": part, "callback": shifted, "noise": start,
                 "extra_args": {**extra_args, "seed": seed + index} if index else dict(extra_args)}
         if cached:
-            # LiteCa's own cached stretch: a deterministic Euler step on each cached step.
-            out = euler.sample(call["guider"], *(call[name] for name in ("sigmas", *_SAMPLE_ARGS)))
+            # LiteCa's own cached stretch: a deterministic Euler step on each cached step, its predictions
+            # cleared of the noise the sampler added after the last full step.
+            guided = call["guider"]
+            if "step" in anchor:
+                guided = _Cleaned(guided, anchor["step"], holder.noise_fixes)
+            out = euler.sample(guided, *(call[name] for name in ("sigmas", *_SAMPLE_ARGS)))
             holder.segmented += stop - first
         else:
             out = executor(call["guider"], *(call[name] for name in ("sigmas", *_SAMPLE_ARGS)))
@@ -1548,6 +1835,10 @@ def _cache_fact(holder: _Holder, report: dict) -> str:
     """The cache's size, place, rank and forecaster."""
     settings = holder.settings
     order = "" if settings.forecast == "reuse" else f" order {holder.order}"
+    if holder.hybrid:
+        return (f"{report['peak'] / 2 ** 30:.2f} GiB {_where(settings, report)}, rank {settings.gate_rank}, "
+                f"hybrid: last full step's block output, {settings.forecast}{order} on the denoised latent "
+                f"({report['trended']} cached call(s) moved)")
     return (f"{report['peak'] / 2 ** 30:.2f} GiB {_where(settings, report)}, "
             f"rank {settings.gate_rank}, {settings.forecast}{order}")
 
@@ -1556,12 +1847,17 @@ def _noise_fact(holder: _Holder, report: dict) -> str:
     """What the sampler's fresh noise changed in the run, or empty where it added none."""
     if not report["fresh"]:
         return ""
+    if holder.hybrid:
+        return (f"the sampler adds fresh noise each step: plan kept, {report['reprojected']} cached call(s) read "
+                "on the deterministic path from the last full step")
     start = report["moved_start"]
     where = f"caching from {start:.0%} of the run" if start else "plan kept"
     if holder.settings.forecast != "reuse" and holder.order < holder.settings.max_order:
         where += f", forecast order {holder.order} in place of {holder.settings.max_order}"
     if report["segmented"]:
         where += f", {report['segmented']} cached step(s) taken as deterministic Euler steps"
+        if report.get("noise_fixes"):
+            where += ", each cleared of the noise the sampler added since the last full step"
     return f"the sampler adds fresh noise each step: {where}"
 
 
@@ -1686,6 +1982,10 @@ def apply(model, settings: Settings, node_id=None):
         )
     if settings.speed in schedule.SPEEDS:
         settings = dataclasses.replace(settings, **binding.preset, stream_ranks={}, basis_scope="shared")
+    if settings.mode == "hybrid":
+        settings = dataclasses.replace(settings, bound_low=max(settings.bound_low, -HYBRID_BOUND),
+                                       bound_high=min(settings.bound_high, HYBRID_BOUND),
+                                       ridge=max(settings.ridge, HYBRID_RIDGE))
     validate(settings)
     unknown = sorted(set(settings.stream_ranks) - set(binding.stream_names))
     if unknown:
@@ -1722,6 +2022,7 @@ def apply(model, settings: Settings, node_id=None):
     patched.set_injections(KEY, [*existing, extension.PatcherInjection(inject=inject, eject=eject)])
     patched.add_wrapper_with_key(extension.WrappersMP.OUTER_SAMPLE, KEY, _sample_wrapper)
     patched.add_wrapper_with_key(extension.WrappersMP.SAMPLER_SAMPLE, KEY, _sampler_wrapper)
+    patched.add_wrapper_with_key(extension.WrappersMP.APPLY_MODEL, KEY, _apply_wrapper)
     patched.add_wrapper_with_key(extension.WrappersMP.PREDICT_NOISE, KEY, _predict_wrapper)
     patched.add_wrapper_with_key(extension.WrappersMP.CALC_COND_BATCH, KEY, _cond_wrapper)
     patched.add_wrapper_with_key(extension.WrappersMP.DIFFUSION_MODEL, KEY, _diffusion_wrapper)

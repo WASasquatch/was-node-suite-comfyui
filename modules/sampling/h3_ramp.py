@@ -16,7 +16,8 @@ import torch.nn.functional as F
 
 from .. import log
 
-__all__ = ["BODIES", "BRANCHES", "CONTEXT_KEY", "EXPERIMENT_KEYS", "REFERENCE_KINDS", "SCALES", "SPARSE_MODES",
+__all__ = ["BODIES", "BRANCHES", "CONTEXT_KEY", "EXPERIMENT_KEYS", "GUIDE", "REFERENCE_KINDS", "SCALES", "SPARSE_MODES",
+           "guide_groups",
            "TILE_KEY", "AnchorLayoutError", "RampAttention", "apply", "biased_attention", "build_bias",
            "conflicts", "describe", "merge_weights", "prepare", "reference_groups", "sampling_progress"]
 
@@ -30,6 +31,8 @@ QWEN_FRAME_STRIDE = 12
 MIN_LOG_STRENGTH = -30.0
 #: Reference kinds, as the References node tags them.
 REFERENCE_KINDS = ("Picture", "Video", "Audio")
+#: Kind of an anchor that sets a guide frame's strength, numbered in the conditioning's keyframe order.
+GUIDE = "Guide"
 #: Which copy of a reference an anchor reaches.
 BODIES = ("both", "latent", "vision")
 #: Which guidance branches an anchor acts on.
@@ -76,7 +79,7 @@ LATENT_TOKEN = 32
 #: Block replacements whose own attention is the feature, by module, with their node names.
 CONFLICT_BLOCKS = {"h3_scene_attention": "H3 Scene Attention"}
 #: Attention overrides that route calls of their own, by module, with their node names.
-CONFLICT_OVERRIDES = {"h3_world": "H3 World"}
+CONFLICT_OVERRIDES = {"h3_world": "H3 World", "h3_prompt_relay": "MiniMax H3 Prompt Relay"}
 
 
 class AnchorLayoutError(ValueError):
@@ -267,6 +270,44 @@ def masked_rows(group: dict, mask, vision: list) -> tuple:
             # The first and last tokens of a vision run open and close it and hold no part of the picture.
             picked += token_runs(mask, v_rows, v_columns, a + 1)
     return latent, picked
+
+
+def guide_groups(segments, keyframes, anchors, window=None) -> dict:
+    """Each guide frame's latent rows, keyed ``("Guide", ordinal)`` as its anchor names it.
+
+    Args:
+        segments: The layout's ``(start, stop, kind)`` segments, in key coordinates.
+        keyframes: The payload's keyframe blocks, in packing order.
+        anchors: Anchor specs; a guide anchor carries ``guide_frame``, its frame in the whole clip.
+        window: The call's context window, or None for a call over the whole clip.
+
+    Returns:
+        ``{("Guide", ordinal): {"latent": [(start, stop)], "vision": []}}`` for every guide placed.
+    """
+    rows = [(a, b) for a, b, kind in segments if kind == "cond"]
+    blocks = [kf for kf in keyframes or () if isinstance(kf, dict) and kf.get("latent") is not None]
+    if len(rows) != len(blocks):
+        return {}
+    index = list(getattr(window, "index_list", None) or ())
+    groups = {}
+    if not index:
+        for ordinal, span in enumerate(rows, start=1):
+            groups[(GUIDE, ordinal)] = {"latent": [span], "vision": []}
+        return groups
+    total = int(getattr(window, "total_frames", 0) or 0)
+    starts = [0]
+    for k in range(max(total, index[-1] + 1)):
+        starts.append(starts[-1] + FRAME_PER_TOKEN[k % 5])
+    origin = starts[index[0]]
+    if getattr(window, "causal_anchor_index", None) is not None:
+        origin -= FRAME_PER_TOKEN[0]
+    wanted = [spec for spec in anchors if spec.get("reference") == GUIDE and spec.get("guide_frame") is not None]
+    for span, block in zip(rows, blocks):
+        frame = origin + float(block.get("resolved_frame_index", 0))
+        match = min(wanted, key=lambda spec: abs(spec["guide_frame"] - frame), default=None)
+        if match is not None and abs(match["guide_frame"] - frame) <= FRAME_PER_TOKEN[1]:
+            groups[(GUIDE, int(match["index"]))] = {"latent": [span], "vision": []}
+    return groups
 
 
 def target_segment(segments, kind: str):
@@ -1279,7 +1320,13 @@ class RampAttention:
             keys = (k_len, remap)
         try:
             groups, vision_ok = reference_groups(segments, payload.get("refs"), tags)
+            if any(spec.get("reference") == GUIDE for spec in self.anchors):
+                groups.update(guide_groups(segments, payload.get("keyframes"), self.anchors,
+                                           transformer_options.get("context_window")))
+            windowed = transformer_options.get("context_window") is not None
             for spec in self.anchors:
+                if spec["reference"] == GUIDE and windowed:
+                    continue
                 if (spec["reference"], spec["index"]) not in groups:
                     self._report(("missing", spec["reference"], spec["index"]),
                                  "H3 RAMP: <%s %d> is not attached to this prompt, so its RAMP Reference is skipped.",
@@ -1472,8 +1519,21 @@ def describe(conditioning, anchors) -> list:
     cond, extra = conditioning[0][0], conditioning[0][1]
     refs = extra.get("minimax_refs") or []
     tags = extra.get("minimax_token_tags")
+    guides = [kf for kf in extra.get("minimax_keyframes") or () if isinstance(kf, dict) and kf.get("latent") is not None]
+    guide_lines = []
+    for spec in anchors:
+        if spec.get("reference") != GUIDE:
+            continue
+        ordinal = int(spec["index"])
+        if ordinal > len(guides):
+            guide_lines.append(f"<Guide {ordinal}>: not among this prompt's {len(guides)} guide frames, so it is skipped")
+            continue
+        frame = guides[ordinal - 1].get("resolved_frame_index", 0)
+        guide_lines.append(f"<Guide {ordinal}>: frame {frame}; strength {spec['strength']:g}, outside "
+                           f"{spec['outside_strength']:g}, clip {spec['clip_start']:.3f} to {spec['clip_end']:.3f}"
+                           + ("" if spec.get("mask") is None else ", masked"))
     if not refs:
-        return []
+        return guide_lines
     try:
         from comfy.ldm.minimax.model import PackedLayout
 
@@ -1481,8 +1541,8 @@ def describe(conditioning, anchors) -> list:
         groups, vision_ok = reference_groups(layout.segments, refs, tags)
     except (AnchorLayoutError, ImportError, KeyError, TypeError) as error:
         return [f"The references could not be placed: {error}."]
-    named = {(spec["reference"], spec["index"]): spec for spec in anchors}
-    lines = []
+    named = {(spec["reference"], spec["index"]): spec for spec in anchors if spec.get("reference") != GUIDE}
+    lines = list(guide_lines)
     for (kind, ordinal), group in groups.items():
         latent = sum(b - a for a, b in group["latent"])
         vision = sum(b - a for a, b in group["vision"])

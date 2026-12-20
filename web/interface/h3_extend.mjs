@@ -114,14 +114,14 @@ export const MAX_ROWS = 24;
 /** Every part an asset may play, in menu order. */
 export const ROLES = Object.freeze([
   "first frame", "last frame", "keyframe", "reference picture", "reference clip",
-  "reference audio",
+  "reference audio", "beat keyframes",
 ]);
 
 /** Roles that pin frames of the segment. */
 export const PINNING = Object.freeze(ROLES.slice(0, 3));
 
 /** Roles the segment's prompt references. */
-export const REFERENCING = Object.freeze(ROLES.slice(3));
+export const REFERENCING = Object.freeze(ROLES.slice(3, 6));
 
 /** The segment number that puts an asset on every segment. */
 export const EVERY_SEGMENT = 0;

@@ -14,6 +14,7 @@ from . import h3_conditioning, h3_extend, h3_references, h3_refmods
 __all__ = [
     "AUDIO_PER_FRAME",
     "Asset",
+    "BEAT_KEYFRAMES",
     "EVERY_SEGMENT",
     "FIRST_FRAME",
     "KEYFRAME",
@@ -34,6 +35,7 @@ __all__ = [
     "for_segment",
     "guide_length",
     "keyframes",
+    "on_beats",
     "past_segment",
     "reference_parts",
     "resolved_index",
@@ -46,8 +48,10 @@ REFERENCE_PICTURE = "reference picture"
 REFERENCE_CLIP = "reference clip"
 REFERENCE_AUDIO = "reference audio"
 
+BEAT_KEYFRAMES = "beat keyframes"
+
 #: Every part an asset may play, in menu order.
-ROLES = (FIRST_FRAME, LAST_FRAME, KEYFRAME, REFERENCE_PICTURE, REFERENCE_CLIP, REFERENCE_AUDIO)
+ROLES = (FIRST_FRAME, LAST_FRAME, KEYFRAME, REFERENCE_PICTURE, REFERENCE_CLIP, REFERENCE_AUDIO, BEAT_KEYFRAMES)
 
 #: Roles that pin frames of the segment, and roles the segment's prompt references.
 PINNING = (FIRST_FRAME, LAST_FRAME, KEYFRAME)
@@ -313,6 +317,49 @@ def closing_moved(conditioning, frames: int) -> list:
             ]
         moved.append([embedding, values])
     return moved
+
+
+def on_beats(assets: list[Asset], keys, start: int, new_frames: int) -> list[Asset]:
+    """A segment's assets with each ``beat keyframes`` asset turned into one keyframe per beat key inside it.
+
+    Args:
+        assets: The segment's assets, from :func:`for_segment`.
+        keys: Beat keys, their frames counted from the finished clip's start at their own frame rate, or ``None``.
+        start: The finished clip's frame the segment's first new frame is.
+        new_frames: The segment's new frames.
+
+    Returns:
+        The assets, each beat asset replaced by ``keyframe`` assets, its pictures used in turn.
+
+    Raises:
+        ValueError: A beat asset is present and no keys are wired, or it holds no picture.
+    """
+    out = []
+    for asset in assets:
+        if asset.role != BEAT_KEYFRAMES:
+            out.append(asset)
+            continue
+        if keys is None:
+            raise ValueError(
+                f"{asset.name} is set to `{BEAT_KEYFRAMES}` and no beat keys are wired. Wire Beat Keys into keys on "
+                f"MiniMax H3 Conditioning, or set the asset's role to `keyframe`"
+            )
+        if asset.frames is None or int(asset.frames.shape[0]) == 0:
+            raise ValueError(
+                f"{asset.name} is set to `{BEAT_KEYFRAMES}` and holds no picture. Pick a picture on its MiniMax H3 "
+                f"Asset node, or wire a batch of pictures into it"
+            )
+        count = int(asset.frames.shape[0])
+        placed = 0
+        scale = h3_extend.FPS / max(float(keys.fps), 1e-6)
+        for frame in keys.frames:
+            local = int(round(int(frame) * scale)) - int(start)
+            if 0 <= local < int(new_frames):
+                picture = asset.frames[placed % count:placed % count + 1]
+                out.append(asset._replace(role=KEYFRAME, frame=local, frames=picture,
+                                          name=f"{asset.name} on beat at frame {int(frame)}"))
+                placed += 1
+    return out
 
 
 def keyframes(vae, audio_vae, assets: list[Asset], width: int, height: int, head: int,

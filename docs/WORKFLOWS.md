@@ -1,6 +1,6 @@
 # Workflow index
 
-All 177 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
+All 182 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
 
 | Section | Workflows |
 |---|--:|
@@ -10,9 +10,9 @@ All 177 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 | [Colour, HDR and scopes](#colour-hdr-and-scopes) | 6 |
 | [Masks, regions and subjects](#masks-regions-and-subjects) | 7 |
 | [Filters, layers and preprocessors](#filters-layers-and-preprocessors) | 10 |
-| [MiniMax H3 video](#minimax-h3-video) | 38 |
+| [MiniMax H3 video](#minimax-h3-video) | 42 |
 | [Kandinsky 6 video](#kandinsky-6-video) | 3 |
-| [Video editing and restoration](#video-editing-and-restoration) | 13 |
+| [Video editing and restoration](#video-editing-and-restoration) | 14 |
 | [3D and Three.js](#3d-and-threejs) | 25 |
 | [Prompts and text](#prompts-and-text) | 9 |
 | [Language models and Llama-Index](#language-models-and-llama-index) | 11 |
@@ -165,6 +165,10 @@ All 177 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **Affine H3 text to video with cuts** | The affine extend loop's anime video, its scenes opened on cuts and continued by carries, each segment sampled with the affine transform. | [open](workflows/affine-minimax-h3-t2va-cuts-loop.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/affine-minimax-h3-t2va-cuts-loop.json) |
 |  | **Text Encoder Bridge** | MiniMax H3 text to video with its prompt encoded by Qwen3-VL-8B through Text Encoder Bridge, and the muted row that calibrates the bridge once from H3's own 32B encoder. | [open](workflows/text-encoder-bridge.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/text-encoder-bridge.json) |
 |  | **Packed Plato's Key text encoder** | MiniMax H3 text to video encoded by Qwen 3.5-9B from one packed file holding the encoder and a Plato's Key with its adapters, and the muted row that packs the file once. | [open](workflows/platos-key-text-encoder.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/platos-key-text-encoder.json) |
+|  | **A music video keyed to a song's bars** | Audio Beat Map and Beat Keys find a song's bar lines; MiniMax H3 Prompt Relay changes the light and the move on every bar in one take, and Beat Guide Frames pins three poses on the beat. | [open](workflows/was-beat-music-video.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/was-beat-music-video.json) |
+|  | **Beat prompts that strike on every bar** | One MiniMax H3 Conditioning scene carries a <beats> block: on each bar line Beat Keys finds, the lamps flash another colour, hold, then fade back, in one take keyed to the song. | [open](workflows/was-beat-prompts.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/was-beat-prompts.json) |
+|  | **H3 Dials keyed to a song** | H3 Dials steer a MiniMax H3 dancer to a song: a psychedelic look, motion combined out, strikes each bar; motion follows the bass through Beat Curve; a made neon dial follows Beat Masks rings that grow with loudness. | [open](workflows/was-h3-dials.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/was-h3-dials.json) |
+|  | **Punches that land on the kick drum** | Beat Guide Audio puts a punch on every kick Beat Keys finds, and H3 Audio Guide holds it in MiniMax H3's sound for half the steps: a boxer hits the heavy bag on the drum, the song laid under it. | [open](workflows/was-beat-audio-guide.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/was-beat-audio-guide.json) |
 
 ---
 
@@ -195,6 +199,7 @@ All 177 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 | <a href="workflows/images/h3-video-face-restore.webp"><img src="workflows/images/h3-video-face-restore.webp" width="240" alt="Restore a far-away face with MiniMax H3"></a> | **Restore a far-away face with MiniMax H3** | Image Track Subject follows a face up a walk-up shot, Video Track Crop holds it centred, MiniMax H3 ref2va redraws it with the clearest frame as reference, and Video Track Paste lays it back at 1x and 2x. | [open](workflows/h3-video-face-restore.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/h3-video-face-restore.json) |
 | <a href="workflows/images/h3-video-faces-restore.webp"><img src="workflows/images/h3-video-faces-restore.webp" width="240" alt="Restore several faces in one shot with MiniMax H3"></a> | **Restore several faces in one shot with MiniMax H3** | Every face is tracked in one pass, cropped locked to its eyes, nose and mouth, redrawn by MiniMax H3 ref2va from its own clearest frame and line of description, and laid back on its landmarks at 1x and 2x. | [open](workflows/h3-video-faces-restore.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/h3-video-faces-restore.json) |
 |  | **A line of dialogue overdubbed** | Audio Overdub places a new voice take under a clip's own sound, stretched to fit the line, with the original kept low beneath it, and saves the video with its new soundtrack. | [open](workflows/audio-overdub.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/audio-overdub.json) |
+|  | **A song's beat map before any rendering** | Audio Beat Map maps a whole song for its sections and drop, then a 14 second clip of it: Beat Keys on bars and kicks, Beat Curve swelling the kicks into the drop, Beat Masks rings and a punch track. | [open](workflows/was-beat-map.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/was-beat-map.json) |
 
 ---
 

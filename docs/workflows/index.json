@@ -581,6 +581,30 @@
       "description": "MiniMax H3 text to video encoded by Qwen 3.5-9B from one packed file holding the encoder and a Plato's Key with its adapters, and the muted row that packs the file once."
     },
     {
+      "file": "was-beat-music-video.json",
+      "section": "MiniMax H3 video",
+      "title": "A music video keyed to a song's bars",
+      "description": "Audio Beat Map and Beat Keys find a song's bar lines; MiniMax H3 Prompt Relay changes the light and the move on every bar in one take, and Beat Guide Frames pins three poses on the beat."
+    },
+    {
+      "file": "was-beat-prompts.json",
+      "section": "MiniMax H3 video",
+      "title": "Beat prompts that strike on every bar",
+      "description": "One MiniMax H3 Conditioning scene carries a <beats> block: on each bar line Beat Keys finds, the lamps flash another colour, hold, then fade back, in one take keyed to the song."
+    },
+    {
+      "file": "was-h3-dials.json",
+      "section": "MiniMax H3 video",
+      "title": "H3 Dials keyed to a song",
+      "description": "H3 Dials steer a MiniMax H3 dancer to a song: a psychedelic look, motion combined out, strikes each bar; motion follows the bass through Beat Curve; a made neon dial follows Beat Masks rings that grow with loudness."
+    },
+    {
+      "file": "was-beat-audio-guide.json",
+      "section": "MiniMax H3 video",
+      "title": "Punches that land on the kick drum",
+      "description": "Beat Guide Audio puts a punch on every kick Beat Keys finds, and H3 Audio Guide holds it in MiniMax H3's sound for half the steps: a boxer hits the heavy bag on the drum, the song laid under it."
+    },
+    {
       "file": "kandinsky6-lite-distill.json",
       "section": "Kandinsky 6 video",
       "title": "Kandinsky 6 Lite distilled",
@@ -1065,6 +1089,12 @@
       "section": "Video editing and restoration",
       "title": "A line of dialogue overdubbed",
       "description": "Audio Overdub places a new voice take under a clip's own sound, stretched to fit the line, with the original kept low beneath it, and saves the video with its new soundtrack."
+    },
+    {
+      "file": "was-beat-map.json",
+      "section": "Video editing and restoration",
+      "title": "A song's beat map before any rendering",
+      "description": "Audio Beat Map maps a whole song for its sections and drop, then a 14 second clip of it: Beat Keys on bars and kicks, Beat Curve swelling the kicks into the drop, Beat Masks rings and a punch track."
     },
     {
       "file": "portrait-retouch.json",

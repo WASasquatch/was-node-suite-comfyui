@@ -106,6 +106,22 @@ registerExtension({
       defaultValue: true,
     },
     {
+      id: "WAS.H3ApplyDial.ShowInterface",
+      category: ["WAS Node Suite", "H3 Apply Dial", "Block strengths and envelope"],
+      name: "Show the block strengths and envelope editors",
+      tooltip: "Draw the block strengths strip on H3 Apply Dial, and the envelope curve editor while envelope is manual, so both are painted rather than typed. The blocks and envelope_curve widgets are always available. This applies to nodes added after the setting changes, so a reload shows it everywhere.",
+      type: "boolean",
+      defaultValue: true,
+    },
+    {
+      id: "WAS.BeatCurve.ShowInterface",
+      category: ["WAS Node Suite", "Beat Curve", "Curve editor"],
+      name: "Show the curve editor",
+      tooltip: "Draw the curve editor under the points widget of Beat Curve, so a drawn strength curve is drawn rather than typed. The widget itself is always available. This applies to nodes added after the setting changes, so a reload shows it everywhere.",
+      type: "boolean",
+      defaultValue: true,
+    },
+    {
       id: "WAS.Region.Trace",
       category: ["WAS Node Suite", "Diagnostics", "Trace region editor gestures"],
       name: "Record region editor gestures",

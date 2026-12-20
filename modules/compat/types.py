@@ -11,12 +11,14 @@ from comfy_api.latest import io
 __all__ = [
     "AUDIO_TRACKS",
     "BEATS",
+    "BEAT_KEYS",
     "BLIP_MODEL",
     "BUS",
     "CAMERA_VIEWS",
     "CLIPSEG_MODEL",
     "CONDITIONING_SEQ",
     "CROP_DATA",
+    "DIAL",
     "DA3_GEOMETRY",
     "DATASET",
     "DICT",
@@ -147,9 +149,19 @@ H3_RAMP = io.Custom("RAMP_REFERENCES")
 #: chain order.
 AUDIO_TRACKS = io.Custom("WAS_AUDIO_TRACKS")
 
-#: `Audio Beats` output. A track's beat times, downbeats, tempo and per-frame loudness, as a
-#: `modules.media.beats.Beats`.
+#: `Audio Beat Map` output. A track's beats, downbeats, meter, tempo map, drum hits, sections and
+#: per-frame curves, as a `modules.media.beats.Beats`.
 BEATS = io.Custom("WAS_BEATS")
+
+#: `Beat Keys` -> the next `Beat Keys`, `MiniMax H3 Beat Guide Frames` and `MiniMax H3 Prompt
+#: Relay`. The moments picked from a beat map, their frames and strengths and a per-frame
+#: envelope, as a `modules.media.beat_keys.Keys`.
+BEAT_KEYS = io.Custom("WAS_BEAT_KEYS")
+
+#: `H3 Make Dial` and `H3 Load Dial` -> `H3 Apply Dial`. One steering direction for MiniMax H3 as
+#: ``{"vec", "target", "mode", "meta"}``: the vector, the module it is added after, the seam
+#: (``post`` or ``pre``) and the file's metadata.
+DIAL = io.Custom("DIAL")
 
 #: `H3 De-RoPE Stretch` -> `H3 De-RoPE Recover`. The hold per source frame and the fitted
 #: audio, as a `modules.latent.h3_derope.Plan`.

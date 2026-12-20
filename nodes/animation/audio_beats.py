@@ -1,4 +1,4 @@
-"""A song's beats, downbeats, tempo and loudness, for timing a video to it."""
+"""A song's beat map: beats, downbeats, meter, tempo, drum hits, sections and loudness, for timing a video to it."""
 
 from __future__ import annotations
 
@@ -9,27 +9,35 @@ from ...modules.media import beats as beat_analysis
 
 
 class AudioBeats(io.ComfyNode):
-    """Find a song's beats and loudness at a video frame rate."""
+    """Map a song's beats, drum hits and sections at a video frame rate."""
 
     @classmethod
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="WASAudioBeats",
-            display_name="Audio Beats",
+            display_name="Audio Beat Map",
             search_aliases=[
                 "WASAudioBeats",
+                "Audio Beat Map",
                 "Audio Beats",
                 "beat detection",
+                "beat this",
+                "downbeat",
                 "tempo",
                 "bpm",
+                "drum hits",
+                "kick snare hi-hat",
+                "song sections",
                 "audio reactive",
+                "music video",
+                "osu",
             ],
             category="WAS Suite/Animation",
             description=(
-                "Find a song's beats, the first beat of each bar, its tempo and how loud it "
-                "is at every video frame, for timing a video to the music. The audio output "
-                "is the stretch analysed. The strip on the node shows loudness, beats and bar "
-                "lines over time."
+                "Map a song for keying a video to it: its beats and bar lines, meter and tempo, kick, snare "
+                "and hi-hat hits, note starts, and the sections it moves through, with its drops. Feed the "
+                "map to Beat Keys to pick the moments a video lands on. The strip shows sections, loudness, "
+                "beats, bar lines and one lane per drum."
             ),
             inputs=[
                 io.Audio.Input("audio", tooltip="The song, from Load Audio."),
@@ -43,10 +51,13 @@ class AudioBeats(io.ComfyNode):
                 ),
                 io.Int.Input(
                     "beats_per_bar",
-                    default=4,
-                    min=1,
+                    default=0,
+                    min=0,
                     max=16,
-                    tooltip="Beats in one bar, as `4` for most music or `3` for a waltz.",
+                    tooltip=(
+                        "Beats in one bar: `0` = default, counted from the bar lines found; `4` for most "
+                        "music; `3` for a waltz."
+                    ),
                 ),
                 io.Float.Input(
                     "start",
@@ -64,9 +75,40 @@ class AudioBeats(io.ComfyNode):
                     step=0.01,
                     tooltip="Seconds of song the video covers, as `48.0`, or `0.0` for the rest.",
                 ),
+                io.Combo.Input(
+                    "tracker",
+                    options=list(beat_analysis.TRACKERS),
+                    default=beat_analysis.TRACKERS[0],
+                    tooltip=(
+                        "What finds the beats and bar lines: `beat this` = default, the Beat This! network, "
+                        "an 80 MB download; `beat this small` = its 8 MB model; `spectral flux` = no download, "
+                        "a fixed tempo, bar lines guessed from the bass."
+                    ),
+                ),
+                io.Combo.Input(
+                    "octave",
+                    options=list(beat_analysis.OCTAVES),
+                    default=beat_analysis.OCTAVES[0],
+                    tooltip=(
+                        "`one tempo` = default, stretches heard at half or double the song's main tempo are "
+                        "brought to it, bar lines kept; `as tracked` = the beats exactly as the tracker "
+                        "found them."
+                    ),
+                ),
+                io.Float.Input(
+                    "sensitivity",
+                    default=1.0,
+                    min=0.25,
+                    max=4.0,
+                    step=0.05,
+                    tooltip="Drum hits found: `1.0` = default; `2.0` = quieter hits too; `0.5` = only the hardest.",
+                ),
             ],
             outputs=[
-                BEATS.Output(display_name="beats", tooltip="The beats, times and per-frame loudness together."),
+                BEATS.Output(
+                    display_name="beats",
+                    tooltip="The beat map: beats, bar lines, tempo, drum hits, sections and per-frame curves.",
+                ),
                 io.Audio.Output(
                     display_name="audio",
                     tooltip="The stretch analysed, from start for length seconds.",
@@ -80,21 +122,23 @@ class AudioBeats(io.ComfyNode):
                 io.Image.Output(display_name="plot", tooltip="The strip drawn on the node."),
                 io.String.Output(
                     display_name="report",
-                    tooltip="Tempo, counts and the first beat and bar times.",
+                    tooltip="Tempo, meter, counts of beats, bars and each drum, and the sections.",
                 ),
                 io.String.Output(
                     display_name="brief",
                     tooltip=(
-                        "The music as text for a language model: tempo, bar starts, quiet and loud stretches and "
+                        "The music as text for a language model: tempo, bar starts, sections, drops and "
                         "the strongest hits, in seconds."
                     ),
                 ),
+                io.Int.Output(display_name="beats_per_bar", tooltip="Beats in one bar, as found or as set."),
             ],
         )
 
     @classmethod
-    def execute(cls, audio, fps, beats_per_bar, start, length) -> io.NodeOutput:
-        """Cut the song to the video's stretch and analyse it.
+    def execute(cls, audio, fps, beats_per_bar, start, length, tracker=beat_analysis.TRACKERS[0],
+                octave=beat_analysis.OCTAVES[0], sensitivity=1.0) -> io.NodeOutput:
+        """Cut the song to the video's stretch and map it.
 
         Raises:
             ValueError: The stretch holds no audio.
@@ -102,18 +146,21 @@ class AudioBeats(io.ComfyNode):
         stretch = beat_analysis.trimmed(audio, start, length)
         if stretch["waveform"].shape[-1] < stretch["sample_rate"]:
             raise ValueError(
-                f"Audio Beats has less than a second of audio from {start}s. Lower start, "
-                f"or raise length"
+                f"Audio Beat Map has less than a second of audio from {start}s. Lower start, or raise length"
             )
-        result = beat_analysis.analyse(stretch, float(fps), int(beats_per_bar))
+        result = beat_analysis.analyse(stretch, float(fps), int(beats_per_bar), tracker, float(sensitivity),
+                                       octave)
         picture = beat_analysis.plot(result)
+        counts = ", ".join(f"{len(result.hits.get(kind, []))} {kind}" for kind in beat_analysis.HIT_KINDS)
+        parts = "; ".join(f"{s.start:.1f}s {s.label} {s.level}" + (" drop" if s.drop else "")
+                          for s in result.sections)
+        tempos = ", ".join(f"{bpm:.1f} from {t:.1f}s" for t, bpm in result.tempo_map) or f"{result.tempo:.2f}"
         report = (
-            f"{result.tempo:.2f} BPM, {len(result.times)} beats and {len(result.downbeats)} "
-            f"bars over {result.duration:.2f}s, one bar {result.bar_seconds:.3f}s; first "
-            f"beats {', '.join(f'{t:.2f}' for t in result.times[:4])}s; first bars "
-            f"{', '.join(f'{t:.2f}' for t in result.downbeats[:3])}s"
+            f"{result.tracker}: {result.tempo:.2f} BPM ({tempos}), {result.beats_per_bar} beats to a bar, "
+            f"{len(result.times)} beats and {len(result.downbeats)} bars over {result.duration:.2f}s; hits: {counts}; "
+            f"sections: {parts}"
         )
         return io.NodeOutput(
-            result, stretch, float(result.tempo), float(result.bar_seconds),
-            len(result.times), picture, report, beat_analysis.brief(result), ui=ui.PreviewImage(picture, cls=cls),
+            result, stretch, float(result.tempo), float(result.bar_seconds), len(result.times), picture, report,
+            beat_analysis.brief(result), int(result.beats_per_bar), ui=ui.PreviewImage(picture, cls=cls),
         )

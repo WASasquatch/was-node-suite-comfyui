@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **838** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **851** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-750 of them load in a fresh install. The other 88 wait behind a switch that starts off.
+763 of them load in a fresh install. The other 88 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 588 |
+| [Always loaded](#always-loaded) | always on | 601 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`features.triton`](#featurestriton) | off | 1 |
@@ -42,13 +42,13 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-588 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+601 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
 - [WAS Suite/3D/Model](#was-suite3dmodel) (6)
 - [WAS Suite/3D/Point Cloud](#was-suite3dpoint-cloud) (6)
-- [WAS Suite/Animation](#was-suiteanimation) (37)
+- [WAS Suite/Animation](#was-suiteanimation) (41)
 - [WAS Suite/Archive](#was-suitearchive) (9)
 - [WAS Suite/Conditioning](#was-suiteconditioning) (8)
 - [WAS Suite/Conditioning/Stems](#was-suiteconditioningstems) (5)
@@ -77,7 +77,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Latent](#was-suitelatent) (4)
 - [WAS Suite/Latent/Generate](#was-suitelatentgenerate) (1)
 - [WAS Suite/Latent/Transform](#was-suitelatenttransform) (5)
-- [WAS Suite/Latent/Video](#was-suitelatentvideo) (35)
+- [WAS Suite/Latent/Video](#was-suitelatentvideo) (37)
 - [WAS Suite/LoRA](#was-suitelora) (1)
 - [WAS Suite/Loaders](#was-suiteloaders) (17)
 - [WAS Suite/Logic](#was-suitelogic) (6)
@@ -86,7 +86,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Logic/Switch](#was-suitelogicswitch) (9)
 - [WAS Suite/Number](#was-suitenumber) (7)
 - [WAS Suite/Number/Operations](#was-suitenumberoperations) (21)
-- [WAS Suite/Sampling](#was-suitesampling) (50)
+- [WAS Suite/Sampling](#was-suitesampling) (57)
 - [WAS Suite/Text](#was-suitetext) (14)
 - [WAS Suite/Text/Dictionary](#was-suitetextdictionary) (7)
 - [WAS Suite/Text/List](#was-suitetextlist) (12)
@@ -1120,9 +1120,9 @@ Draw a point cloud from every camera of a path, giving colour, depth and a mask 
 
 <a id="node-wasaudiobeats"></a>
 <details>
-<summary><b>Audio Beats</b></summary>
+<summary><b>Audio Beat Map</b></summary>
 
-Find a song's beats, the first beat of each bar, its tempo and how loud it is at every video frame, for timing a video to the music. The audio output is the stretch analysed. The strip on the node shows loudness, beats and bar lines over time.
+Map a song for keying a video to it: its beats and bar lines, meter and tempo, kick, snare and hi-hat hits, note starts, and the sections it moves through, with its drops. Feed the map to Beat Keys to pick the moments a video lands on. The strip shows sections, loudness, beats, bar lines and one lane per drum.
 
 | | |
 |---|---|
@@ -1134,22 +1134,178 @@ Find a song's beats, the first beat of each bar, its tempo and how loud it is at
 |---|---|---|---|---|---|
 | `audio` | `AUDIO` | Yes |  |  | The song, from Load Audio. |
 | `fps` | `FLOAT` | Yes | 24.0 |  | Video frames per second, as `24` for MiniMax H3 or `16` for Wan. |
-| `beats_per_bar` | `INT` | Yes | 4 |  | Beats in one bar, as `4` for most music or `3` for a waltz. |
+| `beats_per_bar` | `INT` | Yes | 0 |  | Beats in one bar: `0` = default, counted from the bar lines found; `4` for most music; `3` for a waltz. |
 | `start` | `FLOAT` | Yes | 0.0 |  | Seconds into the song the video starts at, as `0.0` or `31.5`. |
 | `length` | `FLOAT` | Yes | 0.0 |  | Seconds of song the video covers, as `48.0`, or `0.0` for the rest. |
+| `tracker` | `COMBO` | Yes | beat this | `beat this`, `beat this small`, `spectral flux` | What finds the beats and bar lines: `beat this` = default, the Beat This! network, an 80 MB download; `beat this small` = its 8 MB model; `spectral flux` = no download, a fixed tempo, bar lines guessed from the bass. |
+| `octave` | `COMBO` | Yes | one tempo | `one tempo`, `as tracked` | `one tempo` = default, stretches heard at half or double the song's main tempo are brought to it, bar lines kept; `as tracked` = the beats exactly as the tracker found them. |
+| `sensitivity` | `FLOAT` | Yes | 1.0 |  | Drum hits found: `1.0` = default; `2.0` = quieter hits too; `0.5` = only the hardest. |
 
 **Outputs**
 
 | Name | Type | What it is |
 |---|---|---|
-| `beats` | `WAS_BEATS` | The beats, times and per-frame loudness together. |
+| `beats` | `WAS_BEATS` | The beat map: beats, bar lines, tempo, drum hits, sections and per-frame curves. |
 | `audio` | `AUDIO` | The stretch analysed, from start for length seconds. |
 | `tempo` | `FLOAT` | Beats per minute. |
 | `bar_seconds` | `FLOAT` | Seconds in one bar, for lining segment lengths up with bars. |
 | `beat_count` | `INT` | Beats found. |
 | `plot` | `IMAGE` | The strip drawn on the node. |
-| `report` | `STRING` | Tempo, counts and the first beat and bar times. |
-| `brief` | `STRING` | The music as text for a language model: tempo, bar starts, quiet and loud stretches and the strongest hits, in seconds. |
+| `report` | `STRING` | Tempo, meter, counts of beats, bars and each drum, and the sections. |
+| `brief` | `STRING` | The music as text for a language model: tempo, bar starts, sections, drops and the strongest hits, in seconds. |
+| `beats_per_bar` | `INT` | Beats in one bar, as found or as set. |
+
+</details>
+
+<a id="node-wasbeatcurve"></a>
+<details>
+<summary><b>Beat Curve</b></summary>
+
+Turn a song's loudness, drums or bass, mid and treble bands, or a curve drawn on the node, into a strength over the clip, shaped by gain, offset, threshold, attack, release and invert. Feeds H3 Apply Dial, Beat Masks and any node that takes beat keys.
+
+| | |
+|---|---|
+| Node id | `WASBeatCurve` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `beats` | `WAS_BEATS` | Yes |  |  | The beat map, from Audio Beat Map; it sets the clip's length and frame rate. |
+| `source` | `COMBO` | Yes | loudness | `drawn`, `loudness`, `onsets`, `kick`, `snare`, `hi-hat`, `notes`, `beat`, `downbeat`, `low`, `mid`, `high` and 2 more | `drawn` = the curve on the node; `loudness`; `onsets`; `kick`, `snare`, `hi-hat`, `notes`; `beat`, `downbeat`; `low`, `mid`, `high` = bands; `builds` = a rise into each drop; `drops` = each drop at full. |
+| `points` | `STRING` | Yes |  |  | The `drawn` curve, set on the node: across = the clip's start to end, up = 0 to 1. Text form `0,0;128,255;255,0`; empty = a rise from 0 to 1. |
+| `interp` | `COMBO` | Yes | smooth | `smooth`, `linear`, `step` | How drawn points join: `smooth` = as drawn, never past a point; `linear` = straight lines; `step` = held until the next point. |
+| `gain` | `FLOAT` | Yes | 1.0 |  | Multiplier on the shaped curve: `1.0` = 0 to 1; `2.0` = up to twice a dial's strength; `-1.0` = the other way. |
+| `offset` | `FLOAT` | Yes | 0.0 |  | Added after the gain: `0.0` = silence gives 0; `-0.5` = quiet parts push the other way. |
+| `threshold` | `FLOAT` | Yes | 0.0 |  | Values below it become 0 and the rest stretch back to 0 to 1: `0.0` = off; `0.4` = only the louder hits. |
+| `attack` | `FLOAT` | Yes | 0.0 |  | Seconds the curve takes to rise: `0.0` = at once; `0.05` = a soft edge. |
+| `release` | `FLOAT` | Yes | 0.0 |  | Seconds the curve takes to fall: `0.0` = at once; `0.3` = each hit fades over about a third of a second. |
+| `invert` | `BOOLEAN` | Yes | False |  | `false` = as it is; `true` = upside down, before threshold and gain, so loud parts give 0. |
+| `modulate` | `WAS_BEAT_KEYS` | No |  |  | Another curve, from Beat Curve or Beat Keys, that this one is multiplied by: a drawn rise or the `builds` curve makes the hits swell. Unwired = unchanged. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `keys` | `WAS_BEAT_KEYS` | The strength as an envelope, with keys at its peaks, for H3 Apply Dial, Beat Masks or Beat Keys. |
+| `plot` | `IMAGE` | The strip drawn on the node: the strength over the song's loudness. |
+| `report` | `STRING` | The source, the strength's range and mean, and how many keys. |
+
+</details>
+
+<a id="node-wasbeatguideaudio"></a>
+<details>
+<summary><b>Beat Guide Audio</b></summary>
+
+Turn beat keys or a strength curve into a guide track: a punch or clap on every key, or a whoosh or tone that swells with the curve. Held in a MiniMax H3 clip's sound by H3 Audio Guide, it times the action to the hits. Chain several to layer them.
+
+| | |
+|---|---|
+| Node id | `WASBeatGuideAudio` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `keys` | `WAS_BEAT_KEYS` | Yes |  |  | Keys from Beat Keys, or a curve from Beat Curve, that the guide follows. |
+| `sound` | `COMBO` | Yes | punch | `punch`, `clap`, `whoosh`, `tone` | `punch` = a low thump on each key, for steps, hits and landings; `clap` = a sharp burst on each key; `whoosh` = noise swelling with the curve, for swings and rushes; `tone` = a tone swelling with it. |
+| `pitch` | `FLOAT` | Yes | 70.0 |  | Hertz: `70` = a deep punch; `220` = a lighter knock; a whoosh's brightness; a tone's pitch. |
+| `gain` | `FLOAT` | Yes | 0.9 |  | Peak level of this guide: `0.9` = default; `0.3` = under another guide or a song. |
+| `seed` | `INT` | Yes | 0 |  | Noise seed for claps and whooshes: `0` = default; another number gives another texture. |
+| `audio` | `AUDIO` | No |  |  | A track this guide is mixed over, such as another Beat Guide Audio or the song. Unwired = the guide alone. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `audio` | `AUDIO` | The guide track, for H3 Audio Guide or the next Beat Guide Audio. |
+| `report` | `STRING` | The sound, the track's length and how many keys it strikes. |
+
+</details>
+
+<a id="node-wasbeatkeys"></a>
+<details>
+<summary><b>Beat Keys</b></summary>
+
+Pick the moments of a song a video lands on: bar lines, beats or their divisions, kick, snare or hi-hat hits, note starts, section starts or drops, narrowed by a one-bar pattern, by section and by density. Chain several to combine them. The strip marks each key over the beat map.
+
+| | |
+|---|---|
+| Node id | `WASBeatKeys` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `beats` | `WAS_BEATS` | Yes |  |  | The beat map, from Audio Beat Map. |
+| `source` | `COMBO` | Yes | downbeats | `downbeats`, `beats`, `1/2 beats`, `1/3 beats`, `1/4 beats`, `1/6 beats`, `1/8 beats`, `kick`, `snare`, `hi-hat`, `percussion`, `notes` and 2 more | Where keys come from: `downbeats` = default, the first beat of every bar; `beats`; `1/2 beats` to `1/8 beats` = divisions of each beat; `kick`, `snare`, `hi-hat`, `percussion` = every drum hit, `notes` = note starts; `section starts`; `drops`. |
+| `every` | `INT` | Yes | 1 |  | Keep every this many: `1` = default, all; `2` = every other; `4` = every fourth. |
+| `offset` | `INT` | Yes | 0 |  | Moments skipped before the first key: `0` = default; `1` = start on the second. |
+| `pattern` | `STRING` | Yes |  |  | One bar as steps, `x` keys and `.` skips, spread evenly over the bar: empty = default, no pattern; `x...x...` = beats 1 and 3 of a 4/4 bar on 1/2 beats; `x..x..x.` = a 3-3-2 rhythm. |
+| `only_in` | `STRING` | Yes |  |  | Sections a key must fall in, by letter or level: empty = default, anywhere; `B, D`; `loud`; `drop`; `quiet, build`. |
+| `start` | `FLOAT` | Yes | 0.0 |  | Seconds into the map before which nothing is keyed: `0.0` = default. |
+| `end` | `FLOAT` | Yes | 0.0 |  | Seconds into the map after which nothing is keyed: `0.0` = default, the end. |
+| `min_strength` | `FLOAT` | Yes | 0.0 |  | Weakest hit kept: `0.0` = default, all; `0.5` = the harder half of the hits. |
+| `min_gap` | `FLOAT` | Yes | 0.0 |  | Seconds two keys must be apart, the stronger kept: `0.0` = default; `0.5` = at most two a second. |
+| `most` | `INT` | Yes | 0 |  | Most keys, the strongest kept: `0` = default, no limit; `16` = the 16 hardest. |
+| `shift_frames` | `INT` | Yes | 0 |  | Frames every key moves: `0` = default, on the moment; `-3` = three frames early, so motion peaks on the beat. |
+| `attack` | `FLOAT` | Yes | 0.0 |  | Envelope seconds rising into each key: `0.0` = default, instant. |
+| `hold` | `FLOAT` | Yes | 0.0 |  | Envelope seconds held at full after each key: `0.0` = default. |
+| `release` | `FLOAT` | Yes | 0.25 |  | Envelope seconds falling after the hold: `0.25` = default; `1.0` = a slow fade. |
+| `curve` | `COMBO` | Yes | linear | `linear`, `ease in`, `ease out`, `ease in-out`, `exponential` | Shape of the envelope's rise and fall: `linear` = default; `ease out` = fast then gentle; `ease in` = gentle then fast; `ease in-out` = gentle at both ends; `exponential` = a sharp strike with a long tail. |
+| `keys` | `WAS_BEAT_KEYS` | No |  |  | Keys from another Beat Keys, joined with these; a moment in both is kept once. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `keys` | `WAS_BEAT_KEYS` | The keys, their frames and strengths and the envelope, for the next Beat Keys or an H3 node. |
+| `frames` | `STRING` | Each key's video frame, comma separated. |
+| `count` | `INT` | Keys picked. |
+| `plot` | `IMAGE` | The strip drawn on the node. |
+
+</details>
+
+<a id="node-wasbeatmasks"></a>
+<details>
+<summary><b>Beat Masks</b></summary>
+
+Draw a mask for every frame of a song that pulses with it: noise, cells, rings, spirals, a tunnel, a lattice, stripes or a kaleidoscope, lit, grown or pumped by beat keys or a drum curve. Wire it into H3 Pin Video to redraw those shapes of a video on the beat.
+
+| | |
+|---|---|
+| Node id | `WASBeatMasks` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `beats` | `WAS_BEATS` | Yes |  |  | The beat map, from Audio Beat Map; it sets the frame count and rate. |
+| `pattern` | `COMBO` | Yes | rings | `noise`, `cells`, `rings`, `spiral`, `tunnel`, `lattice`, `stripes`, `kaleidoscope` | Shape of the mask: `noise` = soft blobs; `cells` = drifting round cells; `rings` = rings running outward; `spiral`; `tunnel` = a checker rushing at the camera; `lattice` = a honeycomb of spots; `stripes`; `kaleidoscope` = mirrored noise. |
+| `drive` | `COMBO` | Yes | keys | `keys`, `loudness`, `onsets`, `kick`, `snare`, `hi-hat`, `notes`, `beat`, `downbeat`, `low`, `mid`, `high` | What moves the mask: `keys` = the wired Beat Keys' envelope; `loudness`; `onsets`; `kick`, `snare`, `hi-hat`, `notes` = drum and note curves; `beat`, `downbeat` = the tracker's pulse; `low`, `mid`, `high` = loudness bands. Scaled so its strongest frame is 1. |
+| `react` | `COMBO` | Yes | spread | `strength`, `spread`, `zoom` | How the drive changes the mask: `strength` = the shapes light up with it; `spread` = they grow from their cores until the frame fills; `zoom` = they stay lit and swell in size. |
+| `floor` | `FLOAT` | Yes | 0.0 |  | Mask value at rest: `0.0` = black between hits; `0.3` = a light redraw everywhere in H3 Pin Video, so the held video still drifts toward the prompt. |
+| `peak` | `FLOAT` | Yes | 1.0 |  | Mask value inside the shapes at full drive: `1.0` = white, a full redraw; `0.7` = most of one. |
+| `size` | `FLOAT` | Yes | 0.3 |  | Size of the shapes as a share of the frame height: `0.3` = about three across; `0.1` = fine; `1.0` = one big form. |
+| `softness` | `FLOAT` | Yes | 0.3 |  | Width of the shapes' edges: `0.0` = hard; `0.3` = soft; `1.0` = a smooth gradient with no edge. |
+| `motion` | `FLOAT` | Yes | 0.4 |  | Cycles a second the pattern travels at rest: `0.0` = still; `0.4` = a slow drift; negative runs it backward. |
+| `surge` | `FLOAT` | Yes | 2.0 |  | Cycles a second of full drive adds: `0.0` = hits do not move it; `2.0` = each hit throws it forward; `8.0` = it lurches on every beat. |
+| `seed` | `INT` | Yes | 0 |  | Seed for the noise and the cells; `0` is as good as any. The other patterns ignore it. |
+| `width` | `INT` | Yes | 512 |  | Mask width in pixels: `512` = default; MiniMax H3 reads 16 pixel cells, so 336 covers a 1344 wide clip. |
+| `height` | `INT` | Yes | 288 |  | Mask height in pixels: `288` = default, 16:9 with 512; match the clip's shape. |
+| `keys` | `WAS_BEAT_KEYS` | No |  |  | Keys from Beat Keys, read by the `keys` drive; their attack, hold and release shape each pulse. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `masks` | `MASK` | One mask per frame of the beat map, at its frame rate, for H3 Pin Video's mask or any mask input. |
+| `plot` | `IMAGE` | The strip drawn on the node: the fullest frames, the drive and the mask's mean. |
+| `report` | `STRING` | The pattern, frame count, size and how full the masks run. |
 
 </details>
 
@@ -10818,6 +10974,39 @@ Hold the clip's first frame at the start of every later window of a MiniMax H3 e
 
 </details>
 
+<a id="node-wash3audioguide"></a>
+<details>
+<summary><b>H3 Audio Guide</b></summary>
+
+Hold a guide track, such as Beat Guide Audio's punches, in a MiniMax H3 window's sound for the first share of the steps, then let the model make its own. The picture follows the sound it is made with, so the action lands on the guide. Sample the window it answers.
+
+| | |
+|---|---|
+| Node id | `WASH3AudioGuide` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA or dial. |
+| `window` | `LATENT` | Yes |  |  | The window to sample, from H3 Extend Window or an Empty MiniMax H3 AV Latent. |
+| `audio` | `AUDIO` | Yes |  |  | The guide track, from Beat Guide Audio, or any sound to time the clip to. |
+| `audio_vae` | `VAE` | Yes |  |  | The H3 audio VAE, as Load VAE set to `minimax_h3_audio_vae_fp32`. |
+| `strength` | `FLOAT` | Yes | 1.0 |  | How firmly the guide is held while it holds: `1.0` = heard exactly; `0.5` = a nudge the sound may drift from. |
+| `end_at` | `FLOAT` | Yes | 0.5 |  | Share of the steps the guide holds: `0.5` = default; `0.3` = timing only; `1.0` = the guide is the final sound. |
+| `offset_seconds` | `FLOAT` | Yes | 0.0 |  | Where the guide starts on the finished video: `0` = with the first frame; `-10` = skips its first 10 s. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model that lets the guide go on time, for the guider of this window. |
+| `window` | `LATENT` | The window carrying the guide, for the sampler's latent input. |
+| `report` | `STRING` | How much of the window the guide covers, how firmly and for how many steps. |
+
+</details>
+
 <a id="node-wash3control"></a>
 <details>
 <summary><b>H3 Control</b></summary>
@@ -11151,7 +11340,7 @@ Hold a source video in one area of every window a MiniMax H3 extend loop samples
 | `height` | `INT` | Yes | 0 |  | Height the video is held at: `0` = its own; `444` = a 444 high box. |
 | `fit` | `COMBO` | Yes | fill and crop | `fit and pad`, `fill and crop`, `stretch`, `crop or pad` | How a frame meets width and height: `fill and crop` fills the box and trims the overhang, which also drops letterbox bars; `fit and pad` keeps the whole frame on black. |
 | `divider` | `INT` | Yes | 0 |  | White line drawn across the canvas under the video, in pixels: `0` = none; `4` = a thin split line, as a side-by-side prompt that names one expects. |
-| `mask` | `MASK` | No |  |  | Canvas-sized area to hold: `0` = held as laid out, the video on black; `1` = redrawn. Unwired = the video's own area. Hold a whole top strip so its black sides stay black. |
+| `mask` | `MASK` | No |  |  | Canvas-sized area to hold: `0` = held as laid out, the video on black; `1` = redrawn; `0.5` = half redrawn. A batch is read one plane per clip frame at 24 fps, such as Beat Masks. Unwired = the video's own area. |
 
 **Outputs**
 
@@ -11479,7 +11668,7 @@ One picture, clip or sound for a MiniMax H3 segment: a frame it opens on, closes
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `file` | `COMBO,STRING` | Yes |  |  | The assets before this one, from another MiniMax H3 Asset's assets output. This asset joins the end of that chain, so a run of any length is one wire into the next node. |
-| `role` | `COMBO` | Yes | first frame | `first frame`, `last frame`, `keyframe`, `reference picture`, `reference clip`, `reference audio` | `first frame` = the segment opens on it; `last frame` = closes on it; `keyframe` = pinned at `frame` (still, clip, sound, or clip with sound); `reference picture`, `reference clip`, `reference audio` = named `<Picture N>`, `<Video N>`, `<Audio N>` in the segment's prompt. |
+| `role` | `COMBO` | Yes | first frame | `first frame`, `last frame`, `keyframe`, `reference picture`, `reference clip`, `reference audio`, `beat keyframes` | `first frame` = the segment opens on it; `last frame` = closes on it; `keyframe` = pinned at `frame`; `reference picture`, `reference clip`, `reference audio` = named `<Picture N>`, `<Video N>`, `<Audio N>` in the prompt; `beat keyframes` = pinned on each beat key. |
 | `segment` | `INT` | Yes | 1 |  | Which segment it belongs to, as `1` for the opening segment or `3` for Segment 3. `0` = every segment, as a cast picture the whole run references. |
 | `frame` | `INT` | Yes | 0 |  | Where a `keyframe` lands, counted in the segment's new frames at 24 fps: `0` = its first new frame, `48` = two seconds in, `-1` = its last frame. With `(the video being made)`, the frame of the finished video to reference, as `120`. |
 | `assets` | `WAS_H3_ASSETS` | No |  |  | The assets before this one, from another MiniMax H3 Asset's assets output. This asset joins the end of that chain, so a run of any length is one wire into the next node. |
@@ -11497,6 +11686,49 @@ One picture, clip or sound for a MiniMax H3 segment: a frame it opens on, closes
 | `image` | `IMAGE` | The picture or frames it holds, for a preview or another node. |
 | `audio` | `AUDIO` | The sound it holds. |
 | `report` | `STRING` | What was read and where it goes. |
+
+</details>
+
+<a id="node-wash3beatguideframes"></a>
+<details>
+<summary><b>MiniMax H3 Beat Guide Frames</b></summary>
+
+Make a MiniMax H3 clip hit chosen pictures on the beat: one guide frame lands on each beat key, taken from a batch in turn, at random, or from a video. Each guide's strength, reach and mask go to H3 Apply RAMP. The strip shows each guide on the clip.
+
+| | |
+|---|---|
+| Node id | `WASH3BeatGuideFrames` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `positive` | `CONDITIONING` | Yes |  |  | The positive conditioning of the clip. |
+| `vae` | `VAE` | Yes |  |  | The H3 video VAE, which encodes each guide picture. |
+| `latent` | `LATENT` | Yes |  |  | The clip's empty MiniMax H3 AV latent, as the sampler takes it. |
+| `images` | `IMAGE` | Yes |  |  | Pictures for the guides: a batch used in turn, or a video read at each key's frame. |
+| `keys` | `WAS_BEAT_KEYS` | Yes |  |  | The moments to land on, from Beat Keys. |
+| `pick` | `COMBO` | Yes | cycle | `cycle`, `frame at key`, `random` | Which picture each key gets: `cycle` = default, the batch in order, starting again at its end; `frame at key` = the batch's frame at the key's clip frame, for a video; `random`. |
+| `start_frame` | `INT` | Yes | 0 |  | Frame of the beat map the clip's first frame is: `0` = default, the map's start. |
+| `shift_frames` | `INT` | Yes | 0 |  | Frames every guide moves: `0` = default, on the key; `-2` = two frames early. |
+| `strength` | `FLOAT` | Yes | 1.0 |  | How firmly the clip holds each guide near its frame: `1.0` = default, as H3 holds any guide; `0.5` = a suggestion; `2.0` = held harder. |
+| `late_strength` | `FLOAT` | Yes | 1.0 |  | Strength on the last step, moving in a straight line from strength: equal to strength = constant; `0.3` = the guide sets the shape, then lets detail go. |
+| `outside_strength` | `FLOAT` | Yes | 1.0 |  | Strength beyond reach and outside the mask: `1.0` = default, unchanged; `0.0` = the guide is kept out there. |
+| `reach` | `INT` | Yes | 0 |  | Frames either side of a guide its strength applies over: `0` = default, the whole clip; `12` = half a second at 24 fps. |
+| `feather` | `INT` | Yes | 0 |  | Frames the reach's edges fade over: `0` = default, a hard edge; `6` = a quarter second. |
+| `by_hit` | `BOOLEAN` | Yes | False |  | `false` = default, every guide at strength; `true` = scaled by how hard its key hits. |
+| `seed` | `INT` | Yes | 0 |  | Seed of the `random` pick: `0` = default. |
+| `mask` | `MASK` | No |  |  | Where in the frame the guides hold, white: one mask for all; one per guide; or a mask per clip frame, such as Beat Masks, read at each guide's frame. |
+| `ramp` | `RAMP_REFERENCES` | No |  |  | Reference and guide settings before these, from H3 RAMP Reference or another of these. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `positive` | `CONDITIONING` | The conditioning with the guide frames. |
+| `ramp` | `RAMP_REFERENCES` | Each guide's strength, reach and mask, for H3 Apply RAMP on the model. |
+| `frames` | `STRING` | Each guide's clip frame, comma separated. |
+| `report` | `STRING` | How many guides were placed, where and how strong. |
 
 </details>
 
@@ -11849,6 +12081,8 @@ Prompt every segment of a MiniMax H3 video on one node, each row with its own pr
 | `loop` | `BOOLEAN` | No | False |  | `true` = the last segment closes on the video's first frame, so the video plays round as a loop; `false` = it ends where its prompt takes it. |
 | `vlm_clip` | `CLIP` | No |  |  | A language model from Load CLIP, as `qwen3vl_8b_fp8_scaled.safetensors`, for the Prompt Timeline's Write scenes. Never loaded by a render of this node. |
 | `cache_prompts` | `BOOLEAN` | No | True |  | `true` = default, each encoded prompt is kept and read back while its text, references and text encoder are unchanged, so editing one row encodes only that row; `false` = every prompt is encoded on every run. |
+| `keys` | `WAS_BEAT_KEYS` | No |  |  | Beat keys from Beat Keys, on frames of the finished video. Assets set to `beat keyframes` pin pictures on the keys inside their scene, and a prompt closing with a `<beats>` block plays one of its lines from each key. The Prompt Timeline draws them. |
+| `beat_mask` | `MASK` | No |  |  | Where `<beats>` lines are heard, one plane per frame of the finished video at 24 fps: white = heard, black = only the scene prompt, such as Beat Masks. Unwired = the whole frame. |
 
 **Outputs**
 
@@ -15263,6 +15497,47 @@ Give a FLUX 3 Image Klein base model the distilled checkpoint's target-time bran
 
 </details>
 
+<a id="node-wash3applydial"></a>
+<details>
+<summary><b>H3 Apply Dial</b></summary>
+
+Put a dial on a MiniMax H3 model at a strength, steady over the clip or rising and falling with beat keys or a beat map curve, and only inside a mask such as Beat Masks. Chain several to stack and layer them.
+
+| | |
+|---|---|
+| Node id | `WASH3ApplyDial` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA or an earlier H3 Apply Dial. |
+| `dial` | `DIAL` | Yes |  |  | The dial, from H3 Load Dial or H3 Make Dial. |
+| `strength` | `FLOAT` | Yes | 1.0 |  | `1.0` = the dial's own size; `-1.0` = toward its first side; past about 1.5 scenes restage and quality drops. |
+| `blend` | `COMBO` | Yes | add | `add`, `over`, `hold` | How it joins the dials before it: `add` = summed with them; `over` = laid over them where its drive is up; `hold` = its direction removed from the steady dials, strength ignored. |
+| `steps` | `INT` | Yes | 6 |  | Steps a driven dial is blended on, from the first: `6` = default; `2` = shape only, cleaner detail; `0` = every step. Each driven dial costs one more model call on those steps. |
+| `envelope` | `COMBO` | Yes | constant | `constant`, `early`, `late`, `bell`, `manual` | Strength over the steps for a dial with no drive: `constant`; `early` = gone by the midpoint; `late` = rising from the midpoint; `bell` = peaking midway; `manual` = the drawn envelope_curve. |
+| `curve` | `COMBO` | Yes | loudness | `loudness`, `onsets`, `kick`, `snare`, `hi-hat`, `notes`, `beat`, `downbeat`, `low`, `mid`, `high` | The beat map curve that drives the dial when beats is wired and keys is not, scaled to 0 to 1: `loudness`, `onsets`, a drum or beat pulse, or the `low`, `mid`, `high` bands. |
+| `audio` | `COMBO` | Yes | protect | `protect`, `follow` | `protect` = the soundtrack is left alone; `follow` = it is steered on the same curve too, or throughout when only a mask drives the dial. |
+| `start_frame` | `INT` | Yes | 0 |  | Frame of the drive and mask the clip's first frame is: `0` = the clip starts where they start. |
+| `positive_only` | `BOOLEAN` | Yes | False |  | `false` = every branch is steered; `true` = only the positive prompt, for guidance above 1. |
+| `keys` | `WAS_BEAT_KEYS` | No |  |  | Beat keys from Beat Keys: the dial rises on each key and falls with its envelope. |
+| `beats` | `WAS_BEATS` | No |  |  | A beat map from Audio Beat Map: the dial follows the chosen curve. Keys win when both are wired. |
+| `mask` | `MASK` | No |  |  | Where the dial acts, one plane per clip frame at 24 fps, such as Beat Masks: white = the dial, black = none. |
+| `envelope_curve` | `STRING` | No |  |  | The `manual` envelope, drawn on the node: across = first step to last, up = 0 to full strength. Text form `0,0;128,255;255,0`; empty = flat. |
+| `blocks` | `STRING` | No |  |  | Strength per transformer block, painted on the node, 0 to 2: `blocks.0-24=1;blocks.25-49=0` = the first half only; empty = every block at 1. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model with the dial, for the guider or the next H3 Apply Dial. |
+| `report` | `STRING` | The dial, its drive and how many dials the model carries. |
+| `plot` | `IMAGE` | The strip drawn on the node: the dial's strength per frame of its drive, or over the steps. |
+
+</details>
+
 <a id="node-wash3applyramp"></a>
 <details>
 <summary><b>H3 Apply RAMP</b></summary>
@@ -15291,6 +15566,37 @@ Give a MiniMax H3 model the per-reference strengths of an H3 RAMP Reference chai
 |---|---|---|
 | `model` | `MODEL` | The model with the reference strengths, for a guider or sampler. |
 | `report` | `STRING` | Each attached reference with its latent rows, vision tokens and setting, and any tag that finds nothing. |
+
+</details>
+
+<a id="node-wash3combinedials"></a>
+<details>
+<summary><b>H3 Combine Dials</b></summary>
+
+Mix two MiniMax H3 dials into one new dial, each at its own weight, optionally taking the second dial's direction out of the first so it no longer pulls that way. Saves it as a file H3 Load Dial lists.
+
+| | |
+|---|---|
+| Node id | `WASH3CombineDials` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `dial_a` | `DIAL` | Yes |  |  | The first dial, from H3 Load Dial or H3 Make Dial. |
+| `dial_b` | `DIAL` | Yes |  |  | The second dial, at the same seam as the first. |
+| `weight_a` | `FLOAT` | Yes | 1.0 |  | Multiplier on the first dial: `1.0` = as made; `-1.0` = turned around. |
+| `weight_b` | `FLOAT` | Yes | 1.0 |  | Multiplier on the second dial: `1.0` = as made; `0.0` = left out, with orthogonalize = only a cleaned first dial. |
+| `orthogonalize` | `BOOLEAN` | Yes | False |  | `false` = plain mix; `true` = the second dial's direction is taken out of the first before mixing. |
+| `name` | `STRING` | Yes |  |  | Saved as `dials/<name>.safetensors` in the output folder, replacing one of that name: empty = not saved. Letters, digits, `_` and `-`. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `dial` | `DIAL` | The combined dial, for H3 Apply Dial. |
+| `report` | `STRING` | The mix, how far the two dials overlap and where the file went. |
 
 </details>
 
@@ -15390,6 +15696,32 @@ Upscales photographs and photoreal renders with MiniMax H3 Image's last two step
 
 </details>
 
+<a id="node-wash3loaddial"></a>
+<details>
+<summary><b>H3 Load Dial</b></summary>
+
+Load a dial for MiniMax H3 from ComfyUI/models/dials or a dials folder inside loras, such as the H3-Dials library, or one H3 Make Dial saved. The panel shows what its two sides give and its useful strength.
+
+| | |
+|---|---|
+| Node id | `WASH3LoadDial` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `dial` | `COMBO` | Yes |  |  | The dial file: `name.safetensors` from models/dials or loras/dials; `name.safetensors [output]` from the output folder's dials folder, where H3 Make Dial saves. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `dial` | `DIAL` | The dial, for H3 Apply Dial. |
+| `info` | `STRING` | What the dial does, its labels, strengths and how it was made. |
+
+</details>
+
 <a id="node-wash3lowvram"></a>
 <details>
 <summary><b>H3 Low VRAM</b></summary>
@@ -15414,6 +15746,78 @@ Set a MiniMax H3 model up to sample long clips in less VRAM, with the same resul
 | Name | Type | What it is |
 |---|---|---|
 | `model` | `MODEL` | The model for every H3 sampler in the graph. |
+
+</details>
+
+<a id="node-wash3makedial"></a>
+<details>
+<summary><b>H3 Make Dial</b></summary>
+
+Make a dial for MiniMax H3 from prompt pairs that differ in one quality, such as still against running: a slider that moves every generation toward one side or the other. The Dials idea is aimatlow's.
+
+| | |
+|---|---|
+| Node id | `WASH3MakeDial` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 model the dial is made for, after any LoRA. |
+| `clip` | `CLIP` | Yes |  |  | The MiniMax H3 text encoder. |
+| `pairs` | `STRING` | Yes | {subject} stands perfectly still. \|\|\| {subject} moves quickly and energetically across the scene. {subject} waits without moving at all. \|\|\| {subject} rushes about in constant motion. |  | One pair per line, `A \|\|\| B`, identical but for the quality: `-` strength moves toward A, `+` toward B. `:: 2` weights a pair; `! A \|\|\| B` holds a quality; `+1 text` / `-1 text` form two sets; `(words:1.5)` weights words. |
+| `subjects` | `STRING` | Yes | A young woman An old man A small dog A horse |  | One subject per line, put in place of `{subject}`; varied subjects cancel out and leave the quality. |
+| `seam` | `COMBO` | Yes | post | `post`, `pre` | Where the dial is added: `post` = after H3's token refiner, where the model reads the prompt, the most faithful; `pre` = before it, which washes the prompt out above about 1. |
+| `debias` | `BOOLEAN` | Yes | True |  | `true` = remove the directions any extra wording adds, so the dial moves only its quality. |
+| `nuisance_dims` | `INT` | Yes | 3 |  | How many of those wording directions are removed: `3` = default; `0` = none. |
+| `name` | `STRING` | Yes | my_dial |  | Saved as `dials/<name>.safetensors` in the output folder, replacing one of that name: empty = not saved. Letters, digits, `_` and `-`. |
+| `negative_label` | `STRING` | No |  |  | What negative strength gives, as `still`; stored in the file. |
+| `positive_label` | `STRING` | No |  |  | What positive strength gives, as `lively`; stored in the file. |
+| `description` | `STRING` | No |  |  | What the dial does, as `plain light to glowing neon`; stored in the file for H3 Load Dial. |
+| `useful` | `FLOAT` | No | 0.0 |  | The strength that gives a clear, clean change, as `2.5`; stored in the file. `0` = not stated. |
+| `overcook` | `FLOAT` | No | 0.0 |  | The strength where pictures start to break, as `4.0`; stored in the file. `0` = not stated. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `dial` | `DIAL` | The dial, for H3 Apply Dial. |
+| `report` | `STRING` | Pair agreement, the wording removed and where the file went. |
+
+</details>
+
+<a id="node-wash3makepicturedial"></a>
+<details>
+<summary><b>H3 Make Dial from Pictures</b></summary>
+
+Make a MiniMax H3 dial from two groups of pictures, such as daylight shots against night shots or one art style against another: negative strength moves toward the first group, positive toward the second. Saves a file H3 Load Dial lists. The Dials idea is aimatlow's.
+
+| | |
+|---|---|
+| Node id | `WASH3MakePictureDial` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 model the dial is made for, after any LoRA. |
+| `clip` | `CLIP` | Yes |  |  | The MiniMax H3 text encoder, which reads pictures. |
+| `pictures_a` | `IMAGE` | Yes |  |  | The look negative strength moves toward: one picture or a batch. |
+| `pictures_b` | `IMAGE` | Yes |  |  | The look positive strength moves toward; as many as pictures_a pairs them by order. |
+| `framing` | `STRING` | Yes | A frame from a video. |  | The line every picture is read under, as `A frame from a video.`; keep it free of the quality the pictures differ in. |
+| `seam` | `COMBO` | Yes | post | `post`, `pre` | `post` = after the token refiner, the most faithful; `pre` = condition_proj's bias, one strength for the whole run. |
+| `name` | `STRING` | Yes | my_picture_dial |  | Saved as `dials/<name>.safetensors` in the output folder, replacing one of that name: empty = not saved. Letters, digits, `_` and `-`. |
+| `negative_label` | `STRING` | No |  |  | What negative strength gives, as `daylight`; stored in the file. |
+| `positive_label` | `STRING` | No |  |  | What positive strength gives, as `night`; stored in the file. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `dial` | `DIAL` | The dial, for H3 Apply Dial. |
+| `report` | `STRING` | How many pictures each side held, their agreement and where the file went. |
 
 </details>
 
@@ -16123,7 +16527,7 @@ Sample a latent over several cycles, enlarging it between passes by an even shar
 <details>
 <summary><b>LiteCa Feature Cache</b></summary>
 
-Make sampling faster by running some steps through the whole transformer and rebuilding the rest from LiteCa's caches: one residual and a few gate-weighted feature caches per full step, re-weighted at every full step. Works on MiniMax H3, Qwen-Image, FLUX.1, FLUX.2, HunyuanVideo and Wan with any sampler.
+Make sampling faster by running some steps through the whole transformer and rebuilding the rest from LiteCa's caches: one residual and a few gate-weighted feature caches per full step, re-weighted at every full step. Works on MiniMax H3, Qwen-Image, FLUX.1, FLUX.2, HunyuanVideo and Wan with any sampler. A hybrid mode forecasts the denoised latent instead.
 
 | | |
 |---|---|
@@ -16153,18 +16557,93 @@ Make sampling faster by running some steps through the whole transformer and reb
 | `rank_scope` | `COMBO` | No | global | `global`, `per_stream` | global = one set of weights for the whole sequence; per_stream = MiniMax H3's video, text and sound each weighted and ranked on their own. Under quality, balanced and fast it is global. |
 | `basis_scope` | `COMBO` | No | shared | `shared`, `per_stream` | shared = one gate basis from every stream's gates; per_stream = a basis per stream. Read with rank_scope per_stream. |
 | `stream_ranks` | `STRING` | No |  |  | Rank of each MiniMax H3 stream under rank_scope per_stream, such as video:3, audio:1. A stream left out uses gate_rank. |
-| `ridge` | `FLOAT` | No | 0.1 |  | Ridge weight of the correction fit: 0.1; 0 fits exactly, 1 holds the weights nearer 0. |
-| `bound_low` | `FLOAT` | No | -5.0 |  | Lowest correction weight: -5; 0 never lets a cache push the other way. |
-| `bound_high` | `FLOAT` | No | 5.0 |  | Highest correction weight: 5; 1 never strengthens a cache past its own size. |
+| `ridge` | `FLOAT` | No | 0.1 |  | Ridge weight of the correction fit: 0.1; 0 fits exactly, 1 holds the weights nearer 0. hybrid uses at least 0.25. |
+| `bound_low` | `FLOAT` | No | -5.0 |  | Lowest correction weight: -5; 0 never lets a cache push the other way. hybrid goes no lower than -1.5. |
+| `bound_high` | `FLOAT` | No | 5.0 |  | Highest correction weight: 5; 1 never strengthens a cache past its own size. hybrid goes no higher than 1.5. |
 | `fit_min_gap` | `INT` | No | 1 |  | Fewest steps since the last full step for a correction fit: 1 fits at every full step, 2 skips the warm-up's back to back steps. |
 | `ema_alpha` | `FLOAT` | No | 0.5 |  | Weight of each newer full step in the ema forecast: 0.5; 1 is the last step alone. |
 | `capture_device` | `COMBO` | No | gpu | `gpu`, `system memory` | Where a full step adds up its feature caches. `gpu` = on the card, fastest; `system memory` = in RAM while the card runs on, for cards with no room for them. Needs cache_device system memory or pinned memory. |
+| `mode` | `COMBO` | No | liteca | `liteca`, `hybrid` | `liteca` = the paper's method: each cached step forecast from the residual caches. `hybrid` = each cached step starts from the last full step's block output, the denoised latent carries the forecast, the correction stays within -1.5 to 1.5, and noise-adding samplers keep every step. |
 
 **Outputs**
 
 | Name | Type | What it is |
 |---|---|---|
 | `model` | `MODEL` | The model, sampling with cached steps. Connect it to the sampler. |
+
+</details>
+
+<a id="node-wash3maskmixguider"></a>
+<details>
+<summary><b>MiniMax H3 Mask Mix Guider</b></summary>
+
+Sample one MiniMax H3 clip under two prompts at once: the scene everywhere, and an effect wherever a mask is white, frame by frame. Wire Beat Masks in to make the effect burst through on the beat. Each mixed step runs the model twice.
+
+| | |
+|---|---|
+| Node id | `WASH3MaskMixGuider` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, as the guider of the clip would take it. |
+| `positive` | `CONDITIONING` | Yes |  |  | The scene: the clip's positive conditioning, such as H3 Extend Window's positive. |
+| `effect` | `CONDITIONING` | Yes |  |  | What shows where the mask is white: a second positive conditioning for the same clip, as a second H3 Extend Window's positive written with another prompt. |
+| `mask` | `MASK` | Yes |  |  | Where the effect shows, one plane per clip frame at 24 fps: white = the effect, black = the scene, grey = a mix. Beat Masks makes one that pulses with a song. |
+| `strength` | `FLOAT` | Yes | 1.0 |  | How far white goes toward the effect: `1.0` = all the way; `0.5` = half; `0.0` = the scene alone. |
+| `end_at` | `FLOAT` | Yes | 1.0 |  | Share of the steps the mix covers: `1.0` = every step; `0.6` = the effect sets the shapes, then the scene finishes them, and the late steps run the model once. |
+| `start_frame` | `INT` | Yes | 0 |  | Mask plane at the latent's first frame: `0` = the clip's start; a window's first frame when sampling an extend loop. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `guider` | `GUIDER` | For Sampler Custom Advanced. |
+
+</details>
+
+<a id="node-wash3promptrelay"></a>
+<details>
+<summary><b>MiniMax H3 Prompt Relay</b></summary>
+
+Play several prompts in turn inside one MiniMax H3 clip, each heard only around its own frames while a global prompt holds the clip together, so a shot changes action or look on cue with no cut. Time them by beat keys, seconds or evenly; switch softly, on the frame, or strike and release each one.
+
+| | |
+|---|---|
+| Node id | `WASH3PromptRelay` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA. |
+| `clip` | `CLIP` | Yes |  |  | The minimax CLIP the prompt is encoded with, for counting its tokens. |
+| `global_prompt` | `STRING` | Yes |  |  | What every moment shares: the subject, place, camera and look, written as an H3 prompt. |
+| `local_prompts` | `STRING` | Yes |  |  | One prompt per line, each played in turn, as `The dancer spins.` then `The dancer freezes mid-leap.` on the next line. With beat keys they cycle, one per key. |
+| `footer` | `STRING` | Yes |  |  | Text heard across the whole clip, placed after the local prompts, as `overall_soundscape: ...` and `non_diegetic_music: ...`: empty = default, none. |
+| `mode` | `COMBO` | Yes | gaussian | `gaussian`, `hard`, `envelope` | `gaussian` = default, as published, each prompt fades out softly past its span; `hard` = heard only inside its span, switching on the frame; `envelope` = struck at its span's start, held, then released, as attack, hold, release and curve set. |
+| `sigma` | `FLOAT` | Yes | 0.932 |  | How slowly a prompt fades past its span, in latent frames of 4 video frames: `0.932` = default, as published; `2.0` = softer blends between prompts. |
+| `inner_window_offset` | `INT` | Yes | 0 |  | Latent frames taken off each span's fully heard middle before the fade starts: `0` = default, as published; `2` = the paper's tighter window. |
+| `strength` | `FLOAT` | Yes | 1.0 |  | How firmly prompts keep to their spans or envelopes: `1.0` = default, as published; `0.0` = every prompt everywhere; `2.0` = sharper switches. `hard` mode ignores it. |
+| `durations` | `STRING` | Yes |  |  | Seconds each local prompt plays, cycling, when no keys are wired: empty = default, the clip shared evenly; `2.5, 2.5, 5` = two short prompts then a long one. |
+| `start_frame` | `INT` | Yes | 0 |  | Frame of the beat map the clip's first frame is: `0` = default, the map's start. |
+| `outside_mask` | `COMBO` | Yes | global only | `global only`, `every prompt` | What the frame outside the mask follows: `global only` = default, just the global prompt; `every prompt` = all prompts at once. Read when a mask is wired. |
+| `sound` | `BOOLEAN` | Yes | False |  | `false` = default, as published, the soundtrack hears every prompt; `true` = the soundtrack follows the schedule too. |
+| `attack` | `FLOAT` | Yes | 0.0 |  | `envelope` seconds a prompt rises before its key: `0.0` = default, it strikes on the key. |
+| `hold` | `FLOAT` | Yes | 0.25 |  | `envelope` seconds a prompt stays at full after its key: `0.25` = default. |
+| `release` | `FLOAT` | Yes | 0.5 |  | `envelope` seconds a prompt falls after the hold, back to the global prompt alone: `0.5` = default; `2.0` = a slow fade. |
+| `curve` | `COMBO` | Yes | ease out | `linear`, `ease in`, `ease out`, `ease in-out`, `exponential` | Shape of the `envelope` rise and fall: `ease out` = default, fast then gentle; `linear`; `ease in` = gentle then fast; `ease in-out` = gentle at both ends; `exponential` = a sharp strike with a long tail. |
+| `keys` | `WAS_BEAT_KEYS` | No |  |  | Beat keys from Beat Keys: each key starts the next local prompt, cycling through them. |
+| `mask` | `MASK` | No |  |  | Where in the frame the prompts switch, white; one mask, or one per frame. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model with the schedule, for the sampler or guider. |
+| `prompt` | `STRING` | The joined prompt, global first. Wire it into the prompt of the node that encodes the positive conditioning, with nothing after it. |
+| `report` | `STRING` | Each local prompt, its tokens and when it plays. |
 
 </details>
 

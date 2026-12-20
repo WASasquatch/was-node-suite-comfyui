@@ -61,7 +61,8 @@ class LiteCaFeatureCache(io.ComfyNode):
                 "Make sampling faster by running some steps through the whole transformer and "
                 "rebuilding the rest from LiteCa's caches: one residual and a few gate-weighted "
                 "feature caches per full step, re-weighted at every full step. Works on MiniMax H3, "
-                "Qwen-Image, FLUX.1, FLUX.2, HunyuanVideo and Wan with any sampler."
+                "Qwen-Image, FLUX.1, FLUX.2, HunyuanVideo and Wan with any sampler. A hybrid mode "
+                "forecasts the denoised latent instead."
             ),
             inputs=[
                 io.Model.Input(
@@ -229,17 +230,26 @@ class LiteCaFeatureCache(io.ComfyNode):
                 ),
                 io.Float.Input(
                     "ridge", default=0.1, min=0.0, max=10.0, step=0.01, optional=True, advanced=True,
-                    tooltip="Ridge weight of the correction fit: 0.1; 0 fits exactly, 1 holds the weights nearer 0.",
+                    tooltip=(
+                        "Ridge weight of the correction fit: 0.1; 0 fits exactly, 1 holds the weights "
+                        "nearer 0. hybrid uses at least 0.25."
+                    ),
                 ),
                 io.Float.Input(
                     "bound_low", default=-5.0, min=-100.0, max=0.0, step=0.1, optional=True,
                     advanced=True,
-                    tooltip="Lowest correction weight: -5; 0 never lets a cache push the other way.",
+                    tooltip=(
+                        "Lowest correction weight: -5; 0 never lets a cache push the other way. hybrid "
+                        "goes no lower than -1.5."
+                    ),
                 ),
                 io.Float.Input(
                     "bound_high", default=5.0, min=1.0, max=100.0, step=0.1, optional=True,
                     advanced=True,
-                    tooltip="Highest correction weight: 5; 1 never strengthens a cache past its own size.",
+                    tooltip=(
+                        "Highest correction weight: 5; 1 never strengthens a cache past its own size. "
+                        "hybrid goes no higher than 1.5."
+                    ),
                 ),
                 io.Int.Input(
                     "fit_min_gap", default=1, min=1, max=50, optional=True, advanced=True,
@@ -262,6 +272,15 @@ class LiteCaFeatureCache(io.ComfyNode):
                         "them. Needs cache_device system memory or pinned memory."
                     ),
                 ),
+                io.Combo.Input(
+                    "mode", options=list(liteca.MODES), default="liteca", optional=True,
+                    tooltip=(
+                        "`liteca` = the paper's method: each cached step forecast from the residual "
+                        "caches. `hybrid` = each cached step starts from the last full step's block "
+                        "output, the denoised latent carries the forecast, the correction stays within "
+                        "-1.5 to 1.5, and noise-adding samplers keep every step."
+                    ),
+                ),
             ],
             outputs=[
                 io.Model.Output(
@@ -278,7 +297,7 @@ class LiteCaFeatureCache(io.ComfyNode):
                 rank_policy="fixed", rank_tolerance=0.02, rank_scope="global", basis_scope="shared",
                 stream_ranks="", ridge=0.1, bound_low=-5.0, bound_high=5.0, fit_min_gap=1,
                 ema_alpha=0.5, cache_precision="model", cache_device="system memory", schedule="fixed",
-                threshold=0.0, capture_device="gpu") -> io.NodeOutput:
+                threshold=0.0, capture_device="gpu", mode="liteca") -> io.NodeOutput:
         """Patch the model to take steps from LiteCa's caches.
 
         Args:
@@ -308,6 +327,7 @@ class LiteCaFeatureCache(io.ComfyNode):
             schedule: ``fixed`` or a host schedule.
             threshold: The host schedule's threshold; 0 takes its own.
             capture_device: ``gpu`` or ``system memory``.
+            mode: ``liteca`` or ``hybrid``.
 
         Returns:
             The patched model.
@@ -323,13 +343,14 @@ class LiteCaFeatureCache(io.ComfyNode):
             bound_high=float(bound_high), fit_min_gap=int(fit_min_gap), ema_alpha=float(ema_alpha),
             cache_precision=str(cache_precision), cache_device=str(cache_device),
             schedule=str(schedule), threshold=float(threshold), capture_device=str(capture_device),
+            mode=str(mode or "liteca"),
         )
         patched, binding, used = liteca.apply(model, chosen, node_id=cls.hidden.unique_id)
         plan = ("full steps planned from the step count" if used.speed in liteca.SPEEDS
                 else f"warm-up {used.warmup_steps}, every {used.refresh_interval} steps")
         logger.info(
-            "%s on %s, %s: %s, %s order %d, rank %d, %s",
+            "%s on %s, %s: %s, %s order %d, rank %d, %s, %s",
             NODE_NAME, binding.name, used.speed, plan, used.forecast, used.max_order, used.gate_rank,
-            used.correction,
+            used.correction, used.mode,
         )
         return io.NodeOutput(patched)

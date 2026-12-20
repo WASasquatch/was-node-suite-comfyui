@@ -797,13 +797,74 @@ them.
 (Advanced)** read a clip. **Create Video from Path**, **Write to Video**, **Write to GIF** and
 **Save Video (Advanced)** write one. **EMA-VFI Frame Interpolation** adds frames, **Video Super
 Resolution (PS-SR)** enlarges them, **Camera Motion Trajectory from Images** measures the move,
-and **Create Morph Image** blends between stills. **Audio Beats** finds a song's beats, bar
-lines, tempo and per-frame loudness.
+and **Create Morph Image** blends between stills. **Audio Beat Map** maps a song's beats, bar
+lines, drum hits and sections.
 
 For getting frames in and out of a graph, for finishing a clip after sampling, and for timing
 one to music.
 
 [`NODES.md`](NODES.md) under **WAS Suite/Animation** and **WAS Suite/IO**.
+
+---
+
+## A video keyed to a song
+
+**Audio Beat Map** maps a song with the Beat This! beat tracker: its beats and bar lines, meter, tempo
+and tempo changes, kick, snare and hi-hat hits, note starts, and the sections it moves through, its
+drops and builds marked, every hit placed on the beat division it lands on. **Beat Keys** picks the
+moments a video lands on from that map: bar lines, beats or their divisions from 1/2 to 1/8, a drum,
+section starts or drops, narrowed by a one-bar pattern such as `x...x...`, by section, by strength and
+by density, with an envelope that rises into each key and falls after it in one of five curves.
+**MiniMax H3 Prompt Relay** plays several prompts in turn inside one MiniMax H3 clip, each heard only
+around its own frames under a global prompt, switched on beat keys, so a single take changes look or
+action on the bar with no cut. Each prompt fades softly past its span as published, switches on the
+frame, or is struck on its key, held and released back to the global prompt with a set attack, hold,
+release and curve. **MiniMax H3 Beat Guide Frames** pins a picture on each beat key, its strength,
+reach and mask set through H3 Apply RAMP. On MiniMax H3 Conditioning, `keys` takes beat keys: an asset
+set to `beat keyframes` pins its pictures on the keys inside its scene, and a scene's beat prompts,
+written in a `<beats>` block closing its prompt, take turns on the keys inside that scene. The Prompt
+Timeline edits each scene's beat prompts, draws the keys and when each beat prompt plays, and snaps
+scene ends and keyframes to the keys.
+
+**Beat Curve** turns a song's loudness, drums, bass, mid and treble, its builds and drops, or a curve
+drawn on the node into a strength over the clip, shaped by gain, offset, threshold, attack, release and
+invert, and multiplied by another curve through `modulate`. **Beat Masks** draws a mask for every frame
+that pulses with the song: noise, cells, rings, a spiral, a tunnel, a lattice, stripes or a
+kaleidoscope, lit, grown or swelled by keys or a curve. **Beat Guide Audio** turns keys or a curve into
+a guide track: a punch or clap on every key, or a whoosh or tone that swells with the curve. **H3 Audio
+Guide** holds that track in a MiniMax H3 window's sound for the first share of the steps, then lets the
+model make its own, so the action lands on the guide. **MiniMax H3 Mask Mix Guider** samples one clip
+under two prompts at once, the scene everywhere and an effect wherever a mask is white.
+
+For music videos and anything else cut, lit, posed or struck to a soundtrack.
+
+Concepts, settings and what shows on screen: [`docs/H3_BEATMAPS.md`](docs/H3_BEATMAPS.md).
+[`NODES.md`](NODES.md) under **WAS Suite/Animation**, **WAS Suite/Sampling** and **WAS
+Suite/Latent/Video**. Graphs: [`was-beat-map.json`](docs/workflows/was-beat-map.json),
+[`was-beat-music-video.json`](docs/workflows/was-beat-music-video.json),
+[`was-beat-prompts.json`](docs/workflows/was-beat-prompts.json),
+[`was-beat-audio-guide.json`](docs/workflows/was-beat-audio-guide.json).
+
+---
+
+## H3 Dials
+
+**H3 Make Dial** turns prompt pairs that differ in one quality, such as still against running or plain
+light against neon, into a dial: a direction in MiniMax H3's prompt space that works like a strength
+slider. **H3 Make Dial from Pictures** makes one from two groups of pictures instead, such as daylight
+shots against night shots or one art style against another. **H3 Combine Dials** mixes two dials into a
+new file, each at its own weight, and can take the second dial's direction out of the first. **H3 Load
+Dial** reads dial files from `ComfyUI/models/dials` or a `dials` folder inside `ComfyUI/models/loras`,
+the H3-Dials library among them. **H3 Apply Dial** puts a dial on a model at a strength: steady, shaped
+over the steps by an envelope or a drawn curve, painted per transformer block, or driven over the clip
+by Beat Keys, an Audio Beat Map curve or Beat Curve, and only inside a mask such as Beat Masks. Chained
+dials add up or lay one over another, and driven dials on one drive share one extra model call. The
+Dials idea and file format are aimatlow's.
+
+For steering motion, light, look and style without a LoRA, and for effects that land on the beat.
+
+Beat-driven dials: [`docs/H3_BEATMAPS.md`](docs/H3_BEATMAPS.md#a-look-on-the-beat-h3-dials). [`NODES.md`](NODES.md)
+under **WAS Suite/Sampling**. Graph: [`was-h3-dials.json`](docs/workflows/was-h3-dials.json).
 
 ---
 
@@ -991,8 +1052,12 @@ and which scene a reference or RefMod belongs to, and each reference shows the t
 prompt names it by, a `<ref:...>` token's included. **Reference frame** makes the frame under the
 playhead a picture reference in any scene. Every edit writes the node's rows and a chain of
 MiniMax H3 Asset and MiniMax H3 RefMod nodes, so
-the graph runs the same with the window closed, and one undo takes back one gesture. The **Show
-the Open Prompt Timeline button** setting, under WAS Node Suite, hides the button.
+the graph runs the same with the window closed, and one undo takes back one gesture. With **Beat
+Keys** wired into `keys`, a Beats lane shows the song under the ruler: its sections and loudness, then
+a row each for bars, beats, kick, snare, hi-hat and the beat keys, every pip named on hover. Dropped
+files and dragged keyframes snap to the beat keys and scene edges, Shift placing them on the exact
+frame, and an asset set to `beat keyframes` shows on every key inside its scene. The **Show the Open Prompt
+Timeline button** setting, under WAS Node Suite, hides the button.
 
 With a language model wired into `vlm_clip`, the window writes too. **Write scenes** turns a
 description of the video into every scene's prompt, a shared header and footer, and a transition
@@ -1577,8 +1642,9 @@ the start and the end of the run stays full.
 `custom` sets the warm-up, the interval and the forecast by hand. It works on MiniMax H3,
 Qwen-Image, FLUX.1, FLUX.2, HunyuanVideo and Wan with any sampler. On samplers that add fresh noise
 each step, such as er_sde, lcm and the ancestral and SDE samplers, a speed caches from 45% of the run,
-the forecast goes no higher than order 1, and each cached step is a deterministic Euler step while
-the full steps run the chosen sampler; the panel names the change.
+the forecast goes no higher than order 1, and each cached step is a deterministic Euler step cleared
+of the noise the sampler added since the last full step, while the full steps run the chosen sampler;
+the panel names the change.
 
 **Adaptive Detail** tells the model a slightly lower noise level on the steps where detail forms,
 and the picture comes out with more fine texture in the composition its plain steps make. `detail`
@@ -1753,7 +1819,7 @@ a JSON scene, and writes the MiniMax H3 prompt to match, one line per shot. A la
 that JSON from one sentence through the built-in **Three Blockout Scene Writer** skill, and **MiniMax
 H3 Reference to Video** films the render as live action with every block replaced by the real
 thing. For directing the camera, the blocking and the cuts of a generated film without drawing a
-frame. With **Audio Beats** wired to `beats`, shots are counted and cut on a song's beats, and a
+frame. With **Audio Beat Map** wired to `beats`, shots are counted and cut on a song's beats, and a
 shot's `sounds` land at set moments in it.
 
 **Three Blockout Prop** stands a plain shape on the ground, chained one into the next to build a

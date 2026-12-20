@@ -13,7 +13,7 @@ import { addButton } from "./interface/decoration.mjs";
 import { createFloatingWindow } from "./interface/floating_window.mjs";
 import {
   ASSET_NODE_ID, BYPASSED_MODE, MUTED_MODE, REFMOD_NODE_ID, appendToChain, chainNumberedSockets, chainOf, liveChainOf,
-  placeInChain, removeFromChain,
+  inputLink, liveOrigin, placeInChain, removeFromChain, slotOf,
   wiredInto,
 } from "./interface/h3_asset_chain.mjs";
 import {
@@ -22,13 +22,13 @@ import {
   snapOverlapFor, timeline, windowGrid,
 } from "./interface/h3_extend.mjs";
 import {
-  REFMOD_KIND, ROLE_NAMES, TIMELINE_HEIGHT, TRANSITIONS, TRANSITION_TINTS, clockOf, createTimeline, drawnEndOf,
-  effectiveTransition, sceneAt, sceneTint, sheetFrameAt, tintKey,
+  BEAT_PROMPT_COLOURS, REFMOD_KIND, ROLE_NAMES, TIMELINE_HEIGHT, TRANSITIONS, TRANSITION_TINTS, clockOf,
+  createTimeline, drawnEndOf, effectiveTransition, sceneAt, sceneStrikes, sceneTint, sheetFrameAt, tintKey,
 } from "./interface/h3_timeline.mjs";
 import {
   JOBS, answerOf, defaultSystemPrompt, digest, llmSettings, modelSource, queueJob, samplingInputs, storeSettings,
 } from "./interface/h3_writer.mjs";
-import { executionId } from "./interface/preview.mjs";
+import { executionId, nodeForExecutionId } from "./interface/preview.mjs";
 import { surfaceRatio, watchSurfaceRatio } from "./interface/resolution.mjs";
 import {
   PREVIEW_KEY, drawSheetFrame, ensurePreviewKey, followSegmentPreviews,
@@ -104,7 +104,7 @@ const TYPING_IDLE_MS = 700;
 
 // The parts an asset may play, in the order the role menu lists them.
 const ROLES = [
-  "first frame", "last frame", "keyframe", "reference picture", "reference clip", "reference audio",
+  "first frame", "last frame", "keyframe", "reference picture", "reference clip", "reference audio", "beat keyframes",
 ];
 const PINNING = new Set(["first frame", "last frame", "keyframe"]);
 
@@ -116,6 +116,7 @@ const ROLE_KINDS = {
   "reference picture": ["picture", "clip"],
   "reference clip": ["clip"],
   "reference audio": ["sound", "clip"],
+  "beat keyframes": ["picture", "clip"],
 };
 
 // Most references of each kind one prompt carries, and the word its tag uses.
@@ -127,6 +128,124 @@ const TAG_WORDS = { "reference picture": "Picture", "reference clip": "Video", "
 const REFMOD_NONE = "(none)";
 const REFMOD_PROPERTY = "was_refmods";
 const REFMOD_ROLES = { image: "reference picture", video: "reference clip", audio: "reference audio" };
+
+// The node property a Beat Keys node keeps its last run's key frames in.
+const BEATS_PROPERTY = "was_beat_frames";
+
+/**
+ * The beat key frames a Conditioning node's keys input receives, from its Beat Keys node's last run.
+ *
+ * @param {object} node - The MiniMax H3 Conditioning node.
+ * @returns {number[]} Frames of the finished video at 24 fps, or none when nothing is wired or it has not run.
+ */
+function beatFramesOf(node) {
+  try {
+    const link = inputLink(node, slotOf(node, "keys"));
+    const origin = link ? liveOrigin(node.graph, link, "WAS_BEAT_KEYS") : null;
+    const held = origin?.node?.properties?.[BEATS_PROPERTY];
+    if (!Array.isArray(held)) return [];
+    // Keys counted at another frame rate are brought to the clip's 24.
+    const scale = 24 / (Number(origin.node.properties?.[BEAT_MAP_PROPERTY]?.fps) || 24);
+    return [...new Set(held.map((frame) => Math.round(Number(frame) * scale)).filter(Number.isFinite))];
+  } catch (error) {
+    console.error("[WASNodeSuite.H3PromptTimeline] Failed to read the beat keys:", error);
+    return [];
+  }
+}
+
+// The node property a Beat Keys node keeps the beat map it picked from in.
+const BEAT_MAP_PROPERTY = "was_beat_map";
+
+// A scene prompt's beat prompts: `<beats mode="envelope">`, one prompt per line, then `</beats>`.
+const BEATS_BLOCK = /<beats\b([^<>\n]*)>([\s\S]*?)<\/beats>/i;
+const BEATS_SETTING = /([a-z_]+)\s*=\s*"([^"]*)"/gi;
+const RELAY_MODES = Object.freeze([
+  ["gaussian", "Gaussian, as published"], ["hard", "Hard switch"], ["envelope", "Envelope: strike, hold, release"],
+]);
+const RELAY_CURVES = Object.freeze(["ease out", "linear", "ease in", "ease in-out", "exponential"]);
+const BEAT_DEFAULTS = Object.freeze({
+  mode: "gaussian", strength: 1, sigma: 0.932, attack: 0, hold: 0.25, release: 0.5, curve: "ease out",
+});
+
+/**
+ * A scene prompt split into its own text and its beat prompts.
+ *
+ * @param {string} prompt - The row's prompt.
+ * @returns {{text: string, beats: object|null}} The text without the `<beats>` block, and the block's prompts and
+ *   settings, or null where it has none.
+ */
+function splitBeats(prompt) {
+  const source = String(prompt ?? "");
+  const match = BEATS_BLOCK.exec(source);
+  if (!match) return { text: source, beats: null };
+  const beats = { ...BEAT_DEFAULTS, prompts: match[2].split("\n").map((line) => line.trim()).filter(Boolean) };
+  for (const [, key, value] of match[1].matchAll(BEATS_SETTING)) {
+    const name = key.toLowerCase();
+    if (name === "mode" || name === "curve") beats[name] = value.trim();
+    else if (Object.hasOwn(BEAT_DEFAULTS, name) && Number.isFinite(Number(value))) beats[name] = Number(value);
+  }
+  const rest = [source.slice(0, match.index), source.slice(match.index + match[0].length)]
+    .map((part) => part.trim()).filter(Boolean);
+  return { text: rest.join("\n\n"), beats };
+}
+
+/**
+ * A scene prompt with its beat prompts closing it.
+ *
+ * @param {string} text - The scene's own text.
+ * @param {object|null} beats - Prompts and settings, or null for none.
+ * @returns {string} The row's prompt.
+ */
+function joinBeats(text, beats) {
+  const body = String(text ?? "").trimEnd();
+  const prompts = (beats?.prompts ?? []).map((line) => String(line).replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
+  if (!prompts.length) return body;
+  const settings = [`mode="${beats.mode}"`];
+  if (Number(beats.strength) !== 1) settings.push(`strength="${Number(beats.strength)}"`);
+  if (beats.mode === "gaussian" && Number(beats.sigma) !== BEAT_DEFAULTS.sigma) settings.push(`sigma="${Number(beats.sigma)}"`);
+  if (beats.mode === "envelope") {
+    settings.push(`attack="${Number(beats.attack)}"`, `hold="${Number(beats.hold)}"`,
+      `release="${Number(beats.release)}"`, `curve="${beats.curve}"`);
+  }
+  const block = `<beats ${settings.join(" ")}>\n${prompts.join("\n")}\n</beats>`;
+  return body ? `${body}\n\n${block}` : block;
+}
+
+/**
+ * The beat map behind a Conditioning node's keys input, from its Beat Keys node's last run.
+ *
+ * @param {object} node - The MiniMax H3 Conditioning node.
+ * @returns {object|null} Beats, bar lines, sections, loudness and drum hits, or null.
+ */
+function beatMapOf(node) {
+  try {
+    const link = inputLink(node, slotOf(node, "keys"));
+    const origin = link ? liveOrigin(node.graph, link, "WAS_BEAT_KEYS") : null;
+    const held = origin?.node?.properties?.[BEAT_MAP_PROPERTY];
+    return held && typeof held === "object" ? held : null;
+  } catch (error) {
+    console.error("[WASNodeSuite.H3PromptTimeline] Failed to read the beat map:", error);
+    return null;
+  }
+}
+
+/**
+ * Keep a Beat Keys run's frames and beat map on its node.
+ *
+ * @param {object} detail - An `executed` event's detail.
+ * @returns {boolean} True when the run was a Beat Keys node's.
+ */
+function keepBeats(detail) {
+  const frames = detail?.output?.[BEATS_PROPERTY];
+  if (!Array.isArray(frames)) return false;
+  const keyed = nodeForExecutionId(detail.display_node ?? detail.node);
+  if (!keyed) return false;
+  keyed.properties = keyed.properties ?? {};
+  keyed.properties[BEATS_PROPERTY] = frames.map(Number).filter(Number.isFinite);
+  const map = detail.output[BEAT_MAP_PROPERTY]?.[0];
+  if (map && typeof map === "object") keyed.properties[BEAT_MAP_PROPERTY] = map;
+  return true;
+}
 
 // The routes listing the RefMods in models/refmods and drawing one.
 const REFMODS_ROUTE = "/was/interface/api/refmods";
@@ -475,11 +594,14 @@ function refmodMedia(asset) {
  */
 function titleOf(prompt) {
   const lines = String(prompt ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  // A reference prompt is titled by its summary section.
+  const summary = lines.findIndex((line) => /^summary\s*:/i.test(line));
+  const said = summary >= 0 ? (lines[summary].replace(/^summary\s*:\s*/i, "") || lines[summary + 1] || "") : "";
   // A key line, as `id="x001"` or `duration_seconds: 4.5`, names nothing a person reads.
   const keyed = (line) => /^[\w.-]+\s*[:=]/.test(line);
   const prose = lines.filter((line) => !keyed(line));
-  const plain = prose.find((line) => line.split(/\s+/).length >= 3) ?? prose[0] ?? lines[0] ?? "";
-  const bare = plain.replace(/^\[[^\]]{1,24}\]\s*/, "");
+  const plain = said || (prose.find((line) => line.split(/\s+/).length >= 3) ?? prose[0] ?? lines[0] ?? "");
+  const bare = plain.replace(/^(\[[^\]]{1,60}\]\s*)+/, "");
   return bare.length > 80 ? `${bare.slice(0, 77)}…` : bare;
 }
 
@@ -508,7 +630,8 @@ function readScenes(node) {
       sound: String(valueOf(node, `sound_${row}`, "auto") ?? "auto"),
       seed: Math.max(0, Math.round(Number(valueOf(node, `seed_${row}`, 0) ?? 0)) || 0),
       enabled: valueOf(node, `enabled_${row}`, true) !== false,
-      title: titleOf(prompt),
+      title: titleOf(splitBeats(prompt).text),
+      beats: splitBeats(prompt).beats,
       colourName: colour,
       colour: colour ? ROW_PALETTE[colour] : null,
       warning: "",
@@ -930,6 +1053,8 @@ function createPromptTimeline(first) {
   let tab = "scene";
   let dragging = null;
   let showMore = false;
+  // Beat prompt lists holding a line not typed yet, by row.
+  const beatDrafts = new Map();
   let signature = "";
   let state = { scenes: [], assets: [], layout: [], warnings: [] };
   let typingTimer = 0;
@@ -1407,8 +1532,10 @@ function createPromptTimeline(first) {
     const scene = state.scenes[index];
     const lines = [`This is scene ${index + 1} of ${state.scenes.length}, lasting exactly `
       + `${durationOf(snapClip(framesOf(scene.seconds))).toFixed(2)} seconds.`];
-    if (index > 0) lines.push(`The scene before: ${digest(state.scenes[index - 1].prompt)}`);
-    if (index + 1 < state.scenes.length) lines.push(`The scene after: ${digest(state.scenes[index + 1].prompt)}`);
+    if (index > 0) lines.push(`The scene before: ${digest(splitBeats(state.scenes[index - 1].prompt).text)}`);
+    if (index + 1 < state.scenes.length) {
+      lines.push(`The scene after: ${digest(splitBeats(state.scenes[index + 1].prompt).text)}`);
+    }
     const named = state.assets.filter((asset) => asset.tag && asset.role.startsWith("reference")
       && (asset.segment === index + 1 || asset.segment === EVERY_SEGMENT));
     for (const asset of named) lines.push(`${asset.tag.replace(/ with .*$/, "")} is ${asset.name}, a ${asset.role}.`);
@@ -1434,7 +1561,7 @@ function createPromptTimeline(first) {
     if (!scene) return;
     const settings = llmSettings(node);
     await startJob("rewrite", {
-      prompt: scene.prompt === NEW_SCENE_PROMPT ? "" : scene.prompt,
+      prompt: scene.prompt === NEW_SCENE_PROMPT ? "" : splitBeats(scene.prompt).text,
       directions: rewriteDraft.directions.trim(),
       context: rewriteContext(index),
       ...samplingInputs(settings),
@@ -1470,7 +1597,8 @@ function createPromptTimeline(first) {
           renderPopover();
         }, { kind: "tool", hint: "Keep the prompt as it is" }),
         makeButton("Use it", () => {
-          commit(node, () => write(node, `prompt_${scene.row}`, job.result));
+          commit(node, () => write(node, `prompt_${scene.row}`,
+            joinBeats(job.result, splitBeats(valueOf(node, `prompt_${scene.row}`, "")).beats)));
           jobs.rewrite = null;
           rewriteDraft.directions = "";
           popoverFor = "";
@@ -1641,6 +1769,8 @@ function createPromptTimeline(first) {
         ["Transitions", "The round button between two scenes says how the next one follows: the same shot carrying on, a cut, or a cut that keeps the sound. Click it to choose, drag it to change how many frames carry over."],
         ["Pictures and sounds", "Drag a file from Media onto a track. On Scenes or Pinned frames it holds the scene to that picture at that moment; near a scene's start or end it becomes the opening or closing frame. On References the scene's prompt can name it as <Picture 1>; on All scenes every prompt can. Drag a reference to another scene to move it."],
         ["Files from your computer", "Drop them on Media to upload them, or straight onto a track."],
+        ["Beat prompts", "Each scene can carry beat prompts under its prompt. They take turns on the beat keys inside the scene while the scene's prompt holds the shot, so the look or the action changes on the beat with no cut. Envelope strikes each one on its key, holds it, then releases it. They need an H3 model wired into the conditioning node."],
+        ["Beats", "With Beat Keys wired into keys and run once, the Beats lane shows the song: sections and loudness on top, then bars, beats, kick, snare, hi-hat and the beat keys. Hover a pip to name it. Files dropped and keyframes dragged snap to beat keys and scene edges; hold Shift to place them on the exact frame."],
         ["Reference frame", "Reference frame, under Preview, makes the frame at the playhead a picture reference. Once a preview or Final holds the frame it is saved as a picture in the input folder, a new asset any scene can take and Media lists; before then a later scene reads it from the video as it is made. A new scene at the end adds a scene for it."],
         ["Preview", "With taeh3 in models/vae_approx, each scene is drawn on its clip and in Preview as it samples, and keeps its last step. Space plays from the playhead. A scene changed since its render is marked, and so is every scene after it."],
         ["The node", "Everything here is written to MiniMax H3 Conditioning and to a chain of MiniMax H3 Asset nodes wired into its assets input, so the graph runs the same with this window closed. Ctrl+Z undoes a change."],
@@ -2127,6 +2257,8 @@ function createPromptTimeline(first) {
     executed: (event) => {
       const detail = event?.detail;
       if (detail?.prompt_id && detail.prompt_id === latestRun) adoptFinished(detail.prompt_id, detail.output);
+      // A Beat Keys node keeps the frames and the map it picked from, and the tracks redraw them.
+      if (keepBeats(detail)) refresh(true);
       // A RefMod saved or read by the run joins the bin, and a RefMod Stack's references their tags.
       if (detail?.output?.was_refmod_saved || detail?.output?.[REFMOD_PROPERTY]) {
         readRefmods().then(() => {
@@ -2824,7 +2956,7 @@ function createPromptTimeline(first) {
         seconds: scene.seconds, overlap: scene.overlap, continuity: scene.continuity,
         source: scene.source, title: scene.enabled === false ? `off · ${scene.title}` : scene.title,
         colour: scene.colour, model: scene.model, off: scene.enabled === false,
-        warning: scene.warning, preview: previewOf(index), sound: scene.sound,
+        warning: scene.warning, preview: previewOf(index), sound: scene.sound, beatPrompts: scene.beats,
       })),
       assets: state.assets.map((asset) => (asset.moment ? { ...asset, pinnable: frameDrawn(asset.frame) } : asset)),
       selected,
@@ -2833,6 +2965,8 @@ function createPromptTimeline(first) {
       dragging,
       windows: contextWindows(),
       grid: windowGridOf(node),
+      beats: beatFramesOf(node),
+      beatMap: beatMapOf(node),
     }),
     onSelect: (index) => {
       selectScene(index);
@@ -3032,8 +3166,21 @@ function createPromptTimeline(first) {
     if (sounding && !wiredInto(node, "audio_vae")) {
       add("A clip or sound is placed and audio_vae is not wired");
     }
-    if (mode === "fl2va_batched" && state.assets.some((asset) => PINNING.has(asset.role))) {
+    const beating = state.scenes.filter((scene) => scene.beats?.prompts.length);
+    if (beating.length) {
+      if (mode === "fl2va_batched") add("fl2va_batched samples every scene in one batch, so beat prompts cannot play");
+      if (windowGridOf(node)) add("Beat prompts play scene by scene; turn context_windows off to use them");
+      if (!fl && !rf) add("Beat prompts are written and no H3 model is wired into model_fl2va or model_ref2va");
+      if (!wiredInto(node, "keys")) {
+        add("Beat prompts are written and keys is not wired", null, null, "check",
+          "They share each scene evenly until Beat Keys is wired into keys.");
+      }
+    }
+    if (mode === "fl2va_batched" && state.assets.some((asset) => PINNING.has(asset.role) || asset.role === "beat keyframes")) {
       add("fl2va_batched takes every pinned frame from images, so pinned assets have nowhere to go");
+    }
+    if (state.assets.some((asset) => asset.role === "beat keyframes") && !wiredInto(node, "keys")) {
+      add("Beat keyframes are placed and keys is not wired");
     }
     for (const asset of state.assets) {
       const scene = asset.segment > 0 ? asset.segment - 1 : null;
@@ -3402,17 +3549,20 @@ function createPromptTimeline(first) {
     promptBox.appendChild(promptHead);
     const prompt = textBox(10, "min-height:220px;flex:1 1 auto");
     prompt.placeholder = "What happens in this scene: who is in it, what they do, the camera, the sound";
-    show(prompt, scene.prompt);
+    show(prompt, splitBeats(scene.prompt).text);
+    // The beat prompts are kept on whatever is typed here.
+    const typed = () => joinBeats(prompt.value, splitBeats(valueOf(node, `prompt_${scene.row}`, "")).beats);
     prompt.addEventListener("input", () => {
       clearTimeout(typingTimer);
-      typingTimer = setTimeout(() => commitPrompt(scene.row, prompt.value), TYPING_IDLE_MS);
+      typingTimer = setTimeout(() => commitPrompt(scene.row, typed()), TYPING_IDLE_MS);
     });
     prompt.addEventListener("change", () => {
       clearTimeout(typingTimer);
-      commitPrompt(scene.row, prompt.value);
+      commitPrompt(scene.row, typed());
     });
     promptBox.appendChild(prompt);
     left.appendChild(promptBox);
+    left.appendChild(beatPromptsCard(scene, index));
     if (scene.prompt === NEW_SCENE_PROMPT) {
       prompt.focus();
       prompt.select();
@@ -3642,7 +3792,7 @@ function createPromptTimeline(first) {
       role.style.padding = "4px 8px";
       role.title = "Its part in the scene";
       if (asset.moment && !frameDrawn(asset.frame)) {
-        for (const option of role.options) option.disabled = PINNING.has(option.value);
+        for (const option of role.options) option.disabled = PINNING.has(option.value) || option.value === "beat keyframes";
         role.title = "Frame not drawn yet";
       }
       role.addEventListener("change", () => {
@@ -3875,6 +4025,95 @@ function createPromptTimeline(first) {
     pane.appendChild(wires);
   }
 
+  /**
+   * A scene's beat prompts: one line each, played in turn on the beat keys inside the scene, and how they play.
+   *
+   * @param {object} scene - The scene.
+   * @param {number} index - The scene, from 0.
+   * @returns {HTMLElement} The card.
+   */
+  function beatPromptsCard(scene, index) {
+    const beats = beatDrafts.get(scene.row) ?? scene.beats ?? { ...BEAT_DEFAULTS, prompts: [] };
+    const box = el("div", "display:flex;flex-direction:column;gap:8px;margin-top:14px");
+    const count = beats.prompts.filter((line) => line.trim()).length;
+    box.appendChild(heading("Beat prompts", count ? pill(String(count)) : undefined));
+    const keyed = wiredInto(node, "keys");
+    const strikes = sceneStrikes(beatFramesOf(node), state.layout, index);
+    box.appendChild(el("div", `font:12px/1.45 ${SANS};color:${LOOK.muted}`, !count
+      ? "Prompts that take turns on the beat keys inside this scene while its prompt holds the shot."
+      : !keyed ? "Wire Beat Keys into keys to play these on the beat. Until then they share the scene evenly."
+        : !beatFramesOf(node).length ? "Run Beat Keys once to see where these land."
+          : `${strikes.length} beat key${strikes.length === 1 ? "" : "s"} fall in this scene; each starts the next prompt.`));
+    const save = (next) => {
+      beatDrafts.set(scene.row, next);
+      const kept = next.prompts.filter((line) => line.trim());
+      const current = String(valueOf(node, `prompt_${scene.row}`, ""));
+      const written = joinBeats(splitBeats(current).text, kept.length ? { ...next, prompts: kept } : null);
+      if (written !== current) commit(node, () => write(node, `prompt_${scene.row}`, written));
+      if (next.prompts.every((line) => line.trim())) beatDrafts.delete(scene.row);
+      refresh(true);
+    };
+    beats.prompts.forEach((line, n) => {
+      const row = el("div", "display:flex;gap:8px;align-items:flex-start");
+      row.appendChild(el("span", `flex:0 0 auto;width:10px;height:10px;border-radius:3px;margin-top:9px;`
+        + `background:${BEAT_PROMPT_COLOURS[n % BEAT_PROMPT_COLOURS.length]}`));
+      const words = textBox(2, "flex:1 1 auto;min-height:44px");
+      words.placeholder = n === 0 ? "On the beat, every light snaps to cold white" : "What changes on the next key";
+      show(words, line);
+      words.addEventListener("change", () => {
+        const prompts = [...beats.prompts];
+        prompts[n] = words.value;
+        save({ ...beats, prompts });
+      });
+      row.appendChild(words);
+      row.appendChild(makeButton("×", () => {
+        save({ ...beats, prompts: beats.prompts.filter((_, at) => at !== n) });
+      }, { kind: "tool", hint: "Remove this beat prompt" }));
+      box.appendChild(row);
+    });
+    const add = makeButton("+ Beat prompt", () => {
+      beatDrafts.set(scene.row, { ...beats, prompts: [...beats.prompts, ""] });
+      refresh(true);
+    }, { kind: "tool", hint: "Add a prompt that plays on the next beat key" });
+    add.style.alignSelf = "flex-start";
+    box.appendChild(add);
+    if (!beats.prompts.length) return box;
+    const settings = el("div", `${CARD};display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));`
+      + "gap:12px 16px;padding:12px 14px");
+    const mode = makeSelect(RELAY_MODES.map(([value, label]) => [value, label]), beats.mode);
+    mode.addEventListener("change", () => save({ ...beats, mode: mode.value }));
+    settings.appendChild(field("Plays", mode, "", "Gaussian fades each prompt softly past its span, as published. "
+      + "Hard switches on the frame. Envelope strikes each prompt on its key, holds it, then releases it back to the "
+      + "scene's own prompt."));
+    const number = (key, label, limits, unit, tip) => {
+      const control = makeNumber(beats[key], limits, unit);
+      control.input.addEventListener("change", () => {
+        const value = Number(control.input.value);
+        if (Number.isFinite(value)) save({ ...beats, [key]: Math.max(limits.min, Math.min(limits.max, value)) });
+      });
+      settings.appendChild(field(label, control.box, "", tip));
+    };
+    if (beats.mode !== "hard") {
+      number("strength", "Strength", { min: 0, max: 8, step: 0.05 }, "",
+        "How firmly each prompt keeps to its time: 1 as published, 0 every prompt everywhere, 2 sharper.");
+    }
+    if (beats.mode === "gaussian") {
+      number("sigma", "Fade", { min: 0.05, max: 20, step: 0.001 }, "",
+        "How slowly a prompt fades past its span, in latent frames of 4 video frames: 0.932 as published.");
+    }
+    if (beats.mode === "envelope") {
+      number("attack", "Attack", { min: 0, max: 10, step: 0.01 }, "s", "Seconds a prompt rises before its key. 0 strikes on the key.");
+      number("hold", "Hold", { min: 0, max: 30, step: 0.01 }, "s", "Seconds it stays at full after its key.");
+      number("release", "Release", { min: 0, max: 30, step: 0.01 }, "s", "Seconds it falls after the hold.");
+      const curve = makeSelect(RELAY_CURVES.map((value) => [value, value]), beats.curve);
+      curve.addEventListener("change", () => save({ ...beats, curve: curve.value }));
+      settings.appendChild(field("Curve", curve, "", "Shape of the rise and fall. Ease out is fast then gentle; "
+        + "exponential is a sharp strike with a long tail."));
+    }
+    box.appendChild(settings);
+    return box;
+  }
+
   // -------------------------------------------------------------------- changes
   /**
    * Write a prompt edit to its row.
@@ -3885,7 +4124,7 @@ function createPromptTimeline(first) {
    */
   function commitPrompt(row, text) {
     if (valueOf(node, `prompt_${row}`) === text) return;
-    if (!text.trim()) {
+    if (!splitBeats(text).text.trim()) {
       say("A scene needs a prompt. Delete the scene to take it out");
       return;
     }
@@ -4711,6 +4950,10 @@ function windowOf(node) {
 
 registerExtension({
   name: EXT_NAME,
+  setup() {
+    // Every Beat Keys run keeps its frames on its node, open window or not.
+    api.addEventListener("executed", (event) => keepBeats(event?.detail));
+  },
   beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== NODE_ID) return;
     const proto = nodeType.prototype;

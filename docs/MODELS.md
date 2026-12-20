@@ -43,6 +43,23 @@ and FlowSeek's `flowseek_*.pth` from [mattpoggi/flowseek](https://github.com/mat
 | SEA-RAFT | BSD-3-Clause, Princeton Vision & Learning Lab |
 | FlowSeek, with the Depth Anything V2 weights inside it | Apache-2.0 |
 
+## Beat tracking
+
+**Audio Beat Map** finds beats and bar lines with the Beat This! network. Files go in
+`ComfyUI/models/beat_tracking`. With `features.network: true`, the file `tracker` picks is fetched by
+the first run that needs it.
+
+| File | `tracker` | Size | Download |
+|---|---|--:|---|
+| `beat_this_final0.safetensors` | `beat this` | 81 MB | `beat_tracking/` in [WAS/was-node-suite-weights](https://huggingface.co/WAS/was-node-suite-weights/tree/main/beat_tracking) |
+| `beat_this_small0.safetensors` | `beat this small` | 8 MB | `beat_tracking/` in [WAS/was-node-suite-weights](https://huggingface.co/WAS/was-node-suite-weights/tree/main/beat_tracking) |
+
+`spectral flux` needs no file.
+
+| Weights | Licence |
+|---|---|
+| Beat This! | MIT, Institute of Computational Perception, JKU Linz |
+
 ## MiniMax H3
 
 | File | Goes in | Size | Read by | Download |
@@ -55,6 +72,18 @@ and FlowSeek's `flowseek_*.pth` from [mattpoggi/flowseek](https://github.com/mat
 | `ptd_h3_4step_int8.safetensors` | `ComfyUI/models/ptd` or `ComfyUI/models/model_patches` | 2.8 GB | **Load PTD Patch**, then **H3 PTD Patch** on an fl2va transformer | `ptd/` in [nynxz/MiniMax-H3-PTD-LoRAs](https://huggingface.co/nynxz/MiniMax-H3-PTD-LoRAs/tree/main/ptd), from [epfl-vita/PTD-weights](https://huggingface.co/epfl-vita/PTD-weights) |
 | `pika_h3_flex_td_ref2va_4step_s050.safetensors` | `ComfyUI/models/ptd` or `ComfyUI/models/model_patches` | 4.8 GB | **Load PTD Patch**, then **H3 PTD Patch** on a ref2va transformer | [WAS/Pika-H3-Flex-PTD](https://huggingface.co/WAS/Pika-H3-Flex-PTD), from `ptd_h3_ref2va_4step_int8` in [nynxz/MiniMax-H3-PTD-LoRAs](https://huggingface.co/nynxz/MiniMax-H3-PTD-LoRAs) and [Pika-Labs/Pika-H3-Flex](https://huggingface.co/Pika-Labs/Pika-H3-Flex) |
 | `pika_h3_flex_td_4step_s050.safetensors` | `ComfyUI/models/ptd` or `ComfyUI/models/model_patches` | 4.8 GB | **Load PTD Patch**, then **H3 PTD Patch** on an fl2va transformer | [WAS/Pika-H3-Flex-PTD](https://huggingface.co/WAS/Pika-H3-Flex-PTD), from `ptd_h3_4step_int8` in [nynxz/MiniMax-H3-PTD-LoRAs](https://huggingface.co/nynxz/MiniMax-H3-PTD-LoRAs) and [Pika-Labs/Pika-H3-Flex](https://huggingface.co/Pika-Labs/Pika-H3-Flex) |
+| `h3_motion.safetensors`, `h3_psychedelic.safetensors` and the other H3-Dials | `ComfyUI/models/dials` or `ComfyUI/models/loras/dials` | 14 KB each | **H3 Load Dial**, `dial` | `dials/` in [MATLOWAI/H3-Dials](https://huggingface.co/MATLOWAI/H3-Dials/tree/main/dials) |
+
+A dial file, from the H3-Dials library or saved by **H3 Make Dial**, **H3 Make Dial from Pictures**
+or **H3 Combine Dials**, holds one vector:
+
+| In a dial file | Holds |
+|---|---|
+| `diffusion_model.token_refiner.dials_shift` | A `post` dial: one vector the width of H3's refined prompt, 5376 values, added to every prompt token |
+| `diffusion_model.condition_proj.diff_b` | A `pre` dial: the same width, added to the prompt projection's bias |
+| `name`, `model_family` metadata | The dial's name, and `MiniMax H3` |
+| `pairs`, `n_pairs`, `pair_agreement_cos`, `debias_removed` metadata | The prompt pairs it was made from and how well they agreed |
+| `dial_info` metadata | JSON: `negative_label`, `positive_label`, `description`, `useful` and `overcook` strengths |
 
 Load PTD Patch lists the PTD files in `ComfyUI/models/ptd` and `ComfyUI/models/model_patches`. The other files in those
 two repositories, the bf16 copies and the 6 and 8 step releases, are in the same two layouts.
@@ -85,6 +114,7 @@ read through `extra_model_paths.yaml` only where a root carries an entry under t
 | `taeh3.safetensors` | MIT, Ollin Boer Bohan |
 | The Steppe translators | MiniMax-H3-Image Community License, TensorForger |
 | The PTD and PikaTD files | MiniMax H3 Community License |
+| The H3-Dials library | MiniMax H3 Community License, MATLOWAI |
 
 ## Steppe latent upscalers
 

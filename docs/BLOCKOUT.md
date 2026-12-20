@@ -20,7 +20,7 @@ sentence.
 
 | Stage | Node | Hands on |
 |---|---|---|
-| Listen | **Load Audio** and **Audio Beats**, optional | `brief`, the song as text, joined onto the request; `beats` for Three Blockout Scene |
+| Listen | **Load Audio** and **Audio Beat Map**, optional | `brief`, the song as text, joined onto the request; `beats` for Three Blockout Scene |
 | Write | **Load System Prompt** set to `Built-in/Three/three-blockout-scene/SKILL.md`, a language model loader and **Fast Generate Text**, given a sentence | The scene as JSON |
 | Check | **JSON Validate**, `repair` on | The JSON, mended where a model broke it |
 | Build | **Three Blockout Scene** | `objects`, `camera`, `summary`, `description`, `soundscape`, `frames` |
@@ -296,27 +296,28 @@ The camera moves smoothly through the keys.
 
 ## Cutting to a song
 
-**Audio Beats** finds a song's beats and bars and writes them out as `brief`, plain text a language model
+**Audio Beat Map** finds a song's beats, bars and sections and writes them out as `brief`, plain text a language model
 reads without hearing the song. Joined onto the request, it lets the writer measure shots in `beats` and
 place cuts and fast moves on the music. Its `beats` output wired to **Three Blockout Scene** counts each
 shot's `beats` on the song's own beats, and every cut lands on the nearest one. The prompt names a cut
 that falls on a bar start `on the downbeat` and any other `on the beat`.
 
-<img src="images/blockout/audio-beats.jpg" alt="Audio Beats' strip: loudness over twelve seconds of a song, its beats, and a red line at each bar start" width="800">
+<img src="images/blockout/audio-beats.jpg" alt="Audio Beat Map's strip: loudness over twelve seconds of a song, its beats, and a red line at each bar start" width="800">
 
 ```
 Music: 12.0 seconds at 135 BPM, 4 beats to a bar; one beat is 0.444 seconds and one bar 1.78 seconds.
 Bars start at 0.02, 1.93, 3.72, 5.50, 7.29, 9.08, 10.87 seconds.
-Stretches: 0.00 to 3.72 s steady; 3.72 to 5.50 s quiet; 5.50 to 7.29 s steady; 7.29 to 10.87 s loud; 10.87 to 12.00 s quiet.
-The music lifts into a loud stretch at 7.29 seconds.
+Sections: 0.00 to 3.72 s part A, steady; 3.72 to 5.50 s part B, quiet; 5.50 to 7.29 s part A, steady; 7.29 to 10.87 s part C, loud, a drop; 10.87 to 12.00 s part B, quiet.
+The music drops at 7.29 seconds.
 The strongest hits are at 0.04, 9.54, 10.21, 10.67, 11.29, 11.79 seconds.
 ```
 
-| Audio Beats setting | Does |
+| Audio Beat Map setting | Does |
 |---|---|
 | `start` | Seconds into the song the film begins |
 | `length` | Seconds of song the brief and the beats cover |
-| `beats_per_bar` | Beats in a bar, for the bar starts |
+| `beats_per_bar` | Beats in a bar, `0` to count them from the bar lines found |
+| `tracker` | `beat this` reads `ComfyUI/models/beat_tracking/beat_this_final0.safetensors`, fetched with `features.network: true`; `spectral flux` needs no file |
 
 How close the film's cuts land to the blockout's depends on the model that films it, not on the
 blockout:

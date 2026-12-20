@@ -27,6 +27,7 @@ const TAIL = 150;
 const RULER = 28;
 const LANE_GAP = 6;
 const LANES = Object.freeze([
+  { id: "beats", label: "Beats", height: 116 },
   { id: "scenes", label: "Scenes", height: 64 },
   { id: "frames", label: "Pinned frames", height: 56 },
   { id: "refs", label: "References", height: 34 },
@@ -48,6 +49,74 @@ const GRAB = 6;
 // A pinned frame's thumbnail, and a reference chip.
 const PIN_WIDTH = 48;
 const PIN_HEIGHT = 32;
+
+// How close in pixels a drag comes to a beat key before it lands on it, and the colour beats are drawn in.
+const BEAT_SNAP_PX = 8;
+const BEAT_DROP_PX = 14;
+const BEAT_COLOUR = "#78eca0";
+
+// The beats lane's band for sections and loudness, the height of each pip row, and the rows in drawing order.
+const BEAT_BAND = 30;
+const BEAT_ROW = 11;
+const BEAT_ROWS = Object.freeze([
+  { id: "bars", label: "Bars", colour: "#f2f2f2", shape: "bar" },
+  { id: "beats", label: "Beats", colour: "#b8b8c0", shape: "tick" },
+  { id: "kick", label: "Kick", colour: "#ff8a4c", shape: "circle" },
+  { id: "snare", label: "Snare", colour: "#ffd84a", shape: "diamond" },
+  { id: "hi-hat", label: "Hi-hat", colour: "#5fd3ff", shape: "triangle" },
+  { id: "keys", label: "Keys", colour: BEAT_COLOUR, shape: "marker" },
+  { id: "prompts", label: "Prompts", colour: "#ec7848", shape: "span" },
+]);
+
+// Fill of each beat prompt, cycling, as MiniMax H3 Prompt Relay's strip colours them.
+export const BEAT_PROMPT_COLOURS = Object.freeze(["#ec7848", "#78c8ec", "#b48cec", "#78eca0", "#ecce5c", "#ec6eaa"]);
+
+/**
+ * How far along a rise is, both from 0 to 1.
+ *
+ * @param {number} t - Share of the rise passed.
+ * @param {string} curve - `linear`, `ease in`, `ease out`, `ease in-out` or `exponential`.
+ * @returns {number} The level; a fall is 1 less this.
+ */
+export function eased(t, curve) {
+  const x = Math.max(0, Math.min(1, t));
+  if (curve === "ease in") return x * x;
+  if (curve === "ease out") return 1 - (1 - x) ** 2;
+  if (curve === "ease in-out") return x * x * (3 - 2 * x);
+  if (curve === "exponential") return (1 - Math.exp(-6 * x)) / (1 - Math.exp(-6));
+  return x;
+}
+
+/**
+ * A beat prompt's envelope level a number of frames from the key that struck it.
+ *
+ * @param {number} rel - Frames after the key, negative before it.
+ * @param {object} beats - The scene's beat prompts, with `attack`, `hold` and `release` in seconds and `curve`.
+ * @returns {number} The level, 0 to 1.
+ */
+export function envelopeLevel(rel, beats) {
+  const attack = Math.max(0, Number(beats.attack) || 0) * FPS;
+  const hold = Math.max(0, Number(beats.hold) || 0) * FPS;
+  const release = Math.max(0, Number(beats.release) || 0) * FPS;
+  if (rel < 0) return attack > 0 && rel >= -attack ? eased(1 + rel / attack, beats.curve) : 0;
+  if (rel <= hold) return 1;
+  return release > 0 && rel <= hold + release ? 1 - eased((rel - hold) / release, beats.curve) : 0;
+}
+
+/**
+ * The beat keys inside a scene's frames on screen, where its beat prompts are struck.
+ *
+ * @param {number[]} beats - Beat key frames of the finished clip.
+ * @param {Array<object|null>} layout - Entries from `timeline`.
+ * @param {number} index - The scene, from 0.
+ * @returns {number[]} Frames of the finished clip, rising.
+ */
+export function sceneStrikes(beats, layout, index) {
+  const entry = layout[index];
+  if (!entry) return [];
+  const end = drawnEndOf(layout, index);
+  return [...new Set(beats)].filter((frame) => frame >= entry.start && frame < end).sort((a, b) => a - b);
+}
 
 // Least space between two pinned-frame labels, in CSS pixels.
 const LABEL_GAP = 4;
@@ -207,6 +276,7 @@ export const ROLE_NAMES = Object.freeze({
   "reference picture": "Picture reference",
   "reference clip": "Clip reference",
   "reference audio": "Sound reference",
+  "beat keyframes": "Beat keyframes",
 });
 
 // What a gesture is doing.
@@ -447,6 +517,8 @@ export function createTimeline(options = {}) {
   let hover = null;
   let drag = null;
   let dropping = null;
+  let beatPips = [];
+  let beatHover = null;
   const thumbs = new Map();
 
   /**
@@ -499,6 +571,7 @@ export function createTimeline(options = {}) {
       sound: String(row.sound ?? "auto"),
       warning: String(row.warning ?? ""),
       off: row.off === true,
+      beatPrompts: row.beatPrompts && Array.isArray(row.beatPrompts.prompts) ? row.beatPrompts : null,
     }));
     return withLayout({
       rows,
@@ -509,7 +582,48 @@ export function createTimeline(options = {}) {
       dragging: value.dragging ?? null,
       windows: Array.isArray(value.windows) ? value.windows : [],
       grid: value.grid && Number(value.grid.length) > Number(value.grid.overlap) ? value.grid : null,
+      beats: Array.isArray(value.beats) ? value.beats.map(Number).filter(Number.isFinite) : [],
+      beatMap: value.beatMap && typeof value.beatMap === "object" ? value.beatMap : null,
     });
+  };
+
+  /**
+   * A function placing a frame of the rows played end to end on the drawn timeline.
+   *
+   * @param {object} state - The laid out state.
+   * @returns {(frame: number) => number} Played frame to drawn frame; a row switched off is drawn and not played.
+   */
+  const drawnOf = (state) => {
+    const ends = [];
+    let passed = 0;
+    state.layout.forEach((entry, index) => {
+      passed += state.rows[index].off ? 0 : entry.end - (index ? state.layout[index - 1].end : entry.start);
+      ends.push(passed);
+    });
+    return (frame) => {
+      let index = ends.findIndex((end) => frame < end);
+      if (index < 0) index = ends.length - 1;
+      return state.layout[index].end - (ends[index] - frame);
+    };
+  };
+
+  /**
+   * The drawn frame of the beat nearest a drawn frame, where it lies within a few pixels.
+   *
+   * @param {object} state - The laid out state.
+   * @param {number} frame - A drawn frame.
+   * @param {number} [reach] - Pixels a beat may be from it.
+   * @returns {number|null} The beat's drawn frame, or null where none is that close.
+   */
+  const nearBeat = (state, frame, reach = BEAT_SNAP_PX) => {
+    if (!state.beats.length || !state.layout.length) return null;
+    const drawn = drawnOf(state);
+    let best = null;
+    for (const beat of state.beats) {
+      const at = drawn(beat);
+      if (best === null || Math.abs(at - frame) < Math.abs(best - frame)) best = at;
+    }
+    return best !== null && Math.abs(xOf(best) - xOf(frame)) <= reach ? best : null;
   };
 
   /**
@@ -743,7 +857,7 @@ export function createTimeline(options = {}) {
    * @param {string} kind - `picture`, `clip`, `sound`, or empty when it cannot be told.
    * @returns {object} `{valid, action, scene, segment, role, frame, label, lane, x}`.
    */
-  const dropTarget = (state, x, y, kind) => {
+  const dropTarget = (state, x, y, kind, free = false) => {
     const lane = laneAt(y);
     const refused = (label) => ({ valid: false, label, lane, x });
     if (!lane) return refused("");
@@ -774,19 +888,24 @@ export function createTimeline(options = {}) {
     const at = index < 0 ? count - 1 : index;
     const entry = state.layout[at];
     const end = drawnEnd(state, at);
-    if (pictured && Math.abs(x - xOf(entry.start)) <= SNAP_PX) {
+    if (pictured && !free && Math.abs(x - xOf(entry.start)) <= SNAP_PX) {
       return { valid: true, action: "pin", scene: at, segment: at + 1, role: "first frame",
         frame: 0, label: `Opening frame of scene ${at + 1}`, lane, x: xOf(entry.start) };
     }
-    if (pictured && (index < 0 || Math.abs(x - xOf(end)) <= SNAP_PX)) {
+    if (pictured && (index < 0 || (!free && Math.abs(x - xOf(end)) <= SNAP_PX))) {
       return { valid: true, action: "pin", scene: at, segment: at + 1, role: "last frame",
         frame: 0, label: `Closing frame of scene ${at + 1}`, lane, x: xOf(end) };
     }
     const most = Math.max(0, entry.window - entry.head - 1);
-    const into = Math.max(0, Math.min(most, Math.round(frame - entry.start)));
+    let into = Math.max(0, Math.min(most, Math.round(frame - entry.start)));
+    // A keyframe dropped near a beat key lands on it; Shift places it on the frame under the pointer.
+    const beat = free ? null : nearBeat(state, entry.start + into, BEAT_DROP_PX);
+    const onBeat = beat !== null && beat >= entry.start && beat - entry.start <= most;
+    if (onBeat) into = Math.round(beat - entry.start);
     const what = kind === "sound" ? "Sound" : "Keyframe";
+    const how = onBeat ? ", on a beat (Shift places it freely)" : free && state.beats.length ? ", placed freely" : "";
     return { valid: true, action: "pin", scene: at, segment: at + 1, role: "keyframe",
-      frame: into, label: `${what} at ${durationOf(into).toFixed(2)}s in scene ${at + 1}`,
+      frame: into, label: `${what} at ${durationOf(into).toFixed(2)}s in scene ${at + 1}${how}`,
       lane, x: xOf(entry.start + into) };
   };
 
@@ -846,6 +965,8 @@ export function createTimeline(options = {}) {
     pen.clip();
     paintRuler(pen, theme, state, w, h);
     paintWindows(pen, theme, state);
+    paintBeats(pen, theme, state, h);
+    paintBeatLane(pen, theme, state, placed.beats, w);
     paintScenes(pen, theme, state, placed.scenes, w);
     paintPins(pen, theme, state, placed.frames, w);
     paintReferences(pen, theme, state, placed.refs, w);
@@ -866,18 +987,7 @@ export function createTimeline(options = {}) {
    */
   const paintWindows = (pen, theme, state) => {
     if (!state.windows.length || !state.layout.length) return;
-    // A window is placed by the row it falls in, since a row switched off is drawn and not played.
-    const ends = [];
-    let passed = 0;
-    state.layout.forEach((entry, index) => {
-      passed += state.rows[index].off ? 0 : entry.end - (index ? state.layout[index - 1].end : entry.start);
-      ends.push(passed);
-    });
-    const drawn = (frame) => {
-      let index = ends.findIndex((end) => frame < end);
-      if (index < 0) index = ends.length - 1;
-      return state.layout[index].end - (ends[index] - frame);
-    };
+    const drawn = drawnOf(state);
     pen.save();
     state.windows.forEach(([start, end], index) => {
       const left = Math.round(xOf(drawn(start))) + 0.5;
@@ -894,6 +1004,255 @@ export function createTimeline(options = {}) {
       pen.stroke();
     });
     pen.restore();
+  };
+
+  /**
+   * Beat keys as ticks across the top of the ruler and faint lines down the tracks.
+   *
+   * @returns {void}
+   */
+  const paintBeats = (pen, theme, state, h) => {
+    if (!state.beats.length || !state.layout.length) return;
+    const drawn = drawnOf(state);
+    pen.save();
+    pen.strokeStyle = BEAT_COLOUR;
+    for (const beat of state.beats) {
+      const x = Math.round(xOf(drawn(beat))) + 0.5;
+      if (x < GUTTER || x > width()) continue;
+      pen.globalAlpha = 0.9;
+      pen.beginPath();
+      pen.moveTo(x, 2);
+      pen.lineTo(x, 9);
+      pen.stroke();
+      pen.globalAlpha = 0.16;
+      pen.beginPath();
+      pen.moveTo(x, RULER);
+      pen.lineTo(x, h - BAR_HEIGHT - 6);
+      pen.stroke();
+    }
+    pen.restore();
+  };
+
+  /**
+   * Where the beats lane's band and rows sit.
+   *
+   * @param {object} lane - The placed lane.
+   * @returns {{top: number, bottom: number, rows: object[]}} The band's top and foot, and each row with its `y`.
+   */
+  const beatGeometry = (lane) => {
+    const top = lane.top + 2;
+    const bottom = top + BEAT_BAND;
+    const rows = BEAT_ROWS.map((row, index) => ({ ...row, y: bottom + 6 + index * BEAT_ROW }));
+    return { top, bottom, rows };
+  };
+
+  /**
+   * Draw one pip of a beat type.
+   *
+   * @returns {void}
+   */
+  const drawPip = (pen, row, x, y, size) => {
+    pen.fillStyle = row.colour;
+    pen.beginPath();
+    if (row.shape === "bar") pen.rect(x - 1.5, y - 4.5, 3, 9);
+    else if (row.shape === "tick") pen.rect(x - 1, y - 3, 2, 6);
+    else if (row.shape === "diamond") {
+      pen.moveTo(x, y - size); pen.lineTo(x + size, y); pen.lineTo(x, y + size); pen.lineTo(x - size, y);
+    } else if (row.shape === "triangle") {
+      pen.moveTo(x, y - size); pen.lineTo(x + size, y + size * 0.8); pen.lineTo(x - size, y + size * 0.8);
+    } else if (row.shape === "marker") {
+      pen.moveTo(x - 4.5, y - 4); pen.lineTo(x + 4.5, y - 4); pen.lineTo(x, y + 4);
+    } else if (row.shape === "span") pen.rect(x - 5, y - 3.5, 10, 7);
+    else pen.arc(x, y, size, 0, Math.PI * 2);
+    pen.closePath();
+    pen.fill();
+  };
+
+  /**
+   * The beats lane: the song's sections and loudness in a band, then one row of pips per beat type.
+   *
+   * @returns {void}
+   */
+  const paintBeatLane = (pen, theme, state, lane, w) => {
+    const map = state.beatMap;
+    beatPips = [];
+    if (!map || !state.layout.length) {
+      laneHint(pen, theme, lane, w, "Wire Beat Keys into keys and run it to see the song's bars, sections and drums here");
+      return;
+    }
+    const fps = Number(map.fps) || FPS;
+    const drawn = drawnOf(state);
+    const end = Math.min(Number(map.duration) || 0, state.total / FPS);
+    const x = (seconds) => xOf(drawn(seconds * FPS));
+    const { top, bottom, rows } = beatGeometry(lane);
+    const rowOf = Object.fromEntries(rows.map((row) => [row.id, row]));
+    pen.save();
+    pen.beginPath();
+    pen.rect(GUTTER, lane.top, w - GUTTER, lane.height);
+    pen.clip();
+    // Sections as bands, the louder the brighter, each labelled with its letter.
+    const levels = { quiet: 0.05, steady: 0.1, loud: 0.18 };
+    for (const section of Array.isArray(map.sections) ? map.sections : []) {
+      const a = Number(section.start);
+      if (!(a < end)) continue;
+      const left = x(a);
+      const right = x(Math.min(Number(section.end), end));
+      pen.globalAlpha = levels[section.level] ?? 0.1;
+      pen.fillStyle = section.drop ? BEAT_COLOUR : theme.fg;
+      pen.fillRect(left, top, Math.max(1, right - left), bottom - top);
+      pen.globalAlpha = 0.95;
+      pen.fillStyle = section.drop ? BEAT_COLOUR : theme.fg;
+      pen.font = `bold 10px ${SANS}`;
+      pen.textAlign = "left";
+      pen.textBaseline = "top";
+      const word = String(section.label ?? "") + (section.drop ? " drop" : section.build ? " build" : "");
+      pen.fillText(word, left + 4, top + 2);
+      beatPips.push({ band: true, left, right, text: `Section ${section.label}, ${section.level}`
+        + (section.drop ? ", the music drops here" : section.build ? ", building to a drop" : "")
+        + `: ${a.toFixed(2)} to ${Number(section.end).toFixed(2)} s` });
+    }
+    // Loudness, filled from the foot of the band.
+    const energy = Array.isArray(map.energy) ? map.energy : [];
+    const rate = Number(map.energy_rate) || fps;
+    if (energy.length > 1) {
+      pen.globalAlpha = 0.5;
+      pen.fillStyle = theme.accent;
+      pen.beginPath();
+      pen.moveTo(x(0), bottom);
+      energy.forEach((level, index) => {
+        const t = index / rate;
+        if (t <= end) pen.lineTo(x(t), bottom - Math.max(0, Math.min(1, Number(level))) * (bottom - top - 14));
+      });
+      pen.lineTo(x(Math.min(end, (energy.length - 1) / rate)), bottom);
+      pen.closePath();
+      pen.fill();
+    }
+    // Faint row guides, then the pips of each beat type.
+    pen.globalAlpha = 0.12;
+    pen.fillStyle = theme.fg;
+    for (const row of rows) pen.fillRect(GUTTER, Math.round(row.y), w - GUTTER, 1);
+    pen.globalAlpha = 1;
+    const place = (row, t, size, text) => {
+      if (t > end) return false;
+      const px = x(t);
+      drawPip(pen, row, px, row.y, size);
+      beatPips.push({ row: row.id, x: px, y: row.y, size, text });
+      return true;
+    };
+    const downs = Array.isArray(map.downbeats) ? map.downbeats : [];
+    downs.forEach((t, index) => {
+      pen.globalAlpha = 0.35;
+      pen.fillStyle = theme.fg;
+      pen.fillRect(Math.round(x(t)), top, 1, bottom - top);
+      pen.globalAlpha = 1;
+      place(rowOf.bars, Number(t), 4, `Bar ${index + 1} starts at ${Number(t).toFixed(2)} s`);
+    });
+    const numbers = Array.isArray(map.numbers) ? map.numbers : [];
+    (Array.isArray(map.beats) ? map.beats : []).forEach((t, index) => {
+      const n = numbers[index];
+      place(rowOf.beats, Number(t), 3, `Beat ${n ? `${n} of its bar` : index + 1} at ${Number(t).toFixed(2)} s`);
+    });
+    for (const kind of ["kick", "snare", "hi-hat"]) {
+      for (const hit of map.hits?.[kind] ?? []) {
+        const [t, strength, divisor] = Array.isArray(hit) ? hit : [hit, 1, 0];
+        const where = divisor ? `, on a 1/${divisor} beat` : ", between beat divisions";
+        if (!place(rowOf[kind], Number(t), 2 + 2.5 * Math.max(0, Math.min(1, Number(strength))),
+          `${rowOf[kind].label} at ${Number(t).toFixed(2)} s${where}, strength ${Number(strength).toFixed(2)}`)) break;
+      }
+    }
+    const keyed = Array.isArray(map.keys) && map.keys.length ? map.keys : state.beats.map((f) => [f * fps / FPS, "key", 1]);
+    for (const [frame, label, strength] of keyed) {
+      const t = Number(frame) / fps;
+      place(rowOf.keys, t, 4, `Key at frame ${frame} (${t.toFixed(2)} s): ${label}, strength ${Number(strength).toFixed(2)}`);
+    }
+    paintBeatPrompts(pen, state, rowOf.prompts);
+    // The pip under the pointer is ringed and named.
+    if (beatHover) {
+      if (beatHover.x !== undefined) {
+        pen.strokeStyle = theme.fg;
+        pen.lineWidth = 1.5;
+        pen.beginPath();
+        pen.arc(beatHover.x, beatHover.y, (beatHover.size || 3) + 3, 0, Math.PI * 2);
+        pen.stroke();
+        pen.lineWidth = 1;
+      }
+    }
+    pen.restore();
+    if (beatHover) pill(pen, theme, beatHover.text, beatHover.x ?? beatHover.at, lane.top + 4, w);
+    regions.push({ kind: "beats", lane: lane.id, x: GUTTER, y: lane.top, w: w - GUTTER, h: lane.height, cursor: "default",
+      title: "" });
+  };
+
+  /**
+   * Each scene's beat prompts on the lane's last row: a block from key to key, or the envelope each key strikes.
+   *
+   * @returns {void}
+   */
+  const paintBeatPrompts = (pen, state, row) => {
+    const drawn = drawnOf(state);
+    const half = BEAT_ROW / 2 - 1;
+    state.rows.forEach((scene, index) => {
+      const beats = scene.beatPrompts;
+      const entry = state.layout[index];
+      if (!beats || !beats.prompts.length || !entry) return;
+      const end = drawnEndOf(state.layout, index);
+      const keys = state.beats.length ? sceneStrikes(state.beats, state.layout, index)
+        : beats.prompts.map((_, n) => Math.round(entry.start + (end - entry.start) * n / beats.prompts.length));
+      keys.forEach((key, n) => {
+        const prompt = n % beats.prompts.length;
+        const colour = BEAT_PROMPT_COLOURS[prompt % BEAT_PROMPT_COLOURS.length];
+        const next = n + 1 < keys.length ? keys[n + 1] : end;
+        const words = `Scene ${index + 1}, beat prompt ${prompt + 1} at ${clockOf(key / FPS)}: ${beats.prompts[prompt]}`;
+        pen.fillStyle = colour;
+        if (beats.mode === "envelope") {
+          const reach = (Number(beats.hold) + Number(beats.release)) * FPS;
+          const from = Math.max(entry.start, Math.floor(key - Number(beats.attack) * FPS));
+          const to = Math.min(end, Math.ceil(key + reach) + 1);
+          for (let frame = from; frame < to; frame += 1) {
+            const level = envelopeLevel(frame - key, beats);
+            if (level <= 0) continue;
+            const left = xOf(drawn(frame));
+            const tall = Math.max(1, level * 2 * half);
+            pen.fillRect(left, row.y + half - tall, Math.max(1, xOf(drawn(frame + 1)) - left), tall);
+          }
+          beatPips.push({ span: true, left: xOf(drawn(from)), right: xOf(drawn(Math.max(from + 1, to))), y: row.y, text: words });
+        } else {
+          const left = xOf(drawn(key));
+          const right = xOf(drawn(next));
+          pen.globalAlpha = 0.85;
+          pen.fillRect(left, row.y - half, Math.max(2, right - left - 1), 2 * half);
+          pen.globalAlpha = 1;
+          beatPips.push({ span: true, left, right, y: row.y, text: words });
+        }
+      });
+    });
+  };
+
+  /**
+   * What the beats lane holds under a point.
+   *
+   * @param {object} state - The laid out state.
+   * @param {number} px - Across the tracks.
+   * @param {number} py - Down the tracks.
+   * @returns {object|null} The pip or section and its words, or null.
+   */
+  const beatAt = (state, px, py) => {
+    const lane = lanes().beats;
+    const { bottom } = beatGeometry(lane);
+    if (py < bottom) {
+      const section = beatPips.find((pip) => pip.band && px >= pip.left && px < pip.right);
+      return section ? { at: px, text: section.text } : null;
+    }
+    let best = null;
+    const spanned = beatPips.find((pip) => pip.span && Math.abs(pip.y - py) <= BEAT_ROW / 2
+      && px >= pip.left && px < pip.right);
+    if (spanned) return { at: px, text: spanned.text };
+    for (const pip of beatPips) {
+      if (pip.band || pip.span || Math.abs(pip.y - py) > BEAT_ROW / 2) continue;
+      const miss = Math.abs(pip.x - px);
+      if (miss <= 7 && (!best || miss < best.miss)) best = { ...pip, miss };
+    }
+    return best;
   };
 
   /**
@@ -1158,9 +1517,20 @@ export function createTimeline(options = {}) {
     const y = lane.top + 4;
     let any = false;
     const labels = [];
+    const drawn = state.beats.length ? drawnOf(state) : null;
     state.layout.forEach((entry, index) => {
       const own = state.assets.filter((asset) => asset.segment === index + 1
         && (asset.role === "first frame" || asset.role === "last frame" || asset.role === "keyframe"));
+      // A beat keyframes asset is drawn once on every beat key inside its scene.
+      for (const asset of state.assets) {
+        if (asset.role !== "beat keyframes" || (asset.segment !== index + 1 && asset.segment !== 0) || !drawn) continue;
+        for (const beat of state.beats) {
+          const at = drawn(beat);
+          if (at >= entry.start && at < drawnEnd(state, index)) {
+            own.push({ ...asset, role: "keyframe", frame: Math.round(at - entry.start), frames: 1, onBeat: true });
+          }
+        }
+      }
       for (const asset of own) {
         any = true;
         let placedAt = null;
@@ -1227,6 +1597,14 @@ export function createTimeline(options = {}) {
           : `${durationOf(Math.max(0, at - entry.start)).toFixed(2)}s`;
         labels.push({ text: outside ? "outside" : word, x: px + PIN_WIDTH / 2, warn: outside });
         const role = ROLE_NAMES[asset.role] ?? asset.role;
+        if (asset.onBeat) {
+          regions.unshift({
+            kind: "beat", id: asset.id, index, x: px, y, w: PIN_WIDTH, h: PIN_HEIGHT + 16, cursor: "default",
+            title: `Beat keyframe of scene ${index + 1}: ${asset.name}, pinned on the beat key here. Its Beat Keys `
+              + "node sets where these land",
+          });
+          continue;
+        }
         regions.unshift({
           kind: GRIP.PIN, id: asset.id, index, x: px, y, w: PIN_WIDTH, h: PIN_HEIGHT + 16,
           cursor: "grab",
@@ -1517,6 +1895,25 @@ export function createTimeline(options = {}) {
       shared: "Named in every prompt",
     };
     for (const lane of Object.values(placed)) {
+      if (lane.id === "beats") {
+        // The beats lane's header is its legend: each row named beside a pip of its kind.
+        const { top, rows } = beatGeometry(lane);
+        pen.fillStyle = theme.fgMuted;
+        pen.font = `700 10px ${SANS}`;
+        pen.letterSpacing = "0.6px";
+        pen.fillText("BEATS", 12, top + 9);
+        pen.letterSpacing = "0px";
+        pen.font = `10px ${SANS}`;
+        for (const row of rows) {
+          drawPip(pen, row, 18, row.y, 3.5);
+          pen.fillStyle = theme.fg;
+          pen.fillText(row.label, 30, row.y + 0.5);
+        }
+        regions.push({ kind: "header", lane: lane.id, x: 0, y: lane.top, w: GUTTER, h: lane.height,
+          cursor: "default", title: "The song: sections and loudness above, then bars, beats, drum hits, beat keys "
+            + "and each scene's beat prompts. Hover a pip to name it" });
+        continue;
+      }
       const target = dropping?.target?.valid && dropping.target.lane === lane.id;
       pen.fillStyle = target ? theme.accent : dragKind && lane.id !== "scenes" ? theme.fg : theme.fgMuted;
       pen.font = `700 10px ${SANS}`;
@@ -1606,8 +2003,8 @@ export function createTimeline(options = {}) {
    * @param {object} asset - The asset being dragged.
    * @returns {object} What `dropTarget` answers, `valid` false where it cannot go.
    */
-  const assetTarget = (state, x, y, asset) => {
-    const target = dropTarget(state, x, y, asset.refmod ? REFMOD_KIND : asset.kind || "picture");
+  const assetTarget = (state, x, y, asset, free = false) => {
+    const target = dropTarget(state, x, y, asset.refmod ? REFMOD_KIND : asset.kind || "picture", free);
     if (!target.valid) return target;
     const refused = (label) => ({ ...target, valid: false, label });
     if (target.action === "new-scene") return refused("Drop it on a scene");
@@ -1615,11 +2012,18 @@ export function createTimeline(options = {}) {
     if (target.action === "pin") {
       if (asset.pinnable === false) return refused(`Frame ${asset.frame} is not drawn yet. Run the graph to pin it`);
       const entry = state.layout[target.scene];
-      if (target.role === "keyframe" && entry && asset.frames > 1) {
-        const most = Math.max(0, entry.window - entry.head - guideLength(asset.frames));
-        target.frame = Math.min(target.frame, most);
+      if (target.role === "keyframe" && entry) {
+        // A keyframe dragged near a beat key lands on it, unless Shift is held.
+        const beat = free ? null : nearBeat(state, entry.start + target.frame);
+        const onBeat = beat !== null && beat >= entry.start && beat < drawnEnd(state, target.scene);
+        if (onBeat) target.frame = Math.round(beat - entry.start);
+        if (asset.frames > 1) {
+          const most = Math.max(0, entry.window - entry.head - guideLength(asset.frames));
+          target.frame = Math.min(target.frame, most);
+        }
         target.x = xOf(entry.start + target.frame);
-        target.label = `Keyframe at ${durationOf(target.frame).toFixed(2)}s in scene ${target.segment}`;
+        target.label = `Keyframe at ${durationOf(target.frame).toFixed(2)}s in scene ${target.segment}`
+          + (onBeat ? ", on a beat (Shift places it freely)" : free && state.beats.length ? ", placed freely" : "");
       }
       return target;
     }
@@ -1708,7 +2112,13 @@ export function createTimeline(options = {}) {
 
   canvas.addEventListener("pointermove", (event) => {
     if (!drag) {
-      const { region } = regionAt(event.clientX, event.clientY);
+      const { region, x: hx, y: hy } = regionAt(event.clientX, event.clientY);
+      const state = region?.kind === "beats" ? current() : null;
+      const found = state ? beatAt(state, hx, hy) : null;
+      if ((found?.text ?? "") !== (beatHover?.text ?? "")) {
+        beatHover = found;
+        paint();
+      }
       const next = region ? { kind: region.kind, index: region.index, id: region.id } : null;
       const key = (value) => (value ? `${value.kind}:${value.index ?? ""}:${value.id ?? ""}` : "");
       if (key(next) !== key(hover)) {
@@ -1742,9 +2152,27 @@ export function createTimeline(options = {}) {
         drag.seconds = durationOf(fitted.frames);
         drag.readout = `${drag.seconds.toFixed(2)}s  (${fitted.windows} window${fitted.windows === 1 ? "" : "s"})`;
       } else {
-        const snapped = snapClip(framesOf(asked));
+        let snapped = snapClip(framesOf(asked));
+        let onBeat = false;
+        const state = current();
+        if (state?.beats.length) {
+          // Of the lengths the model takes near the pointer, the one ending nearest a beat key wins.
+          const begin = frameAt(drag.startX);
+          let best = null;
+          for (let step = -40; step <= 40; step += 1) {
+            const length = snapClip(Math.max(1, framesOf(asked) + step));
+            const beat = nearBeat(state, begin + length);
+            if (beat === null) continue;
+            const miss = Math.abs(beat - (begin + length));
+            if (best === null || miss < best.miss) best = { length, miss };
+          }
+          if (best && best.miss <= 2) {
+            snapped = best.length;
+            onBeat = true;
+          }
+        }
         drag.seconds = durationOf(snapped);
-        drag.readout = `${drag.seconds.toFixed(2)}s  (${snapped} frames)`;
+        drag.readout = `${drag.seconds.toFixed(2)}s  (${snapped} frames${onBeat ? ", ends on a beat" : ""})`;
       }
     } else if (drag.grip === GRIP.SEAM || drag.grip === GRIP.HEAD) {
       if (!drag.moving && Math.abs(x - drag.downX) > MOVE_THRESHOLD) drag.moving = true;
@@ -1769,7 +2197,7 @@ export function createTimeline(options = {}) {
       if (!drag.moved && Math.abs(x - drag.downX) + Math.abs(y - drag.downY) > MOVE_THRESHOLD) drag.moved = true;
       if (drag.moved) {
         const state = current();
-        drag.target = state ? assetTarget(state, x, y, drag.asset) : null;
+        drag.target = state ? assetTarget(state, x, y, drag.asset, event.shiftKey) : null;
         dropping = drag.target ? { kind: drag.asset.kind || "picture", target: drag.target, x } : null;
         canvas.style.cursor = drag.target?.valid ? "grabbing" : "no-drop";
       }
@@ -1829,6 +2257,10 @@ export function createTimeline(options = {}) {
     if (drag) release(null);
   });
   canvas.addEventListener("pointerleave", () => {
+    if (beatHover) {
+      beatHover = null;
+      paint();
+    }
     if (drag || !hover) return;
     hover = null;
     canvas.style.cursor = "default";
@@ -1883,7 +2315,7 @@ export function createTimeline(options = {}) {
     const state = current();
     if (!state) return;
     const { x, y } = regionAt(event.clientX, event.clientY);
-    const target = dropTarget(state, x, y, kind);
+    const target = dropTarget(state, x, y, kind, event.shiftKey);
     event.dataTransfer.dropEffect = target.valid ? "copy" : "none";
     dropping = { kind: kind || "picture", target, x };
     paint();
@@ -1902,7 +2334,7 @@ export function createTimeline(options = {}) {
     dropping = null;
     if (!state) return;
     const { x, y } = regionAt(event.clientX, event.clientY);
-    const target = dropTarget(state, x, y, kind);
+    const target = dropTarget(state, x, y, kind, event.shiftKey);
     paint();
     if (!target.valid) return;
     try {

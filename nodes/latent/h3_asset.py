@@ -43,9 +43,9 @@ FILE_HINT = (
 
 ROLE_HINT = (
     "`first frame` = the segment opens on it; `last frame` = closes on it; `keyframe` = "
-    "pinned at `frame` (still, clip, sound, or clip with sound); `reference picture`, "
-    "`reference clip`, `reference audio` = named `<Picture N>`, `<Video N>`, `<Audio N>` in "
-    "the segment's prompt."
+    "pinned at `frame`; `reference picture`, `reference clip`, `reference audio` = named "
+    "`<Picture N>`, `<Video N>`, `<Audio N>` in the prompt; `beat keyframes` = pinned on "
+    "each beat key."
 )
 
 SEGMENT_HINT = (

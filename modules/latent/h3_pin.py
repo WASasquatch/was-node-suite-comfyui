@@ -9,16 +9,66 @@ from . import h3_control, h3_extend
 
 __all__ = [
     "DIM",
+    "FRAME_PER_TOKEN",
     "describe",
     "held_cells",
     "kept_cells",
     "laid",
     "pinned",
+    "redraw_cells",
+    "token_spans",
     "window_frames",
 ]
 
 #: Brightness the preview leaves on the part of the canvas the sampler redraws.
 DIM = 0.3
+
+#: Pixel frames each latent frame of a clip covers, repeating.
+FRAME_PER_TOKEN = (1, 4, 4, 4, 4)
+
+
+def token_spans(tokens: int) -> list[tuple[int, int]]:
+    """The window frames each latent frame covers.
+
+    Args:
+        tokens: Latent frames in the window.
+
+    Returns:
+        ``(first, stop)`` per latent frame, half open, counted from the window's first frame.
+    """
+    spans, start = [], 0
+    for k in range(int(tokens)):
+        step = FRAME_PER_TOKEN[k % len(FRAME_PER_TOKEN)]
+        spans.append((start, start + step))
+        start += step
+    return spans
+
+
+def redraw_cells(mask, first: int, tokens: int, high: int, wide: int):
+    """How much of each latent cell is redrawn, per latent frame, from a mask with a plane per clip frame.
+
+    Args:
+        mask: ``[N, H, W]`` or ``[H, W]`` mask, 0 where held and 1 where redrawn; plane ``n`` is clip frame ``n``,
+            the last plane holding past the end.
+        first: The clip frame the window starts on.
+        tokens: Latent frames in the window.
+        high: Cells down the canvas.
+        wide: Cells across the canvas.
+
+    Returns:
+        A ``[tokens, high, wide]`` float32 tensor in ``[0, 1]``.
+    """
+    import torch
+    import torch.nn.functional as functional
+
+    planes = mask.reshape(-1, mask.shape[-2], mask.shape[-1]).float().cpu()
+    count = int(planes.shape[0])
+    out = torch.empty((int(tokens), int(high), int(wide)), dtype=torch.float32)
+    for k, (a, b) in enumerate(token_spans(tokens)):
+        picked = [min(count - 1, int(first) + j) for j in range(a, b)]
+        plane = planes[picked].mean(dim=0)[None, None]
+        out[k] = functional.interpolate(plane, size=(int(high), int(wide)), mode="area")[0, 0]
+    return out.clamp(0.0, 1.0)
 
 
 def kept_cells(x: int, y: int, width: int, height: int, scale: int, high: int,
@@ -75,7 +125,7 @@ def _from_file(video, first: int, count: int, width: int, height: int, fit: str)
     """One window's frames read from a video's file, retimed to 24 fps and sized.
 
     Args:
-        video: A ``VIDEO`` read from a file.
+        video: A ``VIDEO``; one with no file is read from its frames in memory.
         first: The clip frame at the window's frame 0.
         count: Frames the window holds.
         width: Width the frames are brought to, 0 for the file's own.
@@ -87,7 +137,7 @@ def _from_file(video, first: int, count: int, width: int, height: int, fit: str)
         video covers.
 
     Raises:
-        ValueError: The video is not read from a file, or no frame of it decodes.
+        ValueError: No frame of the video decodes.
     """
     import torch
 
@@ -95,10 +145,7 @@ def _from_file(video, first: int, count: int, width: int, height: int, fit: str)
 
     source = video.get_stream_source()
     if not isinstance(source, str):
-        raise ValueError(
-            "the video wired into H3 Pin Video is held in memory rather than read from a "
-            "file. Load it with Load Video (Advanced), or wire its images output instead"
-        )
+        return _from_memory(video, first, count, width, height, fit)
     header = reader.probe(source)
     rate = float(header.fps) if header.fps and header.fps > 0 else h3_extend.FPS
     start, span = video.get_active_trim_window()
@@ -120,12 +167,49 @@ def _from_file(video, first: int, count: int, width: int, height: int, fit: str)
     return clip.images[torch.tensor(picked)][..., :3], available
 
 
+def _from_memory(video, first: int, count: int, width: int, height: int, fit: str):
+    """One window's frames from a ``VIDEO`` held in memory, retimed to 24 fps and sized.
+
+    Args:
+        video: A ``VIDEO`` whose frames are held in memory.
+        first: The clip frame at the window's frame 0.
+        count: Frames the window holds.
+        width: Width the frames are brought to, 0 for their own.
+        height: Height the frames are brought to, 0 for their own.
+        fit: One of the resize modes Load Video offers.
+
+    Returns:
+        ``(frames, available)``, as :func:`_from_file` answers them.
+
+    Raises:
+        ValueError: The video holds no frames.
+    """
+    import torch
+
+    parts = video.get_components()
+    images = parts.images
+    if images is None or int(images.shape[0]) < 1:
+        raise ValueError("the video wired into H3 Pin Video holds no frames. Wire a video that does")
+    rate = float(parts.frame_rate) if parts.frame_rate and float(parts.frame_rate) > 0 else h3_extend.FPS
+    total = int(images.shape[0])
+    step = rate / h3_extend.FPS
+    available = max(1, round(total / step))
+    wanted = [min(total - 1, int(clip * step)) for clip in range(first, first + count)]
+    frames = images[torch.tensor(wanted)][..., :3]
+    if width or height:
+        from ..image import sizing
+
+        target = (int(width) or int(frames.shape[2]), int(height) or int(frames.shape[1]))
+        frames = sizing.fit_frames(frames, target, mode=fit, pad=(0, 0, 0, 255))
+    return frames[..., :3], available
+
+
 def window_frames(video, first: int, count: int, width: int = 0, height: int = 0,
                   fit: str = "fill and crop"):
     """The frames of a video one window holds, at the size they are held at.
 
     Args:
-        video: An ``IMAGE`` batch of the whole clip at 24 fps, or a ``VIDEO`` read from a file.
+        video: An ``IMAGE`` batch of the whole clip at 24 fps, or a ``VIDEO``.
         first: The clip frame at the window's frame 0.
         count: Frames the window holds.
         width: Width the frames are brought to, 0 to keep theirs.
@@ -256,15 +340,31 @@ def pinned(window: dict, vae, video, x: int, y: int, mask=None, width: int = 0, 
             f"the video, {int(picked.shape[2])}x{int(picked.shape[1])} at x {int(x)}, y {int(y)}, "
             f"lies off the {width_px}x{height_px} canvas the window samples. Set x and y inside it"
         )
-    held = held_cells(mask, (top, bottom, left, right), scale, high, wide)
-    if not bool(held.any()):
-        raise ValueError(
-            "the mask wired into H3 Pin Video holds nothing: it is 1 everywhere. Make it 0 "
-            "over the area to hold, such as the top strip of a side-by-side canvas"
-        )
-
     head_frames = int(place["head"])
     head = h3_extend.tokens_for(head_frames) if head_frames > 0 else 0
+    graded = None
+    if mask is not None:
+        planes = mask.reshape(-1, mask.shape[-2], mask.shape[-1])
+        hard = bool(((planes == 0) | (planes == 1)).all())
+        if int(planes.shape[0]) > 1 or not hard:
+            # A mask batch or a soft mask sets each latent frame's cells on their own.
+            graded = redraw_cells(planes, first, tokens, high, wide)
+            if hard:
+                graded = (graded >= 0.5).float()
+    if graded is not None:
+        held = graded[min(head, tokens - 1)] < 1.0
+        if not bool((graded[head:] < 1.0).any()):
+            raise ValueError(
+                "the mask wired into H3 Pin Video holds nothing: it is 1 on every frame this window "
+                "samples. Lower it where the video should hold: 0 holds a cell, 0.5 redraws half of it"
+            )
+    else:
+        held = held_cells(mask, (top, bottom, left, right), scale, high, wide)
+        if not bool(held.any()):
+            raise ValueError(
+                "the mask wired into H3 Pin Video holds nothing: it is 1 everywhere. Make it 0 "
+                "over the area to hold, such as the top strip of a side-by-side canvas"
+            )
     pixels = laid(picked, x, y, width_px, height_px)
     line_top = int(y) + int(picked.shape[1])
     del picked
@@ -281,21 +381,29 @@ def pinned(window: dict, vae, video, x: int, y: int, mask=None, width: int = 0, 
             f"Wire the MiniMax H3 video VAE into H3 Pin Video's vae"
         )
 
-    cells = held.to(video_half.device)
     held_video = video_half.clone()
-    rows = held_video[:, :, head:]
-    rows[..., cells] = encoded[:, :, head:][..., held.to(encoded.device)].to(device=rows.device,
-                                                                          dtype=rows.dtype)
     video_mask, audio_mask = _masks(window, video_half, audio_half)
-    video_mask[:, :, head:][..., cells.to(video_mask.device)] = 0.0
+    if graded is not None:
+        # Every cell starts from the video; the mask sets how far each is redrawn.
+        amounts = graded[head:].to(device=video_mask.device, dtype=video_mask.dtype)
+        held_video[:, :, head:] = encoded[:, :, head:].to(device=held_video.device, dtype=held_video.dtype)
+        video_mask[:, :, head:] = torch.minimum(video_mask[:, :, head:], amounts[None, None])
+        shade = graded[min(head, tokens - 1)].repeat_interleave(scale, 0).repeat_interleave(scale, 1)
+        dim = 1.0 - (1.0 - DIM) * shade[..., None]
+    else:
+        cells = held.to(video_half.device)
+        rows = held_video[:, :, head:]
+        rows[..., cells] = encoded[:, :, head:][..., held.to(encoded.device)].to(device=rows.device,
+                                                                              dtype=rows.dtype)
+        video_mask[:, :, head:][..., cells.to(video_mask.device)] = 0.0
+        # The part the sampler redraws is dimmed on the preview.
+        dim = torch.where(held.repeat_interleave(scale, 0).repeat_interleave(scale, 1)[..., None],
+                          1.0, DIM)
 
     out = dict(window)
     out["samples"] = h3_extend.join(held_video, audio_half)["samples"]
     out["noise_mask"] = h3_extend.join(video_mask, audio_mask)["samples"]
 
-    # The part the sampler redraws is dimmed on the preview.
-    dim = torch.where(held.repeat_interleave(scale, 0).repeat_interleave(scale, 1)[..., None],
-                      1.0, DIM)
     info = {
         "first": first,
         "frames": frames,
@@ -307,6 +415,12 @@ def pinned(window: dict, vae, video, x: int, y: int, mask=None, width: int = 0, 
         "canvas": (width_px, height_px),
         "scale": scale,
         "preview": (shown * dim).unsqueeze(0),
+        "graded": None if graded is None else {
+            "mean": float(graded[head:].mean()),
+            "least": float(graded[head:].min()),
+            "most": float(graded[head:].max()),
+            "planes": int(mask.reshape(-1, mask.shape[-2], mask.shape[-1]).shape[0]),
+        },
     }
     return out, info
 
@@ -322,10 +436,18 @@ def describe(info: dict) -> str:
     """
     start = info["first"] + info["head"]
     end = info["first"] + info["frames"] - 1
-    line = (
-        f"held video frames {start} to {end} of {info['total']} in {info['held']} of the "
-        f"{info['cells']} latent cells of the {info['canvas'][0]}x{info['canvas'][1]} canvas"
-    )
+    graded = info.get("graded")
+    if graded:
+        line = (
+            f"held video frames {start} to {end} of {info['total']} under a {graded['planes']} plane mask on the "
+            f"{info['canvas'][0]}x{info['canvas'][1]} canvas, cells redrawn {graded['mean']:.2f} on average, "
+            f"{graded['least']:.2f} to {graded['most']:.2f}"
+        )
+    else:
+        line = (
+            f"held video frames {start} to {end} of {info['total']} in {info['held']} of the "
+            f"{info['cells']} latent cells of the {info['canvas'][0]}x{info['canvas'][1]} canvas"
+        )
     if info["head"]:
         line += f"; the {info['head']} carried frames kept as the clip has them"
     if info["short"]:

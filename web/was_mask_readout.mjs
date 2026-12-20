@@ -23,7 +23,7 @@ const SETTING_ID = "WAS.Mask.ShowReadout";
 // on the picture channel and publishes no run result, so the band and the brush stack rather
 // than overwrite.
 //
-// The four segmenters at the end read a picture and answer a mask with no mask to compare
+// The four segmenters and Beat Masks at the end answer a mask with no mask to compare
 // against, which `modules/interface/mask_report.publish` takes as a before of None: the band
 // then draws the coverage, the regions and the frames on their own.
 const NODES = [
@@ -57,6 +57,7 @@ const NODES = [
   "SAM Image Mask",
   "Image to Latent Mask",
   "WASImageMatte",
+  "WASBeatMasks",
 ];
 
 const UI_WIDGET_NAME = "was_mask_state_ui";

@@ -74,6 +74,7 @@ const ON_DEMAND = {
     "WASAudioTimeStretch",
     "WASAudioTransition",
     "WASAudioTremolo",
+    "WASBeatGuideAudio",
   ],
   "was_audio_dynamics.mjs": [
     "WASAudioCompressor",
@@ -113,6 +114,9 @@ const ON_DEMAND = {
     "WASLayersToImageBatch",
     "WASLoadImageSequence",
     "WASNSCameraMotionTrajectory",
+  ],
+  "was_beat_curve.mjs": [
+    "WASBeatCurve",
   ],
   "was_bluepixel.mjs": [
     "WASBluePixelModelLoader",
@@ -304,6 +308,9 @@ const ON_DEMAND = {
     "WASWhileLoopClose",
     "WASWhileLoopOpen",
   ],
+  "was_h3_apply_dial.mjs": [
+    "WASH3ApplyDial",
+  ],
   "was_h3_asset.mjs": [
     "WASConditioningStemEncode",
     "WASMiniMaxH3Asset",
@@ -313,6 +320,13 @@ const ON_DEMAND = {
   "was_h3_context_windows.mjs": [
     "WASMiniMaxH3ContextWindowPrompts",
     "WASMiniMaxH3ContextWindows",
+  ],
+  "was_h3_dials.mjs": [
+    "WASH3AudioGuide",
+    "WASH3CombineDials",
+    "WASH3LoadDial",
+    "WASH3MakeDial",
+    "WASH3MakePictureDial",
   ],
   "was_h3_prompt_timeline.mjs": [
     "Seed",
@@ -613,6 +627,7 @@ const ON_DEMAND = {
     "Masks Combine Regions",
     "Masks Subtract",
     "SAM Image Mask",
+    "WASBeatMasks",
     "WASImageCropByMask",
     "WASImageMatte",
     "WASMaskFeather",
