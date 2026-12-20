@@ -837,7 +837,14 @@ def provider_model(
             model=name, api_base=target.url, api_key=key or NO_KEY, is_chat_model=True,
             is_function_calling_model=tools, context_window=context,
             max_tokens=int(max_tokens), temperature=float(temperature), timeout=float(timeout),
-            max_retries=2, default_headers=foreign_headers(),
+            max_retries=2, default_headers={
+                **foreign_headers(),
+                **(
+                    {"X-Pplx-Integration": "was-node-suite-comfyui"}
+                    if (urlsplit(target.url).hostname or "").lower() == "api.perplexity.ai"
+                    else {}
+                ),
+            },
         ))
         family = "provider"
     wired = wires.LanguageModel(
