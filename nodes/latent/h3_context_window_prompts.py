@@ -266,11 +266,11 @@ class MiniMaxH3ContextWindowPrompts(io.ComfyNode):
                     ),
                 ),
                 io.Boolean.Input(
-                    "clip_in_ram", default=False,
+                    "clip_in_ram", default=True,
                     tooltip=(
-                        "`false` = default, the whole clip's latents stay on the GPU; `true` = they "
-                        "wait in system RAM and only the window being sampled is on the GPU. Acts in "
-                        "the chained steps."
+                        "`true` = default, the whole clip's latents and every window's prompt wait in "
+                        "system RAM and only the window being sampled is on the GPU; `false` = they stay "
+                        "on the GPU. The result is the same either way. Acts in the chained steps."
                     ),
                 ),
                 *CHAIN_INPUTS,
@@ -334,7 +334,7 @@ class MiniMaxH3ContextWindowPrompts(io.ComfyNode):
                 voice_anchor=False, anchor_attention=1.0, carry_noise=0.0,
                 carry_spread=h3_window_chain.SPREADS[0], blend_prompts=False, finished_handoff=True,
                 anchor_attention_blocks=h3_window_chain.BLOCKS, freenoise=False, tone_hold=0.0,
-                clip_in_ram=False, anchor_frame_step=0, back_anchor_step=4,
+                clip_in_ram=True, anchor_frame_step=0, back_anchor_step=4,
                 anchor_attention_from=h3_window_chain.TAKE_FROM[0], anchor_latent=None, sound_first=False,
                 resume=False) -> io.NodeOutput:
         """Plan the windows, order the prompts and size the latent.

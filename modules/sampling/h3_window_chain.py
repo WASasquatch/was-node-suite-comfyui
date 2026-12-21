@@ -78,8 +78,8 @@ class Settings(NamedTuple):
         voice: Hold the sound of the scene's first window after the end of its later windows.
         tone: How far each later window's closing frames are drawn back to the brightness of
             its scene's first window, 0 to 1.
-        in_ram: Keep the whole clip's latents in system RAM, the window being sampled on the
-            device.
+        in_ram: Keep the whole clip's latents and every window's prompt in system RAM, the window being
+            sampled on the device.
         front_step: The step, from 0, the first frame is held from in later windows.
         back_step: The step, from 0, the first window's last frame is held from.
         freenoise: Repeat the first window's starting noise in every later window.
@@ -104,7 +104,7 @@ class Settings(NamedTuple):
     blocks: str = BLOCKS
     voice: bool = False
     tone: float = 0.0
-    in_ram: bool = False
+    in_ram: bool = True
     front_step: int = 0
     back_step: int = 0
     freenoise: bool = False
@@ -400,6 +400,14 @@ class _Run:
         self.dims = self.inner.context_window_modality_dims(self.shapes, TIME)
         self.conds = guider.conds
         self.cond_lists = list(self.conds.values())
+        if settings.in_ram:
+            # The prompts every window holds wait in RAM; the model moves the one it is given to its device.
+            for entries in self.cond_lists:
+                for entry in entries or []:
+                    for value in (entry.get("model_conds") or {}).values():
+                        held = getattr(value, "cond", None)
+                        if isinstance(held, torch.Tensor) and held.device.type != "cpu":
+                            value.cond = held.to("cpu")
         handler._model = self.inner
         # Chained windows keep the layout of step 0 whatever schedule the steps sampled together use.
         handler._step = 0

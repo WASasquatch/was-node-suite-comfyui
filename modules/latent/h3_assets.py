@@ -85,6 +85,8 @@ class Asset(NamedTuple):
         refmod: A saved reference, already encoded, in place of ``frames`` and ``audio``, or
             ``None``.
         strength: How strongly ``refmod`` is held, ``0`` to ``1``.
+        ramp: Its RAMP settings as a reference, from ``h3_ramp.settings`` with a ``mask``, or None.
+        guide: Its RAMP settings as a pinned frame, the same way, or None.
     """
 
     role: str
@@ -96,6 +98,8 @@ class Asset(NamedTuple):
     moment: bool = False
     refmod: object = None
     strength: float = 1.0
+    ramp: object = None
+    guide: object = None
 
 
 #: Bundle entry key holding the moments of the video a segment references, as

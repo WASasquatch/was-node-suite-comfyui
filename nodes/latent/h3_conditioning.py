@@ -1536,6 +1536,27 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                         "= heard, black = only the scene prompt, such as Beat Masks. Unwired = the whole frame."
                     ),
                 ),
+                io.Combo.Input(
+                    "ramp_scale", options=["share", "multiplier"], default="share", optional=True, advanced=True,
+                    tooltip=(
+                        "How a reference's RAMP strength below 1, set on its asset, acts: `share` = default, the "
+                        "fraction of its own attention kept, a smooth fade; `multiplier` = its weight multiplied."
+                    ),
+                ),
+                io.Float.Input(
+                    "ramp_full_at", default=0.25, min=0.01, max=1.0, step=0.01, optional=True, advanced=True,
+                    tooltip=(
+                        "The share at which a reference reads as fully present; RAMP strengths below 1 spread over "
+                        "0 to it: `0.25` = default, characters; `1.0` = videos."
+                    ),
+                ),
+                io.Combo.Input(
+                    "ramp_sparse", options=["accurate", "fast"], default="accurate", optional=True, advanced=True,
+                    tooltip=(
+                        "RAMP strengths on long clips under sparse attention: `accurate` = default; `fast` = one key "
+                        "bias, a quarter quicker, strengths a little looser."
+                    ),
+                ),
             ],
             outputs=[
                 io.Latent.Output(
@@ -1590,6 +1611,7 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                 first_frame=None, last_frame=None, images=None, audio_vae=None,
                 ref_image_size="match", ref_min_edge=h3_references.MIN_EDGE, assets=None, loop=False,
                 vlm_clip=None, cache_prompts=True, keys=None, beat_mask=None,
+                ramp_scale="share", ramp_full_at=0.25, ramp_sparse="accurate",
                 **rows) -> io.NodeOutput:
         """Encode every filled row and size the opening segment's latent.
 
@@ -1669,6 +1691,13 @@ class MiniMaxH3Conditioning(io.ComfyNode):
             )
         if off:
             assets = h3_assets.renumbered(assets, numbers)
+        from ...modules.sampling import h3_ramp
+
+        if any(held is not None and h3_ramp.ever_active(held) for asset in assets for held in (asset.ramp, asset.guide)):
+            model_fl2va, model_ref2va = (
+                None if model is None else h3_ramp.apply(model, [], ramp_scale, ramp_full_at, ramp_sparse,
+                                                         from_conditioning=True)
+                for model in (model_fl2va, model_ref2va))
         grid = h3_conditioning.window_grid(context_length, context_overlap) if context_windows else None
         snapped = []
         if grid:
@@ -1745,6 +1774,26 @@ class MiniMaxH3Conditioning(io.ComfyNode):
         # Each segment's references, its prompt with RefMod tokens tagged, the report lines and the
         # tokens, kept for the run.
         made = {}
+        # Each segment's assets and encoded references, for the tags its RAMP settings name.
+        ramp_made = {}
+
+        def ramp_for(index):
+            held = ramp_made.get(index)
+            if held is None:
+                return []
+            members, parts = held
+            heard = sum(1 for video in parts[1] if getattr(video, "seconds", None) is not None)
+            anchors = []
+            for asset in members:
+                encoded_as = encoded.get(id(asset)) if asset.ramp is not None else None
+                if encoded_as is None:
+                    continue
+                for kind, items, before in (("Picture", parts[0], 0), ("Video", parts[1], 0), ("Audio", parts[2], heard)):
+                    at = next((i for i, item in enumerate(items) if item is encoded_as), None)
+                    if at is not None:
+                        anchors.append(dict(asset.ramp, reference=kind, index=before + at + 1, branches="both"))
+                        break
+            return anchors
 
         def references_for(index, text=None):
             if index in made:
@@ -1759,6 +1808,7 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                 longest, ref_image_size, encoded, ref_min_edge,
             )
             parts = (shared[0] + pictures_, shared[1] + videos_, shared[2] + sounds_)
+            ramp_made[index] = (h3_assets.for_segment(assets, index) + extra, parts)
             references = h3_references.assemble(*parts, named=named) if any(parts) else None
             said = []
             if refs:
@@ -1781,7 +1831,7 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                 )
             segments, drawn = cls.batched(
                 clip, vae, images, width, height, filled, node_helpers, references_for,
-                choices, model_fl2va, model_ref2va, encodings, progress, numbers, saved_files,
+                choices, model_fl2va, model_ref2va, encodings, progress, numbers, saved_files, ramp_for,
             )
             latent, frames = segments[0][3], segments[0][1]
             pinned_count = len(drawn)
@@ -1825,6 +1875,16 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                 more_shown, more_blocks, lines = h3_assets.keyframes(
                     vae, audio_vae, own, width, height, head, window
                 )
+                guides = []
+                ordinal = sum(1 for block in blocks if block.get("latent") is not None)
+                for asset, block in zip([each for each in own if each.role in h3_assets.PINNING], more_blocks):
+                    if block.get("latent") is None:
+                        continue
+                    ordinal += 1
+                    if asset.guide is not None:
+                        guides.append(dict(asset.guide, reference=h3_ramp.GUIDE, index=ordinal, body="latent",
+                                           branches="both",
+                                           guide_frame=scene_start + int(block["resolved_frame_index"]) - head))
                 shown, blocks = shown + more_shown, blocks + more_blocks
                 references, text, said, _ = references_for(index, text)
                 strikes = None
@@ -1848,6 +1908,10 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                     places = [frame - head + scene_start for frame in range(window)]
                     levels = [float(drive[min(max(place, 0), drive.size - 1)]) for place in places]
                 conditioning = h3_stem_weight.with_keys(conditioning, levels)
+                anchors = ramp_for(index) + guides
+                conditioning = h3_ramp.mark(conditioning, anchors)
+                said = said + [f"RAMP <{spec['reference']} {spec['index']}> strength {spec['strength']:g}"
+                               + (", masked" if spec.get("mask") is not None else "") for spec in anchors]
                 encodings.append(h3_conditioning.encoding_of(clip, text, shown, references))
                 if blocks:
                     conditioning = node_helpers.conditioning_set_values(
@@ -2020,7 +2084,7 @@ class MiniMaxH3Conditioning(io.ComfyNode):
     @classmethod
     def batched(cls, clip, vae, images, width, height, filled, node_helpers, references_for,
                 choices, model_fl2va, model_ref2va, encodings=None, progress=None,
-                numbers=None, saved_files=None):
+                numbers=None, saved_files=None, ramp_for=None):
         """One segment per neighbouring pair of a batch, each pinned at both ends.
 
         Args:
@@ -2041,6 +2105,7 @@ class MiniMaxH3Conditioning(io.ComfyNode):
             numbers: Each segment's number among every row carrying a prompt, picking
                 its pair of pictures; ``None`` numbers them in order.
             saved_files: A ``conditioning_stems.Referencer`` for saved blocks listing files, or ``None``.
+            ramp_for: Called with a segment's index; returns the RAMP anchors its references carry.
 
         Returns:
             ``(segments, pictures)``, one segment per row and the prepared pictures.
@@ -2076,6 +2141,10 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                 clip, text, [pictures[places[index]], pictures[places[index] + 1]], references,
                 referencer=saved_files)
             conditioning = h3_stem_weight.with_keys(conditioning, None)
+            if ramp_for is not None:
+                from ...modules.sampling import h3_ramp
+
+                conditioning = h3_ramp.mark(conditioning, ramp_for(index))
             if encodings is not None:
                 encodings.append(h3_conditioning.encoding_of(
                     clip, text, [pictures[places[index]], pictures[places[index] + 1]], references))

@@ -16,7 +16,7 @@ import torch.nn.functional as F
 
 from .. import log
 
-__all__ = ["BODIES", "BRANCHES", "CONTEXT_KEY", "EXPERIMENT_KEYS", "GUIDE", "REFERENCE_KINDS", "SCALES", "SPARSE_MODES",
+__all__ = ["ANCHORS_KEY", "BODIES", "BRANCHES", "CONTEXT_KEY", "SETTINGS", "mark", "settings", "EXPERIMENT_KEYS", "GUIDE", "REFERENCE_KINDS", "SCALES", "SPARSE_MODES",
            "guide_groups",
            "TILE_KEY", "AnchorLayoutError", "RampAttention", "apply", "biased_attention", "build_bias",
            "conflicts", "describe", "merge_weights", "prepare", "reference_groups", "sampling_progress"]
@@ -31,6 +31,18 @@ QWEN_FRAME_STRIDE = 12
 MIN_LOG_STRENGTH = -30.0
 #: Reference kinds, as the References node tags them.
 REFERENCE_KINDS = ("Picture", "Video", "Audio")
+#: Conditioning key carrying a prompt's own reference strengths, as anchors without the model patch's.
+ANCHORS_KEY = "was_h3_ramp_anchors"
+#: A reference's settings as written on an asset: name, then ``(least, most)`` or the allowed words.
+SETTINGS = {
+    "strength": (0.0, 16.0),
+    "late_strength": (0.0, 16.0),
+    "binding": (0.0, 8.0),
+    "body": ("both", "latent", "vision"),
+    "clip_start": (0.0, 1.0),
+    "clip_end": (0.0, 1.0),
+    "outside_strength": (0.0, 16.0),
+}
 #: Kind of an anchor that sets a guide frame's strength, numbered in the conditioning's keyframe order.
 GUIDE = "Guide"
 #: Which copy of a reference an anchor reaches.
@@ -1226,8 +1238,9 @@ class RampAttention:
     """
 
     def __init__(self, anchors, previous=None, scale: str = "share", full_at: float = 1.0,
-                 sparse: str = "accurate"):
+                 sparse: str = "accurate", from_conditioning: bool = False):
         self.anchors = list(anchors)
+        self.from_conditioning = bool(from_conditioning)
         self.previous = previous
         self.scale = scale
         self.full_at = float(full_at)
@@ -1236,17 +1249,22 @@ class RampAttention:
 
     def wrapper(self, executor, x, timestep, context, transformer_options, *args, **kwargs):
         """A diffusion model wrapper keeping RAMP in front of later attention patches for one call."""
-        if any(ever_active(spec) for spec in self.anchors):
+        anchors = self.anchors + (list(kwargs.get(ANCHORS_KEY) or ()) if self.from_conditioning else [])
+        if self.from_conditioning and not any(ever_active(spec) for spec in anchors):
+            return executor(x, timestep, context, transformer_options, *args, **kwargs)
+        if any(ever_active(spec) for spec in anchors):
             _refuse_conflicts(conflicts(transformer_options))
         model = executor.class_obj
-        state = {"payload": kwargs.get("minimax_payload") or {}, "model": model}
+        state = {"payload": kwargs.get("minimax_payload") or {}, "model": model, "anchors": anchors}
         saved = {key: transformer_options[key] for key in (OVERRIDE_KEY, "patches_replace") if key in transformer_options}
         override = transformer_options.get(OVERRIDE_KEY)
         if override is not self:
             if override is not None and getattr(override, "previous", None) is not self:
                 state["previous"] = override
-                self._report(("override",), "H3 RAMP: a node after H3 Apply RAMP replaced the attention patch, "
-                                            "so RAMP runs in front of it.")
+                # Stem weights are applied together with RAMP's strengths, so only another patch is worth saying.
+                if not hasattr(override, "with_ramp"):
+                    self._report(("override",), "H3 RAMP: a node after H3 Apply RAMP replaced the attention patch, "
+                                                "so RAMP runs in front of it.")
             transformer_options[OVERRIDE_KEY] = self
         blocks = getattr(model, "blocks", None)
         if blocks is not None:
@@ -1304,6 +1322,7 @@ class RampAttention:
         if key in cache:
             return cache[key]
         payload = context["payload"]
+        anchors = context.get("anchors", self.anchors)
         tags = payload.get("text_token_tags")
         keys = None
         segments = layout.segments
@@ -1320,24 +1339,24 @@ class RampAttention:
             keys = (k_len, remap)
         try:
             groups, vision_ok = reference_groups(segments, payload.get("refs"), tags)
-            if any(spec.get("reference") == GUIDE for spec in self.anchors):
-                groups.update(guide_groups(segments, payload.get("keyframes"), self.anchors,
+            if any(spec.get("reference") == GUIDE for spec in anchors):
+                groups.update(guide_groups(segments, payload.get("keyframes"), anchors,
                                            transformer_options.get("context_window")))
             windowed = transformer_options.get("context_window") is not None
-            for spec in self.anchors:
+            for spec in anchors:
                 if spec["reference"] == GUIDE and windowed:
                     continue
                 if (spec["reference"], spec["index"]) not in groups:
                     self._report(("missing", spec["reference"], spec["index"]),
                                  "H3 RAMP: <%s %d> is not attached to this prompt, so its RAMP Reference is skipped.",
                                  spec["reference"], spec["index"])
-            if not vision_ok and any(spec["body"] != "latent" for spec in self.anchors):
+            if not vision_ok and any(spec["body"] != "latent" for spec in anchors):
                 self._report(("vision", layout.signature),
                              "H3 RAMP: the prompt's vision tokens could not be matched to the references, so "
                              "RAMP acts on the reference latents only. The conditioning must come from MiniMax "
                              "H3 Reference To Video or a node that attaches references in its order.")
             placement = _placement(transformer_options, layout.signature[1], layout.signature[4], self._report)
-            bias = build_bias(layout.segments, layout.signature, groups, vision_ok, tags, self.anchors, progress,
+            bias = build_bias(layout.segments, layout.signature, groups, vision_ok, tags, anchors, progress,
                               uncond, self.full_at, keys, placement)
         except AnchorLayoutError as error:
             self._report(("layout", layout.signature, k_len), "H3 RAMP: %s, so RAMP leaves these calls as they are.",
@@ -1417,6 +1436,9 @@ class RampAttention:
         if plan is None:
             return self._passthrough(args, kwargs)
         q, k, v = (c.take() for c in args[:3])
+        joined = self._with_stems(q, k, v, plan, kwargs)
+        if joined is not None:
+            return joined
         native = self._preferred(kwargs.get("transformer_options") or {}) or comfy_attention.optimized_attention
         return self._biased(q, k, v, plan, native, kwargs)
 
@@ -1428,7 +1450,15 @@ class RampAttention:
             if previous is not None:
                 return previous(func, *args, **kwargs)
             return func(*args, **kwargs)
+        joined = self._with_stems(args[0], args[1], args[2], plan, kwargs)
+        if joined is not None:
+            return joined
         return self._biased(args[0], args[1], args[2], plan, func, kwargs)
+
+    def _with_stems(self, q, k, v, plan, kwargs):
+        """The call with stem weights placed behind RAMP applied together with its strengths, or None."""
+        previous = self._previous(kwargs)
+        return previous.with_ramp(q, k, v, plan, kwargs) if hasattr(previous, "with_ramp") else None
 
 
 def conflicts(transformer_options) -> list:
@@ -1462,7 +1492,8 @@ def _refuse_conflicts(names: list) -> None:
             f"the two off the model, or set every RAMP Reference to strength 1.")
 
 
-def apply(model, anchors, scale: str = "share", full_at: float = 0.25, sparse: str = "accurate"):
+def apply(model, anchors, scale: str = "share", full_at: float = 0.25, sparse: str = "accurate",
+          from_conditioning: bool = False):
     """A copy of a MiniMax H3 model with each anchor's attention strength applied.
 
     Args:
@@ -1471,6 +1502,7 @@ def apply(model, anchors, scale: str = "share", full_at: float = 0.25, sparse: s
         scale: ``share`` or ``multiplier``.
         full_at: Share at which a reference reads as fully present.
         sparse: One of :data:`SPARSE_MODES`.
+        from_conditioning: Also read the anchors a prompt carries under :data:`ANCHORS_KEY`.
 
     Returns:
         The patched clone. A second call merges its anchors into the first's, with its scale and full_at.
@@ -1493,15 +1525,96 @@ def apply(model, anchors, scale: str = "share", full_at: float = 0.25, sparse: s
     specs = list(anchors)
     if isinstance(previous, RampAttention):
         specs = previous.anchors + specs
+        from_conditioning = from_conditioning or previous.from_conditioning
         previous = previous.previous
     if any(ever_active(spec) for spec in specs):
         _refuse_conflicts(conflicts(options))
-    attention = RampAttention(specs, previous, scale, full_at, sparse)
+    attention = RampAttention(specs, previous, scale, full_at, sparse, from_conditioning)
     options[OVERRIDE_KEY] = attention
     patched.model_options["transformer_options"] = options
     patched.remove_wrappers_with_key(comfy.patcher_extension.WrappersMP.DIFFUSION_MODEL, CONTEXT_KEY)
     patched.add_wrapper_with_key(comfy.patcher_extension.WrappersMP.DIFFUSION_MODEL, CONTEXT_KEY, attention.wrapper)
     return patched
+
+
+class _Anchors(tuple):
+    """A prompt's anchors, equal only to themselves so prompts with different ones are never batched together."""
+
+    def __eq__(self, other):
+        return self is other
+
+    def __ne__(self, other):
+        return self is not other
+
+    __hash__ = object.__hash__
+
+
+def mark(conditioning, anchors):
+    """A conditioning carrying its own reference strengths for a model patched with ``from_conditioning``.
+
+    Args:
+        conditioning: The conditioning.
+        anchors: Anchor specs, as H3 RAMP Reference builds them.
+
+    Returns:
+        The conditioning with the anchors on every entry, or unchanged when none acts.
+    """
+    if not conditioning or not any(ever_active(spec) for spec in anchors):
+        return conditioning
+    import comfy.conds
+
+    held = _Anchors(anchors)
+    marked = []
+    for tensor, options in conditioning:
+        options = dict(options)
+        options[ANCHORS_KEY] = held
+        conds = dict(options.get("model_conds") or {})
+        conds[ANCHORS_KEY] = comfy.conds.CONDConstant(held)
+        options["model_conds"] = conds
+        marked.append([tensor, options])
+    return marked
+
+
+def settings(text: str, where: str) -> dict | None:
+    """A reference's settings written as ``strength=0.5, clip_end=0.6``, with the rest at their defaults.
+
+    Args:
+        text: The settings, comma or line separated.
+        where: What carries them, for an error.
+
+    Returns:
+        ``strength``, ``late_strength``, ``binding``, ``body``, ``clip_start``, ``clip_end`` and
+        ``outside_strength``, or None for empty text.
+
+    Raises:
+        ValueError: A name is not a setting, or a value is out of range.
+    """
+    parts = [part.strip() for part in str(text or "").replace("\n", ",").split(",") if part.strip()]
+    if not parts:
+        return None
+    found = {"strength": 1.0, "late_strength": None, "binding": 1.0, "body": "both", "clip_start": 0.0,
+             "clip_end": 1.0, "outside_strength": 1.0}
+    for part in parts:
+        name, _, value = (bit.strip().lower() for bit in part.partition("="))
+        allowed = SETTINGS.get(name)
+        if allowed is None or not value:
+            raise ValueError(f"{where} sets `{part}`; write `name=value` with one of {', '.join(SETTINGS)}")
+        if isinstance(allowed[0], str):
+            if value not in allowed:
+                raise ValueError(f"{where} sets {name} to `{value}`; use {', '.join(allowed)}")
+            found[name] = value
+            continue
+        try:
+            number = float(value)
+        except ValueError:
+            raise ValueError(f"{where} sets {name} to `{value}`, which is not a number") from None
+        if not allowed[0] <= number <= allowed[1]:
+            raise ValueError(f"{where} sets {name} to {number:g}; use {allowed[0]:g} to {allowed[1]:g}")
+        found[name] = number
+    if found["late_strength"] is None:
+        found["late_strength"] = found["strength"]
+    found["clip_start"], found["clip_end"] = sorted((found["clip_start"], found["clip_end"]))
+    return found
 
 
 def describe(conditioning, anchors) -> list:

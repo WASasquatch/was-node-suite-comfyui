@@ -717,6 +717,56 @@ function wiredSource(origin, name) {
   return { name: named, thumb };
 }
 
+// A reference's RAMP settings: name, label, least, most, step and default, as its asset's `ramp` text writes them.
+const RAMP_FIELDS = [
+  ["strength", "Strength", 0, 16, 0.05, 1, "How much the video attends to it: 0 = absent, 1 = unchanged, 2 = twice"],
+  ["late_strength", "Late strength", 0, 16, 0.05, null, "Strength on the last step, moving in a line from Strength"],
+  ["binding", "Binding", 0, 8, 0.05, 1, "How much the prompt's words attend to it, relative to Strength"],
+  ["clip_start", "From", 0, 1, 0.01, 0, "Share of the clip the strength starts at"],
+  ["clip_end", "To", 0, 1, 0.01, 1, "Share of the clip the strength stops at"],
+  ["outside_strength", "Outside", 0, 16, 0.05, 1, "Strength outside From and To, and outside the mask"],
+];
+const RAMP_BODIES = ["both", "latent", "vision"];
+// The RAMP mask menu's entry for none, as the asset node names it.
+const NO_RAMP_MASK = "(none)";
+
+/**
+ * An asset's RAMP settings, read from its `ramp` text or another such field, or null when it has none.
+ *
+ * @param {object} origin - The asset node.
+ * @param {string} [setting] - `ramp` for its references, `guide` for its pinned frames.
+ * @returns {object|null} Each setting by name, defaults filled in.
+ */
+function rampOf(origin, setting = "ramp") {
+  const text = String(valueOf(origin, setting, "") ?? "").trim();
+  if (!text) return null;
+  const found = { strength: 1, binding: 1, body: "both", clip_start: 0, clip_end: 1, outside_strength: 1 };
+  for (const part of text.split(/[,\n]/)) {
+    const [name, value] = part.split("=").map((bit) => bit?.trim().toLowerCase());
+    if (name === "body" && RAMP_BODIES.includes(value)) found.body = value;
+    else if (RAMP_FIELDS.some(([key]) => key === name) && Number.isFinite(Number(value))) found[name] = Number(value);
+  }
+  if (found.late_strength === undefined) found.late_strength = found.strength;
+  return found;
+}
+
+/**
+ * RAMP settings as an asset's `ramp` text, naming only what differs from the defaults.
+ *
+ * @param {object} settings - Each setting by name.
+ * @returns {string} Such as `strength=0.5, clip_end=0.6`; `strength=1` when nothing differs.
+ */
+function rampText(settings) {
+  const parts = [];
+  for (const [key, , , , , fallback] of RAMP_FIELDS) {
+    const value = Number(settings[key]);
+    const plain = key === "late_strength" ? Number(settings.strength) : fallback;
+    if (Number.isFinite(value) && value !== plain) parts.push(`${key}=${value}`);
+  }
+  if (settings.body && settings.body !== "both") parts.push(`body=${settings.body}`);
+  return parts.length ? parts.join(", ") : "strength=1";
+}
+
 /**
  * Every place a MiniMax H3 Asset plays: its own role, segment and frame, then each line of `also`.
  *
@@ -1225,6 +1275,8 @@ function createPromptTimeline(first) {
   // Each prompt field's view, `text` or `stems`, and the stem builder each one has opened.
   const promptViews = { scene: "text", header: "text", footer: "text", ...kept(PROMPT_VIEWS_KEY) };
   const stemBuilders = new Map();
+  // Asset nodes whose RAMP settings are folded out on their cards.
+  const rampOpen = new Set();
   let dragging = null;
   let showMore = false;
   // Beat prompt lists holding a line not typed yet, by row.
@@ -3576,6 +3628,14 @@ function createPromptTimeline(first) {
         { id: `reference audio|${n}`, label: `Sound reference in scene ${n}`, kinds: ROLE_KINDS["reference audio"] },
       );
     }
+    const scene = selected === null ? null : selected + 1;
+    for (const asset of state.assets) {
+      if (asset.refmod || asset.node.type !== ASSET_NODE_ID
+        || !(String(asset.role).startsWith("reference") || PINNING.has(asset.role))) continue;
+      if (scene !== null && asset.segment !== scene && asset.segment !== EVERY_SEGMENT) continue;
+      if (entries.some((each) => each.id === `rampmask|${asset.node.id}`)) continue;
+      entries.push({ id: `rampmask|${asset.node.id}`, label: `RAMP mask on ${asset.name}`, kinds: ["picture", "clip"] });
+    }
     entries.push(
       { id: "reference picture|0", label: "Picture reference in every scene", kinds: ROLE_KINDS["reference picture"] },
       { id: "reference clip|0", label: "Clip reference in every scene", kinds: ROLE_KINDS["reference clip"] },
@@ -4118,20 +4178,26 @@ function createPromptTimeline(first) {
       right.appendChild(extra);
     }
 
-    // The scene's assets, then the ones every scene shares.
+    // The scene's assets, then the ones every scene shares, across the pane's width.
+    const cardGrid = (assets, at) => {
+      const grid = el("div", "display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px 14px;"
+        + "align-items:start;min-width:0");
+      for (const asset of assets) grid.appendChild(assetCard(asset, at));
+      return grid;
+    };
     const own = state.assets.filter((asset) => asset.segment === index + 1);
-    right.appendChild(heading("In this scene", own.length ? pill(String(own.length)) : undefined));
-    for (const asset of own) right.appendChild(assetCard(asset, entry));
-    right.appendChild(dropZone(index, own.length === 0));
+    pane.appendChild(heading("In this scene", own.length ? pill(String(own.length)) : undefined));
+    if (own.length) pane.appendChild(cardGrid(own, entry));
+    pane.appendChild(dropZone(index, own.length === 0));
     const shared = state.assets.filter((asset) => asset.segment === EVERY_SEGMENT);
     if (shared.length) {
-      right.appendChild(heading("In every scene"));
-      for (const asset of shared) right.appendChild(assetCard(asset, entry));
+      pane.appendChild(heading("In every scene"));
+      pane.appendChild(cardGrid(shared, entry));
     }
     const stray = state.assets.filter((asset) => asset.segment > state.scenes.length);
     if (stray.length) {
-      right.appendChild(heading("On no scene"));
-      for (const asset of stray) right.appendChild(assetCard(asset, null));
+      pane.appendChild(heading("On no scene"));
+      pane.appendChild(cardGrid(stray, null));
     }
   }
 
@@ -4269,7 +4335,124 @@ function createPromptTimeline(first) {
     card.appendChild(makeButton("✕", () => removeAsset(asset), {
       kind: "ghost", small: true, hint: "Take it off the video",
     }));
-    return card;
+    const guiding = PINNING.has(asset.role);
+    if (asset.refmod || asset.node.type !== ASSET_NODE_ID || !(String(asset.role).startsWith("reference") || guiding)) {
+      return card;
+    }
+    const holder = el("div", "display:flex;flex-direction:column;gap:6px;min-width:0");
+    holder.append(card, rampPanel(asset));
+    return holder;
+  }
+
+  /**
+   * A reference's RAMP settings under its card: a line naming them, folding out to set each one.
+   *
+   * @param {object} asset - The reference.
+   * @returns {HTMLElement} The panel.
+   */
+  function rampPanel(asset) {
+    const origin = asset.node;
+    const setting = PINNING.has(asset.role) ? "guide" : "ramp";
+    const settings = rampOf(origin, setting);
+    const mask = String(valueOf(origin, "ramp_mask", NO_RAMP_MASK) ?? NO_RAMP_MASK);
+    const masked = mask !== NO_RAMP_MASK || wiredInto(origin, "mask");
+    const open = rampOpen.has(`${origin.id}|${setting}`);
+    const panel = el("div", `display:flex;flex-direction:column;gap:8px;margin:-2px 0 2px 10px;padding:${open ? "8px 10px" : "0"};`
+      + (open ? `border-left:2px solid ${LOOK.accent};background:${LOOK.surface};border-radius:0 8px 8px 0` : ""));
+    const said = settings
+      ? [`strength ${settings.strength}`, settings.late_strength !== settings.strength ? `to ${settings.late_strength}` : "",
+        settings.binding !== 1 ? `binding ${settings.binding}` : "",
+        settings.clip_start || settings.clip_end !== 1 ? `${Math.round(settings.clip_start * 100)}% to ${Math.round(settings.clip_end * 100)}%` : "",
+        masked ? "masked" : ""].filter(Boolean).join(" · ")
+      : masked ? "masked" : "unchanged";
+    const guiding = PINNING.has(asset.role);
+    const toggle = makeButton(`${open ? "▾" : "▸"} ${guiding ? "Guide" : "RAMP"} · ${said}`, () => {
+      if (open) rampOpen.delete(`${origin.id}|${setting}`);
+      else rampOpen.add(`${origin.id}|${setting}`);
+      refresh(true);
+    }, {
+      kind: "ghost", small: true,
+      hint: guiding ? "How strongly the video is held to this frame over the sampling steps, and where"
+        : "How strongly the video follows this reference, and where",
+    });
+    toggle.style.alignSelf = "flex-start";
+    panel.appendChild(toggle);
+    if (!open) return panel;
+    const current = settings ?? { strength: 1, late_strength: 1, binding: 1, body: "both", clip_start: 0, clip_end: 1,
+      outside_strength: 1 };
+    const keepRamp = (change) => {
+      const next = { ...current, ...change };
+      if ("strength" in change && !("late_strength" in change) && current.late_strength === current.strength) {
+        next.late_strength = next.strength;
+      }
+      commit(node, () => write(origin, setting, rampText(next)));
+      refresh(true);
+    };
+    const grid = el("div", "display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px 8px;"
+      + "align-items:end");
+    for (const [key, label, least, most, step, , hint] of RAMP_FIELDS) {
+      const number = makeNumber(current[key], { min: least, max: most, step }, "");
+      number.input.style.width = "100%";
+      number.input.style.padding = "4px 6px";
+      number.box.style.minWidth = "0";
+      number.input.addEventListener("change", () => {
+        const value = Math.max(least, Math.min(most, Number(number.input.value)));
+        if (Number.isFinite(value)) keepRamp({ [key]: value });
+      });
+      grid.appendChild(field(label, number.box, "", hint));
+    }
+    const body = makeSelect(RAMP_BODIES.map((name) => [name, name]), current.body);
+    body.style.width = "100%";
+    body.style.padding = "4px 6px";
+    body.addEventListener("change", () => keepRamp({ body: body.value }));
+    grid.appendChild(field("Body", body, "", "Which copy is scaled: both, the encoded picture rows, or what the text encoder saw"));
+    panel.appendChild(grid);
+    const maskRow = el("div", "display:flex;align-items:center;gap:8px;min-width:0");
+    maskRow.appendChild(el("span", LABEL, "Mask"));
+    maskRow.appendChild(el("span", `flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`
+      + `font:12px ${SANS};color:${masked ? LOOK.text : LOOK.muted}`,
+    wiredInto(origin, "mask") ? "wired into mask" : mask !== NO_RAMP_MASK ? baseName(mask)
+      : "None. Drop a picture on its chip, or pick one in Inputs"));
+    if (mask !== NO_RAMP_MASK) {
+      maskRow.appendChild(makeButton("Clear", () => {
+        commit(node, () => write(origin, "ramp_mask", NO_RAMP_MASK));
+        refresh(true);
+      }, { kind: "ghost", small: true, hint: "Apply the strength over the whole frame" }));
+    }
+    panel.appendChild(maskRow);
+    if (guiding) {
+      maskRow.appendChild(makeButton("Soft", () => keepRamp({ strength: 1, late_strength: 0.25 }), {
+        kind: "ghost", small: true, hint: "Held at full strength early and eased to 0.25 by the last step",
+      }));
+    }
+    maskRow.appendChild(makeButton("Reset", () => {
+      commit(node, () => {
+        write(origin, setting, "");
+        write(origin, "ramp_mask", NO_RAMP_MASK);
+      });
+      refresh(true);
+    }, { kind: "ghost", small: true, hint: "Back to unchanged, with no mask" }));
+    return panel;
+  }
+
+  /**
+   * Give a reference a picture or clip as its RAMP mask, as one undo entry.
+   *
+   * @param {object} asset - The reference.
+   * @param {string} label - The mask's file label.
+   * @returns {void}
+   */
+  function applyRampMask(asset, label) {
+    const setting = PINNING.has(asset.role) ? "guide" : "ramp";
+    commit(node, () => {
+      write(asset.node, "ramp_mask", label);
+      if (!String(valueOf(asset.node, setting, "") ?? "").trim()) write(asset.node, setting, "strength=1");
+    });
+    rampOpen.add(`${asset.node.id}|${setting}`);
+    selectScene(Math.max(0, (asset.segment || 1) - 1));
+    tab = "scene";
+    say(`${baseName(label)}: RAMP mask on ${asset.name}. Set its strength below the card`);
+    refresh(true);
   }
 
   /**
@@ -4417,6 +4600,31 @@ function createPromptTimeline(first) {
       });
       pane.appendChild(promptField(label, target, hint, box));
     }
+    pane.appendChild(heading("RAMP"));
+    const rampGrid = el("div", "display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px 18px");
+    const rampScale = makeSelect([["share", "Share"], ["multiplier", "Multiplier"]], String(valueOf(node, "ramp_scale", "share")));
+    rampScale.addEventListener("change", () => {
+      commit(node, () => write(node, "ramp_scale", rampScale.value));
+      refresh();
+    });
+    rampGrid.appendChild(field("Scale", rampScale, "", "How a reference's strength below 1 acts: Share fades its own "
+      + "attention smoothly; Multiplier multiplies its weight"));
+    const fullAt = makeNumber(valueOf(node, "ramp_full_at", 0.25), { min: 0.01, max: 1, step: 0.01 }, "");
+    fullAt.input.addEventListener("change", () => {
+      const value = Math.max(0.01, Math.min(1, Number(fullAt.input.value) || 0.25));
+      commit(node, () => write(node, "ramp_full_at", value));
+      refresh();
+    });
+    rampGrid.appendChild(field("Full at", fullAt.box, "", "The share at which a reference reads as fully present: "
+      + "0.25 for characters, 1 for videos"));
+    const rampSparse = makeSelect([["accurate", "Accurate"], ["fast", "Fast"]], String(valueOf(node, "ramp_sparse", "accurate")));
+    rampSparse.addEventListener("change", () => {
+      commit(node, () => write(node, "ramp_sparse", rampSparse.value));
+      refresh();
+    });
+    rampGrid.appendChild(field("Sparse steps", rampSparse, "", "Under sparse attention on long clips: Fast is a "
+      + "quarter quicker, its strengths a little looser"));
+    pane.appendChild(rampGrid);
     pane.appendChild(heading("Wired into the node"));
     const wires = el("div", "display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 18px");
     const sockets = socketReferences(node);
@@ -4883,7 +5091,7 @@ function createPromptTimeline(first) {
    * @throws {Error} The attached asset is gone.
    */
   function makeAssetFrom(sourceId, role, segment, frame) {
-    const source = node.graph.getNodeById(Number(String(sourceId).split(":")[0]));
+    const source = node.graph.getNodeById(String(sourceId).split(":")[0]);
     if (!source) throw new Error("the attached asset is no longer on the graph");
     return { id: addPlace(source, { role, segment, frame }) };
   }
@@ -4999,6 +5207,16 @@ function createPromptTimeline(first) {
   async function dropOnTimeline(target, event) {
     const files = await filesOf(event);
     if (!files.length || disposed) return;
+    const onto = target.over === undefined ? null : state.assets.find((each) => each.id === target.over);
+    const pictured = files[0].kind === "picture" || files[0].kind === "clip" || ["picture", "clip"].includes(kindOf(files[0].label));
+    if (onto && pictured && !files[0].source && onto.node.type === ASSET_NODE_ID) {
+      const items = [{ header: baseName(files[0].label) },
+        { label: `Apply RAMP Mask to ${onto.name}`, onSelect: () => applyRampMask(onto, files[0].label) }];
+      if (target.valid) items.push({ label: `Place as ${target.label ?? ROLE_NAMES[target.role] ?? "here"}`, onSelect: () => place(files[0], target) });
+      openPopupMenu({ items, x: event.clientX, y: event.clientY, logName: LOG_NAME });
+      return;
+    }
+    if (!target.valid) return;
     if (target.action === "reference") {
       for (const file of files) place(file, target);
       return;
@@ -5018,6 +5236,11 @@ function createPromptTimeline(first) {
     const [role, segmentText] = String(roleId).split("|");
     const segment = Number(segmentText) || 0;
     const file = { label: entry.label, kind: entry.kind, source: entry.source };
+    if (role === "rampmask") {
+      const asset = state.assets.find((each) => String(each.node.id) === segmentText);
+      if (asset) applyRampMask(asset, entry.label);
+      return;
+    }
     if (role === "new") {
       place(file, { action: "new-scene" });
       return;

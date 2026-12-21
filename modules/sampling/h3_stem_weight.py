@@ -163,7 +163,8 @@ class StemWeightAttention:
         if not rows:
             return executor(x, timestep, context, transformer_options, *args, **kwargs)
         saved = transformer_options.get(OVERRIDE_KEY)
-        if saved is not None and saved is not self and not inspect.isfunction(saved):
+        # A chosen kernel and H3 RAMP's reference strengths combine with stem weights; nothing else does.
+        if saved is not None and saved is not self and not inspect.isfunction(saved) and not _is_ramp(saved):
             module = (getattr(saved, "__module__", None) or type(saved).__module__).rsplit(".", 1)[-1]
             raise ValueError(
                 f"this MiniMax H3 prompt weights a stem, and the model also carries a node ({module}) that "
@@ -222,17 +223,21 @@ class StemWeightAttention:
         with _outside_allocation_graph():
             return self._plan(kwargs.get("transformer_options") or {}, q.shape[2], q.device)
 
-    def _run(self, q, k, v, plan: _Plan, kwargs):
+    def _run(self, q, k, v, plan: _Plan, kwargs, ramp=None):
         from .h3_prompt_relay import _head_chunk, _lse
 
         scale = kwargs.get("scale") or q.shape[-1] ** -0.5
         b, heads, seq, dim = q.shape
         work = torch.float32
         out = torch.empty_like(q)
-        chunk = _head_chunk(heads, b * seq * dim * (v.element_size() * 4 + 8))
+        pieces = _ramp_pieces(ramp, plan, k.shape[2]) if ramp is not None else None
+        chunk = _head_chunk(heads, b * seq * dim * (v.element_size() * (4 + (len(pieces[0]) if pieces else 0)) + 8))
         for h0 in range(0, heads, chunk):
             h1 = min(heads, h0 + chunk)
             qh, kh, vh = q[:, h0:h1], k[:, h0:h1], v[:, h0:h1]
+            if pieces is not None:
+                out[:, h0:h1] = _ramp_stems(qh, kh, vh, plan, pieces, scale, work).to(q.dtype)
+                continue
             acc, lse = _lse(qh, kh.index_select(2, plan.free), vh.index_select(2, plan.free), scale)
             acc, lse = acc.to(work), lse.to(work)
             for rows, bias, boost, sharp in plan.groups:
@@ -257,11 +262,21 @@ class StemWeightAttention:
         """The attention override the model carried before this one, such as a chosen kernel, or None."""
         return ((kwargs.get("transformer_options") or {}).get(CONTEXT_KEY) or {}).get("previous")
 
+    def _ramp_plan(self, q, k, kwargs):
+        """H3 RAMP's reference strengths for this call, when RAMP sits behind this override, or None."""
+        previous = self._previous(kwargs)
+        return previous._active_plan(q, k, kwargs) if _is_ramp(previous) else None
+
+    def with_ramp(self, q, k, v, ramp, kwargs):
+        """The call with H3 RAMP's reference strengths and these stem weights together, or None without stems."""
+        plan = self._active(q, k, kwargs)
+        return None if plan is None else self._run(q, k, v, plan, kwargs, ramp)
+
     def __call__(self, func, *args, **kwargs):
         """Answers a call holding q, k and v as tensors."""
         plan = self._active(args[0], args[1], kwargs)
         if plan is not None:
-            return self._run(args[0], args[1], args[2], plan, kwargs)
+            return self._run(args[0], args[1], args[2], plan, kwargs, self._ramp_plan(args[0], args[1], kwargs))
         previous = self._previous(kwargs)
         if previous is not None:
             return previous(func, *args, **kwargs)
@@ -281,7 +296,82 @@ class StemWeightAttention:
                 return previous(comfy_attention.optimized_attention, *tensors, **kwargs)
             return comfy_attention.optimized_attention(*args, **kwargs)
         q, k, v = (c.take() for c in args[:3])
-        return self._run(q, k, v, plan, kwargs)
+        return self._run(q, k, v, plan, kwargs, self._ramp_plan(q, k, kwargs))
+
+
+def _is_ramp(override) -> bool:
+    """Whether an attention override is H3 RAMP's."""
+    return override is not None and type(override).__name__ == "RampAttention" and hasattr(override, "_active_plan")
+
+
+def _ramp_pieces(ramp: dict, plan: _Plan, keys: int):
+    """H3 RAMP's key groups split by stem, as ``(pieces, biases, share)``; a piece is ``(group, stem, rows)``, stem -1 for none."""
+    device = plan.free.device
+    stem_of = torch.full((keys,), -2, dtype=torch.long, device=device)
+    stem_of[plan.free] = -1
+    for at, (rows, _, _, _) in enumerate(plan.groups):
+        stem_of[rows] = at
+    pieces, kept = [], []
+    for g, idx in enumerate(ramp["groups"]):
+        idx = idx.to(device)
+        owners = stem_of[idx]
+        found = False
+        for owner in torch.unique(owners[owners >= -1]).tolist():
+            rows = idx[owners == owner]
+            if rows.numel():
+                pieces.append((len(kept), int(owner), rows))
+                found = True
+        if found:
+            kept.append(g)
+    return pieces, ramp["biases"][kept], bool(ramp.get("share", False))
+
+
+def _ramp_stems(q, k, v, plan: _Plan, pieces, scale, work):
+    """Attention with H3 RAMP's group strengths applied first and the stem weights, sharpness and boosts after."""
+    from .h3_prompt_relay import _lse
+    from .h3_ramp import merge_weights
+
+    parts, biases, share = pieces
+    outs, levels = [], []
+    for _, _, rows in parts:
+        o, lse = _lse(q, k.index_select(2, rows), v.index_select(2, rows), scale)
+        outs.append(o.to(work))
+        levels.append(lse.to(work))
+    count = biases.shape[0]
+    group_lse = torch.stack([torch.logsumexp(torch.stack([levels[i] for i, (g, _, _) in enumerate(parts) if g == at]), 0)
+                             for at in range(count)])
+    weights = merge_weights(group_lse, biases.to(work).view(count, 1, 1, -1), share)
+    shares = weights.clamp_min(torch.finfo(work).tiny).log()
+    # Each piece holds its group's share in proportion to the keys' own mass within the group.
+    mass = [shares[g] + levels[i] - group_lse[g] for i, (g, _, _) in enumerate(parts)]
+
+    def blend(chosen):
+        total = torch.logsumexp(torch.stack([mass[i] for i in chosen]), 0)
+        mixed = sum((mass[i] - total).exp()[..., None] * outs[i] for i in chosen)
+        return mixed, total
+
+    free = [i for i, (_, stem, _) in enumerate(parts) if stem == -1]
+    if free:
+        acc, lse = blend(free)
+    else:
+        acc = torch.zeros_like(outs[0])
+        lse = torch.full_like(levels[0], float("-inf"))
+    for at, (_, bias, boost, sharp) in enumerate(plan.groups):
+        chosen = [i for i, (_, stem, _) in enumerate(parts) if stem == at]
+        if not chosen:
+            continue
+        part, part_lse = blend(chosen)
+        if sharp != 1.0:
+            sharpened = [_lse(q, k.index_select(2, parts[i][2]), v.index_select(2, parts[i][2]), scale * sharp)[0].to(work)
+                         for i in chosen]
+            total = torch.logsumexp(torch.stack([mass[i] for i in chosen]), 0)
+            part = sum((mass[i] - total).exp()[..., None] * o for i, o in zip(chosen, sharpened))
+        part_lse = part_lse + bias
+        total = torch.logaddexp(lse, part_lse)
+        merged = acc * (lse - total).exp()[..., None] + part * (part_lse - total).exp()[..., None]
+        acc = merged if boost == 1.0 else acc + boost * (merged - acc)
+        lse = total
+    return acc
 
 
 def _frame_levels(curve, video, transformer_options, start: float = 0.0, end: float = 1.0) -> np.ndarray:

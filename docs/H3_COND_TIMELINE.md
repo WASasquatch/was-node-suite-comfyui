@@ -294,6 +294,28 @@ A saved block's reference files are encoded with it at the size `ref_image_size`
 `match`. A stem placed at a weight, a boost or on a curve needs a model wired into `model_fl2va` or
 `model_ref2va`. Tags and their values: [`CONDITIONING_STEMS.md`](CONDITIONING_STEMS.md).
 
+## RAMP and Guide
+
+Under a reference's card in the Scene tab, **RAMP** sets how strongly the video follows that reference. Under a
+pinned frame's card, **Guide** sets how strongly the video is held to that frame. Both use H3 RAMP's settings and
+need no H3 Apply RAMP node; they are kept on the MiniMax H3 Asset, `ramp` for its references and `guide` for its
+pinned frames.
+
+| Setting | Does |
+|---|---|
+| Strength | 0 = absent, 1 = unchanged, 2 = counted twice, up to 16 |
+| Late strength | Strength on the last sampling step, moving in a line from Strength |
+| Binding | How much the prompt's words attend to it, relative to Strength |
+| From, To | The share of the clip the strength applies over |
+| Outside | Strength outside From and To, and outside the mask |
+| Body | `both`, `latent` or `vision`: which copy of a reference is scaled |
+| Mask | Where in the frame the strength applies, white or opaque = inside |
+| Soft | On a pinned frame: Strength 1, Late strength 0.25, so the frame sets the layout and the motion runs through it |
+
+A picture or clip becomes a mask from **Apply RAMP Mask** when dropped on a reference or pinned frame's chip, or
+from **RAMP mask on** in an Inputs file's menu. Scale, Full at and Sparse steps in Video settings apply to every
+scene's settings.
+
 ## Video settings tab
 
 <img src="images/h3-timeline/video-settings.jpg" alt="The Video settings tab" width="900">

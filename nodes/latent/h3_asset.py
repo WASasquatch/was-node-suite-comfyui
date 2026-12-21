@@ -61,6 +61,23 @@ FRAME_HINT = (
 
 CLIP_START_HINT = "Seconds into the file a clip or sound starts, as `0` or `12.5`."
 
+RAMP_HINT = (
+    "This reference's H3 RAMP settings, as `strength=0.5, clip_end=0.6`: strength, late_strength and "
+    "outside_strength 0 to 16, binding 0 to 8, body both, latent or vision, clip_start and clip_end 0 to 1. "
+    "Empty = default, unchanged."
+)
+RAMP_MASK_HINT = (
+    "A picture or clip marking where in the frame the RAMP strength applies: white, or opaque, = inside. "
+    "`(none)` = default, the whole frame. A wired mask wins over it."
+)
+MASK_HINT = "Where in the frame the RAMP strength applies, white = inside; a batch spreads over the clip."
+GUIDE_HINT = (
+    "How strongly the video is held to this frame where it is pinned, written as for ramp, as "
+    "`strength=1, late_strength=0.25`. Empty = default, held as the model holds it."
+)
+#: The RAMP mask menu's entry for none.
+NO_MASK = "(none)"
+
 ALSO_HINT = (
     "More places the same picture, clip or sound plays, read once: one per line as `role, segment, "
     "frame`, such as `first frame, 2, 0` or `reference picture, 0`. Empty = default, the one place "
@@ -236,6 +253,30 @@ def describe(asset: h3_assets.Asset) -> tuple[str, dict, dict]:
     return summary, counts, facts
 
 
+def ramp_of(text: str, mask_label: str, mask, field: str = "ramp") -> dict | None:
+    """An asset's RAMP settings with its mask: the wired one, else the picture or clip chosen, else None.
+
+    Raises:
+        ValueError: A setting does not read, or the mask file cannot be read.
+    """
+    from ...modules.sampling import h3_ramp
+
+    held = h3_ramp.settings(text, f"{field} on {NODE_NAME}")
+    if held is None:
+        return None
+    if mask is None and mask_label and mask_label != NO_MASK:
+        path = chosen_path(mask_label)
+        if path is None:
+            raise ValueError(f"the RAMP mask `{mask_label}` on {NODE_NAME} was not found. Pick it again, or set (none)")
+        frames, _, _ = read_file(path, 0.0, 0.0)
+        if frames is None:
+            raise ValueError(f"the RAMP mask `{mask_label}` on {NODE_NAME} holds no picture. Pick a picture or a clip")
+        opaque = frames.shape[-1] == 4 and float(frames[..., 3].min()) < 0.999
+        mask = frames[..., 3] if opaque else frames[..., :3].mean(dim=-1)
+    held["mask"] = None if mask is None else mask.detach().float().cpu()
+    return held
+
+
 def places(also: str) -> list[tuple[str, int, int | None]]:
     """The extra places an asset's ``also`` text names, as ``(role, segment, frame)``, frame None where left out.
 
@@ -348,6 +389,14 @@ class MiniMaxH3Asset(io.ComfyNode):
                 io.Audio.Input("audio", optional=True, tooltip=AUDIO_HINT),
                 io.String.Input("also", default="", multiline=True, optional=True, advanced=True,
                                 tooltip=ALSO_HINT),
+                io.String.Input("ramp", default="", multiline=True, optional=True, advanced=True,
+                                tooltip=RAMP_HINT),
+                picker.path_input(io.Combo.Input("ramp_mask", options=[NO_MASK, *file_labels()[2:]],
+                                                 default=NO_MASK, optional=True, advanced=True,
+                                                 tooltip=RAMP_MASK_HINT)),
+                io.Mask.Input("mask", optional=True, advanced=True, tooltip=MASK_HINT),
+                io.String.Input("guide", default="", multiline=True, optional=True, advanced=True,
+                                tooltip=GUIDE_HINT),
             ],
             outputs=[
                 H3_ASSETS.Output(
@@ -372,15 +421,16 @@ class MiniMaxH3Asset(io.ComfyNode):
     @classmethod
     def fingerprint_inputs(cls, assets=None, file=WIRED, role=h3_assets.FIRST_FRAME, segment=1,
                            frame=0, clip_start=0.0, clip_seconds=0.0, image=None, video=None,
-                           audio=None, also=""):
+                           audio=None, also="", ramp="", ramp_mask=NO_MASK, mask=None, guide=""):
         """Read the file again once it has changed on disk."""
         found = chosen_path(file)
-        return picks.fingerprint(found) if found else "wired"
+        masked = chosen_path(ramp_mask) if ramp_mask and ramp_mask != NO_MASK else None
+        return (picks.fingerprint(found) if found else "wired") + (f"|{picks.fingerprint(masked)}" if masked else "")
 
     @classmethod
     def execute(cls, assets=None, file=WIRED, role=h3_assets.FIRST_FRAME, segment=1, frame=0,
                 clip_start=0.0, clip_seconds=0.0, image=None, video=None,
-                audio=None, also="") -> io.NodeOutput:
+                audio=None, also="", ramp="", ramp_mask=NO_MASK, mask=None, guide="") -> io.NodeOutput:
         """Read what is wired or chosen, label it and add it to the chain.
 
         Raises:
@@ -417,7 +467,8 @@ class MiniMaxH3Asset(io.ComfyNode):
                     f"frame. Set frame to 0 or more"
                 )
             name = f"frame {int(frame)} of the video"
-            asset = h3_assets.Asset(role, int(segment), int(frame), None, None, name, True)
+            held = ramp_of(ramp, ramp_mask, mask)
+            asset = h3_assets.Asset(role, int(segment), int(frame), None, None, name, True, ramp=held)
             extra = []
             for more_role, more_segment, more_frame in places(also):
                 if more_role != h3_assets.REFERENCE_PICTURE:
@@ -426,7 +477,7 @@ class MiniMaxH3Asset(io.ComfyNode):
                         f"also names `{more_role}`. Name `reference picture` on every line of also"
                     )
                 extra.append(h3_assets.Asset(more_role, more_segment, int(frame) if more_frame is None else more_frame,
-                                             None, None, name, True))
+                                             None, None, name, True, ramp=held))
             where = ("every segment" if asset.segment == h3_assets.EVERY_SEGMENT
                      else f"segment {asset.segment}")
             summary = f"reference picture for {where}: {name}"
@@ -452,11 +503,17 @@ class MiniMaxH3Asset(io.ComfyNode):
         for each in [role, *(line[0] for line in more)]:
             fits(each, frames, sound, name)
 
-        asset = h3_assets.Asset(role, int(segment), int(frame), frames, sound, name)
-        extra = [h3_assets.Asset(more_role, more_segment, 0 if more_frame is None else more_frame, frames, sound, name)
+        held = ramp_of(ramp, ramp_mask, mask)
+        steer = ramp_of(guide, ramp_mask, mask, "guide")
+        asset = h3_assets.Asset(role, int(segment), int(frame), frames, sound, name, ramp=held, guide=steer)
+        extra = [h3_assets.Asset(more_role, more_segment, 0 if more_frame is None else more_frame, frames, sound, name,
+                                 ramp=held, guide=steer)
                  for more_role, more_segment, more_frame in more]
         summary, counts, facts = describe(asset)
         counts["place in chain"] = len(earlier) + 1
+        if held is not None:
+            counts["RAMP strength"] = held["strength"]
+            summary += f"; RAMP strength {held['strength']:g}" + (", masked" if held["mask"] is not None else "")
         if extra:
             counts["places"] = 1 + len(extra)
             summary += "; also " + "; ".join(

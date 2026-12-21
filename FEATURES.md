@@ -1060,7 +1060,8 @@ files and dragged keyframes snap to the beat keys and scene edges, Shift placing
 frame, and an asset set to `beat keyframes` shows on every key inside its scene. Each scene's
 prompt, the header and the footer switch between text and the Conditioning Stem Builder: stems from
 the library, saved blocks with their own reference pictures, and each stem's strength, boost and
-named or drawn curve. The **Show the Open Prompt Timeline button** setting, under WAS Node
+named or drawn curve. Each reference's RAMP strength and each pinned frame's guide strength, with a
+mask, are set on its card, with no RAMP nodes. The **Show the Open Prompt Timeline button** setting, under WAS Node
 Suite, hides the button.
 
 With a language model wired into `vlm_clip`, the window writes too. **Write scenes** turns a

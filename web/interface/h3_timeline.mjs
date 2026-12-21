@@ -475,7 +475,7 @@ function kindGlyph(kind) {
  *   `{type: "edit", index}`.
  * @param {(target: object, event: DragEvent) => void} options.onDrop - A file was dropped, with
  *   where it lands: `{action, scene, segment, role, frame, label}`, `action` one of `pin`,
- *   `reference` and `new-scene`.
+ *   `reference` and `new-scene`, and `over`, the id of a reference chip it was dropped on.
  * @param {(index: number, event: PointerEvent) => void} [options.onMenu] - A scene was right
  *   clicked.
  * @param {(index: number, event: PointerEvent) => void} [options.onTransitionMenu] - A
@@ -2333,12 +2333,14 @@ export function createTimeline(options = {}) {
     const state = current();
     dropping = null;
     if (!state) return;
-    const { x, y } = regionAt(event.clientX, event.clientY);
+    const { region, x, y } = regionAt(event.clientX, event.clientY);
     const target = dropTarget(state, x, y, kind, event.shiftKey);
     paint();
-    if (!target.valid) return;
+    // A drop on a reference or a pinned frame names it, so it can take what was dropped as its mask.
+    const over = region && (region.kind === "ref" || region.kind === GRIP.PIN) ? region.id : null;
+    if (!target.valid && over === null) return;
     try {
-      onDrop(target, event);
+      onDrop(over === null ? target : { ...target, over }, event);
     } catch (error) {
       console.error(`[${logName}] A drop failed:`, error);
     }

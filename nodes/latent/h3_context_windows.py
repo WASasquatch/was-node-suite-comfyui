@@ -184,10 +184,11 @@ class MiniMaxH3ContextWindows(io.ComfyNode):
                     ),
                 ),
                 io.Boolean.Input(
-                    "clip_in_ram", default=False,
+                    "clip_in_ram", default=True,
                     tooltip=(
-                        "`false` = default, the whole latent stays on the GPU; `true` = it waits in system "
-                        "RAM and only the window being sampled is on the GPU."
+                        "`true` = default, the whole latent and every window's prompt wait in system RAM and "
+                        "only the window being sampled is on the GPU; `false` = they stay on the GPU. The "
+                        "result is the same either way."
                     ),
                 ),
                 io.Boolean.Input(
@@ -259,7 +260,7 @@ class MiniMaxH3ContextWindows(io.ComfyNode):
     @classmethod
     def execute(cls, model, latent, context_length=158, context_overlap=22, chain_until=0.0,
                 fuse_method=FUSE_METHODS[0], anchor_frame=False, carry_noise=0.0,
-                clip_in_ram=False, back_anchor=False, voice_anchor=False, anchor_attention=1.0,
+                clip_in_ram=True, back_anchor=False, voice_anchor=False, anchor_attention=1.0,
                 carry_spread=h3_window_chain.SPREADS[0], tone_hold=0.0, finished_handoff=True,
                 anchor_attention_blocks=h3_window_chain.BLOCKS, anchor_frame_step=0, back_anchor_step=4,
                 freenoise=False, anchor_attention_from=h3_window_chain.TAKE_FROM[0], anchor_latent=None,

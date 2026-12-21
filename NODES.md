@@ -11681,6 +11681,10 @@ One picture, clip or sound for a MiniMax H3 segment: a frame it opens on, closes
 | `video` | `VIDEO` | No |  |  | A video in place of a file: its frames, brought to 24 fps, and its sound. |
 | `audio` | `AUDIO` | No |  |  | A sound in place of a file, or the soundtrack of the wired image frames. |
 | `also` | `STRING` | No |  |  | More places the same picture, clip or sound plays, read once: one per line as `role, segment, frame`, such as `first frame, 2, 0` or `reference picture, 0`. Empty = default, the one place above. The Prompt Timeline writes these. |
+| `ramp` | `STRING` | No |  |  | This reference's H3 RAMP settings, as `strength=0.5, clip_end=0.6`: strength, late_strength and outside_strength 0 to 16, binding 0 to 8, body both, latent or vision, clip_start and clip_end 0 to 1. Empty = default, unchanged. |
+| `ramp_mask` | `COMBO,STRING` | No | (none) |  | A picture or clip marking where in the frame the RAMP strength applies: white, or opaque, = inside. `(none)` = default, the whole frame. A wired mask wins over it. A wired path, such as `E:\images\cat.png`, works too. |
+| `mask` | `MASK` | No |  |  | Where in the frame the RAMP strength applies, white = inside; a batch spreads over the clip. |
+| `guide` | `STRING` | No |  |  | How strongly the video is held to this frame where it is pinned, written as for ramp, as `strength=1, late_strength=0.25`. Empty = default, held as the model holds it. |
 
 **Outputs**
 
@@ -12087,6 +12091,9 @@ Prompt every segment of a MiniMax H3 video on one node, each row with its own pr
 | `cache_prompts` | `BOOLEAN` | No | True |  | `true` = default, each encoded prompt is kept and read back while its text, references and text encoder are unchanged, so editing one row encodes only that row; `false` = every prompt is encoded on every run. |
 | `keys` | `WAS_BEAT_KEYS` | No |  |  | Beat keys from Beat Keys, on frames of the finished video. Assets set to `beat keyframes` pin pictures on the keys inside their scene, a `<beats>` block plays one line per key, and a stem tagged `keys`, as `<stem:motion/Speed:8:2:keys>`, follows their envelope. |
 | `beat_mask` | `MASK` | No |  |  | Where `<beats>` lines are heard, one plane per frame of the finished video at 24 fps: white = heard, black = only the scene prompt, such as Beat Masks. Unwired = the whole frame. |
+| `ramp_scale` | `COMBO` | No | share | `share`, `multiplier` | How a reference's RAMP strength below 1, set on its asset, acts: `share` = default, the fraction of its own attention kept, a smooth fade; `multiplier` = its weight multiplied. |
+| `ramp_full_at` | `FLOAT` | No | 0.25 |  | The share at which a reference reads as fully present; RAMP strengths below 1 spread over 0 to it: `0.25` = default, characters; `1.0` = videos. |
+| `ramp_sparse` | `COMBO` | No | accurate | `accurate`, `fast` | RAMP strengths on long clips under sparse attention: `accurate` = default; `fast` = one key bias, a quarter quicker, strengths a little looser. |
 
 **Outputs**
 
@@ -12160,7 +12167,7 @@ Make one long MiniMax H3 clip in a single sampling pass with context windows. Ta
 | `anchor_attention_blocks` | `STRING` | Yes | 31-33, 36-44, 47 |  | The model blocks anchor_attention acts in, as numbers and ranges: `31-33, 36-44, 47` = default. |
 | `freenoise` | `BOOLEAN` | Yes | False |  | `false` = default, every window draws its own starting noise; `true` = later windows reuse the first window's noise, shuffled, for a steadier look and motion that can repeat. |
 | `tone_hold` | `FLOAT` | Yes | 0.0 |  | How far each window's closing frames are drawn back to the brightness of its scene's first window, eased in across its new frames; colours are left alone: `0` = default, off; `1` = matched to it. Acts in the chained steps. |
-| `clip_in_ram` | `BOOLEAN` | Yes | False |  | `false` = default, the whole clip's latents stay on the GPU; `true` = they wait in system RAM and only the window being sampled is on the GPU. Acts in the chained steps. |
+| `clip_in_ram` | `BOOLEAN` | Yes | True |  | `true` = default, the whole clip's latents and every window's prompt wait in system RAM and only the window being sampled is on the GPU; `false` = they stay on the GPU. The result is the same either way. Acts in the chained steps. |
 | `anchor_frame_step` | `INT` | Yes | 0 |  | The step anchor_frame is held from in each later window of its scene, counted from 0: `0` = default, from the first step; `2` = the window picks its own opening for two steps first. |
 | `back_anchor_step` | `INT` | Yes | 4 |  | The step back_anchor is held from, counted from 0: `4` = default, the steps after the fourth; `0` = from the first step, which can freeze the action toward the scene's first window's end. |
 | `anchor_attention_from` | `COMBO` | Yes | held frames | `held frames`, `everything` | Which tokens give up attention when anchor_attention weighs the anchor frames up: `held frames` = default, only the frames kept from the window before; `everything` = every token a little. |
@@ -12203,7 +12210,7 @@ Sample a MiniMax H3 latent too long for one pass in overlapping windows, each co
 | `fuse_method` | `COMBO` | Yes | handover | `handover`, `pyramid`, `relative`, `flat`, `overlap-linear` | Who draws shared frames in the steps sampled together: `handover` = default, the earlier window alone; `pyramid` = both, strongest at each centre; `flat` = an even average. |
 | `anchor_frame` | `BOOLEAN` | Yes | False |  | `false` = default, a window sees only the frames it keeps from the one before; `true` = each window also opens on the clip's first frame, held. |
 | `carry_noise` | `FLOAT` | Yes | 0.0 |  | Share of each chained step's noise put back on the frames a window keeps from the one before: `0` = default, kept as made; `1` = the farthest kept frame drawn afresh. |
-| `clip_in_ram` | `BOOLEAN` | Yes | False |  | `false` = default, the whole latent stays on the GPU; `true` = it waits in system RAM and only the window being sampled is on the GPU. |
+| `clip_in_ram` | `BOOLEAN` | Yes | True |  | `true` = default, the whole latent and every window's prompt wait in system RAM and only the window being sampled is on the GPU; `false` = they stay on the GPU. The result is the same either way. |
 | `back_anchor` | `BOOLEAN` | Yes | False |  | `false` = default; `true` = each window is also shown the last frame of the first window after its own end, held then dropped, drawing its ending toward that frame, so a moving shot turns back to it. Acts in the chained steps. |
 | `voice_anchor` | `BOOLEAN` | Yes | False |  | `false` = default; `true` = each window also hears the sound of the first window after its own end, held and then dropped, so voices stay the same. Acts in the chained steps. |
 | `anchor_attention` | `FLOAT` | Yes | 1.0 |  | How many times the anchor frames outweigh the frames kept from the window before in attention: `1` = default, off; `4` = gentle; `10` = strong. Needs anchor_frame or back_anchor. |
