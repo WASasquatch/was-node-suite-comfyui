@@ -1045,7 +1045,8 @@ with each segment de-roped before it joins.
 
 **The Prompt Timeline** is the editor window MiniMax H3 Conditioning opens from its **Open Prompt
 Timeline** button: the run's scenes along a time ruler with tracks for pinned frames and
-references, a media bin of every picture, clip and sound the pack may read and every RefMod, the
+references, a media bin of every picture, clip and sound the pack may read, the assets already
+attached for placing again, and every RefMod, the
 chosen scene's settings, and a monitor that plays each segment as it samples and the finished video
 once the run saves it. Dragging sets a scene's length, its overlap, its order, a keyframe's frame
 and which scene a reference or RefMod belongs to, and each reference shows the tag its scene's
@@ -1056,8 +1057,11 @@ the graph runs the same with the window closed, and one undo takes back one gest
 Keys** wired into `keys`, a Beats lane shows the song under the ruler: its sections and loudness, then
 a row each for bars, beats, kick, snare, hi-hat and the beat keys, every pip named on hover. Dropped
 files and dragged keyframes snap to the beat keys and scene edges, Shift placing them on the exact
-frame, and an asset set to `beat keyframes` shows on every key inside its scene. The **Show the Open Prompt
-Timeline button** setting, under WAS Node Suite, hides the button.
+frame, and an asset set to `beat keyframes` shows on every key inside its scene. Each scene's
+prompt, the header and the footer switch between text and the Conditioning Stem Builder: stems from
+the library, saved blocks with their own reference pictures, and each stem's strength, boost and
+named or drawn curve. The **Show the Open Prompt Timeline button** setting, under WAS Node
+Suite, hides the button.
 
 With a language model wired into `vlm_clip`, the window writes too. **Write scenes** turns a
 description of the video into every scene's prompt, a shared header and footer, and a transition
@@ -1180,7 +1184,10 @@ typed text together as blocks on the node, in order. Only the typed text is enco
 `<stem:minimax-h3-video/sound/Rain and jazz>` in a MiniMax H3 prompt places a stem, and
 `<save:minimax-h3-video/sound/Rain and jazz>text</save>` encodes its text once and keeps it as one. **Load
 Conditioning Stem** and **Conditioning Stem Join** build a prompt stem by stem. A stem holds no
-prompt text unless its author wires it in.
+prompt text unless its author wires it in. `<stem:motion/High speed:8:2:rise>` places a stem in a
+MiniMax H3 prompt at an attention weight and a boost that follow a named or drawn curve over the clip,
+or the beat keys wired in, so a block of motion or style counts for more than its share of the words, when it
+is wanted.
 
 For reusing a character, look or sound across prompts without encoding it again, and for sharing
 one without its prompt.

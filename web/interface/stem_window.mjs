@@ -11,9 +11,13 @@ import {
 } from "./asset_browser.mjs";
 import { CARD_LOOK, CHIP_TONES, cardChip, cardRule } from "./card.mjs";
 import { createFloatingWindow } from "./floating_window.mjs";
+import { emphasisEditor, presetOf, summaryOf } from "./stem_emphasis.mjs";
 import {
   FIELD, FLOATING_PANEL, LOOK, SANS, SCROLLBARS, SELECTED_FILL, STRONG_BORDER, button, createSplitter, el,
 } from "./window_kit.mjs";
+
+/** CSS of a block's weight, boost and curve controls. */
+const EMPHASIS_FIELD = `${FIELD};flex:0 0 auto;padding:3px 6px;text-align:right`;
 
 const WINDOW_NAME = "Conditioning Stem Builder";
 const STORAGE_KEY = "was.conditioning_stems.window";
@@ -139,7 +143,7 @@ function folderOf(key) {
  * @param {string} [logName] - The name errors are logged under.
  * @returns {HTMLButtonElement} The segment.
  */
-function segment(label, hint, onPress, logName = WINDOW_NAME) {
+export function segment(label, hint, onPress, logName = WINDOW_NAME) {
   const press = el("button", "flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;"
     + "height:28px;padding:0 10px;border:none;margin:0;cursor:pointer;background:transparent;"
     + `color:${CARD_LOOK.text};font:600 11.5px/1 ${SANS};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`,
@@ -173,7 +177,7 @@ function segment(label, hint, onPress, logName = WINDOW_NAME) {
  * @param {string} [tone] - A key of `CHIP_TONES`.
  * @returns {void}
  */
-function setSegment(press, on, tone = "accent") {
+export function setSegment(press, on, tone = "accent") {
   const look = CHIP_TONES[tone] ?? CHIP_TONES.accent;
   press.on = on;
   press.style.background = on ? look.background : "transparent";
@@ -187,7 +191,7 @@ function setSegment(press, on, tone = "accent") {
  * @param {number} [grow] - The bar's share of its row.
  * @returns {HTMLElement} The bar.
  */
-function segmentGroup(parts, grow = 1) {
+export function segmentGroup(parts, grow = 1) {
   const group = el("div", `flex:${grow} 1 0;min-width:0;display:flex;align-items:stretch;border-radius:7px;`
     + `overflow:hidden;background:${CARD_LOOK.inset};border:1px solid ${CARD_LOOK.edge};box-shadow:${CARD_LOOK.shine}`);
   parts.forEach((part, index) => {
@@ -306,47 +310,28 @@ async function deleteTemplate(name) {
 }
 
 /**
- * Open the builder window for a node, or bring the one it has to the front.
+ * The builder's library column and block lane, for a window or a tab to hold.
  *
- * @param {object} options - What the window works on.
- * @param {object} options.node - The builder node.
+ * @param {object} options - What the builder works on.
  * @param {() => object[]} options.read - The prompt as blocks.
  * @param {(blocks: object[]) => void} options.commit - Writes blocks back as the prompt.
- * @param {() => string} options.text - The prompt as the node holds it.
+ * @param {() => string} options.text - The prompt as it is held.
  * @param {(text: string) => object[]} options.parse - A prompt's text as blocks.
  * @param {() => string[]} options.library - The keys of the stems the library holds.
  * @param {(key: string) => string} options.kindOf - The kind a key's top folder names.
  * @param {Object<string, string>} options.colours - A colour for each kind, and for `text`.
- * @param {(listener: () => void) => void} options.onChange - Calls `listener` when the prompt changes.
  * @param {string} options.logName - The name errors are logged under.
- * @returns {{refresh: () => void, close: () => void}} The window.
+ * @param {HTMLElement[]} [options.tools] - Controls placed at the start of the lane's bar.
+ * @returns {{element: HTMLElement, refresh: () => void, dispose: () => void}} The builder.
  */
-export function openStemWindow({ node, read, commit, text, parse, library, kindOf, colours, onChange, logName }) {
-  const existing = open.get(node);
-  if (existing) {
-    existing.show();
-    return existing;
-  }
-
+export function createStemBuilder({ read, commit, text, parse, library, kindOf, colours, logName, tools = [] }) {
   let disposed = false;
   let search = "";
   let sideWidth = Math.max(SIDE_MIN, Math.min(SIDE_MAX, Number(kept(SIDE_KEY, SIDE_WIDTH)) || SIDE_WIDTH));
   const opened = new Set(Array.isArray(kept(OPENED_KEY, [])) ? kept(OPENED_KEY, []) : []);
 
-  const win = createFloatingWindow({
-    title: WINDOW_NAME,
-    badge: node.title || WINDOW_NAME,
-    icon: ICON,
-    width: WIDTH,
-    height: HEIGHT,
-    minWidth: MIN_WIDTH,
-    minHeight: MIN_HEIGHT,
-    storageKey: STORAGE_KEY,
-    logName,
-    onClose: () => close(),
-  });
-  win.body.style.cssText += `;display:flex;flex-direction:row;min-width:0;min-height:0;background:${LOOK.body};`
-    + `font:13px ${SANS};color:${LOOK.text}`;
+  const root = el("div", "display:flex;flex-direction:row;flex:1 1 auto;width:100%;height:100%;min-width:0;min-height:0;"
+    + `box-sizing:border-box;background:${LOOK.body};font:13px ${SANS};color:${LOOK.text}`);
 
   // ---------------------------------------------------------------------------- library
   const side = el("div", "flex:0 0 auto;display:flex;flex-direction:column;min-width:0;min-height:0;gap:9px;"
@@ -457,11 +442,11 @@ export function openStemWindow({ node, read, commit, text, parse, library, kindO
   const clearGroup = segmentGroup([clearAll], 0);
   addText.style.flex = "0 0 auto";
   clearGroup.style.flex = "0 0 auto";
-  bar.append(addText, summary, clearGroup);
+  bar.append(...tools, addText, summary, clearGroup);
   const lane = el("div", `flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;`
     + `padding:4px 6px 12px 2px;${SCROLLBARS}`);
   main.append(bar, lane);
-  win.body.append(side, splitter.element, main);
+  root.append(side, splitter.element, main);
   side.style.width = `${sideWidth}px`;
 
   // ------------------------------------------------------------------------------ drags
@@ -811,6 +796,58 @@ export function openStemWindow({ node, read, commit, text, parse, library, kindO
    * @param {object[]} blocks - Every block, in order.
    * @returns {HTMLElement} The card.
    */
+  // Which blocks show their emphasis editor, by index, for as long as the window is open.
+  const emphasisOpen = new Map();
+  // Which blocks show the More section of their editor, by index.
+  const moreOpen = new Map();
+
+  /**
+   * Whether a block's emphasis editor is showing: open where emphasis is set, unless folded by hand.
+   *
+   * @param {object} block - The block.
+   * @param {number} index - Its place in the prompt.
+   * @returns {boolean} Whether the editor shows.
+   */
+  const showsEmphasis = (block, index) => (emphasisOpen.has(index) ? emphasisOpen.get(index)
+    : presetOf(block) !== "normal" || Boolean(block.curve || block.points));
+
+  /**
+   * The button in a block's head naming its emphasis, which folds the editor in and out.
+   *
+   * @param {object} block - The block.
+   * @param {number} index - Its place in the prompt.
+   * @param {() => void} redraw - Draws the prompt again.
+   * @returns {HTMLElement} The button.
+   */
+  const emphasisToggle = (block, index, redraw) => {
+    const open = showsEmphasis(block, index);
+    const label = presetOf(block) === "normal" && !block.curve && !block.points ? "Emphasis" : summaryOf(block);
+    const toggle = button(`${open ? "▾" : "▸"} ${label}`, () => {
+      emphasisOpen.set(index, !open);
+      redraw();
+    }, { kind: "ghost", hint: "Strength, boost and how the stem changes over the clip", logName });
+    toggle.style.flex = "0 1 auto";
+    toggle.style.minWidth = "0";
+    toggle.style.overflow = "hidden";
+    toggle.style.textOverflow = "ellipsis";
+    toggle.style.whiteSpace = "nowrap";
+    return toggle;
+  };
+
+  /** Colours, fonts and the button maker the emphasis editor draws with. */
+  const EMPHASIS_LOOK = {
+    text: LOOK.text, muted: LOOK.muted, accent: LOOK.accent, edge: CARD_LOOK.edge, inset: CARD_LOOK.inset,
+    warn: LOOK.warning, font: SANS, field: EMPHASIS_FIELD,
+    button: (label, onPress, hint, on) => {
+      const pick = button(label, onPress, { kind: "ghost", hint, logName });
+      if (on) {
+        pick.style.background = SELECTED_FILL;
+        pick.style.outline = `1px solid ${LOOK.accent}`;
+      }
+      return pick;
+    },
+  };
+
   const card = (block, index, blocks) => {
     const kind = block.type === "text" || block.type === "save" && !block.key ? "text" : kindOf(block.key);
     const colour = colours[block.type === "text" ? "text" : kind] ?? LOOK.muted;
@@ -890,11 +927,7 @@ export function openStemWindow({ node, read, commit, text, parse, library, kindO
       name.title = block.key;
       const where = el("span", `flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`
         + `font:11px ${SANS};color:${LOOK.muted}`, folderOf(block.key));
-      head.append(
-        tag(kind, colour), name, where,
-        amount(Number.isFinite(Number(block.weight)) ? Number(block.weight) : 1, "Strength, 0 to 1",
-          (value) => replace({ ...block, weight: value })),
-      );
+      head.append(tag(kind, colour), name, where, emphasisToggle(block, index, refresh));
       // A stem dropped on either side of this one blends the two.
       const edge = (before) => {
         const zone = el("div", `position:absolute;top:0;bottom:0;${before ? "left" : "right"}:0;width:${BLEND_EDGE * 100}%;`
@@ -944,7 +977,10 @@ export function openStemWindow({ node, read, commit, text, parse, library, kindO
       keyBox.addEventListener("change", () => {
         const key = keyBox.value.replace(/[<>|:]/g, "").trim();
         replace(key
-          ? { type: "save", key, text: block.text, files: block.files ?? [] }
+          ? { type: "save", key, text: block.text, files: block.files ?? [],
+            weight: block.weight ?? 1, boost: block.boost ?? 1, curve: block.curve ?? "",
+            sharp: block.sharp ?? 1, taper: block.taper ?? 0, start: block.start ?? 0, end: block.end ?? 1,
+            points: block.points ?? "" }
           : { type: "text", key: "", text: block.text });
       });
       // A file dropped on the block becomes one of its references.
@@ -966,6 +1002,9 @@ export function openStemWindow({ node, read, commit, text, parse, library, kindO
         referenceAt(event, index).catch((error) => console.error(`[${logName}] Failed to add a reference:`, error));
       });
       head.append(tag(block.type === "save" ? `saves as ${kind}` : "typed text", colour), keyBox);
+      if (block.type === "save") {
+        head.append(emphasisToggle(block, index, refresh));
+      }
       // Folders the library already has, offered under the box as the name is typed.
       const offers = el("div", `position:absolute;z-index:3;display:none;flex-direction:column;gap:1px;padding:4px;`
         + `max-height:${FOLDER_OFFERS_HEIGHT}px;overflow-y:auto;${FLOATING_PANEL};${SCROLLBARS}`);
@@ -1020,6 +1059,10 @@ export function openStemWindow({ node, read, commit, text, parse, library, kindO
     }
     head.append(button("✕", remove, { kind: "ghost", hint: "Remove this block", logName }));
     row.append(head);
+    if ((block.type === "stem" || (block.type === "save" && block.key)) && showsEmphasis(block, index)) {
+      row.append(emphasisEditor(block, (change) => replace({ ...block, ...change }), EMPHASIS_LOOK,
+        { open: moreOpen.get(index), onToggle: (open) => moreOpen.set(index, open) }));
+    }
 
     if (block.type === "text" || block.type === "save") {
       const box = el("textarea", `${FIELD};width:100%;min-height:72px;resize:vertical;font:13px/1.45 ${SANS};`
@@ -1441,32 +1484,81 @@ export function openStemWindow({ node, read, commit, text, parse, library, kindO
   }
 
   /**
+   * Let go of the builder's browser and stop drawing.
+   *
+   * @returns {void}
+   */
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    try {
+      browser.dispose();
+    } catch (error) {
+      console.error(`[${logName}] Failed to close the stem builder:`, error);
+    }
+  }
+
+  drawLibrary();
+  drawBlocks();
+  return { element: root, refresh, dispose };
+}
+
+/**
+ * Open the builder window for a node, or bring the one it has to the front.
+ *
+ * @param {object} options - What the window works on: the options of {@link createStemBuilder}, and these.
+ * @param {object} options.node - The builder node.
+ * @param {(listener: () => void) => void} options.onChange - Calls `listener` when the prompt changes.
+ * @returns {{refresh: () => void, close: () => void, show: () => void}} The window.
+ */
+export function openStemWindow({ node, onChange, logName, ...options }) {
+  const existing = open.get(node);
+  if (existing) {
+    existing.show();
+    return existing;
+  }
+  const win = createFloatingWindow({
+    title: WINDOW_NAME,
+    badge: node.title || WINDOW_NAME,
+    icon: ICON,
+    width: WIDTH,
+    height: HEIGHT,
+    minWidth: MIN_WIDTH,
+    minHeight: MIN_HEIGHT,
+    storageKey: STORAGE_KEY,
+    logName,
+    onClose: () => close(),
+  });
+  win.body.style.cssText += ";display:flex;flex-direction:row;min-width:0;min-height:0";
+  const builder = createStemBuilder({ ...options, logName });
+  win.body.append(builder.element);
+  let closed = false;
+
+  /**
    * Close the window and let go of the node.
    *
    * @returns {void}
    */
   function close() {
-    if (disposed) return;
-    disposed = true;
+    if (closed) return;
+    closed = true;
     open.delete(node);
     try {
-      browser.dispose();
+      builder.dispose();
       win.dispose();
     } catch (error) {
       console.error(`[${logName}] Failed to close the builder window:`, error);
     }
   }
 
-  const handle = { refresh, close, show: () => win.open() };
+  const handle = { refresh: builder.refresh, close, show: () => win.open() };
   open.set(node, handle);
-  onChange(refresh);
+  onChange(builder.refresh);
   const removed = node.onRemoved;
   node.onRemoved = function (...args) {
     close();
     return removed?.apply(this, args);
   };
-  drawLibrary();
-  drawBlocks();
   win.open();
   return handle;
 }

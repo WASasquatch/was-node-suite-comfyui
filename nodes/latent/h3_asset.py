@@ -61,6 +61,12 @@ FRAME_HINT = (
 
 CLIP_START_HINT = "Seconds into the file a clip or sound starts, as `0` or `12.5`."
 
+ALSO_HINT = (
+    "More places the same picture, clip or sound plays, read once: one per line as `role, segment, "
+    "frame`, such as `first frame, 2, 0` or `reference picture, 0`. Empty = default, the one place "
+    "above. The Prompt Timeline writes these."
+)
+
 CLIP_SECONDS_HINT = (
     "Seconds of the file to read, as `5`, or `0` for the first 362 frames of a clip, about "
     "15 seconds, and the whole of a sound. A reference clip is cut to the longest segment "
@@ -230,6 +236,67 @@ def describe(asset: h3_assets.Asset) -> tuple[str, dict, dict]:
     return summary, counts, facts
 
 
+def places(also: str) -> list[tuple[str, int, int | None]]:
+    """The extra places an asset's ``also`` text names, as ``(role, segment, frame)``, frame None where left out.
+
+    Raises:
+        ValueError: A line names no role, an unknown one, or a segment or frame that is not a whole number in range.
+    """
+    found = []
+    for number, line in enumerate(str(also or "").splitlines(), start=1):
+        if not line.strip():
+            continue
+        parts = [part.strip() for part in line.split(",")]
+        role = parts[0].lower()
+        if role not in h3_assets.ROLES:
+            raise ValueError(
+                f"line {number} of also on {NODE_NAME} names `{parts[0]}`, which is not a role. Use one of "
+                f"{', '.join(h3_assets.ROLES)}, as `first frame, 2, 0`"
+            )
+        try:
+            segment = int(parts[1]) if len(parts) > 1 and parts[1] else 1
+            frame = int(parts[2]) if len(parts) > 2 and parts[2] else None
+        except ValueError:
+            raise ValueError(
+                f"line {number} of also on {NODE_NAME} reads `{line.strip()}`; write it as `role, segment, frame` "
+                f"with whole numbers, as `keyframe, 1, 48`"
+            ) from None
+        if not h3_assets.EVERY_SEGMENT <= segment <= h3_conditioning.MAX_ROWS:
+            raise ValueError(
+                f"line {number} of also on {NODE_NAME} names segment {segment}; use 0 for every segment or 1 to "
+                f"{h3_conditioning.MAX_ROWS}"
+            )
+        if frame is not None and not -3600 <= frame <= 3600:
+            raise ValueError(f"line {number} of also on {NODE_NAME} names frame {frame}; use -3600 to 3600")
+        found.append((role, segment, frame))
+    return found
+
+
+def fits(role: str, frames, sound, name: str) -> None:
+    """Refuse a role what was read cannot play.
+
+    Raises:
+        ValueError: A sound role with no sound, a picture role with no picture, or a clip too short for a clip.
+    """
+    if role == h3_assets.REFERENCE_AUDIO and sound is None:
+        raise ValueError(
+            f"{NODE_NAME} is set to `reference audio` and {name} holds no sound. Pick a "
+            f"sound file or a clip with a soundtrack, or set role to a picture role"
+        )
+    if role in (h3_assets.FIRST_FRAME, h3_assets.LAST_FRAME, h3_assets.REFERENCE_PICTURE,
+                h3_assets.REFERENCE_CLIP) and frames is None:
+        raise ValueError(
+            f"{NODE_NAME} is set to `{role}` and {name} holds no picture. Pick a picture "
+            f"or a clip, or set role to `reference audio`"
+        )
+    if role == h3_assets.REFERENCE_CLIP and int(frames.shape[0]) < h3_extend.CLIP_LEAD:
+        raise ValueError(
+            f"{NODE_NAME} is set to `reference clip` and {name} holds "
+            f"{int(frames.shape[0])} frame(s); a clip needs at least {h3_extend.CLIP_LEAD}. "
+            f"Pick a video, or set role to `reference picture`"
+        )
+
+
 class MiniMaxH3Asset(io.ComfyNode):
     """Pick a picture, clip or sound and say which segment it belongs to and what it does there."""
 
@@ -279,6 +346,8 @@ class MiniMaxH3Asset(io.ComfyNode):
                 io.Image.Input("image", optional=True, tooltip=IMAGE_HINT),
                 io.Video.Input("video", optional=True, tooltip=VIDEO_HINT),
                 io.Audio.Input("audio", optional=True, tooltip=AUDIO_HINT),
+                io.String.Input("also", default="", multiline=True, optional=True, advanced=True,
+                                tooltip=ALSO_HINT),
             ],
             outputs=[
                 H3_ASSETS.Output(
@@ -303,7 +372,7 @@ class MiniMaxH3Asset(io.ComfyNode):
     @classmethod
     def fingerprint_inputs(cls, assets=None, file=WIRED, role=h3_assets.FIRST_FRAME, segment=1,
                            frame=0, clip_start=0.0, clip_seconds=0.0, image=None, video=None,
-                           audio=None):
+                           audio=None, also=""):
         """Read the file again once it has changed on disk."""
         found = chosen_path(file)
         return picks.fingerprint(found) if found else "wired"
@@ -311,7 +380,7 @@ class MiniMaxH3Asset(io.ComfyNode):
     @classmethod
     def execute(cls, assets=None, file=WIRED, role=h3_assets.FIRST_FRAME, segment=1, frame=0,
                 clip_start=0.0, clip_seconds=0.0, image=None, video=None,
-                audio=None) -> io.NodeOutput:
+                audio=None, also="") -> io.NodeOutput:
         """Read what is wired or chosen, label it and add it to the chain.
 
         Raises:
@@ -349,6 +418,15 @@ class MiniMaxH3Asset(io.ComfyNode):
                 )
             name = f"frame {int(frame)} of the video"
             asset = h3_assets.Asset(role, int(segment), int(frame), None, None, name, True)
+            extra = []
+            for more_role, more_segment, more_frame in places(also):
+                if more_role != h3_assets.REFERENCE_PICTURE:
+                    raise ValueError(
+                        f"{NODE_NAME} reads a frame of the video being made, which is a reference picture, and "
+                        f"also names `{more_role}`. Name `reference picture` on every line of also"
+                    )
+                extra.append(h3_assets.Asset(more_role, more_segment, int(frame) if more_frame is None else more_frame,
+                                             None, None, name, True))
             where = ("every segment" if asset.segment == h3_assets.EVERY_SEGMENT
                      else f"segment {asset.segment}")
             summary = f"reference picture for {where}: {name}"
@@ -356,7 +434,7 @@ class MiniMaxH3Asset(io.ComfyNode):
                                                         "place in chain": len(earlier) + 1},
                                facts={"role": role, "segment": where, "source": "the video being made"})
             return io.NodeOutput(
-                (*earlier, asset), ExecutionBlocker(f"{name} is read during the run"),
+                (*earlier, asset, *extra), ExecutionBlocker(f"{name} is read during the run"),
                 ExecutionBlocker(f"{name} holds no sound"), summary,
             )
         if frames is None and sound is None:
@@ -370,33 +448,26 @@ class MiniMaxH3Asset(io.ComfyNode):
             name = os.path.basename(path)
         frames = at_model_rate(frames, rate)
 
-        if role == h3_assets.REFERENCE_AUDIO and sound is None:
-            raise ValueError(
-                f"{NODE_NAME} is set to `reference audio` and {name} holds no sound. Pick a "
-                f"sound file or a clip with a soundtrack, or set role to a picture role"
-            )
-        if role in (h3_assets.FIRST_FRAME, h3_assets.LAST_FRAME, h3_assets.REFERENCE_PICTURE,
-                    h3_assets.REFERENCE_CLIP) and frames is None:
-            raise ValueError(
-                f"{NODE_NAME} is set to `{role}` and {name} holds no picture. Pick a picture "
-                f"or a clip, or set role to `reference audio`"
-            )
-        if role == h3_assets.REFERENCE_CLIP and int(frames.shape[0]) < h3_extend.CLIP_LEAD:
-            raise ValueError(
-                f"{NODE_NAME} is set to `reference clip` and {name} holds "
-                f"{int(frames.shape[0])} frame(s); a clip needs at least {h3_extend.CLIP_LEAD}. "
-                f"Pick a video, or set role to `reference picture`"
-            )
+        more = places(also)
+        for each in [role, *(line[0] for line in more)]:
+            fits(each, frames, sound, name)
 
         asset = h3_assets.Asset(role, int(segment), int(frame), frames, sound, name)
+        extra = [h3_assets.Asset(more_role, more_segment, 0 if more_frame is None else more_frame, frames, sound, name)
+                 for more_role, more_segment, more_frame in more]
         summary, counts, facts = describe(asset)
         counts["place in chain"] = len(earlier) + 1
+        if extra:
+            counts["places"] = 1 + len(extra)
+            summary += "; also " + "; ".join(
+                f"{each.role} for {'every segment' if each.segment == h3_assets.EVERY_SEGMENT else f'segment {each.segment}'}"
+                for each in extra)
         logger.info("%s: %s", NODE_NAME, summary)
         if frames is not None:
             preview.publish_output(frames[:1], slot="image")
         run_result.publish(summary=summary, counts=counts, facts=facts)
         return io.NodeOutput(
-            (*earlier, asset),
+            (*earlier, asset, *extra),
             frames if frames is not None else ExecutionBlocker(f"{name} holds no picture"),
             sound if sound is not None else ExecutionBlocker(f"{name} holds no sound"),
             summary,

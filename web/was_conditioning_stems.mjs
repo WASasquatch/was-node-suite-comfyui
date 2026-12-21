@@ -10,16 +10,14 @@ import { CARD_LOOK, CHIP_TONES, cardChip, cardRule } from "./interface/card.mjs"
 import { captureWheel, wheelPixels } from "./interface/pointer.mjs";
 import { openPopupMenu } from "./interface/popup_menu.mjs";
 import { withGraphChange } from "./interface/region.mjs";
+import { numberBox, presetMenu } from "./interface/stem_emphasis.mjs";
+import { KIND_COLOURS, compose, kindOf, library, parse } from "./interface/stem_prompt.mjs";
 import { openStemWindow } from "./interface/stem_window.mjs";
-import { themeVar } from "./interface/theme.mjs";
 import { appendInterfaceWidget, chainWidgetCallback } from "./interface/widget.mjs";
 import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.ConditioningStems";
 const NODE_ID = "WASConditioningStemBuilder";
-// The node whose stem menu lists the library.
-const LIBRARY_NODE = "WASLoadConditioningStem";
-const NO_STEMS = "No Conditioning Stems";
 
 const UI_WIDGET_NAME = "was_conditioning_stems_ui";
 const UI_WIDGET_TYPE = "was_conditioning_stems";
@@ -27,22 +25,6 @@ const UI_WIDGET_TYPE = "was_conditioning_stems";
 // Height the panel opens at, in node units, and the narrowest its blocks stay readable in.
 const PANEL_HEIGHT = 300;
 const PANEL_MIN_WIDTH = 340;
-
-// A stem named, or text saved as one, inside the prompt. Matches the node's own reading.
-const MARK = /<save:\s*([^<>\r\n]{1,4000}?)\s*>([\s\S]*?)<\/save>|<stem:\s*([^<>:\r\n]{1,300}?)\s*(?::\s*(\d+(?:\.\d+)?)\s*)?>|<blend:\s*([^<>:|\r\n]{1,300}?)\s*\|\s*([^<>:|\r\n]{1,300}?)\s*(?::\s*(\d+(?:\.\d+)?)\s*)?>/gi;
-
-// The kind a stem's top folder names, and the colour each kind's block carries.
-const KINDS = ["subject", "scene", "look", "motion", "sound", "music", "other"];
-const KIND_COLOURS = {
-  subject: "#e0795a",
-  scene: "#5aa6e0",
-  look: "#b07be0",
-  motion: "#e0b45a",
-  sound: "#5ac79a",
-  music: "#e05a9c",
-  other: themeVar("fgMuted"),
-  text: themeVar("fg"),
-};
 
 /**
  * The node's prompt widget.
@@ -67,94 +49,6 @@ function el(tag, css, text) {
   node.style.cssText = css;
   if (text !== undefined) node.textContent = text;
   return node;
-}
-
-/**
- * The kind the first folder naming one gives, as `minimax-h3-video/sound/rain` is a sound.
- *
- * @param {string} key - The stem's key.
- * @returns {string} One of `KINDS`.
- */
-function kindOf(key) {
-  const folders = String(key).split("/").slice(0, -1);
-  for (const folder of folders) {
-    const named = folder.trim().toLowerCase().replace(/s$/, "");
-    if (KINDS.includes(named)) return named;
-  }
-  return "other";
-}
-
-/**
- * A prompt as blocks, in order.
- *
- * @param {string} prompt - The widget's text.
- * @returns {{type: string, key: string, text: string, weight?: number, files?: string[]}[]} `stem`,
- *   `save`, `blend` and `text` blocks; a stem carries the strength it is placed at, and a save
- *   the labels of its reference files.
- */
-function parse(prompt) {
-  const text = String(prompt ?? "");
-  const blocks = [];
-  let at = 0;
-  MARK.lastIndex = 0;
-  for (let match = MARK.exec(text); match; match = MARK.exec(text)) {
-    const before = text.slice(at, match.index).trim();
-    if (before) blocks.push({ type: "text", key: "", text: before });
-    if (match[1] !== undefined) {
-      const [key, ...files] = match[1].split("|").map((part) => part.trim());
-      if (key) blocks.push({ type: "save", key, text: match[2].trim(), files: files.filter(Boolean) });
-      else if (match[2].trim()) blocks.push({ type: "text", key: "", text: match[2].trim() });
-    } else if (match[5] !== undefined) {
-      blocks.push({
-        type: "blend", key: match[5].trim(), second: match[6].trim(), text: "",
-        weight: match[7] ? Math.min(1, Number(match[7])) : 0.5,
-      });
-    } else blocks.push({ type: "stem", key: match[3].trim(), text: "", weight: match[4] ? Number(match[4]) : 1 });
-    at = match.index + match[0].length;
-  }
-  const rest = text.slice(at).trim();
-  if (rest) blocks.push({ type: "text", key: "", text: rest });
-  return blocks;
-}
-
-/**
- * Blocks as the prompt text the node reads.
- *
- * @param {{type: string, key: string, text: string}[]} blocks - The blocks, in order.
- * @returns {string} The prompt.
- */
-function compose(blocks) {
-  return blocks.map((block) => {
-    if (block.type === "stem") {
-      const weight = Number(block.weight);
-      return Number.isFinite(weight) && weight !== 1 ? `<stem:${block.key}:${weight}>` : `<stem:${block.key}>`;
-    }
-    if (block.type === "blend") {
-      const bias = Number(block.weight);
-      return `<blend:${block.key}|${block.second}:${Number.isFinite(bias) ? Math.max(0, Math.min(1, bias)) : 0.5}>`;
-    }
-    if (block.type === "save") {
-      const files = (block.files ?? []).map((label) => String(label).replace(/[<>|\r\n]/g, "").trim()).filter(Boolean);
-      return `<save:${[block.key, ...files].join("|")}>${block.text}</save>`;
-    }
-    return block.text;
-  }).filter((part) => part.trim()).join("\n\n");
-}
-
-/**
- * The stems the library holds, read from the Load Conditioning Stem menu.
- *
- * @returns {string[]} Their keys.
- */
-function library() {
-  try {
-    const spec = window.LiteGraph?.registered_node_types?.[LIBRARY_NODE]?.nodeData?.input?.required?.stem;
-    const options = Array.isArray(spec?.[0]) ? spec[0] : spec?.[1]?.options;
-    return (Array.isArray(options) ? options : []).map(String).filter((key) => key && key !== NO_STEMS);
-  } catch (error) {
-    console.error(`[${EXT_NAME}] Failed to read the stem library:`, error);
-    return [];
-  }
 }
 
 /**
@@ -279,26 +173,16 @@ function createPanel(node) {
       commit(next);
     };
     top.append(chip, name);
-    if (block.type === "stem" || block.type === "blend") {
-      const strength = el("input", `flex:none;width:52px;box-sizing:border-box;padding:2px 4px;border-radius:6px;`
-        + `border:1px solid ${CARD_LOOK.edge};background:${CARD_LOOK.inset};color:${CARD_LOOK.text};`
-        + "font:11px system-ui,sans-serif;text-align:right");
-      strength.type = "number";
-      strength.min = "0";
-      strength.max = "1";
-      strength.step = "0.05";
-      strength.value = String(Number.isFinite(Number(block.weight)) ? Number(block.weight) : 1);
-      strength.title = block.type === "blend"
-        ? "Blend, 0 to 1: 0 = the first stem, 1 = the second"
-        : "Strength, 0 to 1";
-      strength.addEventListener("pointerdown", (event) => event.stopPropagation());
-      strength.addEventListener("keydown", (event) => event.stopPropagation());
-      strength.addEventListener("wheel", (event) => event.stopPropagation(), { passive: true });
-      strength.addEventListener("change", () => {
-        const typed = Math.max(0, Math.min(1, Number(strength.value)));
-        commit(blocks.map((b, i) => (i === index ? { ...b, weight: Number.isFinite(typed) ? typed : 1 } : b)));
-      });
-      top.append(strength);
+    const set = (change) => commit(blocks.map((b, i) => (i === index ? { ...b, ...change } : b)));
+    const boxStyle = `flex:none;box-sizing:border-box;padding:2px 4px;border-radius:6px;`
+      + `border:1px solid ${CARD_LOOK.edge};background:${CARD_LOOK.inset};color:${CARD_LOOK.text};`
+      + "font:11px system-ui,sans-serif;text-align:right";
+    if (block.type === "blend") {
+      top.append(numberBox(block.weight, 0.5, 0, 1, 0.05, "Blend, 0 to 1: 0 = the first stem, 1 = the second",
+        (value) => set({ weight: value }), `${boxStyle};width:52px`));
+    }
+    if (block.type === "stem" || block.type === "save") {
+      top.append(presetMenu(block, set, `${boxStyle};text-align:left;width:auto`));
     }
     if (block.type === "text") {
       top.append(button("Save as stem", "Keep this text as a stem: encoded once, reused until it changes", () => {

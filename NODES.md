@@ -3113,12 +3113,14 @@ Build a prompt from saved stems and typed text, in the order written. `<stem:nam
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `clip` | `CLIP` | Yes |  |  | The text encoder the stems were made with, such as the MiniMax H3 one, to encode the typed text. |
-| `prompt` | `STRING` | Yes |  |  | The prompt in order: typed text, `<stem:minimax-h3-video/sound/Rain and jazz>` wherever a saved stem goes, `<stem:looks/Film noir:0.5>` for one at half strength (0 to 1), `<blend:looks/Film noir\|looks/Anime:0.3>` for two mixed, and `<save:looks/Night grade>text</save>` to keep text as a new stem. |
+| `prompt` | `STRING` | Yes |  |  | The prompt in order: typed text, `<stem:minimax-h3-video/sound/Rain and jazz>` wherever a saved stem goes, `<stem:looks/Film noir:2>` at weight 2 (0 to 32), `<blend:looks/Film noir\|looks/Anime:0.3>` for two mixed, and `<save:looks/Night grade>text</save>` to keep text as a new stem. |
 | `keep_text` | `BOOLEAN` | Yes | False |  | For `<save:...>` blocks: `false` = default, the stem holds no prompt text; `true` = it keeps its text and a one-line description, for stems meant to be read and learned from. |
 | `conditioning` | `CONDITIONING` | No |  |  | A conditioning the prompt follows, such as the MiniMax H3 encode node's output carrying this run's own references. |
 | `vae` | `VAE` | No |  |  | The H3 video VAE, needed once a stem is given a reference picture or clip. |
 | `audio_vae` | `VAE` | No |  |  | The H3 audio VAE, needed once a stem is given a reference sound or a clip with sound. |
 | `ref_image_size` | `COMBO` | No | 768 |  | Longest edge reference pictures are encoded at: `768` = default; `256` to `2048` = that edge; `max` = 2048 on the short edge. Smaller pictures add fewer tokens. |
+| `model` | `MODEL` | No |  |  | The MiniMax H3 model the prompt is sampled with. Needed when a stem has a weight, such as `<stem:looks/Film noir:2>`: the model output carries the weights. |
+| `keys` | `WAS_BEAT_KEYS` | No |  |  | Beat keys from Beat Keys or Beat Curve, for stems tagged `keys`, as `<stem:motion/Speed:8:2:keys>`: their weight and boost rise and fall with the envelope. |
 
 **Outputs**
 
@@ -3126,6 +3128,7 @@ Build a prompt from saved stems and typed text, in the order written. `<stem:nam
 |---|---|---|
 | `conditioning` | `CONDITIONING` | The built prompt, for a guider or a sampler. |
 | `report` | `STRING` | Each block in order with its tokens, as `stem minimax-h3-video/sound/Rain and jazz: 96 tokens`, and the total. |
+| `model` | `MODEL` | The wired model, carrying the prompt's stem weights, for the guider or sampler. |
 
 </details>
 
@@ -11677,6 +11680,7 @@ One picture, clip or sound for a MiniMax H3 segment: a frame it opens on, closes
 | `image` | `IMAGE` | No |  |  | A picture, or a batch of frames at 24 fps for a clip, in place of a file. |
 | `video` | `VIDEO` | No |  |  | A video in place of a file: its frames, brought to 24 fps, and its sound. |
 | `audio` | `AUDIO` | No |  |  | A sound in place of a file, or the soundtrack of the wired image frames. |
+| `also` | `STRING` | No |  |  | More places the same picture, clip or sound plays, read once: one per line as `role, segment, frame`, such as `first frame, 2, 0` or `reference picture, 0`. Empty = default, the one place above. The Prompt Timeline writes these. |
 
 **Outputs**
 
@@ -12081,7 +12085,7 @@ Prompt every segment of a MiniMax H3 video on one node, each row with its own pr
 | `loop` | `BOOLEAN` | No | False |  | `true` = the last segment closes on the video's first frame, so the video plays round as a loop; `false` = it ends where its prompt takes it. |
 | `vlm_clip` | `CLIP` | No |  |  | A language model from Load CLIP, as `qwen3vl_8b_fp8_scaled.safetensors`, for the Prompt Timeline's Write scenes. Never loaded by a render of this node. |
 | `cache_prompts` | `BOOLEAN` | No | True |  | `true` = default, each encoded prompt is kept and read back while its text, references and text encoder are unchanged, so editing one row encodes only that row; `false` = every prompt is encoded on every run. |
-| `keys` | `WAS_BEAT_KEYS` | No |  |  | Beat keys from Beat Keys, on frames of the finished video. Assets set to `beat keyframes` pin pictures on the keys inside their scene, and a prompt closing with a `<beats>` block plays one of its lines from each key. The Prompt Timeline draws them. |
+| `keys` | `WAS_BEAT_KEYS` | No |  |  | Beat keys from Beat Keys, on frames of the finished video. Assets set to `beat keyframes` pin pictures on the keys inside their scene, a `<beats>` block plays one line per key, and a stem tagged `keys`, as `<stem:motion/Speed:8:2:keys>`, follows their envelope. |
 | `beat_mask` | `MASK` | No |  |  | Where `<beats>` lines are heard, one plane per frame of the finished video at 24 fps: white = heard, black = only the scene prompt, such as Beat Masks. Unwired = the whole frame. |
 
 **Outputs**
@@ -12274,7 +12278,7 @@ Encode one MiniMax H3 prompt for a single clip, with reference pictures, clips a
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `clip` | `CLIP` | Yes |  |  | The MiniMax H3 text encoder, from Load CLIP with type `minimax`. |
-| `prompt` | `STRING` | Yes |  |  | The prompt in H3's sections. `<stem:looks/Film noir>` places a saved stem, `<stem:looks/Film noir:0.5>` at half strength, and `<save:sound/Rain>text</save>` keeps its text as a new one. References are named `<Picture 1>`, `<Video 1>`, `<Audio 1>`. |
+| `prompt` | `STRING` | Yes |  |  | The prompt in H3's sections. `<stem:looks/Film noir>` places a saved stem, `<stem:looks/Film noir:2>` at weight 2 (0 to 8; 2 = counted twice, 0 = ignored), and `<save:sound/Rain>text</save>` keeps its text as a new one. References are named `<Picture 1>`, `<Video 1>`, `<Audio 1>`. |
 | `width` | `INT` | Yes | 1344 |  | Clip width in pixels, a multiple of 32: `1344` = default, wide; `768` = tall. |
 | `height` | `INT` | Yes | 768 |  | Clip height in pixels, a multiple of 32: `768` = default, wide; `1344` = tall. |
 | `frames` | `INT` | Yes | 124 |  | Frames at 24 fps, snapped onto the model's grid: `124` = default, about 5 seconds. |
@@ -12282,6 +12286,8 @@ Encode one MiniMax H3 prompt for a single clip, with reference pictures, clips a
 | `vae` | `VAE` | No |  |  | The H3 video VAE, needed once a reference picture or clip is on the asset chain. |
 | `audio_vae` | `VAE` | No |  |  | The H3 audio VAE, needed once a reference sound or a clip with sound is on the chain. |
 | `assets` | `WAS_H3_ASSETS` | No |  |  | Reference pictures, clips and sounds from MiniMax H3 Asset, set to segment 1 or 0. First frames, last frames and keyframes are placed by MiniMax H3 Conditioning, not here. |
+| `model` | `MODEL` | No |  |  | The MiniMax H3 model the prompt is sampled with. Needed when a stem has a weight, such as `<stem:looks/Film noir:2>`: the model output carries the weights. |
+| `keys` | `WAS_BEAT_KEYS` | No |  |  | Beat keys from Beat Keys or Beat Curve, for stems tagged `keys`, as `<stem:motion/Speed:8:2:keys>`: their weight and boost rise and fall with the envelope. |
 
 **Outputs**
 
@@ -12291,6 +12297,7 @@ Encode one MiniMax H3 prompt for a single clip, with reference pictures, clips a
 | `latent` | `LATENT` | An empty H3 video and sound latent of the clip's size, for the sampler. |
 | `frames` | `INT` | Frames the clip will hold after snapping, as `124`. |
 | `report` | `STRING` | Tokens encoded, references carried and any asset left unused, one a line. |
+| `model` | `MODEL` | The wired model, carrying the prompt's stem weights, for the guider or sampler. |
 
 </details>
 

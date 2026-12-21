@@ -50,9 +50,15 @@ TAG = re.compile(r"<stem:\s*([^<>\r\n]{1,300}?)\s*>", re.IGNORECASE)
 
 #: A stem named, or text saved as one, inside a prompt: ``<save:sound/rain>text</save>``. A
 #: saved block lists its reference files after its key, as ``<save:subjects/Ann|ann.png [input]>``.
+#: Weight, boost and curve follow the key: ``<stem:motion/High speed:8:2:rise>``, or drawn points as
+#: ``<stem:motion/High speed:8:2:points=0/0,0.5/1,1/0.4>``.
 MARK = re.compile(
-    r"<save:\s*(?P<save>[^<>\r\n]{1,4000}?)\s*>(?P<body>.*?)</save>"
-    r"|<stem:\s*(?P<stem>[^<>:\r\n]{1,300}?)\s*(?::\s*(?P<weight>\d+(?:\.\d+)?)\s*)?>"
+    r"<save:\s*(?P<save>[^<>\r\n]{1,4000}?)\s*(?::\s*(?P<save_weight>\d+(?:\.\d+)?)\s*"
+    r"(?::\s*(?P<save_boost>\d+(?:\.\d+)?)\s*)?(?::\s*(?P<save_curve>[a-z]+)\s*)?)?"
+    r"(?P<save_extras>(?::\s*[a-z]+\s*=\s*\d[\d.,/ ]{0,400})*)>(?P<body>.*?)</save>"
+    r"|<stem:\s*(?P<stem>[^<>:\r\n]{1,300}?)\s*(?::\s*(?P<weight>\d+(?:\.\d+)?)\s*"
+    r"(?::\s*(?P<boost>\d+(?:\.\d+)?)\s*)?(?::\s*(?P<curve>[a-z]+)\s*)?)?"
+    r"(?P<extras>(?::\s*[a-z]+\s*=\s*\d[\d.,/ ]{0,400})*)>"
     r"|<blend:\s*(?P<first>[^<>:|\r\n]{1,300}?)\s*\|\s*(?P<second>[^<>:|\r\n]{1,300}?)\s*"
     r"(?::\s*(?P<bias>\d+(?:\.\d+)?)\s*)?>",
     re.IGNORECASE | re.DOTALL)
@@ -71,8 +77,17 @@ MAX_DESCRIPTION_CHARS = 500
 MAX_TEXT_CHARS = 20000
 MAX_BLOCKS = 64
 
-#: Largest strength a stem is placed at, as ``<stem:key:0.5>``.
-MAX_WEIGHT = 1.0
+#: Largest weight a stem or saved block is placed at, as ``<stem:key:2>``.
+MAX_WEIGHT = 32.0
+
+#: Largest strength a stem fades to on a text encoder with no attention weights.
+MAX_FADE = 1.0
+
+#: Largest boost a stem or saved block takes, as ``<stem:key:8:2>``.
+MAX_BOOST = 4.0
+
+#: Largest sharpness a stem takes, as ``<stem:key:8:2:sharp=2>``.
+MAX_SHARP = 4.0
 
 #: What a reference block's description keeps besides its latents.
 BLOCK_KEYS = ("kind", "latent_h", "latent_w", "latent_t", "ref_audio_t")
@@ -118,8 +133,16 @@ class Piece(NamedTuple):
         stem: A stem's key, or empty for typed text.
         text: The typed text, or empty for a stem.
         save: Key the typed text is saved under as a stem, or empty.
-        weight: Strength a stem is placed at, 0 to 1. For a blend, how far it leans from
-            ``stem`` toward ``blend``.
+        weight: Weight a stem or saved block is placed at, 0 to 32: its attention weight in a
+            MiniMax H3 prompt, a fade toward its mean token (at most 1) elsewhere. For a blend,
+            how far it leans from ``stem`` toward ``blend``.
+        boost: How far a MiniMax H3 prompt's attention is pushed past the stem's effect, 1 to 4.
+        curve: The curve weight and boost follow over the clip, an entry of ``h3_stem_weight.CURVES``,
+            drawn points as ``0/0,0.5/1,1/0.4``, or empty for constant.
+        sharp: Temperature on the stem's attention, 1 to 4: how much its best matching words take.
+        taper: How far weight and boost ease back to 1 over the sampling steps, 0 to 1.
+        start: Share of the clip the curve starts at, 0 to 1.
+        end: Share of the clip the curve finishes at, 0 to 1.
         blend: Key of the second stem of a blend, or empty.
         files: Reference pictures, clips and sounds a saved block is encoded with, as file
             labels such as ``cast/ann.png [input]``.
@@ -131,6 +154,12 @@ class Piece(NamedTuple):
     weight: float = 1.0
     blend: str = ""
     files: tuple = ()
+    boost: float = 1.0
+    curve: str = ""
+    sharp: float = 1.0
+    taper: float = 0.0
+    start: float = 0.0
+    end: float = 1.0
 
 
 class Referencer(NamedTuple):
@@ -516,19 +545,110 @@ def split(prompt: str) -> list[Piece]:
             key, *files = (part.strip() for part in match.group("save").split("|"))
             if match.group("body").strip() and key:
                 pieces.append(Piece("", match.group("body").strip("\n"), key,
-                                    files=tuple(name for name in files if name)[:MAX_REFERENCES]))
+                                    _tag_number(match.group("save_weight"), MAX_WEIGHT, key, "weight"),
+                                    files=tuple(name for name in files if name)[:MAX_REFERENCES],
+                                    boost=_tag_number(match.group("save_boost"), MAX_BOOST, key, "boost"),
+                                    **_tag_extras(match.group("save_extras"), key, match.group("save_curve"))))
         elif match.group("first") is not None:
             bias = match.group("bias")
             pieces.append(Piece(match.group("first").strip(), "", "",
                                 min(1.0, float(bias)) if bias else 0.5, match.group("second").strip()))
         else:
-            weight = match.group("weight")
-            pieces.append(Piece(match.group("stem").strip(), "", "",
-                                min(MAX_WEIGHT, float(weight)) if weight else 1.0))
+            key = match.group("stem").strip()
+            pieces.append(Piece(key, "", "", _tag_number(match.group("weight"), MAX_WEIGHT, key, "weight"),
+                                boost=_tag_number(match.group("boost"), MAX_BOOST, key, "boost"),
+                                **_tag_extras(match.group("extras"), key, match.group("curve"))))
         at = match.end()
     if text[at:].strip():
         pieces.append(Piece("", text[at:].strip("\n"), ""))
     return pieces[:MAX_BLOCKS]
+
+
+def _tag_number(text, most: float, key: str, what: str) -> float:
+    """A tag's weight or boost, 1 when left out, held to ``most`` with a warning naming the stem."""
+    if not text:
+        return 1.0
+    value = float(text)
+    if value > most:
+        logger.warning("stem %s: %s %g is above the most, %g, and is placed at %g", key, what, value, most, most)
+        return most
+    return value
+
+
+def _tag_extras(text, key: str, curve=None) -> dict:
+    """A tag's curve and named fields, ``points``, ``sharp``, ``taper``, ``from`` and ``to``, held to their ranges.
+
+    Raises:
+        ValueError: A field is not one of them, the points do not read, or the fields contradict the curve.
+    """
+    found = {"curve": _tag_curve(curve, key)}
+    for part in (text or "").split(":"):
+        if "=" not in part:
+            continue
+        name, value = (bit.strip().lower() for bit in part.split("=", 1))
+        if name == "points":
+            if found["curve"]:
+                raise ValueError(f"stem {key}: points= draws the curve, so leave out `{found['curve']}`")
+            found["curve"] = _tag_points(value, key)
+        elif name == "sharp":
+            found["sharp"] = max(1.0, _tag_number(value, MAX_SHARP, key, "sharp"))
+        elif name == "taper":
+            found["taper"] = _tag_number(value, 1.0, key, "taper")
+        elif name == "from":
+            found["start"] = _tag_number(value, 1.0, key, "from")
+        elif name == "to":
+            found["end"] = _tag_number(value, 1.0, key, "to")
+        else:
+            raise ValueError(f"stem {key}: `{name}` is not a field; use points=, sharp=, taper=, from= or to=")
+    if found.get("start", 0.0) >= found.get("end", 1.0):
+        raise ValueError(f"stem {key}: from= must come before to=")
+    shape = found["curve"]
+    if ("start" in found or "end" in found) and (shape in ("", "keys") or "/" in shape):
+        fix = ("a keys curve follows its beats" if shape == "keys" else "drawn points place themselves" if shape
+               else "add one")
+        raise ValueError(f"stem {key}: from= and to= need a rise, fall, early, late or bell curve; {fix}, "
+                         "or remove them")
+    return found
+
+
+def _tag_points(text: str, key: str) -> str:
+    """Drawn curve points as ``position/level`` pairs, 0 to 1, in order, written back evenly.
+
+    Raises:
+        ValueError: A pair does not read, is out of range or out of order, or there are too few or too many.
+    """
+    from ..sampling import h3_stem_weight
+
+    pairs = [bit.strip() for bit in text.split(",") if bit.strip()]
+    if not 2 <= len(pairs) <= h3_stem_weight.MAX_POINTS:
+        raise ValueError(f"stem {key}: points= takes 2 to {h3_stem_weight.MAX_POINTS} position/level pairs, "
+                         "as points=0/0,0.5/1,1/0.4")
+    points = []
+    for pair in pairs:
+        try:
+            x, y = (float(v) for v in pair.split("/"))
+        except ValueError:
+            raise ValueError(f"stem {key}: `{pair}` is not a position/level pair, as 0.5/1") from None
+        if not (0.0 <= x <= 1.0 and 0.0 <= y <= 1.0):
+            raise ValueError(f"stem {key}: `{pair}` is outside 0 to 1; positions and levels both run 0 to 1")
+        if points and x <= points[-1][0]:
+            raise ValueError(f"stem {key}: points= positions must rise from left to right; `{pair}` does not")
+        points.append((x, y))
+    return ",".join(f"{x:g}/{y:g}" for x, y in points)
+
+
+def _tag_curve(text, key: str) -> str:
+    """A tag's curve name, empty when left out.
+
+    Raises:
+        ValueError: The name is not a curve.
+    """
+    from ..sampling import h3_stem_weight
+
+    name = (text or "").strip().lower()
+    if name and name not in h3_stem_weight.CURVES:
+        raise ValueError(f"stem {key}: `{name}` is not a curve; use one of {', '.join(h3_stem_weight.CURVES)}")
+    return "" if name == "constant" else name
 
 
 def _faded(tokens: torch.Tensor, weight: float) -> torch.Tensor:
@@ -594,6 +714,12 @@ def has_marks(prompt: str) -> bool:
     return MARK.search(str(prompt or "")) is not None
 
 
+def weighted(prompt: str) -> bool:
+    """Whether a prompt places a stem or saved block at a weight other than 1, or on a curve."""
+    return any(piece.weight != 1.0 or piece.boost != 1.0 or piece.sharp != 1.0 or piece.curve
+               for piece in split(prompt) if (piece.stem or piece.save) and not piece.blend)
+
+
 def join_pieces(pieces, encode, conditioning=None, keep_text: bool = False, referencer=None):
     """One conditioning from blocks of typed text and stems.
 
@@ -613,7 +739,10 @@ def join_pieces(pieces, encode, conditioning=None, keep_text: bool = False, refe
         ValueError: There is nothing to join, a block names a stem the library lacks, or a
             saved block lists reference files and ``referencer`` is None.
     """
+    from ..sampling import h3_stem_weight
+
     joined = conditioning or None
+    weights = list(joined[0][1].get(h3_stem_weight.COND_KEY) or ()) if joined else []
     rows = []
     if joined:
         rows.append(("conditioning", "wired in", h3_parts.tokens(joined)))
@@ -628,10 +757,7 @@ def join_pieces(pieces, encode, conditioning=None, keep_text: bool = False, refe
                     f"`<stem:{piece.stem}>` names no stem in {library_label()}. Pick one on the "
                     "builder, or save it with Save Conditioning Stem.")
             part = load(entry)[0]
-            named = entry.key
-            if piece.weight != 1.0:
-                part = [[_faded(part[0][0], piece.weight), part[0][1]]]
-                named = f"{entry.key} at {piece.weight:g}"
+            part, named = _weighed(part, entry.key, piece, joined, weights)
             rows.append(("stem", named, h3_parts.tokens(part)))
         elif piece.save:
             if piece.files and referencer is None:
@@ -641,8 +767,8 @@ def join_pieces(pieces, encode, conditioning=None, keep_text: bool = False, refe
             digest = _digest(piece.text + ("\n" + referencer.stamp(piece.files) if piece.files else ""))
             entry = find(piece.save, fresh=True)
             if entry is not None and entry.digest == digest:
-                part = load(entry)[0]
-                rows.append(("stem", entry.key, h3_parts.tokens(part)))
+                part, named = _weighed(load(entry)[0], entry.key, piece, joined, weights)
+                rows.append(("stem", named, h3_parts.tokens(part)))
             else:
                 picture = None
                 if piece.files:
@@ -654,7 +780,8 @@ def join_pieces(pieces, encode, conditioning=None, keep_text: bool = False, refe
                              digest=digest, image=picture,
                              description=_opening(piece.text) if keep_text else "",
                              text=piece.text if keep_text else "")
-                rows.append(("saved", entry.key, h3_parts.tokens(part)))
+                part, named = _weighed(part, entry.key, piece, joined, weights)
+                rows.append(("saved", named, h3_parts.tokens(part)))
         else:
             text = piece.text if joined is None else "\n\n" + piece.text.lstrip("\n")
             part = encode(text)
@@ -662,7 +789,39 @@ def join_pieces(pieces, encode, conditioning=None, keep_text: bool = False, refe
         joined = part if joined is None else h3_parts.join(joined, part)
     if joined is None:
         raise ValueError("the prompt is empty. Add a stem or type some text.")
-    return joined, rows
+    return h3_stem_weight.mark(joined, weights), rows
+
+
+def _weighed(part, key: str, piece: Piece, joined, weights: list):
+    """A block placed at a weight and boost: rows recorded on an H3 prompt, tokens faded on any other.
+
+    Args:
+        part: The block's conditioning.
+        key: Its stem key, for the report.
+        piece: The block's tag, holding its weight and boost.
+        joined: The prompt it follows, or None.
+        weights: ``(first, stop, weight, boost, curve, sharp, taper, start, end)`` rows gathered so far, appended to.
+
+    Returns:
+        ``(part, name)``: the block, and how the report names it.
+    """
+    weight, boost = piece.weight, piece.boost
+    if weight == 1.0 and boost == 1.0 and piece.sharp == 1.0 and not piece.curve:
+        return part, key
+    first = h3_parts.tokens(joined) if joined else 0
+    if h3_parts.TAGS in part[0][1]:
+        weights.append((first, first + h3_parts.tokens(part), weight, boost, piece.curve, piece.sharp, piece.taper,
+                        piece.start, piece.end))
+        return part, (f"{key} at weight {weight:g}" + (f", boost {boost:g}" if boost != 1.0 else "")
+                      + (f", {'drawn curve' if '/' in piece.curve else piece.curve}" if piece.curve else "")
+                      + (f", sharp {piece.sharp:g}" if piece.sharp != 1.0 else "")
+                      + (f", taper {piece.taper:g}" if piece.taper else "")
+                      + (f", from {piece.start:g} to {piece.end:g}" if (piece.start, piece.end) != (0.0, 1.0) else ""))
+    fade = min(MAX_FADE, weight)
+    unused = [name for name, on in (("boost", boost != 1.0), ("curve", bool(piece.curve)),
+                                    ("sharp", piece.sharp != 1.0), ("taper", bool(piece.taper))) if on]
+    lost = f" ({', '.join(unused)} need{'s' if len(unused) == 1 else ''} a MiniMax H3 prompt)" if unused else ""
+    return [[_faded(part[0][0], fade), part[0][1]]], f"{key} faded to {fade:g}{lost}"
 
 
 def build(prompt: str, encode, conditioning=None, keep_text: bool = False, referencer=None):

@@ -8,7 +8,7 @@ from comfy_api.latest import io
 
 from ...modules import log
 from ...modules.archive import picks
-from ...modules.compat.types import H3_ASSETS
+from ...modules.compat.types import BEAT_KEYS, H3_ASSETS
 from ...modules.interface import preview, run_result
 from ...modules.io import picker
 from ...modules.latent import conditioning_stems as stems
@@ -106,6 +106,23 @@ def encode_section(clip, text: str, assets, vae, audio_vae, size: str, named: st
     conditioning = h3_conditioning.encode(clip, text, [], references)
     picture = next((asset.frames[:1] for asset in used if asset.frames is not None), None)
     return conditioning, picture, list(references.tags) if references is not None else []
+
+
+def prompt_stamps(prompt: str) -> str:
+    """Text that changes when a stem a prompt names, or a file one of its saved blocks lists, changes."""
+    stamps = []
+    for piece in stems.split(prompt):
+        for key in (piece.stem, piece.blend):
+            if key:
+                entry = stems.find(key)
+                stamps.append(f"{key}:{entry.stamp if entry else ''}")
+        for label in piece.files:
+            try:
+                path = h3_asset.chosen_path(label)
+            except Exception:
+                path = None
+            stamps.append(f"{label}:{picks.fingerprint(path) if path else ''}")
+    return "|".join(stamps)
 
 
 def referencer(clip, vae, audio_vae, size: str) -> stems.Referencer:
@@ -348,7 +365,7 @@ class ConditioningStemBuilder(io.ComfyNode):
                     placeholder="<stem:minimax-h3-video/subjects/Jason Duvall>\n\ndetailed_description: ...\n\n<stem:minimax-h3-video/sound/Rain and jazz>",
                     tooltip=(
                         "The prompt in order: typed text, `<stem:minimax-h3-video/sound/Rain and jazz>` wherever a "
-                        "saved stem goes, `<stem:looks/Film noir:0.5>` for one at half strength (0 to 1), "
+                        "saved stem goes, `<stem:looks/Film noir:2>` at weight 2 (0 to 32), "
                         "`<blend:looks/Film noir|looks/Anime:0.3>` for two mixed, and "
                         "`<save:looks/Night grade>text</save>` to keep text as a new stem."
                     ),
@@ -376,6 +393,22 @@ class ConditioningStemBuilder(io.ComfyNode):
                     "ref_image_size", options=REFERENCE_SIZES, default=REFERENCE_SIZE, optional=True,
                     advanced=True, tooltip=SIZE_HINT,
                 ),
+                io.Model.Input(
+                    "model",
+                    optional=True,
+                    tooltip=(
+                        "The MiniMax H3 model the prompt is sampled with. Needed when a stem has a weight, "
+                        "such as `<stem:looks/Film noir:2>`: the model output carries the weights."
+                    ),
+                ),
+                BEAT_KEYS.Input(
+                    "keys",
+                    optional=True,
+                    tooltip=(
+                        "Beat keys from Beat Keys or Beat Curve, for stems tagged `keys`, as "
+                        "`<stem:motion/Speed:8:2:keys>`: their weight and boost rise and fall with the envelope."
+                    ),
+                ),
             ],
             outputs=[
                 io.Conditioning.Output(
@@ -386,44 +419,52 @@ class ConditioningStemBuilder(io.ComfyNode):
                     display_name="report",
                     tooltip="Each block in order with its tokens, as `stem minimax-h3-video/sound/Rain and jazz: 96 tokens`, and the total.",
                 ),
+                io.Model.Output(
+                    display_name="model",
+                    tooltip="The wired model, carrying the prompt's stem weights, for the guider or sampler.",
+                ),
             ],
         )
 
     @classmethod
     def fingerprint_inputs(cls, clip=None, prompt="", keep_text=False, conditioning=None, vae=None,
-                           audio_vae=None, ref_image_size=REFERENCE_SIZE) -> str:
-        stamps = []
-        for piece in stems.split(prompt):
-            for key in (piece.stem, piece.blend):
-                if key:
-                    entry = stems.find(key)
-                    stamps.append(f"{key}:{entry.stamp if entry else ''}")
-            for label in piece.files:
-                try:
-                    path = h3_asset.chosen_path(label)
-                except Exception:
-                    path = None
-                stamps.append(f"{label}:{picks.fingerprint(path) if path else ''}")
-        return f"{prompt}|{keep_text}|{ref_image_size}|{'|'.join(stamps)}"
+                           audio_vae=None, ref_image_size=REFERENCE_SIZE, model=None, keys=None) -> str:
+        return f"{prompt}|{keep_text}|{ref_image_size}|{prompt_stamps(prompt)}"
 
     @classmethod
     def execute(cls, clip, prompt, keep_text=False, conditioning=None, vae=None, audio_vae=None,
-                ref_image_size=REFERENCE_SIZE) -> io.NodeOutput:
+                ref_image_size=REFERENCE_SIZE, model=None, keys=None) -> io.NodeOutput:
         """Encode the typed text and join everything in order.
 
         Raises:
             ValueError: The prompt is empty, names a stem the library lacks, mixes stems from
-                another text encoder, or a saved block has references and no VAE is wired.
+                another text encoder, a saved block has references and no VAE is wired, or a
+                stem is weighted in a MiniMax H3 prompt and no model is wired, or a stem follows
+                ``keys`` and none are wired.
         """
+        from ...modules.sampling import h3_stem_weight
+
         def encode(text):
             return clip.encode_from_tokens_scheduled(clip.tokenize(text))
 
         size = ref_image_size if ref_image_size in REFERENCE_SIZES else REFERENCE_SIZE
         joined, rows = stems.build(prompt, encode, conditioning, bool(keep_text),
                                    referencer(clip, vae, audio_vae, size))
+        if keys is not None:
+            from ...modules.sampling import h3_dials
+
+            joined = h3_stem_weight.with_keys(joined, h3_dials.drive_curve(keys=keys))
+        else:
+            joined = h3_stem_weight.with_keys(joined, None)
+        weights = joined[0][1].get(h3_stem_weight.COND_KEY)
+        if weights and model is None:
+            raise ValueError(
+                "this prompt places a stem at a weight other than 1, which MiniMax H3 applies in the model's "
+                "attention. Wire the H3 model into model, and the model output into the guider or sampler"
+            )
         lines = [f"{what} {name}: {count} tokens" for what, name, count in rows]
         lines.append(f"{h3_parts.tokens(joined)} tokens in all")
-        return io.NodeOutput(joined, "\n".join(lines))
+        return io.NodeOutput(joined, "\n".join(lines), h3_stem_weight.apply(model) if weights else model)
 
 
 class ConditioningStemEncode(io.ComfyNode):

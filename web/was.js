@@ -171,7 +171,6 @@ const ON_DEMAND = {
   ],
   "was_conditioning_stems.mjs": [
     "WASConditioningStemBuilder",
-    "WASLoadConditioningStem",
   ],
   "was_curve_to_numbers.mjs": [
     "WASCurveToNumbers",

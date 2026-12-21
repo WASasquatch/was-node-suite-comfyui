@@ -9,6 +9,7 @@ from comfy_api.latest import io
 from ...modules.compat.types import BEAT_KEYS, H3_ASSETS, H3_PROMPTS
 from ...modules.interface import segment_preview
 from ...modules.latent import h3_assets, h3_conditioning, h3_extend, h3_prompt_cache, h3_references, h3_refmods
+from ..conditioning import conditioning_stems as stem_nodes
 
 MODE_HINT = (
     "`t2va` = prompt only; `i2va` = opens on first_frame; `fl2va` = opens on first_frame, "
@@ -1524,8 +1525,8 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                     "keys", optional=True,
                     tooltip=(
                         "Beat keys from Beat Keys, on frames of the finished video. Assets set to `beat keyframes` "
-                        "pin pictures on the keys inside their scene, and a prompt closing with a `<beats>` block "
-                        "plays one of its lines from each key. The Prompt Timeline draws them."
+                        "pin pictures on the keys inside their scene, a `<beats>` block plays one line per key, and a "
+                        "stem tagged `keys`, as `<stem:motion/Speed:8:2:keys>`, follows their envelope."
                     ),
                 ),
                 io.Mask.Input(
@@ -1578,6 +1579,12 @@ class MiniMaxH3Conditioning(io.ComfyNode):
         return []
 
     @classmethod
+    def fingerprint_inputs(cls, **inputs) -> str:
+        texts = [str(value) for name, value in sorted(inputs.items())
+                 if isinstance(value, str) and name.startswith("prompt_")]
+        return "|".join(stem_nodes.prompt_stamps(text) for text in texts)
+
+    @classmethod
     def execute(cls, clip, vae, mode, aspect_ratio, megapixels, width, height,
                 context_windows=False, context_length=192, context_overlap=22, prompt_header="", prompt_footer="", model_fl2va=None, model_ref2va=None,
                 first_frame=None, last_frame=None, images=None, audio_vae=None,
@@ -1611,6 +1618,11 @@ class MiniMaxH3Conditioning(io.ComfyNode):
             )
         from ...modules.latent import conditioning_stems
         from ...modules.sampling import h3_prompt_relay as relay
+        from ...modules.sampling import h3_stem_weight
+
+        if any(conditioning_stems.weighted(text) for text in
+               [prompt_header, prompt_footer] + [text for text, _, _, _ in filled]):
+            model_fl2va, model_ref2va = h3_stem_weight.apply(model_fl2va), h3_stem_weight.apply(model_ref2va)
 
         beating = [numbers[index] for index, (text, _, _, _) in enumerate(filled) if relay.has_beats(text)]
         if beating:
@@ -1634,6 +1646,9 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                     f"<save:...> tag, which split the prompt the beat prompts must close. Keep one of the two"
                 )
         clip, cache_note = h3_prompt_cache.wrap(clip) if cache_prompts else (clip, "")
+        saved_files = stem_nodes.referencer(
+            clip, vae, audio_vae,
+            ref_image_size if ref_image_size in stem_nodes.REFERENCE_SIZES else stem_nodes.REFERENCE_SIZE)
         wraps = h3_conditioning.wraps_of(rows)
         choices = h3_conditioning.models_of(rows)
         holds = h3_conditioning.strengths_of(rows)
@@ -1766,7 +1781,7 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                 )
             segments, drawn = cls.batched(
                 clip, vae, images, width, height, filled, node_helpers, references_for,
-                choices, model_fl2va, model_ref2va, encodings, progress, numbers,
+                choices, model_fl2va, model_ref2va, encodings, progress, numbers, saved_files,
             )
             latent, frames = segments[0][3], segments[0][1]
             pinned_count = len(drawn)
@@ -1824,7 +1839,15 @@ class MiniMaxH3Conditioning(io.ComfyNode):
                     beat_note += ", heard inside the beat mask"
                 if beat_note:
                     said = said + [beat_note]
-                conditioning = h3_conditioning.encode(clip, text, shown, references)
+                conditioning = h3_conditioning.encode(clip, text, shown, references, referencer=saved_files)
+                levels = None
+                if keys is not None:
+                    from ...modules.sampling import h3_dials
+
+                    drive = h3_dials.drive_curve(keys=keys)
+                    places = [frame - head + scene_start for frame in range(window)]
+                    levels = [float(drive[min(max(place, 0), drive.size - 1)]) for place in places]
+                conditioning = h3_stem_weight.with_keys(conditioning, levels)
                 encodings.append(h3_conditioning.encoding_of(clip, text, shown, references))
                 if blocks:
                     conditioning = node_helpers.conditioning_set_values(
@@ -1997,7 +2020,7 @@ class MiniMaxH3Conditioning(io.ComfyNode):
     @classmethod
     def batched(cls, clip, vae, images, width, height, filled, node_helpers, references_for,
                 choices, model_fl2va, model_ref2va, encodings=None, progress=None,
-                numbers=None):
+                numbers=None, saved_files=None):
         """One segment per neighbouring pair of a batch, each pinned at both ends.
 
         Args:
@@ -2017,6 +2040,7 @@ class MiniMaxH3Conditioning(io.ComfyNode):
             progress: A ComfyUI ``ProgressBar`` advanced once per segment, or ``None``.
             numbers: Each segment's number among every row carrying a prompt, picking
                 its pair of pictures; ``None`` numbers them in order.
+            saved_files: A ``conditioning_stems.Referencer`` for saved blocks listing files, or ``None``.
 
         Returns:
             ``(segments, pictures)``, one segment per row and the prepared pictures.
@@ -2024,6 +2048,8 @@ class MiniMaxH3Conditioning(io.ComfyNode):
         Raises:
             ValueError: No batch arrived, or it holds too few pictures for the rows.
         """
+        from ...modules.sampling import h3_stem_weight
+
         if images is None or getattr(images, "shape", (0,))[0] < 2:
             raise ValueError(
                 "fl2va_batched runs each segment between two pictures, so it needs a "
@@ -2047,8 +2073,9 @@ class MiniMaxH3Conditioning(io.ComfyNode):
             own, _ = h3_conditioning.empty_latent(width, height, length)
             references, text, _, _ = references_for(index, text)
             conditioning = h3_conditioning.encode(
-                clip, text, [pictures[places[index]], pictures[places[index] + 1]], references
-            )
+                clip, text, [pictures[places[index]], pictures[places[index] + 1]], references,
+                referencer=saved_files)
+            conditioning = h3_stem_weight.with_keys(conditioning, None)
             if encodings is not None:
                 encodings.append(h3_conditioning.encoding_of(
                     clip, text, [pictures[places[index]], pictures[places[index] + 1]], references))

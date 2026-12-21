@@ -8,6 +8,7 @@ from comfy_api.latest import io
 from ...modules import log
 from ...modules.compat.types import H3_PROMPTS
 from ...modules.latent import conditioning_stems, h3_conditioning, h3_extend, h3_parts, h3_windows
+from ...modules.sampling import h3_stem_weight
 from ...modules.sampling import h3_scene_attention, h3_window_chain
 from . import h3_context_windows
 
@@ -312,11 +313,13 @@ class MiniMaxH3ContextWindowPrompts(io.ComfyNode):
             if fresh is None:
                 uncut.add(row)
                 return first
+            fresh = h3_stem_weight.with_keys(fresh, h3_stem_weight.keys_levels(entries[row]["conditioning"]))
             return fresh[0]
         if second < 0:
             return first
         other = entries[second]["conditioning"][0]
         if (first[1].get("minimax_refs") or other[1].get("minimax_refs")
+                or first[1].get(h3_stem_weight.COND_KEY) or other[1].get(h3_stem_weight.COND_KEY)
                 or first[0].shape[2] != other[0].shape[2]):
             unblended.add((row, second))
             return first
@@ -377,6 +380,8 @@ class MiniMaxH3ContextWindowPrompts(io.ComfyNode):
         chained = float(chain_until) < 1.0 and len(plan.windows) > 1
         windowed = patched(model, context_length, context_overlap, fuse_method, bool(freenoise) and not chained,
                            bool(moving_joins))
+        if any(entry[1].get(h3_stem_weight.COND_KEY) for entry in positive):
+            windowed = h3_stem_weight.apply(windowed)
         h3_window_chain.check_grid(windowed)
         if chained:
             opening = {0: 0}
@@ -422,7 +427,7 @@ class MiniMaxH3ContextWindowPrompts(io.ComfyNode):
                 + ", ".join(str(row + 1) for row in sorted(uncut)))
         if unblended:
             lines.append(
-                "not blended, a prompt carries references or another text encoder: "
+                "not blended, a prompt carries references, weighted stems or another text encoder: "
                 + ", ".join(f"{first + 1} with {second + 1}" for first, second in sorted(unblended)))
         unused = [index + 1 for index in range(len(entries)) if all(window.row != index for window in plan.windows)]
         if unused:

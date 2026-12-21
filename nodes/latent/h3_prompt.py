@@ -5,7 +5,7 @@ from __future__ import annotations
 from comfy_api.latest import io
 
 from ...modules import log
-from ...modules.compat.types import H3_ASSETS
+from ...modules.compat.types import BEAT_KEYS, H3_ASSETS
 from ...modules.latent import h3_assets, h3_conditioning, h3_parts, h3_references
 from ..conditioning import conditioning_stems as stem_nodes
 
@@ -48,8 +48,8 @@ class MiniMaxH3Prompt(io.ComfyNode):
                     placeholder="<stem:looks/Film noir>\n\nintegrated_multimodal_description: [Shot 1] ...",
                     tooltip=(
                         "The prompt in H3's sections. `<stem:looks/Film noir>` places a saved "
-                        "stem, `<stem:looks/Film noir:0.5>` at half strength, and "
-                        "`<save:sound/Rain>text</save>` keeps its text as a new one. "
+                        "stem, `<stem:looks/Film noir:2>` at weight 2 (0 to 8; 2 = counted twice, 0 = ignored), "
+                        "and `<save:sound/Rain>text</save>` keeps its text as a new one. "
                         "References are named `<Picture 1>`, `<Video 1>`, `<Audio 1>`."
                     ),
                 ),
@@ -91,6 +91,20 @@ class MiniMaxH3Prompt(io.ComfyNode):
                         "Conditioning, not here."
                     ),
                 ),
+                io.Model.Input(
+                    "model", optional=True,
+                    tooltip=(
+                        "The MiniMax H3 model the prompt is sampled with. Needed when a stem has a weight, "
+                        "such as `<stem:looks/Film noir:2>`: the model output carries the weights."
+                    ),
+                ),
+                BEAT_KEYS.Input(
+                    "keys", optional=True,
+                    tooltip=(
+                        "Beat keys from Beat Keys or Beat Curve, for stems tagged `keys`, as "
+                        "`<stem:motion/Speed:8:2:keys>`: their weight and boost rise and fall with the envelope."
+                    ),
+                ),
             ],
             outputs=[
                 io.Conditioning.Output(
@@ -109,18 +123,23 @@ class MiniMaxH3Prompt(io.ComfyNode):
                     display_name="report",
                     tooltip="Tokens encoded, references carried and any asset left unused, one a line.",
                 ),
+                io.Model.Output(
+                    display_name="model",
+                    tooltip="The wired model, carrying the prompt's stem weights, for the guider or sampler.",
+                ),
             ],
         )
 
     @classmethod
     def execute(cls, clip, prompt, width=1344, height=768, frames=124,
                 ref_image_size=h3_references.IMAGE_SIZES[0], vae=None, audio_vae=None,
-                assets=None) -> io.NodeOutput:
+                assets=None, model=None, keys=None) -> io.NodeOutput:
         """Encode the prompt.
 
         Raises:
             ValueError: The prompt is empty, names a stem the library lacks, an asset needs a VAE
-                that is not wired, or the size is off the model's grid.
+                that is not wired, the size is off the model's grid, or a stem is weighted and no
+                model is wired.
         """
         if not str(prompt or "").strip():
             raise ValueError(f"{NODE_NAME} has an empty prompt. Type one, or name a stem as `<stem:folder/name>`.")
@@ -142,6 +161,15 @@ class MiniMaxH3Prompt(io.ComfyNode):
         positive = h3_conditioning.encode(
             clip, str(prompt), [], references,
             referencer=stem_nodes.referencer(clip, vae, audio_vae, stem_nodes.REFERENCE_SIZE))
+        from ...modules.sampling import h3_dials, h3_stem_weight
+
+        positive = h3_stem_weight.with_keys(positive, h3_dials.drive_curve(keys=keys) if keys is not None else None)
+        weighted = bool(positive and positive[0][1].get(h3_stem_weight.COND_KEY))
+        if weighted and model is None:
+            raise ValueError(
+                f"the prompt on {NODE_NAME} places a stem at a weight or boost other than 1, which MiniMax H3 "
+                "applies in the model's attention. Wire the H3 model into model, and the model output into the "
+                "guider or sampler")
         lines = [f"{h3_parts.tokens(positive)} tokens, {count} frames at {int(width)}x{int(height)}"]
         carried = (positive[0][1].get("minimax_refs") or []) if positive else []
         if carried:
@@ -151,4 +179,5 @@ class MiniMaxH3Prompt(io.ComfyNode):
                 f"{len(unused)} asset{'' if len(unused) == 1 else 's'} not used here: "
                 + ", ".join(f"{asset.name} ({asset.role}, segment {asset.segment})" for asset in unused[:6]))
         logger.info("%s: %s", NODE_NAME, lines[0])
-        return io.NodeOutput(positive, latent, count, "\n".join(lines))
+        return io.NodeOutput(positive, latent, count, "\n".join(lines),
+                             h3_stem_weight.apply(model) if weighted else model)

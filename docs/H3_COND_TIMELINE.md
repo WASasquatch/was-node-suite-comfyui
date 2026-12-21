@@ -147,7 +147,7 @@ The lamps turn deep blue.
 
 | Area | Shows |
 |---|---|
-| Media | Every picture, clip and sound the pack may read, by kind and folder; files dropped here upload to `ComfyUI/input`. Under them, every RefMod in `models/refmods` with what it holds |
+| Media | **Inputs**: every picture, clip and sound the pack may read, by kind and folder; files dropped here upload to `ComfyUI/input`. **Assets**: what the node already has attached, one tile per file or wired source with where it is used. Under them, every RefMod in `models/refmods` with what it holds |
 | Scene, Video settings, LLM settings | The chosen scene, the whole video, and the language model tools |
 | Monitor | **Preview**, each segment as it samples, and **Final**, the video the run saved |
 | Timeline bar | Add scene, Write scenes, Plan transitions, Duplicate, Delete, the run's length, the transition legend and zoom |
@@ -173,6 +173,7 @@ The lamps turn deep blue.
 | All scenes | Drop a file | Every scene's prompt can name it |
 | References, All scenes | Drop a RefMod from Media | Adds a MiniMax H3 RefMod for that scene, or for every scene; its chip shows the tags its prompt names it by |
 | Media | Right-click a RefMod tile | Places it in a chosen scene, or in every scene |
+| Any track | Drop a tile from Media's **Assets**, or right-click it; or place a file from **Inputs** that an asset already reads whole | Adds the part chosen to that asset's `also`, so one MiniMax H3 Asset reads it once for every place it plays; its other places stay |
 | References | A chip named `<ref:...>` | A RefMod a token in the prompt loads; it moves and goes with the token |
 | Any | Click an asset | Shows it full size in the monitor |
 | Any | Right-click an asset | Gives it another part from the role list |
@@ -266,7 +267,7 @@ A smaller `context_length` snaps rows in finer steps: at 124 sharing 22 the step
 
 | Field | Sets |
 |---|---|
-| Prompt | The row's prompt without its `<beats>` block; **Rewrite…** opens [Rewrite](#rewrite) |
+| Prompt | The row's prompt without its `<beats>` block; **Rewrite…** opens [Rewrite](#rewrite), **Text \| Stems** switches to [Stems](#stems) |
 | Beat prompts | The scene's [beat prompts](#beat-prompts): one box per line, how they play, and for `envelope` the attack, hold, release and curve |
 | Length | `duration_N`; with `context_windows` on, the line under it gives the snapped length and its windows, and dragging a scene's end moves it a window at a time |
 | Transition in | `continuity_N` |
@@ -276,6 +277,22 @@ A smaller `context_length` snaps rows in finer steps: at 124 sharing 22 the step
 | Model | `model_N`; the line under it and the scene's subtitle name the model the scene samples on |
 | More options | Continues from `source_N`, Shared text `header_footer_N`, Seed `seed_N` |
 | In this scene | Every asset placed on the scene, with its role and scene |
+
+## Stems
+
+The **Text | Stems** switch on the Scene tab's Prompt, and on the Header and Footer in Video settings,
+shows that prompt as the Conditioning Stem Builder, as on the Conditioning Stem Builder node. A
+scene's `<beats>` block is kept apart, as in Text. Each field keeps its choice.
+
+| Part | Does |
+|---|---|
+| Stems, Templates, Files | The stem library by folder, whole prompts kept by name, and the files a block takes as its references |
+| Blocks | Typed text, stems, blends and saved blocks in prompt order; drag to reorder, drop a stem on another stem's edge to blend the two |
+| Emphasis | A stem's preset, strength, boost and curve, named or drawn, with sharp and taper under **More** |
+
+A saved block's reference files are encoded with it at the size `ref_image_size` gives, 768 for
+`match`. A stem placed at a weight, a boost or on a curve needs a model wired into `model_fl2va` or
+`model_ref2va`. Tags and their values: [`CONDITIONING_STEMS.md`](CONDITIONING_STEMS.md).
 
 ## Video settings tab
 

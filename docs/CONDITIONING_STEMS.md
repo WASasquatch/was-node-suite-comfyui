@@ -56,7 +56,13 @@ is never encoded again.
 | Tag | Places |
 |---|---|
 | `<stem:minimax-h3-video/sound/Rainy city night>` | The stem, as saved |
-| `<stem:minimax-h3-video/music/Noir jazz:0.7>` | The stem at a strength from 0 to 1. A higher number is read as 1 |
+| `<stem:minimax-h3-video/music/Noir jazz:2>` | The stem at a weight from 0 to 32. In a MiniMax H3 prompt the weight is applied in the model's attention: 2 = counted as if written twice, 0.5 = half, 0 = ignored. Other text encoders fade the stem toward its mean token, at most 1 |
+| `<stem:minimax-h3-video/motion/High speed:8:2>` | The stem at weight 8 and boost 2, from 1 to 4. In a MiniMax H3 prompt the boost pushes the attention past the stem's own effect: 2 = twice as far from the prompt without the stem. Other text encoders ignore it, and the report says so |
+| `<stem:minimax-h3-video/motion/High speed:8:2:rise>` | The stem fading in and out over the clip along a curve, from left out (0) to its full weight and boost (1). `rise` and `fall` ramp across the clip, `early` holds the first half, `late` the second, `bell` peaks in the middle, `constant` is the default, and `keys` follows the beat keys or beat curve wired into `keys`. On MiniMax H3 Conditioning a curve runs over each segment. Each distinct curve in a prompt adds one model pass per step |
+| `<stem:minimax-h3-video/motion/High speed:32:2:sharp=2:taper=0.7>` | Named fields after the others. `sharp`, 1 to 4, hands more of the stem's attention to its best matching words, keeping its total share: 1 = even. `taper`, 0 to 1, eases weight and boost back toward 1 over the sampling steps: 1 = back to 1 by the last step, 0 = held |
+| `<stem:minimax-h3-video/motion/High speed:32:2:rise:to=0.5>` | `from` and `to`, 0 to 1, run a built-in curve between two shares of the clip, holding its first level before and its last after: `rise:to=0.5` is full by the middle. A `keys` curve and drawn points take neither |
+| `<stem:minimax-h3-video/motion/High speed:8:2:points=0/0,0.4/1,1/0.3>` | A drawn curve in place of a named one: 2 to 16 `position/level` pairs, both 0 to 1, positions rising. The level runs straight between points and holds before the first and after the last. The builder window draws it |
+| `<save:minimax-h3-video/motion/High speed:8>text</save>` | Saved text placed at a weight, with a boost and a curve after further colons, as above |
 | `<blend:minimax-h3-video/music/Solo piano\|minimax-h3-video/music/String quartet:0.3>` | Two stems mixed: 0 = the first, 1 = the second, 0.5 when left out |
 | `<save:minimax-h3-video/scenes/My harbour>text</save>` | The text, encoded once and kept as a stem under that name. It is encoded again only when the text changes |
 | `<save:minimax-h3-video/subjects/Ann\|ann.png [input]>text</save>` | The same, with reference files after the name. A subject saved this way carries its pictures |

@@ -36,6 +36,8 @@ import {
 import { closePopupMenu, openPopupMenu } from "./interface/popup_menu.mjs";
 import { withGraphChange } from "./interface/region.mjs";
 import { ROW_PALETTE, rowColour, setRowColour } from "./interface/row_headers.mjs";
+import { KIND_COLOURS, compose, kindOf as stemKind, library as stemLibrary, parse as parseStems } from "./interface/stem_prompt.mjs";
+import { createStemBuilder, segment, segmentGroup, setSegment } from "./interface/stem_window.mjs";
 import { joinTicking } from "./interface/switch_board.mjs";
 import {
   CARD, FIELD, FLOATING_PANEL, LABEL, LOOK, MONO, ROW, SANS, SCROLLBARS, SELECTED_FILL,
@@ -78,6 +80,13 @@ const INSPECTOR_MIN = 300;
 const MONITOR_MIN = 240;
 const DIVIDER_WIDTH = 7;
 const PANES_KEY = "was.h3.prompt_timeline.columns";
+// Each prompt field's view, Text or Stems, kept in the browser, and the stem builder's height in CSS pixels.
+const PROMPT_VIEWS_KEY = "was.h3.prompt_timeline.prompt_views";
+// Which list the media column shows, Inputs or the assets already attached, kept in the browser.
+const MEDIA_VIEW_KEY = "was.h3.prompt_timeline.media_view";
+// The glyph an attached asset with no picture shows, by kind.
+const ASSET_GLYPHS = { picture: "▣", clip: "▶", sound: "♪" };
+const STEM_PANEL_HEIGHT = 560;
 
 // Pixels a side a thumbnail is asked for.
 const THUMB_EDGE = 192;
@@ -420,6 +429,50 @@ function enabled() {
 }
 
 /**
+ * A value kept in the browser between sessions.
+ *
+ * @param {string} key - Its name.
+ * @returns {object} The kept object, or an empty one.
+ */
+function kept(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "null");
+    return value && typeof value === "object" ? value : {};
+  } catch (error) {
+    return {};
+  }
+}
+
+/**
+ * Keep a value in the browser.
+ *
+ * @param {string} key - Its name.
+ * @param {object} value - What to keep.
+ * @returns {void}
+ */
+function keep(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.error(`[${LOG_NAME}] The prompt views could not be kept:`, error);
+  }
+}
+
+/**
+ * The link feeding one of a node's inputs, by name.
+ *
+ * @param {object} origin - The node.
+ * @param {string} name - The input's name.
+ * @returns {object|null} The link, with `origin_id` and `origin_slot`, or null when nothing is wired.
+ */
+function linkInto(origin, name) {
+  const id = (origin?.inputs ?? []).find((input) => input?.name === name)?.link;
+  if (id === null || id === undefined) return null;
+  const links = origin.graph?.links;
+  return (typeof links?.get === "function" ? links.get(id) : links?.[id]) ?? null;
+}
+
+/**
  * One of a node's widgets, by name.
  *
  * @param {object} node - The node.
@@ -641,6 +694,109 @@ function readScenes(node) {
 }
 
 /**
+ * What feeds a wired asset: the node upstream, named by its title and file, and a picture of it.
+ *
+ * @param {object} origin - The asset node.
+ * @param {string} name - The wired input, `image`, `video` or `audio`.
+ * @returns {{name: string, thumb: string}} The name, and a picture's address or empty.
+ */
+function wiredSource(origin, name) {
+  const id = (origin?.inputs ?? []).find((input) => input?.name === name)?.link;
+  const links = origin?.graph?.links;
+  const link = id === null || id === undefined ? null
+    : (typeof links?.get === "function" ? links.get(id) : links?.[id]) ?? null;
+  const upstream = link ? origin.graph.getNodeById?.(link.origin_id) : null;
+  if (!upstream) return { name: "", thumb: "" };
+  const picked = (upstream.widgets ?? []).find((widget) => ["image", "video", "file"].includes(widget?.name)
+    && typeof widget.value === "string" && widget.value);
+  const label = picked ? String(picked.value) : "";
+  const named = `${upstream.title || upstream.type}${label ? `: ${baseName(label)}` : ""}`;
+  const shown = upstream.imgs?.[0]?.src || origin.imgs?.[0]?.src || "";
+  const thumb = shown || (label && !/\[(input|output|temp)\]$/.test(label) ? thumbnailUrl(`${label} [input]`)
+    : label ? thumbnailUrl(label) : "");
+  return { name: named, thumb };
+}
+
+/**
+ * Every place a MiniMax H3 Asset plays: its own role, segment and frame, then each line of `also`.
+ *
+ * @param {object} origin - The asset node.
+ * @returns {Array<{role: string, segment: number, frame: number}>} The places, its own first.
+ */
+function placesOf(origin) {
+  const own = {
+    role: String(valueOf(origin, "role", "first frame")),
+    segment: Number(valueOf(origin, "segment", 1)) || 0,
+    frame: Number(valueOf(origin, "frame", 0)) || 0,
+  };
+  const more = String(valueOf(origin, "also", "") ?? "").split("\n").map((line) => line.split(",").map((part) => part.trim()))
+    .filter((parts) => ROLES.includes(parts[0]?.toLowerCase()))
+    .map(([role, segment, frame]) => ({
+      role: role.toLowerCase(),
+      segment: Number.isFinite(Number(segment)) && segment !== "" ? Number(segment) : 1,
+      frame: Number.isFinite(Number(frame)) && frame !== "" && frame !== undefined ? Number(frame) : own.frame,
+    }));
+  return [own, ...more];
+}
+
+/**
+ * Write an asset's places back: the first on its own widgets, the rest as `also`, the node removed with none left.
+ *
+ * @param {object} origin - The asset node.
+ * @param {Array<{role: string, segment: number, frame: number}>} places - Its places.
+ * @returns {boolean|undefined} What removing the node answered, when it had no place left.
+ */
+function writePlaces(origin, places) {
+  if (!places.length) return removeFromChain(origin);
+  const [first, ...rest] = places;
+  write(origin, "role", first.role);
+  write(origin, "segment", first.segment);
+  write(origin, "frame", first.frame);
+  write(origin, "also", rest.map((spot) => `${spot.role}, ${spot.segment}, ${spot.frame}`).join("\n"));
+  return true;
+}
+
+/**
+ * Change one of an asset's places.
+ *
+ * @param {object} asset - The place, from `readAssets`.
+ * @param {object} change - Its new `role`, `segment` or `frame`.
+ * @returns {boolean|undefined} What `writePlaces` answered.
+ */
+function writePlacement(asset, change) {
+  const places = placesOf(asset.node);
+  places[asset.placement ?? 0] = { ...places[asset.placement ?? 0], ...change };
+  return writePlaces(asset.node, places);
+}
+
+/**
+ * Give an asset node one more place.
+ *
+ * @param {object} origin - The asset node.
+ * @param {{role: string, segment: number, frame: number}} spot - The place.
+ * @returns {string} The new place's id.
+ */
+function addPlace(origin, spot) {
+  const places = [...placesOf(origin), spot];
+  writePlaces(origin, places);
+  return `${origin.id}:${places.length - 1}`;
+}
+
+/**
+ * The asset node on a conditioning node's chain that reads a file whole, with nothing wired in.
+ *
+ * @param {object} node - The conditioning node.
+ * @param {string} label - The file's label.
+ * @returns {object|null} The asset node, or null.
+ */
+function attachedReading(node, label) {
+  return chainOf(node).find((origin) => origin.type === ASSET_NODE_ID
+    && String(valueOf(origin, "file", "")) === String(label)
+    && !Number(valueOf(origin, "clip_start", 0)) && !Number(valueOf(origin, "clip_seconds", 0))
+    && !["image", "video", "audio"].some((name) => wiredInto(origin, name))) ?? null;
+}
+
+/**
  * The assets a run hands the node, read from the asset nodes behind its `assets` input.
  *
  * @param {object} node - The conditioning node.
@@ -648,35 +804,38 @@ function readScenes(node) {
  *   muted one, upstream first.
  */
 function readAssets(node) {
-  return liveChainOf(node).map((origin, place) => {
-    if (origin.type === REFMOD_NODE_ID) return readRefmod(origin, place);
+  return liveChainOf(node).flatMap((origin, place) => {
+    if (origin.type === REFMOD_NODE_ID) return [readRefmod(origin, place)];
     const file = String(valueOf(origin, "file", WIRED) ?? WIRED);
     const moment = file === MOMENT;
     const fromFile = Boolean(file) && file !== WIRED && !moment;
     let kind = fromFile ? kindOf(file) : moment ? "picture" : "";
     let name = fromFile ? baseName(file) : moment ? `frame ${Number(valueOf(origin, "frame", 0)) || 0} of the video` : "";
+    let wired = null;
     if (!fromFile && !moment) {
-      if (wiredInto(origin, "video")) [kind, name] = ["clip", "wired video"];
-      else if (wiredInto(origin, "image")) [kind, name] = ["picture", "wired image"];
-      else if (wiredInto(origin, "audio")) [kind, name] = ["sound", "wired audio"];
+      if (wiredInto(origin, "video")) [kind, name, wired] = ["clip", "wired video", wiredSource(origin, "video")];
+      else if (wiredInto(origin, "image")) [kind, name, wired] = ["picture", "wired image", wiredSource(origin, "image")];
+      else if (wiredInto(origin, "audio")) [kind, name, wired] = ["sound", "wired audio", wiredSource(origin, "audio")];
       else name = "nothing chosen";
+      if (wired?.name) name = wired.name;
     }
     const seconds = Number(valueOf(origin, "clip_seconds", 0)) || 0;
-    return {
-      id: origin.id,
+    return placesOf(origin).map((spot, placement) => ({
+      id: placement ? `${origin.id}:${placement}` : origin.id,
       node: origin,
       place,
-      segment: Number(valueOf(origin, "segment", 1)) || 0,
-      role: String(valueOf(origin, "role", "first frame")),
-      frame: Number(valueOf(origin, "frame", 0)) || 0,
+      placement,
+      segment: spot.segment,
+      role: spot.role,
+      frame: spot.frame,
       file,
       kind,
       name,
-      thumb: fromFile && kind !== "sound" ? thumbnailUrl(file) : "",
+      thumb: fromFile && kind !== "sound" ? thumbnailUrl(file) : kind !== "sound" ? wired?.thumb ?? "" : "",
       moment,
       frames: kind === "clip" ? (seconds > 0 ? framesOf(seconds) : 2) : 1,
       tag: "",
-    };
+    }));
   });
 }
 
@@ -973,7 +1132,19 @@ function writeScenes(node, scenes) {
  * @returns {void}
  */
 function remapAssets(assets, map) {
+  const done = new Set();
   for (const asset of assets) {
+    if (asset.node.type === ASSET_NODE_ID) {
+      if (done.has(asset.node)) continue;
+      done.add(asset.node);
+      const kept = placesOf(asset.node).flatMap((spot) => {
+        if (spot.segment === EVERY_SEGMENT) return [spot];
+        const to = map(spot.segment);
+        return to === null ? [] : [{ ...spot, segment: to }];
+      });
+      writePlaces(asset.node, kept);
+      continue;
+    }
     if (asset.segment === EVERY_SEGMENT) continue;
     const to = map(asset.segment);
     if (to === null) removeFromChain(asset.node);
@@ -1051,6 +1222,9 @@ function createPromptTimeline(first) {
   let inspected = null;
   let playhead = 0;
   let tab = "scene";
+  // Each prompt field's view, `text` or `stems`, and the stem builder each one has opened.
+  const promptViews = { scene: "text", header: "text", footer: "text", ...kept(PROMPT_VIEWS_KEY) };
+  const stemBuilders = new Map();
   let dragging = null;
   let showMore = false;
   // Beat prompt lists holding a line not typed yet, by row.
@@ -1490,11 +1664,15 @@ function createPromptTimeline(first) {
         write(node, `header_footer_${row}`, scene.wrap ?? "both");
       }
       for (const asset of chainOf(node)) {
-        if (valueOf(asset, "role", "") === "reference picture" && valueOf(asset, "file", "") !== MOMENT) removeFromChain(asset);
+        if (asset.type !== ASSET_NODE_ID || valueOf(asset, "file", "") === MOMENT) continue;
+        writePlaces(asset, placesOf(asset).filter((spot) => spot.role !== "reference picture"));
       }
       result.scenes.forEach((scene, index) => {
         for (const member of scene.references) {
-          if (labels[member]) makeAsset(labels[member], "reference picture", index + 1, 0);
+          if (!labels[member]) continue;
+          const reading = attachedReading(node, labels[member]);
+          if (reading) addPlace(reading, { role: "reference picture", segment: index + 1, frame: 0 });
+          else makeAsset(labels[member], "reference picture", index + 1, 0);
         }
       });
     });
@@ -1818,7 +1996,19 @@ function createPromptTimeline(first) {
   const media = el("div", "display:flex;flex-direction:column;min-height:0;min-width:0;"
     + `background:${LOOK.body}`);
   const mediaHead = el("div", "flex:0 0 auto;padding:12px 12px 2px");
-  mediaHead.appendChild(heading("Media"));
+  let mediaView = kept(MEDIA_VIEW_KEY).view === "assets" ? "assets" : "inputs";
+  const mediaPresses = new Map();
+  for (const [id, label, hint] of [
+    ["inputs", "Inputs", "Pictures, clips and sounds in the folders the pack may read"],
+    ["assets", "Assets", "What the node already has attached, to place again without reading it twice"],
+  ]) {
+    const press = segment(label, hint, () => showMedia(id), LOG_NAME);
+    press.style.height = "24px";
+    mediaPresses.set(id, press);
+  }
+  const mediaSwitch = segmentGroup([...mediaPresses.values()], 0);
+  mediaSwitch.style.flex = "0 0 auto";
+  mediaHead.appendChild(heading("Media", mediaSwitch));
   mediaHead.title = "Drop files here to upload";
   media.appendChild(mediaHead);
   const browser = createAssetBrowser({
@@ -1846,6 +2036,126 @@ function createPromptTimeline(first) {
   const browserBody = el("div", "flex:1 1 auto;min-height:0");
   browserBody.appendChild(browser.element);
   media.appendChild(browserBody);
+  // The assets already attached, one tile per source, dragged onto the tracks to place again.
+  const attachedGrid = el("div", "flex:1 1 auto;min-height:0;overflow:auto;padding:6px 12px 12px;display:flex;"
+    + `flex-wrap:wrap;gap:8px;align-content:flex-start;${SCROLLBARS}`);
+  media.appendChild(attachedGrid);
+
+  /**
+   * Show Inputs or the attached assets in the media column.
+   *
+   * @param {string} id - `inputs` or `assets`.
+   * @returns {void}
+   */
+  function showMedia(id) {
+    mediaView = id === "assets" ? "assets" : "inputs";
+    keep(MEDIA_VIEW_KEY, { view: mediaView });
+    browserBody.style.display = mediaView === "inputs" ? "" : "none";
+    attachedGrid.style.display = mediaView === "assets" ? "flex" : "none";
+    for (const [name, press] of mediaPresses) setSegment(press, name === mediaView);
+    if (mediaView === "assets") renderAttached();
+  }
+
+  /**
+   * What an asset is read from: its file and clip span, or the outputs wired into it.
+   *
+   * @param {object} asset - An asset of the chain.
+   * @returns {string} Equal for two assets reading the same thing.
+   */
+  function sourceKey(asset) {
+    const origin = asset.node;
+    if (asset.file && asset.file !== WIRED) {
+      return `file|${asset.file}|${valueOf(origin, "clip_start", 0)}|${valueOf(origin, "clip_seconds", 0)}`;
+    }
+    return "wired|" + ["image", "video", "audio"].map((name) => {
+      const link = linkInto(origin, name);
+      return link ? `${link.origin_id}:${link.origin_slot}` : "";
+    }).join("|");
+  }
+
+  /**
+   * Draw the attached assets as tiles, one per source, each naming where it is used.
+   *
+   * @returns {void}
+   */
+  function renderAttached() {
+    const groups = new Map();
+    for (const asset of state.assets) {
+      if (asset.refmod || asset.fromPrompt || asset.moment || !asset.kind) continue;
+      const key = sourceKey(asset);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(asset);
+    }
+    attachedGrid.replaceChildren();
+    if (!groups.size) {
+      attachedGrid.appendChild(el("div", `font:12px ${SANS};color:${LOOK.muted};padding:2px 0`,
+        "Nothing attached yet. Drag from Inputs onto the tracks."));
+      return;
+    }
+    for (const uses of groups.values()) attachedGrid.appendChild(attachedTile(uses));
+  }
+
+  /**
+   * One attached source's tile: its picture, name and uses, dragged onto the tracks to place it again.
+   *
+   * @param {object[]} uses - The assets reading this source, in chain order.
+   * @returns {HTMLElement} The tile.
+   */
+  function attachedTile(uses) {
+    const first = uses[0];
+    const where = uses.map((asset) => `${ROLE_NAMES[asset.role] ?? asset.role} · `
+      + (asset.segment === EVERY_SEGMENT ? "every scene" : `scene ${asset.segment}`));
+    const tile = el("div", `flex:0 0 ${TILE_WIDTH}px;width:${TILE_WIDTH}px;display:flex;flex-direction:column;`
+      + "gap:3px;cursor:grab;min-width:0");
+    tile.draggable = true;
+    tile.title = `${first.name}\n${where.join("\n")}\nDrag onto the tracks to place it again; right-click for its roles`;
+    const frame = el("div", `width:${TILE_WIDTH}px;height:${TILE_HEIGHT}px;border-radius:6px;overflow:hidden;`
+      + `display:flex;align-items:center;justify-content:center;background:${LOOK.surface};`
+      + `border:1px solid ${LOOK.border};font:18px ${SANS};color:${LOOK.muted}`);
+    if (first.thumb) {
+      const image = el("img", "width:100%;height:100%;object-fit:cover;display:block");
+      image.src = first.thumb;
+      image.loading = "lazy";
+      image.draggable = false;
+      image.onerror = () => {
+        image.remove();
+        frame.textContent = ASSET_GLYPHS[first.kind] ?? "▣";
+      };
+      frame.appendChild(image);
+    } else {
+      frame.textContent = ASSET_GLYPHS[first.kind] ?? "▣";
+    }
+    tile.append(
+      frame,
+      el("div", `font:11px ${SANS};color:${LOOK.text};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`, first.name),
+      el("div", `font:10px ${SANS};color:${LOOK.muted};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`,
+        uses.length === 1 ? where[0] : `${uses.length} uses`),
+    );
+    const file = { label: first.file && first.file !== WIRED ? first.file : first.name, kind: first.kind, source: first.id };
+    tile.addEventListener("dragstart", (event) => {
+      try {
+        event.dataTransfer.setData(DRAG_TYPE, file.label);
+        event.dataTransfer.effectAllowed = "copy";
+      } catch (error) {
+        console.error(`[${LOG_NAME}] Failed to start dragging an attached asset:`, error);
+      }
+      dragging = { ...file };
+      strip.repaint();
+      lightDropZones(true);
+    });
+    tile.addEventListener("dragend", () => {
+      dragging = null;
+      strip.repaint();
+      lightDropZones(false);
+    });
+    tile.addEventListener("click", () => inspect(first));
+    tile.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      openRoleMenu(file, event.clientX, event.clientY);
+    });
+    return tile;
+  }
 
   // RefMods in models/refmods, dragged onto References or All scenes as a file is.
   const refmodBox = el("div", "flex:0 0 auto;max-height:40%;display:flex;flex-direction:column;min-height:0;"
@@ -1962,6 +2272,7 @@ function createPromptTimeline(first) {
     renderRefmods();
     refresh(true);
   });
+  showMedia(mediaView);
 
   const inspector = el("div", "display:flex;flex-direction:column;min-height:0;min-width:0");
   const tabs = tabStrip([["scene", "Scene"], ["video", "Video settings"], ["llm", "LLM settings"]], (id) => {
@@ -3092,7 +3403,7 @@ function createPromptTimeline(first) {
     const next = JSON.stringify({
       scenes: scenes.map(({ colour, ...rest }) => rest),
       assets: assets.map(({ node: unused, ...rest }) => rest),
-      warnings: state.warnings, selected, selectedAsset, tab, showMore,
+      warnings: state.warnings, selected, selectedAsset, tab, showMore, promptViews,
       wired: WATCHED_SOCKETS.map((name) => wiredInto(node, name)),
       run: RUN_WIDGETS.map((name) => valueOf(node, name)),
     });
@@ -3109,6 +3420,7 @@ function createPromptTimeline(first) {
     if (typing) renderPending = true;
     else renderInspector();
     browser.setRoles(roleEntries());
+    if (mediaView === "assets") renderAttached();
     strip.repaint();
     drawMonitor();
   }
@@ -3289,6 +3601,104 @@ function createPromptTimeline(first) {
     else if (!state.scenes.length) renderWelcome();
     else renderScene();
     pane.scrollTop = scrolled;
+  }
+
+  /**
+   * A prompt field's text without a scene's beat prompts, and how to keep an edit of it.
+   *
+   * @param {string} target - `scene` for the chosen scene's prompt, `header` or `footer`.
+   * @returns {{text: string, write: (text: string) => void}} The text and its writer.
+   */
+  function stemSource(target) {
+    if (target === "header" || target === "footer") {
+      const widget = `prompt_${target}`;
+      return {
+        text: String(valueOf(node, widget, "") ?? ""),
+        write: (text) => {
+          if (String(valueOf(node, widget, "") ?? "") === text) return;
+          commit(node, () => write(node, widget, text));
+          refresh();
+        },
+      };
+    }
+    const scene = selected === null ? null : state.scenes[selected];
+    if (!scene) return { text: "", write: () => say("Add a scene first") };
+    const held = String(valueOf(node, `prompt_${scene.row}`, "") ?? "");
+    return {
+      text: splitBeats(held).text,
+      write: (text) => commitPrompt(scene.row, joinBeats(text, splitBeats(held).beats)),
+    };
+  }
+
+  /**
+   * The Text and Stems switch of a prompt field.
+   *
+   * @param {string} target - `scene`, `header` or `footer`.
+   * @returns {HTMLElement} The switch.
+   */
+  function promptViewSwitch(target) {
+    const presses = [["text", "Text", "Edit the prompt as text"],
+      ["stems", "Stems", "Edit the prompt as blocks: stems from the library, saved blocks with references, and each "
+        + "stem's strength and curve"]].map(([id, label, hint]) => {
+      const press = segment(label, hint, () => {
+        promptViews[target] = id;
+        keep(PROMPT_VIEWS_KEY, promptViews);
+        refresh(true);
+      }, LOG_NAME);
+      press.style.height = "24px";
+      setSegment(press, promptViews[target] === id);
+      return press;
+    });
+    const group = segmentGroup(presses, 0);
+    group.style.flex = "0 0 auto";
+    return group;
+  }
+
+  /**
+   * A prompt field in Video settings: its name and Text and Stems switch over its editor.
+   *
+   * @param {string} label - The field's name.
+   * @param {string} target - `header` or `footer`.
+   * @param {string} hint - Its tooltip.
+   * @param {HTMLElement} control - The text box or the stem builder.
+   * @returns {HTMLElement} The field.
+   */
+  function promptField(label, target, hint, control) {
+    const box = el("div", "display:flex;flex-direction:column;gap:6px;min-width:0");
+    const head = el("div", "display:flex;align-items:center;gap:8px;min-height:24px");
+    const name = el("span", LABEL, label);
+    name.title = hint;
+    head.append(name, el("span", "flex:1 1 auto"), promptViewSwitch(target));
+    box.append(head, control);
+    return box;
+  }
+
+  /**
+   * The stem builder over a prompt field, kept across redraws.
+   *
+   * @param {string} target - `scene`, `header` or `footer`.
+   * @returns {HTMLElement} The builder, sized for the pane.
+   */
+  function stemPanel(target) {
+    let builder = stemBuilders.get(target);
+    if (!builder) {
+      builder = createStemBuilder({
+        read: () => parseStems(stemSource(target).text),
+        commit: (blocks) => stemSource(target).write(compose(blocks)),
+        text: () => stemSource(target).text,
+        parse: parseStems,
+        library: stemLibrary,
+        kindOf: stemKind,
+        colours: KIND_COLOURS,
+        logName: LOG_NAME,
+      });
+      builder.holder = el("div", `display:flex;height:${STEM_PANEL_HEIGHT}px;min-height:280px;resize:vertical;overflow:hidden;`
+        + `border:1px solid ${LOOK.border};border-radius:8px`);
+      builder.holder.appendChild(builder.element);
+      stemBuilders.set(target, builder);
+    }
+    builder.refresh();
+    return builder.holder;
   }
 
   /**
@@ -3546,7 +3956,14 @@ function createPromptTimeline(first) {
     rewriteButton.dataset.idle = blank ? "Write…" : "Rewrite…";
     rewriteAnchor = rewriteButton;
     promptHead.appendChild(rewriteButton);
+    promptHead.appendChild(promptViewSwitch("scene"));
     promptBox.appendChild(promptHead);
+    if (promptViews.scene === "stems") {
+      promptBox.style.gridColumn = "1 / -1";
+      promptBox.appendChild(stemPanel("scene"));
+      columns.insertBefore(promptBox, left);
+      left.appendChild(beatPromptsCard(scene, index));
+    }
     const prompt = textBox(10, "min-height:220px;flex:1 1 auto");
     prompt.placeholder = "What happens in this scene: who is in it, what they do, the camera, the sound";
     show(prompt, splitBeats(scene.prompt).text);
@@ -3560,10 +3977,12 @@ function createPromptTimeline(first) {
       clearTimeout(typingTimer);
       commitPrompt(scene.row, typed());
     });
-    promptBox.appendChild(prompt);
-    left.appendChild(promptBox);
-    left.appendChild(beatPromptsCard(scene, index));
-    if (scene.prompt === NEW_SCENE_PROMPT) {
+    if (promptViews.scene !== "stems") {
+      promptBox.appendChild(prompt);
+      left.appendChild(promptBox);
+      left.appendChild(beatPromptsCard(scene, index));
+    }
+    if (scene.prompt === NEW_SCENE_PROMPT && promptViews.scene !== "stems") {
       prompt.focus();
       prompt.select();
     }
@@ -3811,7 +4230,9 @@ function createPromptTimeline(first) {
       scene.style.padding = "4px 8px";
       scene.title = "Which scene it belongs to";
       scene.addEventListener("change", () => {
-        commit(node, () => write(asset.node, "segment", Number(scene.value)));
+        commit(node, () => (asset.node.type === ASSET_NODE_ID
+          ? writePlacement(asset, { segment: Number(scene.value) })
+          : write(asset.node, "segment", Number(scene.value))));
         const to = Number(scene.value);
         if (to > 0) selected = to - 1;
         refresh();
@@ -3825,7 +4246,7 @@ function createPromptTimeline(first) {
       at.input.title = `Frame ${asset.frame} of the scene's new frames`;
       at.input.addEventListener("change", () => {
         const frame = Math.max(0, Math.round((Number(at.input.value) || 0) * FPS));
-        commit(node, () => write(asset.node, "frame", frame));
+        commit(node, () => writePlacement(asset, { frame }));
         refresh();
       });
       top.appendChild(at.box);
@@ -3977,11 +4398,15 @@ function createPromptTimeline(first) {
       grid.appendChild(field(label, number.box, sized ? `${name === "context_length" ? sized.length : sized.overlap} on the grid` : "off", tip));
     }
     pane.appendChild(grid);
-    for (const [label, name, hint] of [
+    for (const [label, name, hint, target] of [
       ["Header", "prompt_header", "Put before every scene's prompt, as the cast and wardrobe that hold for the whole video. "
-        + "Name a tag as <Subject 1: He-Man> and any scene can say He-Man for it."],
-      ["Footer", "prompt_footer", "Put after every scene's prompt, as the soundscape and music for the whole video."],
+        + "Name a tag as <Subject 1: He-Man> and any scene can say He-Man for it.", "header"],
+      ["Footer", "prompt_footer", "Put after every scene's prompt, as the soundscape and music for the whole video.", "footer"],
     ]) {
+      if (promptViews[target] === "stems") {
+        pane.appendChild(promptField(label, target, hint, stemPanel(target)));
+        continue;
+      }
       const box = focusRing(el("textarea", `${FIELD};resize:vertical;font:13px/1.5 ${SANS};min-height:90px;width:100%;padding:10px 12px`));
       box.rows = 4;
       box.spellcheck = false;
@@ -3990,7 +4415,7 @@ function createPromptTimeline(first) {
         commit(node, () => write(node, name, box.value));
         refresh();
       });
-      pane.appendChild(field(label, box, "", hint));
+      pane.appendChild(promptField(label, target, hint, box));
     }
     pane.appendChild(heading("Wired into the node"));
     const wires = el("div", "display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 18px");
@@ -4227,11 +4652,10 @@ function createPromptTimeline(first) {
     }
     commit(node, () => {
       if (file) write(asset.node, "file", file);
-      write(asset.node, "role", to.role);
-      write(asset.node, "segment", to.segment);
-      if (pinning) write(asset.node, "frame", to.role === "keyframe" ? Math.max(0, Number(to.frame) || 0) : 0);
       // A file taken back to a reference drops the moment it was pinned at; a frame of the video keeps its own.
-      else if (!asset.moment) write(asset.node, "frame", 0);
+      const frame = pinning ? (to.role === "keyframe" ? Math.max(0, Number(to.frame) || 0) : 0)
+        : asset.moment ? asset.frame : 0;
+      writePlacement(asset, { role: to.role, segment: to.segment, frame });
     });
     say(file ? `Frame ${asset.frame} saved as ${baseName(file)}: ${told}` : `${asset.name}: ${told}`);
     refresh(true);
@@ -4415,7 +4839,9 @@ function createPromptTimeline(first) {
       say(`${asset.name} is loaded by the scene's prompt. Delete the token there to take it off`);
       return;
     }
-    const removed = commit(node, () => removeFromChain(asset.node));
+    const removed = commit(node, () => (asset.node.type === ASSET_NODE_ID
+      ? writePlaces(asset.node, placesOf(asset.node).filter((unused, at) => at !== asset.placement))
+      : removeFromChain(asset.node)));
     if (selectedAsset === asset.id) selectedAsset = null;
     say(removed === false
       ? `${asset.name} is off the video; its node stays, since another node reads it`
@@ -4444,6 +4870,22 @@ function createPromptTimeline(first) {
     write(made, "frame", frame);
     appendToChain(node, made);
     return made;
+  }
+
+  /**
+   * Give an attached asset one more place. Called inside a commit.
+   *
+   * @param {number|string} sourceId - The attached asset's id, or one of its places'.
+   * @param {string} role - The part it plays there.
+   * @param {number} segment - Its scene, from 1, or 0 for every scene.
+   * @param {number} frame - Where a keyframe lands, in the scene's new frames.
+   * @returns {{id: string}} The new place's id.
+   * @throws {Error} The attached asset is gone.
+   */
+  function makeAssetFrom(sourceId, role, segment, frame) {
+    const source = node.graph.getNodeById(Number(String(sourceId).split(":")[0]));
+    if (!source) throw new Error("the attached asset is no longer on the graph");
+    return { id: addPlace(source, { role, segment, frame }) };
   }
 
   /**
@@ -4494,12 +4936,17 @@ function createPromptTimeline(first) {
       say(`${baseName(file.label)} is a ${kind} and cannot be a ${ROLE_NAMES[target.role].toLowerCase()}`);
       return;
     }
+    if (!file.source) {
+      const reading = attachedReading(node, file.label);
+      if (reading) file = { ...file, source: reading.id };
+    }
     let made = null;
     if (target.action === "new-scene") {
       const index = commit(node, () => {
         const added = writeNewScene();
         if (added < 0) return -1;
-        made = makeAsset(file.label, "first frame", added + 1, 0);
+        made = file.source ? makeAssetFrom(file.source, "first frame", added + 1, 0)
+          : makeAsset(file.label, "first frame", added + 1, 0);
         return added;
       });
       if (index === undefined || index < 0) {
@@ -4508,7 +4955,9 @@ function createPromptTimeline(first) {
       }
       selectScene(index);
     } else {
-      made = commit(node, () => makeAsset(file.label, target.role, target.segment, target.frame ?? 0));
+      made = commit(node, () => (file.source
+        ? makeAssetFrom(file.source, target.role, target.segment, target.frame ?? 0)
+        : makeAsset(file.label, target.role, target.segment, target.frame ?? 0)));
       if (target.segment > 0) selectScene(target.segment - 1);
     }
     if (!made) {
@@ -4527,7 +4976,7 @@ function createPromptTimeline(first) {
    * @returns {Promise<Array<{label: string, kind: string}>>} The files, in order.
    */
   async function filesOf(event) {
-    if (dragging) return [{ label: dragging.label, kind: dragging.kind }];
+    if (dragging) return [{ label: dragging.label, kind: dragging.kind, source: dragging.source }];
     const files = Array.from(event.dataTransfer?.files ?? []).filter((file) => {
       const name = file.name.toLowerCase();
       return Object.values(KIND_EXTENSIONS).some((suffixes) => suffixes.some((suffix) => name.endsWith(suffix)));
@@ -4568,7 +5017,7 @@ function createPromptTimeline(first) {
   function chooseFromBin(entry, roleId) {
     const [role, segmentText] = String(roleId).split("|");
     const segment = Number(segmentText) || 0;
-    const file = { label: entry.label, kind: entry.kind };
+    const file = { label: entry.label, kind: entry.kind, source: entry.source };
     if (role === "new") {
       place(file, { action: "new-scene" });
       return;
@@ -4918,6 +5367,7 @@ function createPromptTimeline(first) {
     screenSize.disconnect();
     mainSize.disconnect();
     stopWatchingScreen();
+    for (const builder of stemBuilders.values()) builder.dispose();
     for (const [name, listener] of Object.entries(runListeners)) api.removeEventListener(name, listener);
     for (const [name, listener] of Object.entries(writerListeners)) api.removeEventListener(name, listener);
     try {
