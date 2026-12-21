@@ -94,7 +94,7 @@ branch = "main"
 docs = "https://github.com/WASasquatch/was-node-suite-comfyui/blob/main/NODES.md"
 funding = "https://paypal.me/ThompsonJordan?country.x=US&locale.x=en_US"
 release_note = """
-New LiteCa Feature Cache for up to 4x faster sampling on MiniMax H3, Qwen-Image, FLUX, HunyuanVideo and Wan, and H3 RAMP for a strength on each MiniMax H3 reference.
+New Beat Map audio reactive nodes and features for H3, new conditioning stem features and scheduling.
 """
 themes = ["themes/was-node-suite-dark/was-node-suite.json", "themes/was-node-suite-light/was-node-suite.json"]
 example_workflows = [
