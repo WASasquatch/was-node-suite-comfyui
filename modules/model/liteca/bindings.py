@@ -129,7 +129,7 @@ class MiniMaxH3(Binding):
 
     name = "MiniMax H3"
     inplace = True
-    preset = {"forecast": "taylor", "warmup_steps": 8, "refresh_interval": 5, "max_order": 1,
+    preset = {"forecast": "taylor", "warmup_steps": 8, "refresh_interval": 5, "max_order": 0,
               "gate_rank": 3, "rank_scope": "global", "correction": "ttc"}
     stream_names = ("video", "text", "audio")
     readout_rows = 256

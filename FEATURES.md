@@ -1641,7 +1641,9 @@ shift.
 the rest from them, between `start_percent` and `end_percent` of the model's noise schedule. With
 `taper` on, the full steps sit closer together toward both ends of that window. MOSS-Image,
 FLUX.1, Fibo 2, Qwen-Image, Wan and MiniMax H3 forecast their last block; other models forecast
-their output. Forecast steps soften fine detail.
+their output. Forecast steps soften fine detail. With `history_device` on `auto`, the full steps'
+features wait in system memory when they would take more than 15% of the card, so a MiniMax H3 clip
+at 1.2 MP samples on an 8 GB card. Each context window and guidance pass keeps its own features.
 
 **LiteCa Feature Cache** runs some steps through the whole transformer and rebuilds the rest from
 caches of those steps, re-weighted at every full step. `speed` plans the full steps from the run's
@@ -1652,7 +1654,15 @@ Qwen-Image, FLUX.1, FLUX.2, HunyuanVideo and Wan with any sampler. On samplers t
 each step, such as er_sde, lcm and the ancestral and SDE samplers, a speed caches from 45% of the run,
 the forecast goes no higher than order 1, and each cached step is a deterministic Euler step cleared
 of the noise the sampler added since the last full step, while the full steps run the chosen sampler;
-the panel names the change.
+the panel names the change. On MiniMax H3, cached steps take the sound and, with `colour_carry` on,
+the broad colour and tone from the last full step, so neither washes out. Each context window and
+guidance pass keeps its own caches, and with `capture_device` on `auto` a full step adds them up in
+system memory when they would take more than 15% of the card.
+
+**Block Residual Cache** runs only the first and last blocks of MiniMax H3 on steps where the first
+blocks' output barely changed, adding back what the middle blocks did on the last full step, kept in
+system memory. `threshold` sets how much change a reused step may carry; the first 15% and the last
+tenth of the run always run every block. It works in context windows, each window keeping its own.
 
 **Adaptive Detail** tells the model a slightly lower noise level on the steps where detail forms,
 and the picture comes out with more fine texture in the composition its plain steps make. `detail`

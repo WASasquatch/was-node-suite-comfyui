@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **851** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **853** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-763 of them load in a fresh install. The other 88 wait behind a switch that starts off.
+765 of them load in a fresh install. The other 88 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 601 |
+| [Always loaded](#always-loaded) | always on | 603 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`features.triton`](#featurestriton) | off | 1 |
@@ -42,7 +42,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-601 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+603 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
@@ -86,7 +86,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Logic/Switch](#was-suitelogicswitch) (9)
 - [WAS Suite/Number](#was-suitenumber) (7)
 - [WAS Suite/Number/Operations](#was-suitenumberoperations) (21)
-- [WAS Suite/Sampling](#was-suitesampling) (57)
+- [WAS Suite/Sampling](#was-suitesampling) (59)
 - [WAS Suite/Text](#was-suitetext) (14)
 - [WAS Suite/Text/Dictionary](#was-suitetextdictionary) (7)
 - [WAS Suite/Text/List](#was-suitetextlist) (12)
@@ -15297,6 +15297,37 @@ Decide how strong an affine is at each step of a sampler run: where it starts, w
 
 </details>
 
+<a id="node-wasblockresidualcache"></a>
+<details>
+<summary><b>Block Residual Cache</b></summary>
+
+Make MiniMax H3 sampling faster by running only the model's first and last blocks on steps where its first blocks barely changed, adding back what the middle blocks did on the last full step. The saved middle waits in system memory, so 8 GB cards hold nothing extra between steps.
+
+| | |
+|---|---|
+| Node id | `WASBlockResidualCache` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 model to sample, after LoRAs and every other patch that replaces blocks, so this node comes last. |
+| `threshold` | `FLOAT` | Yes | 0.12 |  | Change of the first blocks' output, added up since the middle last ran, under which a step reuses it: 0 = never reuse; 0.12 = default; 0.3 = fastest, softer. |
+| `max_skip` | `INT` | Yes | 3 |  | Most steps in a row that reuse the middle blocks: 3; 1 or 2 for fast motion, more for slow scenes at many steps. |
+| `head_blocks` | `INT` | No | 1 |  | Blocks run on every step before the reused middle: 1 = fastest; 2 or 3 follow the picture more closely. |
+| `tail_blocks` | `INT` | No | 2 |  | Blocks run on every step after the reused middle: 2 = default; 0 = only the first blocks run; 4 keeps more fine detail. |
+| `start_percent` | `FLOAT` | No | 0.15 |  | Sampling percent before which every step runs every block: 0.15 = the first 15%, where composition forms; 0 = fastest, the picture may compose differently. |
+| `end_percent` | `FLOAT` | No | 0.9 |  | Sampling percent from which every step runs every block: 0.9 = the last tenth; 1 = the threshold decides to the end. The final step always runs. |
+| `residual_device` | `COMBO` | No | system memory | `system memory`, `gpu` | Where the middle blocks' contribution waits: `system memory` = pinned RAM, no VRAM held; `gpu` = on the card, no copies, for 24 GB cards. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model, sampling with reused middle blocks. Connect it to the sampler or guider. |
+
+</details>
+
 <a id="node-wasbluepixelscheduler"></a>
 <details>
 <summary><b>BluePixel Scheduler</b></summary>
@@ -15396,6 +15427,35 @@ Run a guider over a sigma schedule while scaling and offsetting the latent from 
 | `output` | `LATENT` | The latent the sampler ended on. |
 | `denoised_output` | `LATENT` | The model's own estimate of the clean latent at the last step. |
 | `mask` | `MASK` | The mask the last application ran through, at latent resolution. All zero where no affine was applied. |
+
+</details>
+
+<a id="node-wasdenoisedforecast"></a>
+<details>
+<summary><b>Denoised Forecast</b></summary>
+
+Make sampling faster by skipping the model on steps where reusing its last answer moves the result least, and running it again before the drift adds up. Works on any model and sampler, in context windows and with guidance passes, holding its one latent per pass in system memory.
+
+| | |
+|---|---|
+| Node id | `WASDenoisedForecast` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The diffusion model to sample, after any LoRAs and patches. |
+| `tolerance` | `FLOAT` | Yes | 2.0 |  | Drift a run of skipped steps may add to the sampling path, in thousandths of the latent's level: 1 = careful, fewest skips; 2 = default; 3 = fastest, about half the steps on 50. |
+| `max_skip` | `INT` | Yes | 3 |  | Most steps forecast in a row: 3; 1 or 2 for fast motion in video, 4 or more for still images at many steps. |
+| `start_percent` | `FLOAT` | No | 0.0 |  | Sampling percent before which every step runs the model: 0 = the tolerance decides from the start; 0.2 = the first fifth always runs. |
+| `end_percent` | `FLOAT` | No | 1.0 |  | Sampling percent from which every step runs the model: 1 = the tolerance decides to the end; 0.9 = the last tenth always runs. The final step always runs. |
+| `history` | `COMBO` | No | system memory | `system memory`, `gpu` | Where the steps that ran are kept: `system memory` = no VRAM held between steps; `gpu` = a few latents on the card, no copies. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model, sampling with forecast steps. Connect it to the sampler or guider. |
 
 </details>
 
@@ -16554,7 +16614,7 @@ Make sampling faster by running some steps through the whole transformer and reb
 | `model` | `MODEL` | Yes |  |  | The diffusion model to sample, after every LoRA and patch: MiniMax H3, Qwen-Image, FLUX.1, FLUX.2, HunyuanVideo or Wan. |
 | `settings` | `COMBO` | Yes | balanced | `quality`, `balanced`, `fast`, `custom` | `quality`, `balanced`, `fast` = full steps planned from the run's step count: the first 15% and the last full, then up to 1, 2 or 3 cached steps in a row from 20 steps, every other step under 20. `custom` = the six values below. |
 | `start_percent` | `FLOAT` | Yes | 0.15 |  | Share of the run that samples in full before any step is cached, under the speeds: 0.15 = default; higher keeps more of the composition's steps full. |
-| `end_percent` | `FLOAT` | Yes | 1.0 |  | Share of the run after which every step samples in full: 1.0 = only the last step; 0.7 keeps the final 30% full, where fine detail and speech form. |
+| `end_percent` | `FLOAT` | Yes | 0.9 |  | Share of the run after which every step samples in full: 0.9 = the last tenth; 1.0 = only the last step; 0.7 keeps the final 30% full, where speech forms. |
 | `gate_rank` | `INT` | Yes | 3 |  | Feature caches kept beside the residual cache: 3 = MiniMax H3's published value, 1 for the other models; 0 = residual caching. Each one more is one more hidden-state copy. |
 | `warmup_steps` | `INT` | Yes | 8 |  | Leading steps that all sample in full. Published for 50 steps: 8 = MiniMax H3 and Wan, 5 = Qwen-Image and HunyuanVideo, 3 = FLUX. Composition forms here, so fewer costs more quality than it saves time. |
 | `refresh_interval` | `INT` | Yes | 5 |  | Steps from one full step to the next after the warm-up: 5 = MiniMax H3, HunyuanVideo and Wan published, 6 = Qwen-Image and FLUX; 1 samples every step in full. The last step is always full. |
@@ -16576,8 +16636,9 @@ Make sampling faster by running some steps through the whole transformer and reb
 | `bound_high` | `FLOAT` | No | 5.0 |  | Highest correction weight: 5; 1 never strengthens a cache past its own size. hybrid goes no higher than 1.5. |
 | `fit_min_gap` | `INT` | No | 1 |  | Fewest steps since the last full step for a correction fit: 1 fits at every full step, 2 skips the warm-up's back to back steps. |
 | `ema_alpha` | `FLOAT` | No | 0.5 |  | Weight of each newer full step in the ema forecast: 0.5; 1 is the last step alone. |
-| `capture_device` | `COMBO` | No | gpu | `gpu`, `system memory` | Where a full step adds up its feature caches. `gpu` = on the card, fastest; `system memory` = in RAM while the card runs on, for cards with no room for them. Needs cache_device system memory or pinned memory. |
+| `capture_device` | `COMBO` | No | auto | `auto`, `gpu`, `system memory` | Where a full step adds up its feature caches: `auto` = on the card when they take under 15% of it, else in RAM; `gpu` = on the card, fastest; `system memory` = in RAM. Same result each way. |
 | `mode` | `COMBO` | No | liteca | `liteca`, `hybrid` | `liteca` = the paper's method: each cached step forecast from the residual caches. `hybrid` = each cached step starts from the last full step's block output, the denoised latent carries the forecast, the correction stays within -1.5 to 1.5, and noise-adding samplers keep every step. |
+| `colour_carry` | `BOOLEAN` | No | True |  | On cached steps, keep the broad colour and tone of the last full step's denoised picture and take only fine detail from the cache: `true` = no washed-out colour; `false` = the cache rebuilds everything. |
 
 **Outputs**
 
@@ -16853,6 +16914,7 @@ Make sampling faster by running some steps through the whole transformer and for
 | `degree` | `INT` | No | 4 |  | Highest Chebyshev degree of the fit: 4; 2 is smoother, 6 follows more closely. |
 | `ridge` | `FLOAT` | No | 0.1 |  | Ridge weight of the fit: 0.1; 0 fits the full steps exactly, 1 smooths more. |
 | `history` | `INT` | No | 8 |  | Most recent full steps the fit is taken over: 8; fewer uses less memory. |
+| `history_device` | `COMBO` | No | auto | `auto`, `gpu`, `system memory` | Where the full steps' features wait: `auto` = on the card when they take under 15% of it, else in RAM; `gpu` = on the card; `system memory` = in RAM, for 8 GB cards. |
 
 **Outputs**
 

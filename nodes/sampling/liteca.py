@@ -90,10 +90,10 @@ class LiteCaFeatureCache(io.ComfyNode):
                     ),
                 ),
                 io.Float.Input(
-                    "end_percent", default=1.0, min=0.01, max=1.0, step=0.01,
+                    "end_percent", default=0.9, min=0.01, max=1.0, step=0.01,
                     tooltip=(
-                        "Share of the run after which every step samples in full: 1.0 = only the "
-                        "last step; 0.7 keeps the final 30% full, where fine detail and speech form."
+                        "Share of the run after which every step samples in full: 0.9 = the last tenth; "
+                        "1.0 = only the last step; 0.7 keeps the final 30% full, where speech forms."
                     ),
                 ),
                 io.Int.Input(
@@ -264,12 +264,12 @@ class LiteCaFeatureCache(io.ComfyNode):
                     tooltip="Weight of each newer full step in the ema forecast: 0.5; 1 is the last step alone.",
                 ),
                 io.Combo.Input(
-                    "capture_device", options=list(liteca.CAPTURES), default="gpu", optional=True,
+                    "capture_device", options=list(liteca.CAPTURES), default="auto", optional=True,
                     advanced=True,
                     tooltip=(
-                        "Where a full step adds up its feature caches. `gpu` = on the card, fastest; "
-                        "`system memory` = in RAM while the card runs on, for cards with no room for "
-                        "them. Needs cache_device system memory or pinned memory."
+                        "Where a full step adds up its feature caches: `auto` = on the card when they take "
+                        "under 15% of it, else in RAM; `gpu` = on the card, fastest; `system memory` = in RAM. "
+                        "Same result each way."
                     ),
                 ),
                 io.Combo.Input(
@@ -279,6 +279,14 @@ class LiteCaFeatureCache(io.ComfyNode):
                         "caches. `hybrid` = each cached step starts from the last full step's block "
                         "output, the denoised latent carries the forecast, the correction stays within "
                         "-1.5 to 1.5, and noise-adding samplers keep every step."
+                    ),
+                ),
+                io.Boolean.Input(
+                    "colour_carry", default=True, optional=True, advanced=True,
+                    tooltip=(
+                        "On cached steps, keep the broad colour and tone of the last full step's denoised "
+                        "picture and take only fine detail from the cache: `true` = no washed-out colour; "
+                        "`false` = the cache rebuilds everything."
                     ),
                 ),
             ],
@@ -292,12 +300,12 @@ class LiteCaFeatureCache(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, model, settings=DEFAULT_SPEED, start_percent=0.15, end_percent=1.0, gate_rank=3, warmup_steps=8, refresh_interval=5,
+    def execute(cls, model, settings=DEFAULT_SPEED, start_percent=0.15, end_percent=0.9, gate_rank=3, warmup_steps=8, refresh_interval=5,
                 max_order=1, forecast="taylor", correction="ttc", anchor_steps="",
                 rank_policy="fixed", rank_tolerance=0.02, rank_scope="global", basis_scope="shared",
                 stream_ranks="", ridge=0.1, bound_low=-5.0, bound_high=5.0, fit_min_gap=1,
                 ema_alpha=0.5, cache_precision="model", cache_device="system memory", schedule="fixed",
-                threshold=0.0, capture_device="gpu", mode="liteca") -> io.NodeOutput:
+                threshold=0.0, capture_device="auto", mode="liteca", colour_carry=True) -> io.NodeOutput:
         """Patch the model to take steps from LiteCa's caches.
 
         Args:
@@ -326,8 +334,9 @@ class LiteCaFeatureCache(io.ComfyNode):
             cache_device: ``gpu`` or ``system memory``.
             schedule: ``fixed`` or a host schedule.
             threshold: The host schedule's threshold; 0 takes its own.
-            capture_device: ``gpu`` or ``system memory``.
+            capture_device: ``auto``, ``gpu`` or ``system memory``.
             mode: ``liteca`` or ``hybrid``.
+            colour_carry: Whether cached steps keep the last full step's broad colour.
 
         Returns:
             The patched model.
@@ -343,7 +352,7 @@ class LiteCaFeatureCache(io.ComfyNode):
             bound_high=float(bound_high), fit_min_gap=int(fit_min_gap), ema_alpha=float(ema_alpha),
             cache_precision=str(cache_precision), cache_device=str(cache_device),
             schedule=str(schedule), threshold=float(threshold), capture_device=str(capture_device),
-            mode=str(mode or "liteca"),
+            mode=str(mode or "liteca"), colour_carry=bool(colour_carry),
         )
         patched, binding, used = liteca.apply(model, chosen, node_id=cls.hidden.unique_id)
         plan = ("full steps planned from the step count" if used.speed in liteca.SPEEDS

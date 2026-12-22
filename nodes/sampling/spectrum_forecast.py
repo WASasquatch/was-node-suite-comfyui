@@ -111,6 +111,14 @@ class SpectrumForecast(io.ComfyNode):
                     "history", default=8, min=3, max=64, optional=True, advanced=True,
                     tooltip="Most recent full steps the fit is taken over: 8; fewer uses less memory.",
                 ),
+                io.Combo.Input(
+                    "history_device", options=list(spectrum.HISTORY_DEVICES), default=spectrum.HISTORY_DEVICES[0],
+                    optional=True, advanced=True,
+                    tooltip=(
+                        "Where the full steps' features wait: `auto` = on the card when they take under 15% "
+                        "of it, else in RAM; `gpu` = on the card; `system memory` = in RAM, for 8 GB cards."
+                    ),
+                ),
             ],
             outputs=[
                 io.Model.Output(
@@ -124,7 +132,7 @@ class SpectrumForecast(io.ComfyNode):
     @classmethod
     def execute(cls, model, start_percent=0.3, end_percent=0.95, interval=2.0, growth=2.0,
                 taper=True, tolerance=0.0, target=spectrum.FEATURES, coordinate=spectrum.STEP,
-                degree=4, ridge=0.1, history=8) -> io.NodeOutput:
+                degree=4, ridge=0.1, history=8, history_device=spectrum.HISTORY_DEVICES[0]) -> io.NodeOutput:
         """Patch the model to forecast steps.
 
         Args:
@@ -140,6 +148,7 @@ class SpectrumForecast(io.ComfyNode):
             degree: Highest Chebyshev degree.
             ridge: Ridge weight.
             history: Most full steps the fit uses.
+            history_device: Where the full steps' features wait.
 
         Returns:
             The patched model.
@@ -149,7 +158,7 @@ class SpectrumForecast(io.ComfyNode):
             interval=float(interval), growth=float(growth), taper=bool(taper),
             tolerance=float(tolerance), degree=int(degree),
             ridge=float(ridge), history=int(history), target=str(target),
-            coordinate=str(coordinate),
+            coordinate=str(coordinate), history_device=str(history_device),
         )
         patched, keys = spectrum.apply(model, settings, node_id=cls.hidden.unique_id)
         logger.info(

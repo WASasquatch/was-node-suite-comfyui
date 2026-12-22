@@ -19,8 +19,8 @@ from .sampling_window import steps_inside
 logger = log.get_logger("modules.model.spectrum")
 
 __all__ = [
-    "COORDINATES", "FEATURES", "KEY", "LOG_SNR", "MIN_STEPS", "OUTPUT", "RESIDUAL", "SIGMA",
-    "STEP", "TARGETS",
+    "COORDINATES", "FEATURES", "HISTORY_DEVICES", "KEY", "LOG_SNR", "MIN_STEPS", "OUTPUT", "RESIDUAL",
+    "SIGMA", "STEP", "TARGETS",
     "Settings", "apply", "block_keys", "chebyshev_weights", "schedule", "window",
 ]
 
@@ -59,6 +59,15 @@ HOOKED = {
 #: Rows sampled from a feature to measure a forecast's error.
 ERROR_SAMPLE_ROWS = 512
 
+#: Where the full steps' features are kept: on the card when they leave it room, on the card, or in RAM.
+HISTORY_DEVICES = ("auto", "gpu", "system memory")
+
+#: Hidden rows a forecast is built and written in at a time.
+CHUNK_ROWS = 8192
+
+#: Largest share of the card's usable memory the features take on the card under ``auto``.
+HISTORY_SHARE = 0.15
+
 
 @dataclass
 class Settings:
@@ -79,6 +88,7 @@ class Settings:
         history: Most full runs a forecast is fitted over.
         target: One of :data:`TARGETS`.
         coordinate: One of :data:`COORDINATES`.
+        history_device: One of :data:`HISTORY_DEVICES`.
     """
 
     start_percent: float = 0.3
@@ -92,6 +102,7 @@ class Settings:
     history: int = 8
     target: str = FEATURES
     coordinate: str = STEP
+    history_device: str = HISTORY_DEVICES[0]
 
 
 def window(total: int, settings: Settings, sigmas=None, model_sampling=None) -> list[bool]:
@@ -242,14 +253,30 @@ class _History:
         spectral = self.forecast(target, settings, rows)
         return _relative_error(linear, spectral)
 
-    def forecast(self, target: float, settings: Settings, rows=None) -> torch.Tensor:
+    def forecast(self, target: float, settings: Settings, rows=None, device=None) -> torch.Tensor:
         weights = chebyshev_weights(self.times, target, settings.degree, settings.ridge)
         pick = (lambda f: f) if rows is None else (lambda f: f.reshape(-1, f.shape[-1])[rows])
         first = pick(self.features[0])
-        out = torch.zeros(first.shape, dtype=torch.float32, device=first.device)
+        out = torch.zeros(first.shape, dtype=torch.float32, device=device or first.device)
         for weight, feature in zip(weights, self.features):
-            out.add_(pick(feature), alpha=float(weight))
+            out.add_(pick(feature).to(out.device, non_blocking=True), alpha=float(weight))
         return out
+
+    def apply(self, hidden: torch.Tensor, target: float, settings: Settings, add: bool) -> None:
+        """Write the forecast at ``target`` into ``hidden``, or add it, a block of rows at a time."""
+        weights = chebyshev_weights(self.times, target, settings.degree, settings.ridge)
+        rows = hidden.reshape(-1, hidden.shape[-1])
+        flats = [feature.reshape(-1, feature.shape[-1]) for feature in self.features]
+        for start in range(0, rows.shape[0], CHUNK_ROWS):
+            stop = min(rows.shape[0], start + CHUNK_ROWS)
+            part = torch.zeros((stop - start, rows.shape[1]), dtype=torch.float32, device=hidden.device)
+            for weight, flat in zip(weights, flats):
+                part.add_(flat[start:stop].to(hidden.device, non_blocking=True), alpha=float(weight))
+            if add:
+                rows[start:stop].add_(part.to(rows.dtype))
+            else:
+                rows[start:stop].copy_(part.to(rows.dtype))
+            del part
 
 
 def _rows(feature: torch.Tensor) -> slice:
@@ -269,7 +296,8 @@ class _Call:
     """What one model call does, read by the block patches."""
 
     mode: str = "pass"
-    forecast: torch.Tensor | None = None
+    history: object = None
+    coordinate: float = 0.0
     first: torch.Tensor | None = None
     last: torch.Tensor | None = None
     order: list = field(default_factory=list)
@@ -304,6 +332,36 @@ class _Holder:
         self.forecast_steps: list[int] = []
         self.errors: list[float] = []
         self.started = 0.0
+        self.passes: dict = {}
+        self.in_ram: bool | None = None
+
+    def pass_branch(self, branch: tuple, options: dict) -> tuple:
+        """A branch keyed by its context window and by how often it ran in this evaluation."""
+        window = options.get("context_window")
+        base = branch + (None if window is None else tuple(getattr(window, "index_list", ()) or ()),)
+        count = self.passes.get(base, 0)
+        self.passes[base] = count + 1
+        return base + (count,)
+
+    def keep(self, feature: torch.Tensor) -> torch.Tensor:
+        """A feature where the run keeps its history: decided once, by the settings or by the card's room."""
+        if self.in_ram is None:
+            choice = self.settings.history_device
+            self.in_ram = choice == "system memory"
+            if choice == "auto" and feature.device.type != "cpu":
+                try:
+                    import comfy.model_management as management
+
+                    budget = management.get_total_memory(feature.device) - management.extra_reserved_memory()
+                    held = feature.numel() * feature.element_size() * max(2, int(self.settings.history))
+                    self.in_ram = held > HISTORY_SHARE * budget
+                    if self.in_ram:
+                        logger.info("Spectrum: the full steps' features wait in system memory, as %.2f GiB of "
+                                    "them is more than %d%% of this card's %.1f GiB.",
+                                    held / 2 ** 30, round(HISTORY_SHARE * 100), budget / 2 ** 30)
+                except Exception as error:
+                    logger.debug("Spectrum: the card's size could not be read (%s)", error)
+        return feature.to("cpu", copy=True) if self.in_ram and feature.device.type != "cpu" else feature
 
     def prepare(self, sigmas, model_sampling=None) -> None:
         self.reset()
@@ -382,6 +440,25 @@ class _Holder:
         }
 
 
+def _outside_graph():
+    """A context in which tensors outlive the forward: core's allocation recording is paused."""
+    try:
+        import comfy.model_prefetch
+
+        return comfy.model_prefetch.pause_malloc_graph()
+    except Exception:
+        import contextlib
+
+        return contextlib.nullcontext()
+
+
+def _predict_noise_wrapper(executor, *args, **kwargs):
+    holder = executor.class_obj.model_options.get("transformer_options", {}).get(KEY)
+    if holder is not None:
+        holder.passes = {}
+    return executor(*args, **kwargs)
+
+
 def _options_of(args, kwargs):
     """The ``transformer_options`` a diffusion model call was handed."""
     options = kwargs.get("transformer_options")
@@ -419,7 +496,7 @@ def _diffusion_wrapper(executor, *args, **kwargs):
     sigma = float(options[SCHEDULE_SIGMA]) if SCHEDULE_SIGMA in options else float(sigmas.flatten()[0])
     step = min(max(0, holder.total - 1), int(math.floor(holder.position(sigma) + 1e-6)))
     coordinate = holder.coordinate(sigma)
-    branch = _branch(options, x)
+    branch = holder.pass_branch(_branch(options, x), options)
     if (branch, round(sigma, 7)) in holder.seen:
         holder.shared = True
     holder.seen.add((branch, round(sigma, 7)))
@@ -429,7 +506,7 @@ def _diffusion_wrapper(executor, *args, **kwargs):
                     and not holder.full_step(step, history, coordinate))
 
     if forecastable and feature_level and holder.verified:
-        holder.call = _Call(mode="forecast", forecast=history.forecast(coordinate, settings))
+        holder.call = _Call(mode="forecast", history=history, coordinate=coordinate)
         options["prefetch_dynamic_vbars"] = False
         try:
             out = executor(*args, **kwargs)
@@ -444,7 +521,7 @@ def _diffusion_wrapper(executor, *args, **kwargs):
         holder.ran(step, None)
         return out
     if forecastable and not feature_level and holder.output_ok:
-        forecast = history.forecast(coordinate, settings)
+        forecast = history.forecast(coordinate, settings, device=x.device)
         if settings.target == RESIDUAL:
             forecast = forecast + x.float()
         if step not in holder.forecast_steps:
@@ -469,14 +546,18 @@ def _diffusion_wrapper(executor, *args, **kwargs):
             if holder.residual is None:
                 holder.residual = (settings.target == RESIDUAL and call.first is not None
                                    and call.first.shape == feature.shape)
-            feature = feature - call.first if holder.residual else feature.clone()
+            with _outside_graph():
+                feature = holder.keep(feature - call.first if holder.residual else feature.clone())
+                call.first = None
     else:
         produced = out if torch.is_tensor(out) else None
         if produced is None:
             holder.output_ok = False
             feature = None
         else:
-            feature = produced.float() - x.float() if settings.target == RESIDUAL else produced.clone()
+            with _outside_graph():
+                feature = holder.keep(produced.float() - x.float() if settings.target == RESIDUAL
+                                      else produced.clone())
     error = None
     if feature is not None:
         if len(history.times) >= 2:
@@ -503,7 +584,8 @@ def _block_patch(key, last, previous):
         if call.mode == "full":
             call.order.append(key)
             if call.first is None and holder.settings.target == RESIDUAL:
-                call.first = args["img"].clone()
+                with _outside_graph():
+                    call.first = args["img"].clone()
             out = run(args, extra)
             if last:
                 call.last = out["img"]
@@ -511,14 +593,11 @@ def _block_patch(key, last, previous):
         if not last:
             return {name: args[name] for name in ("img", "txt") if name in args}
         img = args["img"]
-        forecast = call.forecast
-        if forecast is None or tuple(forecast.shape) != tuple(img.shape):
+        history = call.history
+        if history is None or not history.features or tuple(history.features[-1].shape) != tuple(img.shape):
             call.mode = "unmatched"
             return run(args, extra)
-        if holder.residual:
-            img.add_(forecast.to(img.dtype))
-        else:
-            img.copy_(forecast.to(img.dtype))
+        history.apply(img, call.coordinate, holder.settings, add=bool(holder.residual))
         call.mode = "used"
         out = {"img": img}
         if "txt" in args:
@@ -612,5 +691,6 @@ def apply(model, settings: Settings, node_id=None):
         patched.set_model_patch_replace(_block_patch(key, index == len(keys) - 1, previous), "dit", key[0], key[1])
     patched.model_options.setdefault("transformer_options", {})[KEY] = _Holder(settings, keys, node_id)
     patched.add_wrapper_with_key(comfy.patcher_extension.WrappersMP.OUTER_SAMPLE, KEY, _sample_wrapper)
+    patched.add_wrapper_with_key(comfy.patcher_extension.WrappersMP.PREDICT_NOISE, KEY, _predict_noise_wrapper)
     patched.add_wrapper_with_key(comfy.patcher_extension.WrappersMP.DIFFUSION_MODEL, KEY, _diffusion_wrapper)
     return patched, keys

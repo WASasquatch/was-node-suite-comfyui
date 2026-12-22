@@ -70,14 +70,18 @@ ROWS = 16384
 #: Where the cached steps are kept: on the model's device, or in system memory.
 DEVICES = ("system memory", "gpu", "pinned memory")
 
-#: Where a full step adds up its feature caches: on the GPU, or in RAM beside it.
-CAPTURES = ("gpu", "system memory")
+#: Where a full step adds up its feature caches: on the GPU when the model and they fit the card, on
+#: the GPU, or in RAM beside it.
+CAPTURES = ("auto", "gpu", "system memory")
 
 #: Pinned buffers a RAM capture streams block outputs through.
 STAGING_BUFFERS = 3
 
 #: VRAM kept free beside a full step's caches for the blocks' own temporaries, in bytes.
 ROOM_MARGIN = 512 * 2 ** 20
+
+#: Largest share of the card's usable memory a full step's caches take on the card under ``auto``.
+CAPTURE_SHARE = 0.15
 
 #: Tokens the capture check reads.
 CHECK_ROWS = 64
@@ -127,11 +131,12 @@ class Settings:
         schedule: One of :data:`SCHEDULES`.
         threshold: A host schedule's threshold; 0 takes the schedule's own.
         mode: One of :data:`MODES`.
+        colour_carry: Whether cached steps keep the last full step's low frequencies of the denoised video.
     """
 
     speed: str = "custom"
     start_percent: float = schedule.WARMUP_SHARE
-    end_percent: float = 1.0
+    end_percent: float = 0.9
     gate_rank: int = 1
     warmup_steps: int = 3
     refresh_interval: int = 6
@@ -153,8 +158,9 @@ class Settings:
     cache_device: str = "system memory"
     schedule: str = "fixed"
     threshold: float = 0.0
-    capture_device: str = "gpu"
+    capture_device: str = "auto"
     mode: str = "liteca"
+    colour_carry: bool = True
 
 
 def validate(settings: Settings) -> None:
@@ -190,7 +196,7 @@ def validate(settings: Settings) -> None:
         raise ValueError(f"mode `{settings.mode}` is not one of {', '.join(MODES)}.")
     if settings.capture_device not in CAPTURES:
         raise ValueError(f"capture_device `{settings.capture_device}` is not one of {', '.join(CAPTURES)}.")
-    if settings.capture_device != "gpu" and settings.cache_device == "gpu":
+    if settings.capture_device == "system memory" and settings.cache_device == "gpu":
         raise ValueError("capture_device system memory keeps the caches in RAM: set cache_device to system memory "
                          "or pinned memory.")
     if settings.anchor_steps.strip():
@@ -448,6 +454,8 @@ class _Unit:
     nodes: list = field(default_factory=list)
     evaluation: int = -1
     latents: list = field(default_factory=list)
+    sound: tuple | None = None
+    picture: tuple | None = None
 
     def clear(self) -> None:
         """Forget the layout and every cached step."""
@@ -546,6 +554,9 @@ class _Holder:
     def reset(self) -> None:
         self.release()
         self.ram_captures: list = []
+        self.auto_capture: bool | None = None
+        self.pass_evaluation = -1
+        self.pass_counts: dict = {}
         self.sigmas: list[float] = []
         self.total = 0
         self.anchors: set[int] = set()
@@ -794,6 +805,41 @@ class _Holder:
             self.ram_captures.remove(capture)
         call.banks = capture.close()
 
+    def pass_branch(self, branch: tuple, options: dict) -> tuple:
+        """A branch keyed by its context window and by how often it ran in this evaluation."""
+        window = options.get("context_window")
+        base = branch + (None if window is None else tuple(getattr(window, "index_list", ()) or ()),)
+        if self.pass_evaluation != self.evaluation:
+            self.pass_evaluation = self.evaluation
+            self.pass_counts = {}
+        count = self.pass_counts.get(base, 0)
+        self.pass_counts[base] = count + 1
+        return base + (count,)
+
+    def captures_in_ram(self, call: _Call, region: torch.Tensor, dtype) -> bool:
+        """Whether full steps add up their caches in RAM: as chosen, or when the model and caches overfill the card."""
+        choice = self.settings.capture_device
+        if choice != "auto":
+            return choice == "system memory"
+        if self.settings.cache_device == "gpu" or region.device.type == "cpu":
+            return False
+        if self.auto_capture is None:
+            needed = (call.unit.rank + int(not self.host)) * region.numel() * torch.empty((), dtype=dtype).element_size()
+            budget = None
+            try:
+                import comfy.model_management as management
+
+                budget = management.get_total_memory(region.device) - management.extra_reserved_memory()
+            except Exception as error:
+                logger.debug("LiteCa: the card's size could not be read (%s)", error)
+            self.auto_capture = budget is not None and needed > CAPTURE_SHARE * budget
+            if self.auto_capture:
+                logger.info(
+                    "LiteCa: full steps add up their caches in system memory, as %.2f GiB of caches is more "
+                    "than %d%% of this card's %.1f GiB. The result is the same.",
+                    needed / 2 ** 30, round(CAPTURE_SHARE * 100), budget / 2 ** 30)
+        return self.auto_capture
+
     def make_room(self, needed: int, device) -> None:
         """Free VRAM for ``needed`` bytes and a margin: idle models first, then the sampled model's streamed weights."""
         if device is None or getattr(device, "type", "cpu") == "cpu":
@@ -845,7 +891,7 @@ class _Holder:
         if unit.layout is None:
             self._setup(unit, args, call, region)
         dtype = torch.float32 if self.settings.cache_precision == "float32" else region.dtype
-        ram = self.settings.capture_device == "system memory"
+        ram = self.captures_in_ram(call, region, dtype)
         copies = 0 if ram else unit.rank + int(not self.host)
         needed = copies * region.numel() * torch.empty((), dtype=dtype).element_size()
         if needed:
@@ -1339,6 +1385,70 @@ def _run(holder: _Holder, call: _Call, executor, args, kwargs, hooks: bool):
         holder.slot.holder = None
 
 
+def _sound_sigma(holder, sigma: float, context) -> float | None:
+    """The sound stream's own noise level at a video noise level, on a model that samples both."""
+    binding = holder.binding
+    if not getattr(binding, "sound", False) or not hasattr(binding, "_shifts"):
+        return None
+    import comfy.ldm.minimax.model as core
+
+    shift_video, shift_audio = binding._shifts(context)
+    return float(core.time_shift_sigma(torch.tensor(float(sigma)), shift_video, shift_audio))
+
+
+def _keep_sound(holder, unit, args, out, sigma: float, context) -> None:
+    """Keep a full step's sound input and output for the cached steps after it."""
+    level = _sound_sigma(holder, sigma, context)
+    if level is None or not isinstance(out, (list, tuple)) or len(out) < 2 or not args             or not isinstance(args[0], (list, tuple)) or len(args[0]) < 2:
+        return
+    with _outside_graph():
+        unit.sound = (args[0][1].detach().clone(), out[1].detach().clone(), level)
+        if holder.settings.colour_carry:
+            unit.picture = (args[0][0].detach().clone(), out[0].detach().clone(), float(sigma))
+
+
+def _sound_from_reuse(holder, unit, args, out, sigma: float, context):
+    """A cached step's output with its sound taken from the last full step's denoised sound."""
+    level = _sound_sigma(holder, sigma, context)
+    if level is None or unit.sound is None or level <= 0 or not isinstance(out, (list, tuple)) or len(out) < 2:
+        return out
+    held_x, held_out, held_level = unit.sound
+    current = args[0][1]
+    if tuple(held_x.shape) != tuple(current.shape):
+        return out
+    denoised = held_x.float() - held_level * held_out.float()
+    sound = ((current.float() - denoised) / level).to(out[1].dtype)
+    return [_picture_carried(holder, unit, args, out, sigma), sound, *out[2:]]
+
+
+#: Width in latent pixels of the box blur that splits a denoised frame into broad colour and fine detail.
+COLOUR_BAND = 9
+
+
+def _low(value: torch.Tensor) -> torch.Tensor:
+    """The broad colour and tone of a video latent ``[batch, channels, time, height, width]``."""
+    import torch.nn.functional as functional
+
+    shape = value.shape
+    flat = value.reshape(shape[0], -1, shape[-2], shape[-1])
+    blurred = functional.avg_pool2d(flat, COLOUR_BAND, stride=1, padding=COLOUR_BAND // 2, count_include_pad=False)
+    return blurred.reshape(shape)
+
+
+def _picture_carried(holder, unit, args, out, sigma: float):
+    """A cached step's video output whose denoised picture keeps the last full step's broad colour."""
+    if not holder.settings.colour_carry or unit.picture is None or sigma <= 0:
+        return out[0]
+    held_x, held_out, held_sigma = unit.picture
+    current = args[0][0]
+    if tuple(held_x.shape) != tuple(current.shape) or tuple(out[0].shape) != tuple(current.shape):
+        return out[0]
+    held = held_x.float() - held_sigma * held_out.float()
+    cached = current.float() - float(sigma) * out[0].float()
+    denoised = _low(held) + (cached - _low(cached))
+    return ((current.float() - denoised) / float(sigma)).to(out[0].dtype)
+
+
 def _diffusion_wrapper(executor, *args, **kwargs):
     options = _options_of(args, kwargs)
     holder = options.get(KEY) if options else None
@@ -1350,7 +1460,7 @@ def _diffusion_wrapper(executor, *args, **kwargs):
     sigma = float(options[SCHEDULE_SIGMA]) if SCHEDULE_SIGMA in options else float(sigmas.flatten()[0])
     position = holder.position(sigma)
     step = min(holder.total - 1, int(math.floor(position + 1e-6)))
-    branch = _branch(options, x)
+    branch = holder.pass_branch(_branch(options, x), options)
     if holder.pending and (abs(holder.pending[0].node.position - position) > 1e-9
                            or any(proposal.branch == branch for proposal in holder.pending)):
         holder.flush()
@@ -1358,8 +1468,8 @@ def _diffusion_wrapper(executor, *args, **kwargs):
     if unit is None:
         unit = holder.units[branch] = _Unit()
     if holder.evaluation and unit.evaluation == holder.evaluation:
-        holder.stop("the sampler ran the model on the same conditioning twice inside one step, as tiled, "
-                    "windowed and extra guidance passes do, and LiteCa caches one pass per step")
+        holder.stop("the sampler ran the model twice on one conditioning and window within one step without "
+                    "going through ComfyUI's noise prediction, so the two calls cannot be told apart")
         return executor(*args, **kwargs)
     unit.evaluation = holder.evaluation
     if unit.nodes and position < unit.nodes[-1].position - 1e-9:
@@ -1393,13 +1503,14 @@ def _diffusion_wrapper(executor, *args, **kwargs):
             if call.used:
                 holder.ran(step, False)
                 holder.seen = (unit, "skip", position, step)
-                return out
+                return _sound_from_reuse(holder, unit, args, out, sigma, context)
             return again(f"a step reached the model without passing LiteCa's last block hook. {PLACE}")
         confirm(call)
         if call.mode == "probe" and holder.off is None:
             holder.stop("the model never reached the block the host schedule watches")
         holder.ran(step, True)
         holder.seen = (unit, "full", position, step)
+        _keep_sound(holder, unit, args, out, sigma, context)
         return out
 
     full = (step in holder.anchors or not unit.nodes or not holder.verified
@@ -1413,6 +1524,7 @@ def _diffusion_wrapper(executor, *args, **kwargs):
         confirm(call)
         holder.ran(step, True, plain=not capture)
         holder.seen = (unit, "full", position, step)
+        _keep_sound(holder, unit, args, out, sigma, context)
         return out
 
     call = _Call("skip", branch, unit, position, step, context, control=control)
@@ -1422,7 +1534,7 @@ def _diffusion_wrapper(executor, *args, **kwargs):
     if call.used:
         holder.ran(step, False)
         holder.seen = (unit, "skip", position, step)
-        return out
+        return _sound_from_reuse(holder, unit, args, out, sigma, context)
     options["prefetch_dynamic_vbars"] = prefetch
     return again(f"a step reached the model without passing LiteCa's last block hook. {PLACE}")
 
