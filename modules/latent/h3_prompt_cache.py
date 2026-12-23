@@ -169,7 +169,8 @@ def fingerprint(clip) -> tuple[str | None, str]:
         _feed(digest, [getattr(clip, "layer_idx", None), type(getattr(clip, "cond_stage_model", None)).__name__])
         patches = getattr(patcher, "patches", None) or {}
         _feed(digest, {str(key): _patch_parts(patches[key]) for key in patches}, whole=False)
-        _feed(digest, sorted(str(key) for key in (getattr(patcher, "object_patches", None) or {})))
+        objects = getattr(patcher, "object_patches", None) or {}
+        _feed(digest, sorted(f"{key}={getattr(objects[key], 'cache_key', '')}" for key in objects))
     except (Unkeyable, OSError) as error:
         return None, f"the text encoder's settings could not be read ({type(error).__name__})"
     return digest.hexdigest(), ""

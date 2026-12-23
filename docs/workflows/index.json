@@ -575,6 +575,12 @@
       "description": "MiniMax H3 text to video with its prompt encoded by Qwen3-VL-8B through Text Encoder Bridge, and the muted row that calibrates the bridge once from H3's own 32B encoder."
     },
     {
+      "file": "h3-te-recur.json",
+      "section": "MiniMax H3 video",
+      "title": "H3 TE Recur",
+      "description": "One MiniMax H3 prompt rendered three times on the same seed: a single pass of the text encoder, H3 TE Recur on blocks 27 to 30, and three loops steered toward black and white film noir."
+    },
+    {
       "file": "platos-key-text-encoder.json",
       "section": "MiniMax H3 video",
       "title": "Packed Plato's Key text encoder",

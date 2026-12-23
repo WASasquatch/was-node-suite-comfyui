@@ -245,8 +245,8 @@ class LoadVideoUpload(io.ComfyNode):
                     display_name="images",
                     tooltip=(
                         "The same frames as one image batch, in playback order, every one at "
-                        "the same size. Blocked where they would not fit in memory; set "
-                        "num_frames or max_size in the advanced inputs to bring them down."
+                        "the same size. Held in a scratch file where they would not fit in memory, "
+                        "which is slower; num_frames or max_size bring them down."
                     ),
                 ),
                 io.Audio.Output(

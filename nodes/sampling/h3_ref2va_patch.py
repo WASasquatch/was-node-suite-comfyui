@@ -143,6 +143,7 @@ class H3Ref2VAPatch(io.ComfyNode):
                 "patch": shown,
                 "base": base if info["to fl2va"] == 0 else f"{base}, {info['to fl2va']:.2%} from fl2va",
                 "AdaLN": info["AdaLN"],
+                **({"earlier patch": "replaced"} if info["replaced earlier patch"] else {}),
             },
         )
         logger.info("%s: %s at %s on %s", NODE_NAME, shown, strength, base)

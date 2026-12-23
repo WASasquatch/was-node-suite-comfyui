@@ -7,12 +7,15 @@ import os
 from comfy_api.latest import io
 
 from ...modules import log
-from ...modules.compat import limits
+from ...modules.compat import limits, sockets
 from ...modules.compat.types import WAS_VIDEO_METADATA
 from ...modules.image import sizing
 from ...modules.media import demux, reader, sampling
 
 logger = log.get_logger("nodes.io")
+
+#: Index of the frame batch among the loaders' outputs.
+IMAGES_OUTPUT = 1
 
 
 def _streamed(path: str, start: int, end: int, num_frames: int, target_fps: float, width: int,
@@ -130,33 +133,24 @@ def load(
     Raises:
         DependencyError: PyAV is not installed.
         ValueError: The file holds no video stream, no frame could be decoded, or the frames
-            asked for do not fit in memory and are trimmed, retimed or resized.
+            asked for fit neither in memory nor in a scratch file.
     """
+    settings = {
+        "start": start, "end": end, "num_frames": num_frames, "strategy": strategy, "nth": nth,
+        "seed": seed, "target_fps": target_fps, "resize_mode": resize_mode, "width": width,
+        "height": height, "max_size": max_size, "interpolation": interpolation, "align": align,
+        "pad_color": pad_color, "channels": channels,
+    }
     try:
-        clip = reader.read(
-            path,
-            start=start,
-            end=end,
-            num_frames=num_frames,
-            strategy=strategy,
-            nth=nth,
-            seed=seed,
-            target_fps=target_fps,
-            resize_mode=resize_mode,
-            width=width,
-            height=height,
-            max_size=max_size,
-            interpolation=interpolation,
-            align=align,
-            pad_color=pad_color,
-            channels=channels,
-        )
+        clip = reader.read(path, **settings)
     except reader.BatchTooLarge as refusal:
-        streamed = _streamed(path, start, end, num_frames, target_fps, width, height, max_size,
-                             channels, str(refusal))
-        if streamed is None:
-            raise
-        return streamed
+        # Frames nobody reads are streamed from the file; frames a node reads go to a scratch file.
+        if sockets.output_read(IMAGES_OUTPUT) is False:
+            streamed = _streamed(path, start, end, num_frames, target_fps, width, height, max_size,
+                                 channels, str(refusal))
+            if streamed is not None:
+                return streamed
+        clip = reader.read(path, spill=True, **settings)
 
     images = clip.images
     frames = int(images.shape[0])
@@ -426,8 +420,8 @@ class LoadVideo(io.ComfyNode):
                     display_name="images",
                     tooltip=(
                         "The same frames as one image batch, in playback order, every one at "
-                        "the same size. Blocked where they would not fit in memory; set "
-                        "num_frames or max_size in the advanced inputs to bring them down."
+                        "the same size. Held in a scratch file where they would not fit in memory, "
+                        "which is slower; num_frames or max_size bring them down."
                     ),
                 ),
                 io.Audio.Output(

@@ -259,6 +259,7 @@ def read(
     pad_color: str = "#000000",
     channels: str = "RGB",
     limit: int = MAX_FRAMES,
+    spill: bool = False,
 ) -> Clip:
     """Decode the frames a selection keeps, at one size, with the audio playing under them.
 
@@ -284,6 +285,8 @@ def read(
         pad_color: Fill for space a frame does not cover, in any Pillow spelling.
         channels: ``"RGB"`` or ``"RGBA"``.
         limit: Most frames the read answers.
+        spill: True to hold a batch past the memory share in a scratch file instead of raising
+            :class:`BatchTooLarge`.
 
     Returns:
         The frames as one batch, the audio covering what they play for, and the file's own
@@ -322,7 +325,8 @@ def read(
         chosen = chosen[: max(1, int(limit))]
 
         target = frame_size((source.width, source.height), width, height, max_size)
-        _affordable(len(chosen), target, 4 if channels == "RGBA" else 3)
+        if not spill:
+            _affordable(len(chosen), target, 4 if channels == "RGBA" else 3)
         batch = _allocated(len(chosen), target, 4 if channels == "RGBA" else 3)
         decoded = _decoded(
             container, stream, chosen, batch, target, resize_mode, interpolation, align, pad,
@@ -595,7 +599,7 @@ def _allocated(frames: int, target: tuple[int, int], channels: int) -> torch.Ten
         ValueError: Neither memory nor a scratch drive has room for it.
     """
     try:
-        return scratch.allocate((frames, target[1], target[0], channels), advice=SMALLER)
+        return scratch.allocate((frames, target[1], target[0], channels), node="A video read", advice=SMALLER)
     except MemoryError as short:
         raise ValueError(str(short)) from short
 

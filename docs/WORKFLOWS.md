@@ -1,6 +1,6 @@
 # Workflow index
 
-All 182 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
+All 183 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
 
 | Section | Workflows |
 |---|--:|
@@ -10,7 +10,7 @@ All 182 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 | [Colour, HDR and scopes](#colour-hdr-and-scopes) | 6 |
 | [Masks, regions and subjects](#masks-regions-and-subjects) | 7 |
 | [Filters, layers and preprocessors](#filters-layers-and-preprocessors) | 10 |
-| [MiniMax H3 video](#minimax-h3-video) | 42 |
+| [MiniMax H3 video](#minimax-h3-video) | 43 |
 | [Kandinsky 6 video](#kandinsky-6-video) | 3 |
 | [Video editing and restoration](#video-editing-and-restoration) | 14 |
 | [3D and Three.js](#3d-and-threejs) | 25 |
@@ -164,6 +164,7 @@ All 182 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **Affine texture on an H3 extend loop** | A hand-drawn anime MiniMax H3 video built in a While Loop, every segment sampled by Custom Sampler Affine Advanced, joined by cuts and carries. | [open](workflows/affine-minimax-h3-extend-loop.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/affine-minimax-h3-extend-loop.json) |
 |  | **Affine H3 text to video with cuts** | The affine extend loop's anime video, its scenes opened on cuts and continued by carries, each segment sampled with the affine transform. | [open](workflows/affine-minimax-h3-t2va-cuts-loop.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/affine-minimax-h3-t2va-cuts-loop.json) |
 |  | **Text Encoder Bridge** | MiniMax H3 text to video with its prompt encoded by Qwen3-VL-8B through Text Encoder Bridge, and the muted row that calibrates the bridge once from H3's own 32B encoder. | [open](workflows/text-encoder-bridge.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/text-encoder-bridge.json) |
+|  | **H3 TE Recur** | One MiniMax H3 prompt rendered three times on the same seed: a single pass of the text encoder, H3 TE Recur on blocks 27 to 30, and three loops steered toward black and white film noir. | [open](workflows/h3-te-recur.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/h3-te-recur.json) |
 |  | **Packed Plato's Key text encoder** | MiniMax H3 text to video encoded by Qwen 3.5-9B from one packed file holding the encoder and a Plato's Key with its adapters, and the muted row that packs the file once. | [open](workflows/platos-key-text-encoder.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/platos-key-text-encoder.json) |
 |  | **A music video keyed to a song's bars** | Audio Beat Map and Beat Keys find a song's bar lines; MiniMax H3 Prompt Relay changes the light and the move on every bar in one take, and Beat Guide Frames pins three poses on the beat. | [open](workflows/was-beat-music-video.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/was-beat-music-video.json) |
 |  | **Beat prompts that strike on every bar** | One MiniMax H3 Conditioning scene carries a <beats> block: on each bar line Beat Keys finds, the lamps flash another colour, hold, then fade back, in one take keyed to the song. | [open](workflows/was-beat-prompts.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/was-beat-prompts.json) |

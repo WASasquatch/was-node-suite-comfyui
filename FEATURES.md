@@ -592,6 +592,27 @@ own key conditions MiniMax H3 from one file. See
 
 ---
 
+## MiniMax H3 reads the prompt again: TE Recur and DiT Recur
+
+**H3 TE Recur** runs a range of MiniMax H3's text encoder blocks several times, as damped steps,
+before the rest of the encoder. It fills in what a prompt implies but does not spell out, such as the
+bearskin hat on a palace guard, and keeps the shot's framing. Blocks come from presets or typed ranges
+and single blocks, and the unrecurred prompt can be blended back in by a set share. Its steer pushes
+the prompt toward one set of words and away from another on chosen passes, with the words never added
+to the prompt: at an amount of 12 to 16 over three loops it carries a look such as black and white film
+noir, along with the setting the words imply, such as the period of the cars and clothes.
+
+**H3 DiT Recur** does the same inside the video model. Its text refiner runs several times once per
+render, and the prompt's rows in chosen blocks reread the scene several times on the early steps, while
+the picture's rows pass once. Blocks come from early, middle and late presets or typed ranges.
+
+For MiniMax H3 prompts that leave details to the model, and for a look the prompt itself does not hold.
+
+[`NODES.md`](NODES.md) under **WAS Suite/Conditioning** and **WAS Suite/Sampling**. Graph:
+[`h3-te-recur.json`](docs/workflows/h3-te-recur.json).
+
+---
+
 ## Llama-Index in ComfyUI
 
 The nodes under **WAS Suite/LLM** are llama-index on the canvas: each part of a llama-index

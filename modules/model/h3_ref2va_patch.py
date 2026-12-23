@@ -169,6 +169,31 @@ def _adapters():
     return _ADAPTERS
 
 
+PATCH_ADAPTERS = ("was_h3_set", "was_h3_set_lowrank", "was_h3_sparse_delta")
+
+
+def _drop_carried(patcher) -> bool:
+    """Removes a Ref2VA patch an earlier node put on this clone.
+
+    Args:
+        patcher: A freshly cloned model patcher, whose patch lists are its own.
+
+    Returns:
+        ``True`` when an earlier patch was found and removed.
+    """
+    found = False
+    for key in list(patcher.patches):
+        entries = patcher.patches[key]
+        kept = [entry for entry in entries if getattr(entry[1], "name", None) not in PATCH_ADAPTERS]
+        if len(kept) != len(entries):
+            found = True
+            if kept:
+                patcher.patches[key] = kept
+            else:
+                del patcher.patches[key]
+    return found
+
+
 def _which_base(diffusion, tensors) -> tuple[str, float, float]:
     """Whether the model's prompt projection is fl2va's, Ref2VA's, or near one of them.
 
@@ -330,6 +355,7 @@ def apply(model, tensors: dict, meta: dict, strength: float):
             changed += values.numel()
 
     patched = model.clone()
+    info["replaced earlier patch"] = _drop_carried(patched)
     applied = set(patched.add_patches(patches, float(strength)))
     missed = sorted(set(patches) - applied)
     if missed:

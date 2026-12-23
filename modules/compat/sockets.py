@@ -1,7 +1,8 @@
 """What a node's own sockets are worth while it runs.
 
-:func:`require_input` raises when a required socket arrived as ``None``, and
-:func:`input_source` answers which of a widget and a link filled an input on this run.
+:func:`require_input` raises when a required socket arrived as ``None``; :func:`input_source`
+answers which of a widget and a link filled an input this run; :func:`output_read`, whether an
+output is wired.
 """
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ from typing import Any
 
 from .. import log
 
-__all__ = ["LINK", "WIDGET", "input_source", "require_input"]
+__all__ = ["LINK", "WIDGET", "input_source", "output_read", "require_input"]
 
 logger = log.get_logger("compat.sockets")
 
@@ -102,4 +103,39 @@ def input_source(name: str, node_id: str | None = None) -> str | None:
             return LINK if isinstance(value, (list, tuple)) else WIDGET
     except Exception as error:
         logger.debug("the source of input %s could not be read (%s)", name, error)
+    return None
+
+
+def output_read(output: int, node_id: str | None = None) -> bool | None:
+    """Whether any node in the running prompt reads one output of the running node.
+
+    Never raises. The prompt is read, never changed.
+
+    Args:
+        output: Index of the output, counted from 0.
+        node_id: The node's graph id. Left out, the executing node's id is read.
+
+    Returns:
+        True when a link reads it, False when none does, or None when the prompt could not be read.
+    """
+    try:
+        from comfy_execution.utils import get_executing_context
+        from server import PromptServer
+
+        context = get_executing_context()
+        key = str(node_id) if node_id is not None else getattr(context, "node_id", None)
+        prompt_id = getattr(context, "prompt_id", None)
+        if not key or not prompt_id:
+            return None
+        for item in list(PromptServer.instance.prompt_queue.currently_running.values()):
+            if item[1] != prompt_id:
+                continue
+            for entry in item[2].values():
+                for value in (entry.get("inputs") or {}).values():
+                    if (isinstance(value, (list, tuple)) and len(value) == 2 and str(value[0]) == key
+                            and int(value[1]) == int(output)):
+                        return True
+            return False
+    except Exception as error:
+        logger.debug("the links of output %d could not be read (%s)", output, error)
     return None

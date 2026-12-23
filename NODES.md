@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **853** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **855** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-765 of them load in a fresh install. The other 88 wait behind a switch that starts off.
+767 of them load in a fresh install. The other 88 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 603 |
+| [Always loaded](#always-loaded) | always on | 605 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`features.triton`](#featurestriton) | off | 1 |
@@ -42,7 +42,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-603 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+605 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
@@ -50,7 +50,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/3D/Point Cloud](#was-suite3dpoint-cloud) (6)
 - [WAS Suite/Animation](#was-suiteanimation) (41)
 - [WAS Suite/Archive](#was-suitearchive) (9)
-- [WAS Suite/Conditioning](#was-suiteconditioning) (8)
+- [WAS Suite/Conditioning](#was-suiteconditioning) (9)
 - [WAS Suite/Conditioning/Stems](#was-suiteconditioningstems) (5)
 - [WAS Suite/Dataset](#was-suitedataset) (8)
 - [WAS Suite/Debug](#was-suitedebug) (4)
@@ -86,7 +86,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Logic/Switch](#was-suitelogicswitch) (9)
 - [WAS Suite/Number](#was-suitenumber) (7)
 - [WAS Suite/Number/Operations](#was-suitenumberoperations) (21)
-- [WAS Suite/Sampling](#was-suitesampling) (59)
+- [WAS Suite/Sampling](#was-suitesampling) (60)
 - [WAS Suite/Text](#was-suitetext) (14)
 - [WAS Suite/Text/Dictionary](#was-suitetextdictionary) (7)
 - [WAS Suite/Text/List](#was-suitetextlist) (12)
@@ -2905,6 +2905,35 @@ Encode a MiniMax H3 Image prompt, with up to nine reference pictures, and add pi
 
 </details>
 
+<a id="node-wash3terecur"></a>
+<details>
+<summary><b>H3 TE Recur</b></summary>
+
+Gives MiniMax H3's text encoder more passes to work out what a prompt implies: a range of its blocks runs several times before the rest, and can steer the prompt toward chosen words as it does.
+
+| | |
+|---|---|
+| Node id | `WASH3TERecur` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `clip` | `CLIP` | Yes |  |  | The text encoder, from Load CLIP, such as the MiniMax H3 `minimax` one. |
+| `blocks` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `27-30 (corrects details, keeps framing)`, `24-27 (subtle)`, `16-33 (stronger)`, `manual` | Blocks to loop, of the encoder's 50: 27-30 = fixes details the prompt implies, framing kept; 24-27 = smaller changes; 16-33 = larger changes; manual = type blocks and ranges. |
+| `blocks` = `manual`: `ranges` | `STRING` | Yes | 27-30 |  | Blocks to loop, counted from 0, each range or block looped on its own: `27-30` = one range; `16-27, 30, 33` = a range and two single blocks; `-10--1` = the last ten. Narrow ranges encode faster. |
+| `loops` | `INT` | Yes | 2 |  | Times each range runs: 1 = off; 2 = one extra pass; 4 or 8 = more, slower to encode. |
+| `blend_back` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `off` | Optionally mix the unlooped prompt back in: off = keep the looped result; lerp = straight mix; slerp = turns each word back, keeping its scale; pull back drifted tokens = only words that moved more than most come back. |
+| `steer` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `off`, `every pass`, `first pass`, `last pass`, `last 2 passes`, `all but the last pass`, `manual` | Push each word of the prompt the way it would move with toward written into it instead of away, on the passes picked: off; every pass; first pass; last pass; last 2 passes; all but the last pass; manual = type passes. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `clip` | `CLIP` | The text encoder with looped blocks. Encode prompts with it. |
+
+</details>
+
 <a id="node-wasminimaxh3visrow"></a>
 <details>
 <summary><b>MiniMax H3 VisRow</b></summary>
@@ -4318,7 +4347,7 @@ Load a video and hand on the video itself, its frames as an image batch, its sou
 | Name | Type | What it is |
 |---|---|---|
 | `video` | `VIDEO` | The frames that were kept, with their sound, as a video at the rate below. A whole clip too long for one batch is read from the file as it is used. Wire it into Save Video, or into any node taking a VIDEO. |
-| `images` | `IMAGE` | The same frames as one image batch, in playback order, every one at the same size. Blocked where they would not fit in memory; set num_frames or max_size in the advanced inputs to bring them down. |
+| `images` | `IMAGE` | The same frames as one image batch, in playback order, every one at the same size. Held in a scratch file where they would not fit in memory, which is slower; num_frames or max_size bring them down. |
 | `audio` | `AUDIO` | The sound playing under the frames that were kept, from where they start and for as long as they run. Empty when the file is silent, so read has_audio before wiring this into a save node. |
 | `metadata` | `WAS_VIDEO_METADATA` | What this read measured: the rate, the frame count, the size, the duration, the bit depth and whether there is sound, beside the same figures for the file itself. Wire it into Video Metadata to read any of them as a number. |
 
@@ -4361,7 +4390,7 @@ Load a video and hand on the video itself, its frames as an image batch, its sou
 | Name | Type | What it is |
 |---|---|---|
 | `video` | `VIDEO` | The frames that were kept, with their sound, as a video at the rate below. A whole clip too long for one batch is read from the file as it is used. Wire it into Save Video, or into any node taking a VIDEO. |
-| `images` | `IMAGE` | The same frames as one image batch, in playback order, every one at the same size. Blocked where they would not fit in memory; set num_frames or max_size in the advanced inputs to bring them down. |
+| `images` | `IMAGE` | The same frames as one image batch, in playback order, every one at the same size. Held in a scratch file where they would not fit in memory, which is slower; num_frames or max_size bring them down. |
 | `audio` | `AUDIO` | The sound playing under the frames that were kept, from where they start and for as long as they run. Empty when the file is silent, so read has_audio before wiring this into a save node. |
 | `metadata` | `WAS_VIDEO_METADATA` | What this read measured: the rate, the frame count, the size, the duration, the bit depth and whether there is sound, beside the same figures for the file itself. Wire it into Video Metadata to read any of them as a number. |
 
@@ -11128,9 +11157,15 @@ Slow down the fast parts of a MiniMax H3 clip, shot by shot, so H3 De-RoPE Refin
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `vae` | `VAE` | Yes |  |  | The H3 video VAE. |
-| `mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | How much of each shot is held, of rows moving at least 1.6x their scene's typical motion: `balanced` = fastest quarter at 4; `wide` = fastest 30% at 4; `economy` = fastest 15% at 3; `manual` = every setting. |
+| `mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `balanced`, `wide`, `economy`, `manual` | How much of each shot is held, of rows moving at least 1.6x their scene's typical motion: `balanced` = fastest quarter at 4; `wide` = fastest 30% at 4; `economy` = fastest 15% at 3; `manual` = every setting. |
+| `mode` = `manual`: `threshold` | `FLOAT` | Yes | 0.75 |  | Rows with motion above this share of their shot are held, as `0.75` for the fastest quarter or `0.85` for the fastest sixth. |
+| `mode` = `manual`: `peak_hold` | `INT` | Yes | 4 |  | Times the fastest frames are shown, as `4` or `3`. |
+| `mode` = `manual`: `bridge` | `INT` | Yes | 8 |  | Latent rows between two held spans that are held too, as `8`, or `0` to hold only the fastest rows. |
+| `mode` = `manual`: `ramp` | `BOOLEAN` | Yes | True |  | `true` steps each held span down by one hold per row at its edges. |
+| `mode` = `manual`: `floor` | `FLOAT` | Yes |  |  | Motion a row needs to be held, as a multiple of its scene's typical motion: `1.6`; `0` holds each shot's fastest share however calm. |
 | `strength` | `FLOAT` | Yes | 0.5 |  | Denoise for the sampler, passed out as `denoise`: `0.5` keeps the clip's motion and redraws the smear, `0.7` redraws more and re-times the action. Set the sampler's steps to the first pass's times this, as `4` after an 8-step pass or `13` after 25. |
-| `audio_mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | How much of the audio the pass re-renders: `follow` 0.5, `loose` 0.7, `pin` keeps it, `fresh` replaces it. Needs audio and audio_vae. |
+| `audio_mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `follow`, `loose`, `pin`, `fresh`, `manual` | How much of the audio the pass re-renders: `follow` 0.5, `loose` 0.7, `pin` keeps it, `fresh` replaces it. Needs audio and audio_vae. |
+| `audio_mode` = `manual`: `audio_strength` | `FLOAT` | Yes | 0.5 |  | Share of the audio the pass re-renders, as `0.5`, `0.0` to keep it or `1.0` to replace it. |
 | `images` | `IMAGE` | No |  |  | The clip's frames at 24 fps. Leave empty to decode them from latent. |
 | `audio` | `AUDIO` | No |  |  | The clip's soundtrack, from Get Video Components. Left empty, a joint H3 latent's own audio is used. Without either, held spans come back rushed. |
 | `audio_vae` | `VAE` | No |  |  | The H3 audio VAE, for encoding the audio and decoding a latent's. |
@@ -13178,7 +13213,9 @@ Pick an installed checkpoint, LoRA, VAE, ControlNet, upscale model, sampler or s
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `source` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | What to pick from: checkpoints, loras, vae, clip, text_encoders, diffusion_models, controlnet, style_models, hypernetworks, upscale_models, embeddings, gligen, samplers, schedulers. |
+| `source` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `samplers`, `schedulers` | What to pick from: checkpoints, loras, vae, clip, text_encoders, diffusion_models, controlnet, style_models, hypernetworks, upscale_models, embeddings, gligen, samplers, schedulers. |
+| `source` = `samplers`: `value` | `COMBO` | Yes |  |  | Which sampler to name: euler, dpmpp_2m, ddim. |
+| `source` = `schedulers`: `value` | `COMBO` | Yes |  |  | Which scheduler to name: normal, karras, beta. |
 
 **Outputs**
 
@@ -15536,7 +15573,9 @@ Set a flow model's shift, such as FLUX 3 Image Klein's or MOSS-Image's, optional
 |---|---|---|---|---|---|
 | `model` | `MODEL` | Yes |  |  | A flow model: FLUX 3 Image Klein, MOSS-Image, FLUX, SD3 and alike; MODEL. |
 | `shift` | `FLOAT` | Yes | 0.0 |  | Shift as a factor. 0 = the model's own: 6.93 on Flux 3 Klein, 5 on MOSS-Image; 3 = more steps on detail; 12 = more on layout. |
-| `resolution` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `fixed` = the shift as set; `scaled` = the shift times the square root of the area over 1024 x 1024, so MOSS-Image's 5 becomes 7.1 at 1088 x 1856. |
+| `resolution` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `fixed`, `scaled` | `fixed` = the shift as set; `scaled` = the shift times the square root of the area over 1024 x 1024, so MOSS-Image's 5 becomes 7.1 at 1088 x 1856. |
+| `resolution` = `scaled`: `width` | `INT` | Yes | 1024 |  | Picture width in pixels, as `1088`. |
+| `resolution` = `scaled`: `height` | `INT` | Yes | 1024 |  | Picture height in pixels, as `1856`. |
 
 **Outputs**
 
@@ -15674,6 +15713,35 @@ Mix two MiniMax H3 dials into one new dial, each at its own weight, optionally t
 
 </details>
 
+<a id="node-wash3ditrecur"></a>
+<details>
+<summary><b>H3 DiT Recur</b></summary>
+
+Gives MiniMax H3 more passes over the prompt inside the video model: its text refiner runs several times, and the prompt's rows in chosen blocks reread the scene several times on the early steps before the picture is updated.
+
+| | |
+|---|---|
+| Node id | `WASH3DiTRecur` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | A MiniMax H3 or H3 Image model. |
+| `refiner_loops` | `INT` | Yes | 3 |  | Passes over the text refiner, once per render: 1 = off; 3 = two extra. |
+| `blocks` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `early (4-7)`, `early middle (12-15)`, `middle (20-23)`, `late middle (28-31)`, `late (36-39)`, `last (44-47)`, `early and middle (4-7, 20-23)`, `none`, `manual` | Blocks of the 50 whose prompt rows loop, counted from 0: each preset names its range; none = refiner only; manual = type blocks and ranges. |
+| `blocks` = `manual`: `ranges` | `STRING` | Yes | 4-7 |  | Blocks whose prompt rows loop, counted from 0, each range looped on its own: `4-7` = one range; `4-7, 20-23` = two; `12` = one block. |
+| `block_loops` | `INT` | Yes | 3 |  | Passes over each block range per step: 1 = off; 3 = two extra, each about as costly as running the range again. |
+| `early_share` | `FLOAT` | Yes | 0.34 |  | Share of the steps, from the first, the blocks loop on: 0.34 = the first third, where the layout is set; 1 = every step. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `<output0>` | `MODEL` | The model with the loops applied. |
+
+</details>
+
 <a id="node-wash3imageblankguidance"></a>
 <details>
 <summary><b>H3 Image Blank Guidance</b></summary>
@@ -15694,7 +15762,10 @@ Make MiniMax H3 Image text to image more photographic, with crisper skin, fur an
 | `prompt` | `STRING` | Yes |  |  | What to make, as for MiniMax H3 Image Conditioning: `A portrait of a woman in a garden`. |
 | `width` | `INT` | Yes | 2048 |  | Width of the picture: `2048`; wire Resolution Selector for 16 MP. |
 | `height` | `INT` | Yes | 2048 |  | Height of the picture: `2048`. |
-| `mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `blank` = every step reads the prompt beside the blank, as adding an empty picture does; `subtraction` = the first steps pushed past the change the blank makes. Both change the composition. |
+| `mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `blank`, `subtraction` | `blank` = every step reads the prompt beside the blank, as adding an empty picture does; `subtraction` = the first steps pushed past the change the blank makes. Both change the composition. |
+| `mode` = `blank`: `strength` | `FLOAT` | Yes | 1.0 |  | `1` = the prompt beside the blank, one run a step; `1.5` = further, two runs a step; `0` = off. |
+| `mode` = `subtraction`: `strength` | `FLOAT` | Yes | 2.0 |  | How far past the blank's change the first steps go: `2` = twice it; `1` = as the blank; `0` = off. |
+| `mode` = `subtraction`: `steps` | `INT` | Yes | 2 |  | First steps guided, of six, each run twice: `2` = sigma 1.0 and 0.97; then the prompt alone. |
 | `colour` | `STRING` | Yes | #808080 |  | Colour of the blank: `#808080` mid grey, `#000000`, `#FFFFFF`. |
 
 **Outputs**
@@ -15720,7 +15791,9 @@ Sample MiniMax H3 Image at 4 to 16 megapixels with cleaner fine texture. By defa
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `progressive` = the first steps on a smaller latent, grown to full size partway, and an edit with reference pictures at full size throughout; `standard` = every step at full size, with the composition of the model's own Euler sampler. |
+| `mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `progressive`, `standard` | `progressive` = the first steps on a smaller latent, grown to full size partway, and an edit with reference pictures at full size throughout; `standard` = every step at full size, with the composition of the model's own Euler sampler. |
+| `mode` = `progressive`: `start_scale` | `FLOAT` | Yes | 0.5 |  | Share of each side the first steps run at: `0.5` = 16 MP starts at 4 MP; `0.75` = at 9 MP. |
+| `mode` = `progressive`: `grow_at` | `INT` | Yes | 3 |  | Steps run small before growing to full size: `3` of six = through sigma 0.75, then one step repeated at full size; `2` = through 0.89. |
 | `renoise_steps` | `INT` | Yes | 1 |  | Last steps that re-noise the prediction with fresh noise, as lcm does. `0` = the model's Euler sampler exactly; `1` = only the step into the final one; `5` on six steps = lcm. |
 | `noise_scale` | `FLOAT` | Yes | 1.0 |  | Fresh noise in a renoised step. `1.0` = as lcm; `0.9` = softer texture; `1.1` = crisper fine detail; `1.2` = close to Euler's crunch again. |
 
@@ -16173,8 +16246,13 @@ Run MiniMax H3's attention block-sparse with Sol-Attn, Spark-Attn, SLA or VSA fo
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA. |
-| `method` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `spark-attn` = default, tokens regrouped by similar keys, a fixed share of blocks exact, the rest summarised per row; `sol-attn` = adaptive threshold per head; `sla` = fixed share of blocks, for SLA-distilled LoRAs; `vsa` = for FastH3 weights. |
-| `layers` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `balanced` = default, layers 39-42 and 49 dense; `careful` = 0-1, 37-43 and 49 dense, closer to dense; `fastest` = every layer sparse; `manual` = type layer_plan. |
+| `method` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `spark-attn`, `sol-attn`, `sla`, `vsa` | `spark-attn` = default, tokens regrouped by similar keys, a fixed share of blocks exact, the rest summarised per row; `sol-attn` = adaptive threshold per head; `sla` = fixed share of blocks, for SLA-distilled LoRAs; `vsa` = for FastH3 weights. |
+| `method` = `spark-attn`: `keep_percent` | `FLOAT` | Yes |  |  |  |
+| `method` = `sol-attn`: `tau` | `FLOAT` | Yes | 1.0 |  | Sparsity of each sparse layer: `0` = every block exact, in INT8; `1.0` = default, about 16% of key blocks exact; `1.5` = about 7%; `2.0` = about 3%, fastest and furthest from dense. |
+| `method` = `sla`: `keep_percent` | `FLOAT` | Yes | 10.0 |  |  |
+| `method` = `vsa`: `keep_percent` | `FLOAT` | Yes | 10.0 |  |  |
+| `layers` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `balanced`, `careful`, `fastest`, `manual` | `balanced` = default, layers 39-42 and 49 dense; `careful` = 0-1, 37-43 and 49 dense, closer to dense; `fastest` = every layer sparse; `manual` = type layer_plan. |
+| `layers` = `manual`: `layer_plan` | `STRING` | Yes |  |  | Layers 0 to 49 set apart: `39-42, 49` = those dense; `0-3: 0.5` = layers 0 to 3 at tau 0.5 under sol-attn, or keep 0.5% under the other methods; `20: dense` = one dense. Later entries win; empty = every layer sparse. |
 | `start_percent` | `FLOAT` | Yes | 0.2 |  | Point in the schedule sparse attention starts: `0.2` = default, the first fifth of the steps dense; `0` = every step sparse. |
 | `end_percent` | `FLOAT` | Yes | 1.0 |  | Point in the schedule sparse attention stops: `1.0` = the last step. |
 | `sink_conditioning` | `COMBO` | Yes | exact_kv_and_rows | `exact_kv_and_rows`, `text_and_audio`, `exact_kv`, `off` | `exact_kv_and_rows` = default, prompt, reference and sound rows read exactly, sound rows dense (all conditioning rows under spark-attn); `text_and_audio` = the same for prompt and sound, reference pictures and video routed like the video; `exact_kv` = read exactly only; `off` = all routed. |
@@ -16270,7 +16348,13 @@ Refine a long or upscaled MiniMax H3 clip with KSampler's settings, in overlappi
 | `negative` | `CONDITIONING` | Yes |  |  | The clip's negative conditioning. |
 | `latent_image` | `LATENT` | Yes |  |  | The H3 latent to refine, such as an upscaled clip encoded again. |
 | `denoise` | `FLOAT` | Yes | 0.4 |  | Share of the schedule run, `0.3` to `0.5` to refine, `1.0` from noise. |
-| `tiling` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `auto` splits the clip into windows along time under a token budget, and across the frame only where a window will not fit; `manual` sets tile and window sizes. Where there are several windows, none crosses a cut the latent records. |
+| `tiling` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `auto`, `manual` | `auto` splits the clip into windows along time under a token budget, and across the frame only where a window will not fit; `manual` sets tile and window sizes. Where there are several windows, none crosses a cut the latent records. |
+| `tiling` = `auto`: `max_tokens` | `INT` | Yes |  |  | Most tokens one tile holds, as `48000`, about 200 frames at 0.8 MP, or `24000` on a 12 to 16 GB card. |
+| `tiling` = `manual`: `tile_width` | `INT` | Yes | 1024 |  | Pixels a tile spans across the frame, as `1024`. |
+| `tiling` = `manual`: `tile_height` | `INT` | Yes | 576 |  | Pixels a tile spans down the frame, as `576`. |
+| `tiling` = `manual`: `window_frames` | `INT` | Yes | 0 |  | Frames a time window spans, as `141`, or `0` for the whole clip. |
+| `tiling` = `manual`: `overlap` | `INT` | Yes | 128 |  | Pixels neighbouring tiles share, as `128`. |
+| `tiling` = `manual`: `window_overlap` | `INT` | Yes | 17 |  | Frames neighbouring time windows share, as `17`. |
 | `audio` | `LATENT` | No |  |  | The clip's audio latent, from VAE Encode Audio with the H3 audio VAE, held as it is beside a video-only latent_image. Left empty, silence is held. |
 
 **Outputs**
@@ -16305,7 +16389,13 @@ Work in progress. Refine a long or upscaled MiniMax H3 clip with KSampler's sett
 | `negative` | `CONDITIONING` | Yes |  |  | The clip's negative conditioning. |
 | `latent_image` | `LATENT` | Yes |  |  | The H3 latent to refine, such as an upscaled clip encoded again. A video-only latent has its audio held; a joined audio and video latent has both refined. |
 | `strength` | `FLOAT` | Yes | 0.45 |  | Noise level the refine starts from, on any scheduler: `0.3` keeps the clip and sharpens it, `0.5` adds detail, `0.8` redraws detail on the clip's own layout, `0.93` redraws nearly all of it, `1.0` from noise. |
-| `tiling` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `auto` = the whole clip in one time window, the frame split into the fewest tiles under max_tokens; time windows are added only where no tiling fits or past 362 frames. `manual` = set tile and window sizes. Added windows never cross a recorded cut. |
+| `tiling` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `auto`, `manual` | `auto` = the whole clip in one time window, the frame split into the fewest tiles under max_tokens; time windows are added only where no tiling fits or past 362 frames. `manual` = set tile and window sizes. Added windows never cross a recorded cut. |
+| `tiling` = `auto`: `max_tokens` | `INT` | Yes |  |  | Most tokens one tile holds, as `64000` on a 24 GB card or `24000` on a 12 to 16 GB card. |
+| `tiling` = `manual`: `tile_width` | `INT` | Yes | 1024 |  | Pixels a tile spans across the frame, as `1024`. |
+| `tiling` = `manual`: `tile_height` | `INT` | Yes | 576 |  | Pixels a tile spans down the frame, as `576`. |
+| `tiling` = `manual`: `window_frames` | `INT` | Yes | 0 |  | Frames a time window spans, as `141`, or `0` for the whole clip. |
+| `tiling` = `manual`: `overlap` | `INT` | Yes | 128 |  | Pixels neighbouring tiles share, as `128`. |
+| `tiling` = `manual`: `window_overlap` | `INT` | Yes | 17 |  | Frames neighbouring time windows share, as `17`. |
 | `anchor` | `COMBO` | Yes | auto | `auto`, `on`, `off` | Guides each tile with its own part of latent_image at the first frame of every 17: `auto` when tiles split the frame, `on` always, `off` never. |
 | `audio` | `LATENT,AUDIO` | No |  |  | The clip's sound, held as it is beside a video-only latent_image: an audio latent from VAE Encode Audio with the H3 audio VAE, or a sound such as Load Video's audio with audio_vae wired. Left empty, or silent, it holds silence. |
 | `audio_vae` | `VAE` | No |  |  | The H3 audio VAE, for encoding a sound wired into audio. |
@@ -16333,7 +16423,13 @@ Run every MiniMax H3 model call in overlapping tiles across the frame and window
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `model` | `MODEL` | Yes |  |  | The MiniMax H3 model, after any LoRA. |
-| `tiling` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `auto` splits the clip into windows along time under a token budget, and across the frame only where a window will not fit; `manual` sets tile and window sizes. |
+| `tiling` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `auto`, `manual` | `auto` splits the clip into windows along time under a token budget, and across the frame only where a window will not fit; `manual` sets tile and window sizes. |
+| `tiling` = `auto`: `max_tokens` | `INT` | Yes |  |  | Most tokens one tile holds, as `48000`, about 200 frames at 0.8 MP, or `24000` on a 12 to 16 GB card. |
+| `tiling` = `manual`: `tile_width` | `INT` | Yes | 1024 |  | Pixels a tile spans across the frame, as `1024`. |
+| `tiling` = `manual`: `tile_height` | `INT` | Yes | 576 |  | Pixels a tile spans down the frame, as `576`. |
+| `tiling` = `manual`: `window_frames` | `INT` | Yes | 0 |  | Frames a time window spans, as `141`, or `0` for the whole clip. |
+| `tiling` = `manual`: `overlap` | `INT` | Yes | 128 |  | Pixels neighbouring tiles share, as `128`. |
+| `tiling` = `manual`: `window_overlap` | `INT` | Yes | 17 |  | Frames neighbouring time windows share, as `17`. |
 | `latent` | `LATENT` | No |  |  | The clip the sampler refines, read only for where its scenes cut, as H3 Extend Append records them. Wired, a clip that takes several time windows gets none that crosses a cut. Leave empty for a clip of one scene. |
 
 **Outputs**
@@ -16400,7 +16496,7 @@ Upscale a video of any length with MiniMax H3, enlarging it in the latent and re
 | `vae` | `VAE` | Yes |  |  | The H3 video VAE, for reading and writing the frames. |
 | `upscale_model` | `COMBO,STRING` | Yes |  |  | The learned upscaler, from ComfyUI/models/latent_upscale_models; `minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors` is fetched on first use with features.network on. `bicubic` resizes without one. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
 | `scale` | `FLOAT` | Yes | 2.0 |  | Size multiplier, sides rounded to 32 pixels: `1` = refine at the same size; `2` = 1216x672 to 2432x1344. |
-| `mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `light` starts each chunk at sigma 0.4 and sharpens; `creative` starts at sigma 0.75 and redraws more. `2` to `12 step` expect a turbo LoRA; `full 25 step` none. |
+| `mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `manual` | `light` starts each chunk at sigma 0.4 and sharpens; `creative` starts at sigma 0.75 and redraws more. `2` to `12 step` expect a turbo LoRA; `full 25 step` none. |
 | `color_transfer` | `BOOLEAN` | Yes | True |  | `true` = each frame's colour and brightness are corrected against its source frame, by color_method; `false` = frames are written as H3 decoded them. |
 | `color_method` | `COMBO` | Yes | wavelet | `wavelet`, `reinhard`, `mkl`, `histogram` | `wavelet` = colour and brightness at coarse scales from the source, fine detail from H3, fixing local drift too; `reinhard`, `mkl`, `histogram` = each frame's colour statistics matched to its source's. |
 | `seed` | `INT` | Yes | 0 |  | Noise seed of the first chunk, as `0` or `42`; each later chunk adds its number. |
@@ -17001,8 +17097,11 @@ Upscale and refine a picture or latent in overlapping tiles from a guider, sampl
 | `vae` | `VAE` | Yes |  |  | The VAE of the model, which encodes the picture, decodes a LATENT source and decodes the answer. |
 | `image` | `IMAGE,LATENT` | Yes |  |  | The picture to refine, as IMAGE, or a LATENT made with the VAE wired to vae; each one of a batch is sampled on its own. A LATENT at upscale_by `1.0` with no upscale model is sampled as it is, keeping its noise_mask. |
 | `upscale_by` | `FLOAT` | Yes | 2.0 |  | Size of the answer against the picture. `1.0` = refine at the same size; `2.0` = twice as wide and tall. The upscale model runs first where one is wired. |
-| `tiling` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `auto` = tiles the size the model was trained at, 512 for SD1 and 1024 for the rest, sharing a quarter of a tile; `manual` = set the tile size and overlap. |
-| `affine` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `off` = sample as it is; `on` = scale and offset the whole picture from inside the sampler's loop, which pushes texture and contrast in as the tiles refine. |
+| `tiling` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `auto`, `manual` | `auto` = tiles the size the model was trained at, 512 for SD1 and 1024 for the rest, sharing a quarter of a tile; `manual` = set the tile size and overlap. |
+| `affine` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `off`, `on` | `off` = sample as it is; `on` = scale and offset the whole picture from inside the sampler's loop, which pushes texture and contrast in as the tiles refine. |
+| `affine` = `on`: `affine_space` | `COMBO` | Yes | latent | `latent`, `model` |  |
+| `affine` = `on`: `affine_acts_on` | `COMBO` | Yes | content |  |  |
+| `affine` = `on`: `affine_keep_colour` | `COMBO` | Yes | off |  |  |
 | `clip` | `CLIP` | No |  |  | The text encoder from the loader the model came from. It encodes each tile's caption; with no captioner it is not used. |
 | `captioner` | `CLIP` | No |  |  | A vision language model from Load CLIP that writes each tile's prompt, as `qwen3vl_8b_fp8_scaled.safetensors`. Unwired, every tile takes the positive prompt. |
 | `prompt` | `STRING` | No |  |  | The prompt the picture was made from, or what it shows, as `a top-down view of a space station`. The captioner reads it to name what each tile holds; it is not sampled. |
@@ -17051,8 +17150,11 @@ Upscale and refine a picture or latent in overlapping tiles sampled together, so
 | `sampler_name` | `COMBO` | Yes | euler |  | The algorithm the steps are taken with, as `euler` or `dpmpp_2m`. |
 | `scheduler` | `COMBO` | Yes | normal |  | How the noise level falls across the steps, as `normal`, `simple` or `beta`. |
 | `denoise` | `FLOAT` | Yes | 0.35 |  | How much of the picture is redrawn. `0.2` = sharpens and repairs; `0.35` = adds detail; `0.6` = repaints, which captions keep on subject. |
-| `tiling` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `auto` = tiles the size the model was trained at, 512 for SD1 and 1024 for the rest, sharing a quarter of a tile; `manual` = set the tile size and overlap. |
-| `affine` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `off` = sample as it is; `on` = scale and offset the whole picture from inside the sampler's loop, which pushes texture and contrast in as the tiles refine. |
+| `tiling` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `auto`, `manual` | `auto` = tiles the size the model was trained at, 512 for SD1 and 1024 for the rest, sharing a quarter of a tile; `manual` = set the tile size and overlap. |
+| `affine` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `off`, `on` | `off` = sample as it is; `on` = scale and offset the whole picture from inside the sampler's loop, which pushes texture and contrast in as the tiles refine. |
+| `affine` = `on`: `affine_space` | `COMBO` | Yes | latent | `latent`, `model` |  |
+| `affine` = `on`: `affine_acts_on` | `COMBO` | Yes | content |  |  |
+| `affine` = `on`: `affine_keep_colour` | `COMBO` | Yes | off |  |  |
 | `clip` | `CLIP` | No |  |  | The text encoder from the loader the model came from. It encodes each tile's caption; with no captioner it is not used. |
 | `captioner` | `CLIP` | No |  |  | A vision language model from Load CLIP that writes each tile's prompt, as `qwen3vl_8b_fp8_scaled.safetensors`. Unwired, every tile takes the positive prompt. |
 | `prompt` | `STRING` | No |  |  | The prompt the picture was made from, or what it shows, as `a top-down view of a space station`. The captioner reads it to name what each tile holds; it is not sampled. |
@@ -17090,7 +17192,7 @@ Make a model denoise the latent as overlapping tiles inside any sampler, each ti
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `model` | `MODEL` | Yes |  |  | The diffusion model to patch; MODEL, such as from Load Diffusion Model. |
-| `tiling` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `auto` = tiles the size the model was trained at, 512 for SD1 and 1024 for the rest, sharing a quarter of a tile; `manual` = set the tile size and overlap. |
+| `tiling` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `auto`, `manual` | `auto` = tiles the size the model was trained at, 512 for SD1 and 1024 for the rest, sharing a quarter of a tile; `manual` = set the tile size and overlap. |
 | `start_percent` | `FLOAT` | Yes | 0.3 |  | Share of the model's own noise schedule laid out whole before the tiles take over. 0 = tiled from the first step; 0.3 = the first 6 of 20 steps on simple; 0.5 = from sigma 0.87 on Flux 3 Klein. |
 | `end_percent` | `FLOAT` | Yes | 1.0 |  | Share of the model's own noise schedule where the tiles stop. 1 = tiled to the last step; 0.9 = the last 2 of 20 steps on simple run whole. |
 
@@ -17121,7 +17223,14 @@ Write text with the language model inside a loaded CLIP, as core Generate Text d
 | `clip` | `CLIP` | Yes |  |  | A CLIP holding a language model, such as Qwen3 4B from Load CLIP with type `lumina2`, or Gemma 3 with type `ltxv`. |
 | `prompt` | `STRING` | Yes |  |  | What to ask the model, such as `Describe a lighthouse on a stormy night.` |
 | `max_length` | `INT` | Yes | 512 |  | The most tokens to write. A token is about three quarters of a word, so `512` is about 380 words. |
-| `sampling_mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `on` draws each token at random within the limits below. `off` always takes the likeliest token and writes the same text every time. |
+| `sampling_mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `on`, `off` | `on` draws each token at random within the limits below. `off` always takes the likeliest token and writes the same text every time. |
+| `sampling_mode` = `on`: `temperature` | `FLOAT` | Yes | 0.7 |  | How adventurous each pick is. `0.7` is balanced, `0.2` stays close to the likeliest words, `1.2` wanders. |
+| `sampling_mode` = `on`: `top_k` | `INT` | Yes | 64 |  | Pick only among this many likeliest tokens. `0` turns the limit off. |
+| `sampling_mode` = `on`: `top_p` | `FLOAT` | Yes | 0.95 |  | Pick only among the likeliest tokens whose chances add up to this. `1.0` turns it off. |
+| `sampling_mode` = `on`: `min_p` | `FLOAT` | Yes | 0.05 |  | Drop any token less likely than this fraction of the likeliest one. `0` turns it off. |
+| `sampling_mode` = `on`: `repetition_penalty` | `FLOAT` | Yes | 1.05 |  | Above `1.0` makes a token already used less likely again. `1.0` turns it off. |
+| `sampling_mode` = `on`: `seed` | `INT` | Yes | 0 |  | The same seed with the same settings writes the same text. |
+| `sampling_mode` = `on`: `presence_penalty` | `FLOAT` | No | 0.0 |  | Subtracted from every token already used. `0` turns it off, `0.5` pushes toward new words. |
 | `image` | `IMAGE` | No |  |  | A picture to ask about, for a model that reads images, as qwen3vl_4b from Load CLIP with type `krea2`. |
 | `video` | `IMAGE` | No |  |  | Video frames as an image batch, read as 24 fps and sampled at 1 fps. |
 | `audio` | `AUDIO` | No |  |  | Sound to ask about, for a model that hears it. |
@@ -17190,7 +17299,13 @@ Write the JSON caption Fibo 2.0 reads, with the language model inside a CLIP: fr
 | `task` | `COMBO` | Yes | auto | `auto`, `generate`, `edit`, `inspire`, `caption`, `refine` | auto = edit with images, caption with an image alone, refine with a caption alone, else generate; inspire = a new scene borrowing from image_1; refine = revise caption. |
 | `style` | `STRING` | Yes |  |  | Style guidelines for generate and inspire, as 'muted film colours, soft grain'. |
 | `max_length` | `INT` | Yes | 4096 |  | The most tokens the caption may run to. A full caption takes 800 to 2000. |
-| `sampling_mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | on = draws each token within the limits below; off = always the likeliest token. |
+| `sampling_mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `on`, `off` | on = draws each token within the limits below; off = always the likeliest token. |
+| `sampling_mode` = `on`: `temperature` | `FLOAT` | Yes | 0.2 |  | How adventurous each pick is. 0.2 stays close to the likeliest words, 0.7 varies more. |
+| `sampling_mode` = `on`: `top_k` | `INT` | Yes | 0 |  | Pick only among this many likeliest tokens. 0 = no limit. |
+| `sampling_mode` = `on`: `top_p` | `FLOAT` | Yes | 1.0 |  | Pick only among the likeliest tokens whose chances add up to this. 1.0 = off. |
+| `sampling_mode` = `on`: `min_p` | `FLOAT` | Yes | 0.0 |  | Drop any token less likely than this share of the likeliest. 0 = off. |
+| `sampling_mode` = `on`: `repetition_penalty` | `FLOAT` | Yes | 1.0 |  | Above 1.0 makes a used token less likely again. 1.0 = off. |
+| `sampling_mode` = `on`: `seed` | `INT` | Yes | 0 |  | The same seed with the same settings writes the same caption. |
 | `image_1` | `IMAGE` | No |  |  | A picture to edit, caption or borrow from. |
 | `image_2` | `IMAGE` | No |  |  | Another picture an edit reads, as image 2. |
 | `image_3` | `IMAGE` | No |  |  | Another picture an edit reads, as image 3. |
@@ -19949,7 +20064,23 @@ Give an agent a ready-made tool: a calculator, the date and time, Wikipedia, a w
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `tool` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `calculator` = exact arithmetic; `date and time` = today's date and date sums; `wikipedia` = search and page summaries; `web page` = reads one address; `web search` = Tavily, Brave or Monid, keyed by TAVILY_API_KEY, BRAVE_API_KEY or MONID_API_KEY (Monid bills per call); `document reader` = one picked file. |
+| `tool` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `calculator`, `date and time`, `wikipedia`, `web page`, `web search (Tavily)`, `web search (Brave)`, `web search (Monid)`, `document reader` | `calculator` = exact arithmetic; `date and time` = today's date and date sums; `wikipedia` = search and page summaries; `web page` = reads one address; `web search` = Tavily, Brave or Monid, keyed by TAVILY_API_KEY, BRAVE_API_KEY or MONID_API_KEY (Monid bills per call); `document reader` = one picked file. |
+| `tool` = `date and time`: `timezone` | `STRING` | Yes | UTC |  | The zone the model's dates and times are in unless it names another: `UTC`, `local` for this machine's clock, or an offset such as `+05:30`. |
+| `tool` = `wikipedia`: `language` | `STRING` | Yes | en |  | Which Wikipedia to read, by its language code: `en` English, `de` German, `simple` Simple English. |
+| `tool` = `wikipedia`: `results` | `INT` | Yes | 3 |  | Pages one search lists. `3` keeps the answer short; `10` gives the model more to choose from. |
+| `tool` = `wikipedia`: `max_characters` | `INT` | Yes | 4000 |  | The most text one search or page summary hands the model. `4000` is about 700 words. |
+| `tool` = `web page`: `max_kilobytes` | `INT` | Yes | 1024 |  | The most of a page downloaded, in kilobytes. `1024` covers nearly every article; a larger page is read up to this point. |
+| `tool` = `web page`: `max_characters` | `INT` | Yes | 8000 |  | The most of a page's text handed the model. `8000` is about 1400 words; more costs more tokens. |
+| `tool` = `web page`: `timeout_seconds` | `INT` | Yes | 20 |  | Seconds to wait for a page before giving up and telling the model it failed. |
+| `tool` = `web search (Tavily)`: `results` | `INT` | Yes | 5 |  | Results one search lists, each with its address and a passage. |
+| `tool` = `web search (Tavily)`: `max_characters` | `INT` | Yes | 6000 |  | The most text one search hands the model. `6000` is about 1000 words. |
+| `tool` = `web search (Brave)`: `results` | `INT` | Yes | 5 |  | Results one search lists, each with its address and a short description. |
+| `tool` = `web search (Brave)`: `max_characters` | `INT` | Yes | 6000 |  | The most text one search hands the model. `6000` is about 1000 words. |
+| `tool` = `web search (Monid)`: `results` | `INT` | Yes | 5 |  | Results one search lists, each with its address and a short description. Monid bills per call: every search the model makes is charged to the account of MONID_API_KEY. |
+| `tool` = `web search (Monid)`: `max_characters` | `INT` | Yes | 6000 |  | The most text one search hands the model. `6000` is about 1000 words. |
+| `tool` = `document reader`: `?` | `picker` | Yes |  |  |  |
+| `tool` = `document reader`: `name` | `STRING` | Yes | read_document |  | The tool's name as the model sees it, such as `read_manual`. Give each document reader on one agent its own name. |
+| `tool` = `document reader`: `max_characters` | `INT` | Yes | 8000 |  | Characters in one part. The model reads the document part by part, so `8000` hands it about 1400 words at a time. |
 | `tools` | `WAS_LLM_TOOLS` | No |  |  | Tools from earlier LLM Tool, LLM Query Engine Tool or LLM Retriever Tool nodes, kept ahead of this one. |
 
 **Outputs**
@@ -20341,7 +20472,17 @@ Split documents into chunks an index can search, by sentences, tokens, changes o
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `documents` | `WAS_LLM_DOCUMENTS` | Yes |  |  | The documents to split, from an LLM document loader such as LLM Load Documents. |
-| `splitter` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `sentence` = chunks of whole sentences; `token` = fixed token counts; `semantic` = cut where the meaning changes, needs embedding; `markdown` = by headings; `html` = by elements; `json` = by entries; `hierarchical` = nested sizes; `sentence window` = one sentence with its neighbours. |
+| `splitter` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `sentence`, `token`, `semantic`, `markdown`, `html`, `json`, `hierarchical`, `sentence window` | `sentence` = chunks of whole sentences; `token` = fixed token counts; `semantic` = cut where the meaning changes, needs embedding; `markdown` = by headings; `html` = by elements; `json` = by entries; `hierarchical` = nested sizes; `sentence window` = one sentence with its neighbours. |
+| `splitter` = `sentence`: `chunk_size` | `INT` | Yes | 1024 |  | Tokens per chunk, about three quarters of a word each. `1024` suits most indexes; `256` gives sharper matches. |
+| `splitter` = `sentence`: `chunk_overlap` | `INT` | Yes | 200 |  | Tokens shared by neighbouring chunks, so a sentence cut at an edge is in both. `200` with a 1024 chunk; `0` = none. |
+| `splitter` = `token`: `token_size` | `INT` | Yes | 1024 |  | Tokens per chunk, cut on word boundaries whatever the sentences. `512` for short notes; `1024` for prose. |
+| `splitter` = `token`: `token_overlap` | `INT` | Yes | 20 |  | Tokens shared by neighbouring chunks. `20` keeps a phrase cut at the edge readable in both; `0` = none. |
+| `splitter` = `semantic`: `breakpoint_percentile` | `INT` | Yes | 95 |  | How large a change of meaning between sentences starts a new chunk. `95` = only sharp changes, long chunks; `80` = more, shorter chunks. |
+| `splitter` = `semantic`: `buffer_size` | `INT` | Yes | 1 |  | Sentences compared together on each side of a possible cut. `1` = each sentence alone; `3` = smoother, fewer cuts. |
+| `splitter` = `html`: `tags` | `STRING` | Yes | p, h1, h2, h3, h4, h5, h6, li, pre, blockquote, td, th, section |  | The elements that become chunks, separated by commas, such as `p, h1, h2, li`. Reads documents that hold markup, from keep_html on a loader. |
+| `splitter` = `hierarchical`: `chunk_sizes` | `STRING` | Yes | 2048,512,128 |  | Tokens per chunk at each level, largest first, such as `2048,512,128`. Every level is handed on; the smallest are marked as leaves for auto-merging retrieval. |
+| `splitter` = `hierarchical`: `level_overlap` | `INT` | Yes | 20 |  | Tokens shared by neighbouring chunks within a level. `20` is usual; it must stay below the smallest size. |
+| `splitter` = `sentence window`: `window_size` | `INT` | Yes | 3 |  | Sentences kept on each side of every one-sentence chunk, for a window postprocessor to show the model. `3` = seven sentences of context. |
 | `embedding` | `WAS_LLM_EMBEDDING` | No |  |  | The embedding model the semantic splitter compares sentences with, from LLM Embedding Model. Read by semantic alone. |
 
 **Outputs**
@@ -20456,7 +20597,15 @@ Score an answer: whether its sources back it up, whether it fits the question, h
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `kind` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `faithfulness` = the sources back the answer; `relevancy` = answer and sources fit the question; `correctness` = 1 to 5 against a reference; `answer relevancy` / `context relevancy` = answer or sources on topic; `guideline` = follows rules; `semantic similarity` = meaning matches. |
+| `kind` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `faithfulness`, `relevancy`, `correctness`, `answer relevancy`, `context relevancy`, `guideline`, `semantic similarity`, `pairwise` | `faithfulness` = the sources back the answer; `relevancy` = answer and sources fit the question; `correctness` = 1 to 5 against a reference; `answer relevancy` / `context relevancy` = answer or sources on topic; `guideline` = follows rules; `semantic similarity` = meaning matches. |
+| `kind` = `correctness`: `reference_answer` | `STRING` | Yes |  |  | A known good answer to compare with, such as `The R5 battery lasts about 320 shots.` Empty lets the judge rely on its own knowledge. |
+| `kind` = `correctness`: `threshold` | `FLOAT` | Yes | 4.0 |  | The score that passes, on the judge's scale of 1 to 5. `4` = relevant and fully correct; `2` passes answers with mistakes. |
+| `kind` = `answer relevancy`: `threshold` | `FLOAT` | Yes | 0.5 |  | The score that passes. `0.5` = on the subject; `1` = on the subject and on the question's angle. |
+| `kind` = `context relevancy`: `threshold` | `FLOAT` | Yes | 0.5 |  | The score that passes. `1` = the passages alone answer the question in full; `0.5` = on the subject but only partly enough. |
+| `kind` = `guideline`: `guidelines` | `STRING` | Yes | The answer should fully answer the question, be accurate, and avoid vague language. |  | The rules the answer is held to, such as `The answer must be under 50 words and name its source.` |
+| `kind` = `semantic similarity`: `reference_answer` | `STRING` | Yes |  |  | The known good answer the answer is compared with by meaning, such as `About 320 shots per charge.` |
+| `kind` = `semantic similarity`: `threshold` | `FLOAT` | Yes | 0.8 |  | The similarity that passes. `1` = the same meaning; `0.8` = close; below `0.5` = mostly different. |
+| `kind` = `pairwise`: `second_answer` | `STRING` | Yes |  |  | Another answer to the same question, such as from a second model. Score `1` = answer is better; `0` = second_answer is; `0.5` = a tie. |
 | `question` | `STRING` | Yes |  |  | What was asked, such as `How long does the R5 battery last?` Empty takes the question the connected sources were retrieved for. |
 | `answer` | `STRING` | Yes |  |  | The answer to judge, such as LLM Query's answer or `About 320 shots per charge.` Empty takes the answer the connected sources carry. |
 | `llm` | `WAS_LLM` | No |  |  | The judge model. A strong model judges best, such as Claude or GPT. Every kind but semantic similarity needs it. |
@@ -20828,7 +20977,11 @@ Read entities and the relations between them out of documents into a knowledge g
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `documents` | `WAS_LLM_DOCUMENTS` | Yes |  |  | What to read, such as from LLM Load Documents, or chunks from LLM Split Documents. Whole documents are cut into chunks of chunk_size tokens. |
-| `extractor` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | simple = the model names (subject, relation, object) triplets; implicit = the links already between chunks, such as next and source, with no model; dynamic = the model names typed entities and relations, open schema. |
+| `extractor` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `simple`, `implicit`, `dynamic` | simple = the model names (subject, relation, object) triplets; implicit = the links already between chunks, such as next and source, with no model; dynamic = the model names typed entities and relations, open schema. |
+| `extractor` = `simple`: `max_paths_per_chunk` | `INT` | Yes | 10 |  | Triplets the model may name in one chunk. 10 = the main facts; 30 = minor ones too. |
+| `extractor` = `dynamic`: `max_triplets_per_chunk` | `INT` | Yes | 10 |  | Triplets the model may name in one chunk. 10 = the main facts; 30 = minor ones too. |
+| `extractor` = `dynamic`: `entity_types` | `STRING` | Yes |  |  | Kinds of entity to start the model with, separated by commas, such as `PERSON, PLACE, ANIMAL`. The model may add others. Empty lets it choose. |
+| `extractor` = `dynamic`: `relation_types` | `STRING` | Yes |  |  | Kinds of relation to start the model with, separated by commas, such as `LIVES_IN, HUNTS`. The model may add others. Empty lets it choose. |
 | `llm` | `WAS_LLM` | No |  |  | The model that names the triplets, one generation per chunk, for the simple and dynamic extractors. Graph search by synonyms asks it later too. |
 | `embedding` | `WAS_LLM_EMBEDDING` | No |  |  | A model that embeds every entity and chunk, such as from LLM Embedding Model, so the graph can be searched by meaning. Left empty, it is searched by keywords only. |
 | `chunk_size` | `INT` | No | 1024 |  | Tokens in each chunk when whole documents are cut here. 1024 = a few paragraphs; 256 = more chunks and more generations. Chunks from LLM Split Documents keep their own size. |
@@ -21108,7 +21261,10 @@ Give LLM Memory a long-term block: fixed text shown every message, facts a model
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `kind` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `static` = fixed text shown every message; `facts` = facts pulled out of messages that leave the recent window; `vector` = older messages recalled when similar to the new one. |
+| `kind` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `static`, `facts`, `vector` | `static` = fixed text shown every message; `facts` = facts pulled out of messages that leave the recent window; `vector` = older messages recalled when similar to the new one. |
+| `kind` = `static`: `text` | `STRING` | Yes |  |  | What the model is always shown, such as `The user is a lighting artist who prefers short answers.` |
+| `kind` = `facts`: `max_facts` | `INT` | Yes | 50 |  | Facts kept before the oldest are condensed together. `50` remembers a long conversation's details; `10` keeps only the essentials. |
+| `kind` = `vector`: `top_k` | `INT` | Yes | 2 |  | Older messages brought back for each new one, the most similar first. `2` recalls the closest exchanges; `8` recalls more and costs more tokens. |
 | `name` | `STRING` | Yes | core |  | The block's name, different for every block in one memory, such as `profile` or `facts`. A vector block's saved file is named after it. |
 | `priority` | `INT` | Yes | 0 |  | `0` = never cut when the memory is over its token limit; higher numbers are cut first, so `1` goes before `0`. |
 | `blocks` | `WAS_LLM_MEMORY_BLOCKS` | No |  |  | Blocks from earlier LLM Memory Block nodes, kept ahead of this one. |
@@ -21258,7 +21414,17 @@ Choose the model that turns text into vectors for indexes and retrieval: a Huggi
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `source` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | Where the vectors are made: `local` = a Hugging Face folder on this machine; `gguf` = a .gguf file through llama.cpp; `openai` and `gemini` = those services; `provider` = another service or a local server. |
+| `source` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `local`, `gguf`, `openai`, `gemini`, `provider` | Where the vectors are made: `local` = a Hugging Face folder on this machine; `gguf` = a .gguf file through llama.cpp; `openai` and `gemini` = those services; `provider` = another service or a local server. |
+| `source` = `local`: `?` | `picker` | Yes |  |  |  |
+| `source` = `local`: `batch_size` | `INT` | Yes | 32 |  | Texts embedded together. `32` suits most cards; lower it if memory runs out on long chunks. |
+| `source` = `gguf`: `?` | `picker` | Yes |  |  |  |
+| `source` = `openai`: `model` | `STRING` | Yes | text-embedding-3-small |  | The OpenAI embedding model: `text-embedding-3-small` = 1536 numbers, cheap; `text-embedding-3-large` = 3072, more precise. Needs OPENAI_API_KEY and features.network. |
+| `source` = `openai`: `dimensions` | `INT` | Yes | 0 |  | Vector length to ask for: `0` = the model's own; `512` = shorter vectors, a smaller index and slightly less precision. |
+| `source` = `gemini`: `model` | `STRING` | Yes | gemini-embedding-001 |  | The Gemini embedding model, such as `gemini-embedding-001`. Needs GOOGLE_API_KEY or GEMINI_API_KEY and features.network. |
+| `source` = `gemini`: `dimensions` | `INT` | Yes | 0 |  | Vector length to ask for: `0` = the model's own, 3072 for gemini-embedding-001; `768` = a smaller index. |
+| `source` = `provider`: `provider` | `COMBO` | Yes | ollama |  | Where the model runs, the same list LLM Provider offers: hosted services read their own key variable; `ollama`, `lmstudio`, `vllm` and `llama.cpp` are servers on this machine. |
+| `source` = `provider`: `model` | `STRING` | Yes |  |  | The embedding model id, such as `nomic-embed-text` on Ollama or `mistral-embed` on Mistral. Empty = the provider's default, where it has one. |
+| `source` = `provider`: `dimensions` | `INT` | Yes | 0 |  | Vector length to ask for: `0` = the model's own. Only some servers take another length. |
 
 **Outputs**
 
@@ -21284,7 +21450,14 @@ Use the language model inside a loaded CLIP, such as Qwen3 4B or Gemma 3, as the
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `clip` | `CLIP` | Yes |  |  | A CLIP holding a language model, such as qwen_3_4b from Load CLIP with type `lumina2`, qwen3vl_4b, gemma_3_4b_it or ministral-3-3b. |
-| `sampling_mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `on` draws each token at random within the limits below. `off` always takes the likeliest token and writes the same text every time. |
+| `sampling_mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `on`, `off` | `on` draws each token at random within the limits below. `off` always takes the likeliest token and writes the same text every time. |
+| `sampling_mode` = `on`: `temperature` | `FLOAT` | Yes | 0.7 |  | How adventurous each pick is. `0.7` is balanced, `0.2` stays close to the likeliest words, `1.2` wanders. |
+| `sampling_mode` = `on`: `top_k` | `INT` | Yes | 64 |  | Pick only among this many likeliest tokens. `0` turns the limit off. |
+| `sampling_mode` = `on`: `top_p` | `FLOAT` | Yes | 0.95 |  | Pick only among the likeliest tokens whose chances add up to this. `1.0` turns it off. |
+| `sampling_mode` = `on`: `min_p` | `FLOAT` | Yes | 0.05 |  | Drop any token less likely than this fraction of the likeliest one. `0` turns it off. |
+| `sampling_mode` = `on`: `repetition_penalty` | `FLOAT` | Yes | 1.05 |  | Above `1.0` makes a token already used less likely again. `1.0` turns it off. |
+| `sampling_mode` = `on`: `seed` | `INT` | Yes | 0 |  | Sampling seed, such as `0` or `42`. The same seed with the same settings and conversation writes the same text. |
+| `sampling_mode` = `on`: `presence_penalty` | `FLOAT` | No | 0.0 |  | Subtracted from every token already used. `0` turns it off, `0.5` pushes toward new words. |
 | `max_tokens` | `INT` | Yes | 1024 |  | The most tokens one reply writes. A token is about three quarters of a word, so `1024` is about 750 words. |
 | `thinking` | `BOOLEAN` | No | False |  | `true` lets a model that reasons, such as Qwen3, think before answering. The thinking arrives apart from the answer. |
 | `fast_decode` | `BOOLEAN` | No | True |  | `true` writes on ComfyUI's fixed cache, graph captured decode where the model allows it; `false` runs exactly as core Generate Text. |
@@ -21409,7 +21582,14 @@ Load a local language model as the LLM for chat, captions, retrieval and agents,
 |---|---|---|---|---|---|
 | `model` | `COMBO,STRING` | Yes |  |  | A language model from models/text_encoders, models/LLM or LM Studio's downloads, such as qwen3_32b_w4a8.safetensors, qwen3vl_8b.safetensors or llama-joycaption-beta-one-hf-llava.Q8_0.gguf. A .gguf runs on llama.cpp. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
 | `mmproj` | `COMBO,STRING` | Yes | auto |  | For a .gguf model. `auto` = the mmproj beside the model made for it; `none` = text only; a named mmproj = pictures through that file. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
-| `sampling_mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `on` draws each token at random within the limits below. `off` always takes the likeliest token and writes the same text every time. |
+| `sampling_mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `on`, `off` | `on` draws each token at random within the limits below. `off` always takes the likeliest token and writes the same text every time. |
+| `sampling_mode` = `on`: `temperature` | `FLOAT` | Yes | 0.7 |  | How adventurous each pick is. `0.7` is balanced, `0.2` stays close to the likeliest words, `1.2` wanders. |
+| `sampling_mode` = `on`: `top_k` | `INT` | Yes | 64 |  | Pick only among this many likeliest tokens. `0` turns the limit off. |
+| `sampling_mode` = `on`: `top_p` | `FLOAT` | Yes | 0.95 |  | Pick only among the likeliest tokens whose chances add up to this. `1.0` turns it off. |
+| `sampling_mode` = `on`: `min_p` | `FLOAT` | Yes | 0.05 |  | Drop any token less likely than this fraction of the likeliest one. `0` turns it off. |
+| `sampling_mode` = `on`: `repetition_penalty` | `FLOAT` | Yes | 1.05 |  | Above `1.0` makes a token already used less likely again. `1.0` turns it off. |
+| `sampling_mode` = `on`: `seed` | `INT` | Yes | 0 |  | Sampling seed, such as `0` or `42`. The same seed with the same settings and conversation writes the same text. |
+| `sampling_mode` = `on`: `presence_penalty` | `FLOAT` | No | 0.0 |  | Subtracted from every token already used. `0` turns it off, `0.5` pushes toward new words. |
 | `max_tokens` | `INT` | Yes | 1024 |  | The most tokens one reply writes. `1024` is about 750 words. |
 | `thinking` | `BOOLEAN` | Yes | False |  | `true` lets a model that reasons, such as Qwen3, think before answering. A .gguf follows the chat template in its file. |
 | `n_ctx` | `INT` | Yes | 8192 |  | For a .gguf model: the most tokens it reads at once, conversation and reply together. `8192` suits chat; larger values take more memory. |
@@ -21632,7 +21812,9 @@ Wrap a query engine so each question is rewritten before it is answered. HyDE se
 |---|---|---|---|---|---|
 | `query_engine` | `WAS_LLM_QUERY_ENGINE` | Yes |  |  | The engine that answers the rewritten question, such as from LLM Query Engine. |
 | `llm` | `WAS_LLM` | Yes |  |  | The model that rewrites the question, often the same one the engine answers with. |
-| `transform` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `hyde` = search with an imagined answer to the question; `decompose` = ask a chain of simpler follow-up questions, then answer from all of them. |
+| `transform` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `hyde`, `decompose` | `hyde` = search with an imagined answer to the question; `decompose` = ask a chain of simpler follow-up questions, then answer from all of them. |
+| `transform` = `hyde`: `include_original` | `BOOLEAN` | Yes | True |  | `true` searches with the imagined answer and the question together; `false` with the imagined answer alone. |
+| `transform` = `decompose`: `num_steps` | `INT` | Yes | 3 |  | The most follow-up questions asked before the final answer. `1` asks once, `3` lets the model work through a question in parts. |
 
 **Outputs**
 
@@ -21894,7 +22076,16 @@ Search a built index for the chunks that answer a question: by similarity, by ke
 |---|---|---|---|---|---|
 | `index` | `WAS_LLM_INDEX` | Yes |  |  | The index to search, from an LLM index node such as LLM Vector Index, or a saved one loaded back. |
 | `top_k` | `INT` | Yes | 4 |  | Chunks one search hands on: 4 = a short context; 20 = broad recall for a reranker to narrow. Document summary modes count documents; a tree's root and all_leaf modes hand on everything; an image index's default mode finds this many of each. |
-| `mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | How the index is searched. vector: default, mmr. summary: default, embedding, llm. keyword: default, simple, rake. tree: select_leaf, select_leaf_embedding, root, all_leaf. document summary: default, embedding, llm. graph: default, graph_synonyms, graph_vector. image: default = text and pictures, pictures, text. |
+| `mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `default`, `mmr`, `embedding`, `llm`, `simple`, `rake`, `select_leaf`, `select_leaf_embedding`, `root`, `all_leaf`, `graph_synonyms`, `graph_vector` and 2 more | How the index is searched. vector: default, mmr. summary: default, embedding, llm. keyword: default, simple, rake. tree: select_leaf, select_leaf_embedding, root, all_leaf. document summary: default, embedding, llm. graph: default, graph_synonyms, graph_vector. image: default = text and pictures, pictures, text. |
+| `mode` = `mmr`: `mmr_threshold` | `FLOAT` | Yes | 0.5 |  | 1 = plain similarity; 0.5 = balanced; 0 = the most varied chunks. Lower it when the top chunks repeat one another. |
+| `mode` = `llm`: `choice_batch_size` | `INT` | Yes | 10 |  | Chunks or summaries shown to the language model in one prompt while it picks: 10 = the usual; larger = fewer, longer prompts. |
+| `mode` = `simple`: `max_keywords` | `INT` | Yes | 10 |  |  |
+| `mode` = `rake`: `max_keywords` | `INT` | Yes | 10 |  |  |
+| `mode` = `select_leaf`: `child_branch_factor` | `INT` | Yes | 1 |  |  |
+| `mode` = `select_leaf_embedding`: `child_branch_factor` | `INT` | Yes | 1 |  |  |
+| `mode` = `graph_synonyms`: `max_keywords` | `INT` | Yes | 10 |  |  |
+| `mode` = `graph_synonyms`: `path_depth` | `INT` | Yes | 1 |  |  |
+| `mode` = `graph_vector`: `path_depth` | `INT` | Yes | 1 |  |  |
 | `metadata_filters` | `STRING` | Yes |  |  | One filter per line: `file_type = application/pdf`, `page_label != 1`, `file_size > 20000`, `file_name in a.txt, b.txt`, `tags contains draft`. Quote a value to compare it as text. Blank = no filter. |
 | `filters_match` | `COMBO` | No | all | `all`, `any` | `all` = a chunk passes every filter line; `any` = passing one line is enough. |
 | `llm` | `WAS_LLM` | No |  |  | A language model for the modes that call one (summary llm, keyword default, tree select_leaf, graph), in place of the index's own. |
@@ -21923,7 +22114,22 @@ Add a step that filters, reorders or rewrites retrieved chunks before they reach
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `kind` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | What the step does. `similarity cutoff`, `keywords`, `long context reorder`, `sentence window` and `recency` read the chunks alone; the reranks, `sentence optimizer` and `auto` neighbours call a model; `previous and next` reads the index or documents the chunks came from. |
+| `kind` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `similarity cutoff`, `keywords`, `long context reorder`, `sentence window`, `previous and next`, `recency`, `rerank with llm`, `rerank with embedding`, `sentence optimizer` | What the step does. `similarity cutoff`, `keywords`, `long context reorder`, `sentence window` and `recency` read the chunks alone; the reranks, `sentence optimizer` and `auto` neighbours call a model; `previous and next` reads the index or documents the chunks came from. |
+| `kind` = `similarity cutoff`: `cutoff` | `FLOAT` | Yes | 0.5 |  | Chunks scoring below this are dropped. Vector similarity and LLM Rerank score about 0 to 1; BM25 scores run higher, often 2 to 20. |
+| `kind` = `keywords`: `required` | `STRING` | Yes |  |  | Words or phrases every kept chunk holds, separated by commas, such as `warranty, refund`. Case is ignored. |
+| `kind` = `keywords`: `excluded` | `STRING` | Yes |  |  | Words or phrases that drop a chunk holding any of them, separated by commas, such as `draft, internal`. |
+| `kind` = `sentence window`: `metadata_key` | `STRING` | Yes | window |  | The metadata key holding each chunk's surrounding sentences, `window` from the sentence window splitter. Chunks without it keep their text. |
+| `kind` = `previous and next`: `count` | `INT` | Yes | 1 |  | Neighbouring chunks added on each side asked for: 1 = the adjacent one; 3 = three in a row. |
+| `kind` = `previous and next`: `direction` | `COMBO` | Yes | next | `next`, `previous`, `both`, `auto` | next = what follows each chunk; previous = what leads into it; both; auto = the llm decides per chunk from the question. |
+| `kind` = `recency`: `date_key` | `STRING` | Yes | last_modified_date |  | The metadata key holding a date such as `2026-03-14`, `last_modified_date` from a file loader. Undated chunks go last. |
+| `kind` = `recency`: `top_n` | `INT` | Yes | 5 |  |  |
+| `kind` = `rerank with llm`: `top_n` | `INT` | Yes | 5 |  |  |
+| `kind` = `rerank with llm`: `batch_size` | `INT` | Yes | 10 |  | Chunks shown to the language model in one prompt while it scores them: 10 = the usual; smaller suits a short context window. |
+| `kind` = `rerank with embedding`: `top_n` | `INT` | Yes | 5 |  |  |
+| `kind` = `sentence optimizer`: `percentile` | `FLOAT` | Yes | 0.5 |  | Share of each chunk's sentences kept, closest to the question first: 0.5 = half; 0 = off, threshold alone decides. |
+| `kind` = `sentence optimizer`: `threshold` | `FLOAT` | Yes | 0.0 |  | Sentences less similar to the question than this are dropped: 0 = off; 0.7 = only close matches. |
+| `kind` = `sentence optimizer`: `context_before` | `INT` | Yes | 1 |  | Sentences kept before each one chosen, so it reads in context: 0 = none. |
+| `kind` = `sentence optimizer`: `context_after` | `INT` | Yes | 1 |  | Sentences kept after each one chosen: 0 = none. |
 | `postprocessors` | `WAS_LLM_POSTPROCESSORS` | No |  |  | Steps that run before this one, from another LLM Postprocessor or LLM Rerank. |
 | `llm` | `WAS_LLM` | No |  |  | The language model for rerank with llm and for previous and next set to auto. |
 | `embedding` | `WAS_LLM_EMBEDDING` | No |  |  | The embedding model for rerank with embedding and the sentence optimizer. |
@@ -22157,7 +22363,9 @@ Rewrite each question before another retriever searches with it: HyDE has the mo
 |---|---|---|---|---|---|
 | `retriever` | `WAS_LLM_RETRIEVER` | Yes |  |  | The retriever that searches, such as LLM Index Retriever. |
 | `llm` | `WAS_LLM` | Yes |  |  | The model that rewrites, such as LLM From CLIP or LLM OpenAI. |
-| `transform` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `hyde` = search with a written answer; `decompose` = search with a simpler question. |
+| `transform` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `hyde`, `decompose` | `hyde` = search with a written answer; `decompose` = search with a simpler question. |
+| `transform` = `hyde`: `include_original` | `BOOLEAN` | Yes | True |  | `true` searches with the question and the written answer together; `false` with the answer alone. |
+| `transform` = `decompose`: `summary` | `STRING` | Yes |  |  | What the documents hold, read when the question is simplified, such as `Camera manuals and studio rates.` |
 
 **Outputs**
 
@@ -22990,7 +23198,17 @@ Split a clip into a list of clips: at silences, at listed times, every few secon
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `audio` | `AUDIO` | Yes |  |  | The clip to split. Every clip of a batch is split the same way. |
-| `mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | silence = cut where it goes quiet; times = cut where listed; every = fixed length clips; parts = equal clips; beats = cut on the beat or bar. |
+| `mode` | `COMFY_DYNAMICCOMBO_V3` | Yes |  | `silence`, `times`, `every`, `parts`, `beats` | silence = cut where it goes quiet; times = cut where listed; every = fixed length clips; parts = equal clips; beats = cut on the beat or bar. |
+| `mode` = `silence`: `threshold_db` | `FLOAT` | Yes | -45.0 |  | Level in dBFS at or below which a stretch counts as quiet. -45 = quiet room; -60 = only near silence; -30 = soft passages split too. |
+| `mode` = `silence`: `min_silence` | `FLOAT` | Yes | 0.3 |  | Seconds a quiet stretch lasts before it parts two clips. 0.3 = between sentences; 1.5 = between tracks. |
+| `mode` = `silence`: `padding` | `FLOAT` | Yes | 0.05 |  | Seconds of the quiet kept at each end of a clip, so a word or note is not clipped. 0 = cut tight. |
+| `mode` = `silence`: `min_clip` | `FLOAT` | Yes | 0.25 |  | Seconds a sound lasts to be kept. 0.25 drops coughs and clicks; 0 keeps every sound. |
+| `mode` = `times`: `times` | `STRING` | Yes |  |  | Where to cut, in seconds: `12.5, 1:02, 1:30.25`. Click the waveform to add one, drag to move it, double-click to remove it. |
+| `mode` = `every`: `interval` | `FLOAT` | Yes | 10.0 |  | Seconds each clip lasts; the last one keeps what is left. |
+| `mode` = `parts`: `parts` | `INT` | Yes | 2 |  | How many equal clips to make: 2 = halves, 4 = quarters. |
+| `mode` = `beats`: `unit` | `COMBO` | Yes | bars | `beats`, `bars` | beats = cut on detected beats; bars = cut on the first beat of each bar. |
+| `mode` = `beats`: `count` | `INT` | Yes | 1 |  | How many beats or bars each clip lasts: 1 = every one; 4 = four bars a clip. |
+| `mode` = `beats`: `beats_per_bar` | `INT` | Yes | 4 |  | Beats in one bar: 4 for most music, 3 for a waltz. |
 | `fade` | `FLOAT` | Yes | 0.005 |  | Seconds each clip fades in and out over, so a cut through a sound does not click. 0.005 = inaudible; 0 = hard edges. |
 
 **Outputs**
