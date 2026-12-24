@@ -532,6 +532,29 @@ def held(conditioning, strength: float):
         conditioning, {"minimax_visual_cond_noise_aug": KEYFRAME_CLEAN * max(0.0, float(strength))})
 
 
+def holds_any(conditioning, continuity: str, sound: str, index: int, moments: bool = False,
+              closes: bool = False) -> bool:
+    """Whether a segment has a pinned frame or a reference for its strength to act on.
+
+    Args:
+        conditioning: The segment's prompt.
+        continuity: How the segment continues from the one before it.
+        sound: The segment's sound choice.
+        index: Segment number, from 0.
+        moments: Whether the segment's assets take moments of the video as references.
+        closes: Whether the segment closes on the video's first frame.
+
+    Returns:
+        ``True`` where the prompt carries one or the transition adds one.
+    """
+    if moments or (closes and index > 0):
+        return True
+    if any(entry[1].get("minimax_keyframes") or entry[1].get("minimax_refs") for entry in conditioning):
+        return True
+    return index > 0 and h3_extend.resolved(continuity, sound)[0] in (
+        "handoff", *h3_extend.REFERENCING_PICTURES)
+
+
 def model_name(row: int) -> str:
     """The widget name of a row's model choice.
 

@@ -25,7 +25,7 @@ rows itself.
 | `source_N` | The segment it continues from: `-1` the one before, `2` segment 2 |
 | `header_footer_N` | `both`, `header only`, `footer only` or `neither` of `prompt_header` and `prompt_footer` |
 | `model_N` | `auto`, `fl2va` or `ref2va`; `auto` is ref2va where the scene or its transition references anything, fl2va otherwise |
-| `strength_N` | How firmly it holds its pinned frames and references, `1.0` as given |
+| `strength_N` | How firmly it holds its pinned frames and references, `1.0` as given; carried frames are always held exactly |
 | `sound_N` | `auto`, `carry` or `fresh` |
 | `seed_N` | `0` for the run's seed plus the segment number, any other value its own |
 

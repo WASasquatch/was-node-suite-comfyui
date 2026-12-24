@@ -188,8 +188,8 @@ SEGMENT_OVERLAP_HINT = (
 
 SEGMENT_STRENGTH_HINT = (
     "How firmly this segment holds its pinned frames and references, the ones a transition "
-    "adds included: `1.0` = held as given; lower values add noise to them before sampling, "
-    "as `0.7`. Sound references are not changed."
+    "adds included: `1.0` = held as given; `0.7` = looser, with noise added to them before "
+    "sampling. Frames a `carry` continues from and sound references are always held exactly."
 )
 
 SEGMENT_SOUND_HINT = (
@@ -1953,7 +1953,12 @@ class MiniMaxH3Conditioning(io.ComfyNode):
         for index, hold in enumerate(holds):
             if hold < 1.0 and index < len(notes):
                 notes[index] = ((f"{notes[index]}; " if notes[index] else f"segment {numbers[index]}: ")
-                                + f"hold {hold:.2f}")
+                                + f"hold {hold:.2f}"
+                                + ("" if h3_conditioning.holds_any(
+                                    segments[index][0], segments[index][4], sounds[index], index,
+                                    bool(h3_assets.moments_for(assets, index)),
+                                    bool(loop) and index == len(segments) - 1)
+                                   else " changes nothing, with no pinned frame or reference here"))
         prompts = h3_conditioning.bundle(segments)
         for entry, encoding in zip(prompts, encodings):
             entry[h3_conditioning.ENCODING_KEY] = encoding
