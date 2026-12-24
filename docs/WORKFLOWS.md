@@ -1,6 +1,6 @@
 # Workflow index
 
-All 183 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
+All 186 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
 
 | Section | Workflows |
 |---|--:|
@@ -10,7 +10,7 @@ All 183 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 | [Colour, HDR and scopes](#colour-hdr-and-scopes) | 6 |
 | [Masks, regions and subjects](#masks-regions-and-subjects) | 7 |
 | [Filters, layers and preprocessors](#filters-layers-and-preprocessors) | 10 |
-| [MiniMax H3 video](#minimax-h3-video) | 43 |
+| [MiniMax H3 video](#minimax-h3-video) | 46 |
 | [Kandinsky 6 video](#kandinsky-6-video) | 3 |
 | [Video editing and restoration](#video-editing-and-restoration) | 14 |
 | [3D and Three.js](#3d-and-threejs) | 25 |
@@ -151,6 +151,9 @@ All 183 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **Structure video rendered with H3** | A grey-box square turning around a standing figure, rendered in Three, then turned into finished MiniMax H3 footage in four steps with H3 Structure Video and H3 Structure Renderer. | [open](workflows/minimax-h3-solar-renderer.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-solar-renderer.json) |
 |  | **Long structure video rendered in context windows** | An 18 second grey-box square filmed in Three and rendered as finished MiniMax H3 footage in three context windows with H3 Structure Context Windows, each window reading its own stretch of the structure video. | [open](workflows/minimax-h3-solar-renderer-context-windows.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-solar-renderer-context-windows.json) |
 |  | **H3 in four steps with PTD** | H3 PTD Patch on an fl2va model for text to video with sound, and on a ref2va model from one reference picture, each in four steps. | [open](workflows/minimax-h3-ptd.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-ptd.json) |
+|  | **H3 draft with its state saved** | A lighthouse shot drafted at 1024x576 in six PTD steps, with H3 Save Draft State keeping its starting noise and finished latent for a larger final. | [open](workflows/minimax-h3-draft-state.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-draft-state.json) |
+|  | **H3 draft redrawn at 2x** | The saved lighthouse draft sampled again from pure noise at 2048x1152 in 24 steps, held to the draft by H3 Draft Guide and sped up by Spectrum Forecast. | [open](workflows/minimax-h3-draft-to-final-2x.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-draft-to-final-2x.json) |
+|  | **H3 following a clip** | A finished clip made again at its own size with a new seed: H3 Clip Guides pins one frame in every 17, and Video Ends gives the first and last. | [open](workflows/minimax-h3-clip-guides.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/minimax-h3-clip-guides.json) |
 |  | **H3 Token Counter** | A MiniMax H3 clip from one reference picture with H3 Token Counter on the model: the tokens counted by part before sampling, then the tokens in use and the memory a pass took while it samples. | [open](workflows/h3-token-counter.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/h3-token-counter.json) |
 |  | **Prompts built from conditioning stems** | A scene with its reference picture is saved as a stem, and Conditioning Stem Builder joins it to a sound block that it keeps as a second stem, sampled in four steps. | [open](workflows/conditioning-stems.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/conditioning-stems.json) |
 |  | **Character stems from a reference picture** | A character is saved as a stem with its reference picture two ways, with Encode Conditioning Stem and with a builder block that names a picture file, and the stem is then used in a prompt sampled in four steps. | [open](workflows/conditioning-stem-references.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/conditioning-stem-references.json) |

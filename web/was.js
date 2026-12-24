@@ -361,6 +361,7 @@ const ON_DEMAND = {
     "WASH3SparseAttention",
   ],
   "was_h3_tiled_sampler_wip.mjs": [
+    "WASH3TiledCustomSamplerWIP",
     "WASH3TiledSamplerWIP",
   ],
   "was_h3_token_counter.mjs": [

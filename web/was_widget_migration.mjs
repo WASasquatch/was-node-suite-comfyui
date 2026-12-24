@@ -296,6 +296,17 @@ function renameOptions(node, [names, renamed]) {
 }
 
 /**
+ * Whether a widget is a checkbox.
+ *
+ * @param {object} widget - The widget.
+ * @returns {boolean} True for a toggle widget.
+ */
+function isToggle(widget) {
+  return Boolean(widget) && (widget.type === "toggle" || widget.type === "boolean")
+    && !Array.isArray(widget.options?.values);
+}
+
+/**
  * Read the saved strings of a node's former combo widgets back as booleans.
  *
  * @param {object} node - The node being configured.
@@ -308,7 +319,7 @@ function coerceBooleans(node, entries) {
     const name = typeof entry === "string" ? entry : entry.name;
     const ticked = (typeof entry === "string" ? "true" : entry.on).toLowerCase();
     const widget = (node.widgets ?? []).find((candidate) => candidate.name === name);
-    if (typeof widget?.value === "string") widget.value = widget.value.toLowerCase() === ticked;
+    if (isToggle(widget) && typeof widget.value === "string") widget.value = widget.value.toLowerCase() === ticked;
   }
 }
 
@@ -321,7 +332,9 @@ function coerceBooleans(node, entries) {
  */
 function numbersToBooleans(node, names) {
   for (const widget of node.widgets ?? []) {
-    if (names.includes(widget?.name) && typeof widget.value === "number") widget.value = widget.value > 0.5;
+    if (names.includes(widget?.name) && isToggle(widget) && typeof widget.value === "number") {
+      widget.value = widget.value > 0.5;
+    }
   }
 }
 

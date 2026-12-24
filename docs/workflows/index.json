@@ -497,6 +497,24 @@
       "description": "H3 PTD Patch on an fl2va model for text to video with sound, and on a ref2va model from one reference picture, each in four steps."
     },
     {
+      "file": "minimax-h3-draft-state.json",
+      "section": "MiniMax H3 video",
+      "title": "H3 draft with its state saved",
+      "description": "A lighthouse shot drafted at 1024x576 in six PTD steps, with H3 Save Draft State keeping its starting noise and finished latent for a larger final."
+    },
+    {
+      "file": "minimax-h3-draft-to-final-2x.json",
+      "section": "MiniMax H3 video",
+      "title": "H3 draft redrawn at 2x",
+      "description": "The saved lighthouse draft sampled again from pure noise at 2048x1152 in 24 steps, held to the draft by H3 Draft Guide and sped up by Spectrum Forecast."
+    },
+    {
+      "file": "minimax-h3-clip-guides.json",
+      "section": "MiniMax H3 video",
+      "title": "H3 following a clip",
+      "description": "A finished clip made again at its own size with a new seed: H3 Clip Guides pins one frame in every 17, and Video Ends gives the first and last."
+    },
+    {
       "file": "h3-token-counter.json",
       "section": "MiniMax H3 video",
       "title": "H3 Token Counter",

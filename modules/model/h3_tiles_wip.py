@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import torch
 
 from .. import log
+from ..latent import h3_native_guides
 
 #: Transformer options key one tile's place in the whole clip rides under during its model call.
 TILE_KEY = "was_h3_tile"
@@ -207,6 +208,31 @@ def auto_tiling(rows: int, height: int, width: int, text: int = 0, max_tokens: i
     return smallest[1]
 
 
+def window_tiling(rows: int, height: int, width: int, text: int, max_tokens: int, pins: tuple) -> Tiling | None:
+    """The fewest whole-frame time windows under ``max_tokens``, for a clip whose frames are pinned throughout.
+
+    Args:
+        rows: Latent rows of the clip.
+        height: Latent height, even.
+        width: Latent width, even.
+        text: Text, reference and whole-guide tokens every window carries.
+        max_tokens: Most tokens one window may hold.
+        pins: Video frame of each guide cut to the window.
+
+    Returns:
+        The tiling, or ``None`` when the shortest windows hold more than ``max_tokens``.
+    """
+    starts = [frames_of(row) for row in range(rows + 1)]
+    plane = ((height + 1) // 2) * ((width + 1) // 2)
+    for pieces in range(1, max(1, rows // CHUNK_ROWS) + 1):
+        spans = _spans(rows, pieces, AUTO_WINDOW_OVERLAP, CHUNK_ROWS)
+        window = max(stop - start for start, stop in spans)
+        held = max(window + sum(starts[a] <= pin < starts[b] for pin in pins) for a, b in spans)
+        if held * plane + int(text) + _audio_tokens(window) <= max_tokens and window <= _rows(MAX_WINDOW_FRAMES):
+            return Tiling(spans, ((0, height),), ((0, width),))
+    return None
+
+
 def manual_tiling(rows: int, height: int, width: int, tile_height: int, tile_width: int,
                   window_rows: int, overlap: int, window_overlap: int) -> Tiling:
     """The tiling given tile sizes in latent units.
@@ -374,7 +400,7 @@ def _segments(layout, kind: str) -> list:
 
 
 def _crop_keyframes(keyframes, frames: tuple, heights: tuple, widths: tuple, size: tuple,
-                    padded: tuple):
+                    padded: tuple, native: bool = False):
     """The keyframes inside a window, clips cut to it on whole chunks, latents resized and cut to the tile.
 
     Args:
@@ -384,6 +410,7 @@ def _crop_keyframes(keyframes, frames: tuple, heights: tuple, widths: tuple, siz
         widths: ``(start, stop)`` latent pixels of the tile across the frame.
         size: ``(height, width)`` of the video latent.
         padded: ``(height, width)`` of the video latent padded to whole patches.
+        native: Hand a guide of another size to every tile whole, at its own size.
 
     Returns:
         The kept keyframes, each a copy.
@@ -406,7 +433,12 @@ def _crop_keyframes(keyframes, frames: tuple, heights: tuple, widths: tuple, siz
         start, stop = inside[0] * CHUNK_ROWS, min(count, (inside[-1] + 1) * CHUNK_ROWS)
         entry = dict(keyframe)
         entry["resolved_frame_index"] = index + inside[0] * chunk_frames
-        if latent is not None and latent.ndim == 5:
+        if native and latent is not None and latent.ndim == 5 and tuple(latent.shape[-2:]) not in (size, padded):
+            import comfy.ldm.minimax.model as core
+
+            entry["latent"] = latent[:, :, start:stop]
+            entry[h3_native_guides.PLANE] = h3_native_guides.guide_plane(core, *latent.shape[-2:], padded)
+        elif latent is not None and latent.ndim == 5:
             latent = _pad_plane(_resize_plane(latent[:, :, start:stop], *size), *padded)
             entry["latent"] = latent[..., heights[0]:heights[1], widths[0]:widths[1]]
         sound = keyframe.get("audio_latent")
@@ -452,6 +484,11 @@ def _tile_layout(layout_class, full, text: int, rows: tuple, heights: tuple, wid
         position[a:a + half, 2] = low
         position[a + half:b, 2] = high
     tile.position_ids = position
+    if any(h3_native_guides.PLANE in keyframe for keyframe in keyframes or ()):
+        import comfy.ldm.minimax.model as core
+
+        size = (heights[1] - heights[0], widths[1] - widths[0])
+        return h3_native_guides.native_layout(core, tile, keyframes, size)
     return tile
 
 
@@ -509,6 +546,23 @@ def _keyframe_rows(keyframes) -> tuple:
     return tuple(rows)
 
 
+def _split_native(keyframes, sizes: tuple) -> tuple:
+    """The keyframes cut to each tile, and the tokens of those every tile holds whole.
+
+    Args:
+        keyframes: The payload's keyframes, or None.
+        sizes: ``(height, width)`` latent sizes that are cut to the tile.
+    """
+    cut, tokens = [], 0
+    for keyframe in keyframes or ():
+        latent = keyframe.get("latent")
+        if latent is None or latent.ndim != 5 or tuple(latent.shape[-2:]) in sizes:
+            cut.append(keyframe)
+        else:
+            tokens += int(latent.shape[2]) * (latent.shape[-2] // 2) * (latent.shape[-1] // 2)
+    return cut, tokens
+
+
 def _fun_controls(options) -> list:
     """The Fun ControlNet patches among a call's diffusion model wrappers."""
     import comfy.patcher_extension
@@ -544,6 +598,7 @@ class _Tiled:
         start: Sigma the last run started from, or None.
         last: Tiling the last model call ran over, or None.
         controls: Whole-clip Fun ControlNet latents of the current run, by patch.
+        guided: Whether the last model call held guide frames.
         starts: Latent rows each scene of the clip opens on.
     """
 
@@ -555,6 +610,7 @@ class _Tiled:
         self.start = None
         self.last = None
         self.controls = {}
+        self.guided = False
         self.starts = tuple(int(start) for start in starts or ())
 
     def sample(self, executor, *args, **kwargs):
@@ -568,19 +624,28 @@ class _Tiled:
                         sigmas.numel() - 1)
         return executor(*args, **kwargs)
 
-    def tiling(self, rows: int, height: int, width: int, text: int, keyframe_rows: tuple = ()) -> Tiling:
+    def tiling(self, rows: int, height: int, width: int, text: int, keyframe_rows: tuple = (),
+               pins: tuple | None = None) -> Tiling:
         """The tiling for a latent of this size, its time windows inside the clip's scenes."""
         if self.settings[0] == "manual":
             _, tile_h, tile_w, window_rows, overlap, window_overlap = self.settings
             tiling = manual_tiling(rows, height, width, tile_h, tile_w, window_rows, overlap,
                                    window_overlap)
         else:
-            tiling = auto_tiling(rows, height, width, text, max_tokens=self.settings[1],
-                                 keyframe_rows=keyframe_rows)
+            tiling = None
+            if pins is not None:
+                tiling = window_tiling(rows, height, width, text, self.settings[1], pins)
+                if tiling is None:
+                    logger.warning("H3 tiles: whole-frame time windows do not fit %d tokens, so the frame is split "
+                                   "instead and light moving across it can jump between tiles. A higher max_tokens "
+                                   "or a smaller frame avoids it", self.settings[1])
+            if tiling is None:
+                tiling = auto_tiling(rows, height, width, text, max_tokens=self.settings[1],
+                                     keyframe_rows=keyframe_rows)
         return scene_tiling(tiling, self.settings, self.starts, rows)
 
     def plan(self, frames: int, height: int, width: int, text: int, extra: int = 0,
-             keyframe_rows: tuple = ()) -> Tiling:
+             keyframe_rows: tuple = (), pins: tuple | None = None) -> Tiling:
         """The run's tiling for a latent of this size, planned once and shared by every call.
 
         Args:
@@ -590,19 +655,20 @@ class _Tiled:
             text: Text tokens of this call.
             extra: Reference and keyframe audio tokens every tile carries.
             keyframe_rows: Latent rows of each keyframe.
+            pins: Video frame of each guide of a run pinned throughout, ``None`` for any other run.
 
         Returns:
             The tiling.
         """
-        key = (frames, height, width, int(extra), tuple(keyframe_rows))
+        key = (frames, height, width, int(extra), tuple(keyframe_rows), pins)
         plan = self.plans.get(key)
         if plan is None:
             text = max(int(text), self.text) + int(extra)
-            plan = self.plans[key] = self.tiling(frames, height, width, text, tuple(keyframe_rows))
+            plan = self.plans[key] = self.tiling(frames, height, width, text, tuple(keyframe_rows), pins)
             if (key, plan) not in self.reported:
                 self.reported.add((key, plan))
                 across = len(plan.heights) * len(plan.widths)
-                if across > 1 and not keyframe_rows and self.start is not None and self.start > TILED_SIGMA:
+                if across > 1 and not self.guided and self.start is not None and self.start > TILED_SIGMA:
                     logger.warning("H3 tiles: %d tiles split the frame and sampling starts at sigma "
                                    "%.2f; above %.2f a subject can appear in more than one tile. A "
                                    "lower denoise, or a higher max_tokens for fewer tiles, avoids it",
@@ -671,8 +737,13 @@ class _Tiled:
         text = int(context.shape[1])
         payload = dict(kwargs.get("minimax_payload") or {})
         keyframes, refs = payload.get("keyframes"), payload.get("refs")
-        plan = self.plan(frames, latent_h, latent_w, text, _held_tokens(keyframes, refs),
-                         _keyframe_rows(keyframes))
+        self.guided = bool(keyframes)
+        cut, whole, pins = keyframes, 0, None
+        if payload.get(h3_native_guides.NATIVE):
+            cut, whole = _split_native(keyframes, ((height, width), (latent_h, latent_w)))
+            pins = tuple(int(k.get("resolved_frame_index", 0)) for k in cut if k.get("latent") is not None)
+        plan = self.plan(frames, latent_h, latent_w, text, _held_tokens(keyframes, refs) + whole,
+                         _keyframe_rows(cut), pins)
         if plan.count == 1:
             if padded is video:
                 return executor(*args, **kwargs)
@@ -715,7 +786,8 @@ class _Tiled:
             for h_index, heights in enumerate(plan.heights):
                 for w_index, widths in enumerate(plan.widths):
                     kept = _crop_keyframes(keyframes, frame_range, heights, widths, (height, width),
-                                           (latent_h, latent_w))
+                                           (latent_h, latent_w),
+                                           native=bool(payload.get(h3_native_guides.NATIVE)))
                     tile_payload = dict(payload)
                     tile_payload["layout"] = _tile_layout(
                         PackedLayout, full, text, rows, heights, widths, (first, last), kept, refs,
@@ -906,7 +978,9 @@ def tiled_model(model, settings: tuple, starts=None):
     patched.add_wrapper_with_key(kind, TILES_WRAPPER, tiles)
     patched.add_wrapper_with_key(outer, TILES_WRAPPER, tiles.sample)
     wrappers = patched.wrappers[kind]
-    patched.wrappers[kind] = {TILES_WRAPPER: wrappers.pop(TILES_WRAPPER), **wrappers}
+    # Staged guides pick each call's guides before the call is cut into tiles.
+    first = [key for key in (h3_native_guides.KEY, TILES_WRAPPER) if key in wrappers]
+    patched.wrappers[kind] = {**{key: wrappers.pop(key) for key in first}, **wrappers}
     return patched
 
 

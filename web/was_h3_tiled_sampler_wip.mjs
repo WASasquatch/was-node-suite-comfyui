@@ -1,8 +1,7 @@
 /**
- * The tile plan drawn on H3 Tiled Sampler [WIP].
+ * The tile plan drawn on H3 Tiled Sampler [WIP] and H3 Tiled Custom Sampler [WIP].
  *
- * Draws where the tiles and the time windows sit and the sigma the run started from, in a panel
- * of its own beside the image the sampler's step previews draw in.
+ * The panel shows where the tiles and time windows sit and the sigma the run started from.
  */
 
 import { createPictureBand } from "./interface/picture_band.mjs";
@@ -11,7 +10,7 @@ import { appendInterfaceWidget } from "./interface/widget.mjs";
 import { registerExtension } from "./interface/loader.mjs";
 
 const EXT_NAME = "WASNodeSuite.H3TiledSamplerWIPUI";
-const NODE_ID = "WASH3TiledSamplerWIP";
+const NODE_IDS = ["WASH3TiledSamplerWIP", "WASH3TiledCustomSamplerWIP"];
 
 // Height of the panel in node units: the summary, one row of figures, the frame fact and the
 // picture of the tiles.
@@ -32,7 +31,7 @@ registerExtension({
   name: EXT_NAME,
 
   beforeRegisterNodeDef(nodeType, nodeData) {
-    if (nodeData?.name !== NODE_ID) return;
+    if (!NODE_IDS.includes(nodeData?.name)) return;
 
     const proto = nodeType.prototype;
     if (proto.__was_h3_tiled_sampler_wip_wrapped) return;

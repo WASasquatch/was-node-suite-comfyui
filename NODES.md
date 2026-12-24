@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **855** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **861** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-767 of them load in a fresh install. The other 88 wait behind a switch that starts off.
+773 of them load in a fresh install. The other 88 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 605 |
+| [Always loaded](#always-loaded) | always on | 611 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`features.triton`](#featurestriton) | off | 1 |
@@ -42,15 +42,15 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-605 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+611 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
 - [WAS Suite/3D/Model](#was-suite3dmodel) (6)
 - [WAS Suite/3D/Point Cloud](#was-suite3dpoint-cloud) (6)
-- [WAS Suite/Animation](#was-suiteanimation) (41)
+- [WAS Suite/Animation](#was-suiteanimation) (42)
 - [WAS Suite/Archive](#was-suitearchive) (9)
-- [WAS Suite/Conditioning](#was-suiteconditioning) (9)
+- [WAS Suite/Conditioning](#was-suiteconditioning) (11)
 - [WAS Suite/Conditioning/Stems](#was-suiteconditioningstems) (5)
 - [WAS Suite/Dataset](#was-suitedataset) (8)
 - [WAS Suite/Debug](#was-suitedebug) (4)
@@ -86,7 +86,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Logic/Switch](#was-suitelogicswitch) (9)
 - [WAS Suite/Number](#was-suitenumber) (7)
 - [WAS Suite/Number/Operations](#was-suitenumberoperations) (21)
-- [WAS Suite/Sampling](#was-suitesampling) (60)
+- [WAS Suite/Sampling](#was-suitesampling) (63)
 - [WAS Suite/Text](#was-suitetext) (14)
 - [WAS Suite/Text/Dictionary](#was-suitetextdictionary) (7)
 - [WAS Suite/Text/List](#was-suitetextlist) (12)
@@ -1718,6 +1718,38 @@ Save every frame of a video file as a numbered image.
 
 </details>
 
+<a id="node-wasvideoends"></a>
+<details>
+<summary><b>Video Ends</b></summary>
+
+Take the ends off a video: its first, middle and last frames as images, the first and last `count` frames, the video without its first or last frame, and the frame count. Only the frames handed back as images are decoded.
+
+| | |
+|---|---|
+| Node id | `WASVideoEnds` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `video` | `VIDEO` | Yes |  |  | The video to take the ends off. |
+| `count` | `INT` | Yes | 1 |  | Frames first_n and last_n give back: `1` = one each; `8` = the opening and closing eight. More than the video holds gives every frame. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `first` | `IMAGE` | Frame 0 as an image, such as an image to video model's first frame. |
+| `last` | `IMAGE` | The closing frame as an image, to carry a clip on from where it stopped. |
+| `first_n` | `IMAGE` | The opening `count` frames, in order. |
+| `last_n` | `IMAGE` | The closing `count` frames, in order. |
+| `without_first` | `VIDEO` | The video from frame 1 on, its sound trimmed with it. |
+| `without_last` | `VIDEO` | The video up to its next to last frame, its sound trimmed with it. |
+| `frame_count` | `INT` | Frames the video holds, numbered 0 to frame_count - 1. |
+| `middle` | `IMAGE` | The frame at the centre, number frame_count // 2, as an image: 62 of 124. |
+
+</details>
+
 <a id="node-wasvideoframesample"></a>
 <details>
 <summary><b>Video Frame Sample (Advanced)</b></summary>
@@ -2862,6 +2894,68 @@ Encode a prompt with CLIP after substituting Noodle Soup Prompts terminology or 
 | `conditioning` | `CONDITIONING` | The encoded prompt, for a sampler's positive or negative input. |
 | `parsed_text` | `STRING` | The prompt after substitution, the words that were actually encoded. Worth saving alongside the image, since a new seed produces different words. |
 | `raw_text` | `STRING` | The prompt exactly as typed, markup and all, before any substitution. |
+
+</details>
+
+<a id="node-wash3clipguides"></a>
+<details>
+<summary><b>H3 Clip Guides</b></summary>
+
+Makes a MiniMax H3 run follow any clip at the clip's own size, such as an older render or footage, with a new seed, model or LoRA. Pins one frame every 17; first and last frames go into MiniMax H3 Image to Video. For a larger video, use H3 Draft Guide.
+
+| | |
+|---|---|
+| Node id | `WASH3ClipGuides` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `positive` | `CONDITIONING` | Yes |  |  | The conditioning from MiniMax H3 Image to Video. |
+| `latent` | `LATENT` | Yes |  |  | The new run's empty latent, which sets the size and length. |
+| `vae` | `VAE` | Yes |  |  | The MiniMax H3 video VAE. |
+| `images` | `IMAGE` | Yes |  |  | The clip's frames at any size, frame 0 first, such as a decoded draft of the same length. Frames smaller than the run come out soft. |
+| `every` | `INT` | Yes | 1 |  | Chunks between guides: `1` = every 17 frames; `2` = every 34; `3` = every 51. Fewer guides leave more motion to the model and run faster. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `positive` | `CONDITIONING` | The conditioning with the guides added. |
+| `guides` | `IMAGE` | The frames pinned, as the model sees them. |
+
+</details>
+
+<a id="node-wash3draftguide"></a>
+<details>
+<summary><b>H3 Draft Guide</b></summary>
+
+Redraws a small MiniMax H3 draft as a larger video of the same shot, sampled from pure noise with no upscale model. The draft's own latent sets a sharp look on the first steps, then its enlarged frames place everything where the draft has it.
+
+| | |
+|---|---|
+| Node id | `WASH3DraftGuide` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The MiniMax H3 model for the new run, from H3 Load Draft State. |
+| `positive` | `CONDITIONING` | Yes |  |  | The conditioning from MiniMax H3 Image to Video, with no first or last frame. |
+| `latent` | `LATENT` | Yes |  |  | The new run's empty latent, which sets the size and length. |
+| `draft` | `LATENT` | Yes |  |  | The finished draft's latent, as H3 Load Draft State gives. |
+| `vae` | `VAE` | Yes |  |  | The MiniMax H3 video VAE. |
+| `pin` | `COMBO` | Yes | sharp, then exact | `sharp, then exact`, `single frames`, `whole draft` | `sharp, then exact` = the draft's look, then its exact placement; `single frames` = one frame per 17 at the draft's size, looser; `whole draft` = every frame at the draft's size. |
+| `strength` | `FLOAT` | Yes | 0.7 |  | How finished the model takes the draft's own-size frames to be: `0.7` = default; near `1.0` repeats objects. |
+| `switch_sigma` | `FLOAT` | Yes | 0.975 |  | With `sharp, then exact`: the noise level at which placement takes over. `0.975` = after step 6 of 24 on shift 12; `0.95` = later; above `0.985` turns the picture soft. |
+| `even_sharpness` | `BOOLEAN` | Yes | True |  | With `sharp, then exact`: two model calls per placement step on staggered frames, so pinned frames are as sharp as the rest. Off = one call, with a soft frame every 17. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model, reading the draft's guides. |
+| `positive` | `CONDITIONING` | The conditioning with the draft pinned. |
 
 </details>
 
@@ -15869,6 +15963,38 @@ Load a dial for MiniMax H3 from ComfyUI/models/dials or a dials folder inside lo
 
 </details>
 
+<a id="node-wash3loaddraftstate"></a>
+<details>
+<summary><b>H3 Load Draft State</b></summary>
+
+Reproduces a saved MiniMax H3 draft in a full-schedule run of the same prompt, from pure noise. Gives the draft's starting noise and holds the run to the draft's clean estimates on its first steps. For a larger video, set hold_steps to 0 and add H3 Draft Guide.
+
+| | |
+|---|---|
+| Node id | `WASH3LoadDraftState` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The final model, such as the plain transformer with its LoRAs. |
+| `state` | `COMBO` | Yes |  |  | A file from output/h3_draft_states written by H3 Save Draft State. |
+| `hold_steps` | `INT` | Yes | 2 |  | Draft steps whose estimates are held: `0` = off, for a larger video with H3 Draft Guide; `2` = default; more keeps more of the draft. |
+| `hold` | `COMBO` | Yes | full | `full`, `layout` | `full` = the draft's whole estimate; `layout` = its broad shapes and motion, fine detail drawn by this run. |
+| `layout_size` | `INT` | Yes | 64 |  | With `layout`: shapes broader than this many pixels are held, as `64`; `32` holds more. |
+| `sound` | `COMBO` | Yes | hold | `hold`, `free` | `hold` = the draft's sound on the held steps; `free` = this run makes the sound, led by the video. |
+| `layout_steps` | `INT` | Yes | 0 |  | Draft steps, counted from the start, the broad shapes stay held after `hold_steps`, easing to nothing: `0` = none; `4` with `hold_steps` 2 = two more steps. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The final model, held to the draft. |
+| `noise` | `NOISE` | The draft's starting noise, for the sampler's noise socket in place of RandomNoise. |
+| `latent` | `LATENT` | The finished draft with its sound, at the draft's size, for H3 Draft Guide or a decode. |
+
+</details>
+
 <a id="node-wash3lowvram"></a>
 <details>
 <summary><b>H3 Low VRAM</b></summary>
@@ -16147,6 +16273,31 @@ Make MiniMax H3 skip the parts of its reference videos and pictures that repeat,
 
 </details>
 
+<a id="node-wash3savedraftstate"></a>
+<details>
+<summary><b>H3 Save Draft State</b></summary>
+
+Saves what decided a few-step MiniMax H3 draft, its starting noise and each step's clean estimate, to a file in output/h3_draft_states when the draft's sampler finishes. H3 Load Draft State replays it in a full-schedule run of the same prompt.
+
+| | |
+|---|---|
+| Node id | `WASH3SaveDraftState` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model` | `MODEL` | Yes |  |  | The draft's model, such as H3 PTD Patch's model. |
+| `filename_prefix` | `STRING` | Yes | draft |  | Name of the state file, numbered: `draft` = draft_00001_.safetensors. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model` | `MODEL` | The model, recording when it samples. |
+
+</details>
+
 <a id="node-wash3sceneattention"></a>
 <details>
 <summary><b>H3 Scene Attention</b></summary>
@@ -16321,6 +16472,39 @@ Make MiniMax H3 Ref2VA render a structure video, such as a grey box, depth or sk
 | Name | Type | What it is |
 |---|---|---|
 | `model` | `MODEL` | MiniMax H3 with both LoRAs, its soundtrack held at encoded silence. Into KSampler with H3 Structure Video's positive, negative and latent. |
+
+</details>
+
+<a id="node-wash3tiledcustomsamplerwip"></a>
+<details>
+<summary><b>H3 Tiled Custom Sampler [WIP]</b></summary>
+
+Work in progress. Sampler Custom Advanced for MiniMax H3 at sizes one pass cannot hold: every step runs in overlapping tiles that each fit the card, blended into one clip. Takes any noise, guider, sampler and sigmas, and the panel shows the tiles.
+
+| | |
+|---|---|
+| Node id | `WASH3TiledCustomSamplerWIP` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `noise` | `NOISE` | Yes |  |  | The starting noise, such as RandomNoise or H3 Load Draft State's. |
+| `guider` | `GUIDER` | Yes |  |  | The guider, such as Basic Guider or CFG Guider, on a MiniMax H3 model. Its guide frames are cropped to each tile. |
+| `sampler` | `SAMPLER` | Yes |  |  | The solver, such as KSampler Select's euler. |
+| `sigmas` | `SIGMAS` | Yes |  |  | The noise levels to run. From pure noise in tiles, give the guider guide frames, or a subject can repeat across tiles. |
+| `latent_image` | `LATENT` | Yes |  |  | The H3 latent: empty to generate, or a clip to refine. A video-only latent has its sound held. |
+| `tiling` | `COMFY_DYNAMICCOMBO_V3` | Yes |  |  | `auto` = the fewest tiles under max_tokens, splitting the frame, or the time when H3 Draft Guide pins the clip; `manual` = set tile and window sizes. Added windows never cross a recorded cut. |
+| `anchor` | `COMBO` | Yes | auto | `auto`, `on`, `off` | Pins latent_image's first frame of every 17 in each tile: `auto` = when tiles split a clip being refined and the guider has no guides; `on` = always; `off` = never. |
+| `audio` | `LATENT,AUDIO` | No |  |  | Sound held beside a video-only latent_image: an H3 audio latent, or a sound with audio_vae wired. Empty holds silence. |
+| `audio_vae` | `VAE` | No |  |  | The H3 audio VAE, for a sound wired into audio. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `output` | `LATENT` | The sampled latent, at the last noise level run. |
+| `denoised_output` | `LATENT` | The last step's clean estimate. |
 
 </details>
 

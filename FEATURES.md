@@ -1318,6 +1318,34 @@ For finished H3 clips at a fraction of the usual steps.
 [`docs/MODELS.md`](docs/MODELS.md#minimax-h3). Graph:
 [`minimax-h3-ptd.json`](docs/workflows/minimax-h3-ptd.json).
 
+## A MiniMax H3 draft redrawn at a larger size
+
+**H3 Save Draft State** keeps a few-step draft's starting noise, each step's clean estimate and its
+finished latent in one file under `ComfyUI/output/h3_draft_states`. **H3 Load Draft State** hands
+them to a full-schedule run of the same prompt: at the draft's own size, `hold_steps` 2 reproduces
+the shot with the final model's quality.
+
+**H3 Draft Guide** redraws the draft at a larger size with the same aspect ratio, sampled from pure
+noise with no upscale model and `hold_steps` at 0. The draft at its own size sets a sharp look over
+the first steps, then its enlarged frames place everything where the draft has it. With
+`even_sharpness` on, each placement step calls the model twice, so pinned frames are as sharp as
+the rest. **Spectrum Forecast**, **LiteCa Feature Cache** and **Block Residual Cache** work with it,
+before or after it on the model.
+**H3 Tiled Custom Sampler [WIP]** on `auto` runs it in overlapping time windows that each hold the
+whole frame, for clips too long for the card in one piece.
+
+**H3 Clip Guides** follows a clip that has no saved state, at the clip's own size: an older render, a
+clip from another model or footage, made again with a new seed, model or LoRA. It pins one frame in
+every 17, and the motion between them is the model's own. **Video Ends** gives the clip's first and
+last frames for MiniMax H3 Image to Video.
+
+For choosing a shot from quick drafts, then finishing that same shot at full size.
+
+[`NODES.md`](NODES.md) under **WAS Suite/Sampling** and **WAS Suite/Conditioning**. Graphs, run in
+order: [`minimax-h3-draft-state.json`](docs/workflows/minimax-h3-draft-state.json),
+[`minimax-h3-draft-to-final-2x.json`](docs/workflows/minimax-h3-draft-to-final-2x.json). A clip
+followed: [`minimax-h3-clip-guides.json`](docs/workflows/minimax-h3-clip-guides.json).
+
 ## The tokens a MiniMax H3 run takes
 
 **H3 Token Counter** sits before the sampler, passes the model, prompts and latent through, and
