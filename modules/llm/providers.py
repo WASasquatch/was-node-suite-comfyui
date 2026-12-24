@@ -301,6 +301,20 @@ def foreign_headers() -> dict[str, str]:
     return {name: "" for name in names if name}
 
 
+def integration_headers(url: str) -> dict[str, str]:
+    """The header naming this pack to Perplexity, for its own address only.
+
+    Args:
+        url: The provider's base address.
+
+    Returns:
+        ``X-Pplx-Integration`` for ``api.perplexity.ai``, otherwise nothing.
+    """
+    if (urlsplit(url).hostname or "").lower() == "api.perplexity.ai":
+        return {"X-Pplx-Integration": "was-node-suite-comfyui"}
+    return {}
+
+
 def key_value(variables, node: str) -> str:
     """The first set key among environment variables.
 
@@ -837,14 +851,7 @@ def provider_model(
             model=name, api_base=target.url, api_key=key or NO_KEY, is_chat_model=True,
             is_function_calling_model=tools, context_window=context,
             max_tokens=int(max_tokens), temperature=float(temperature), timeout=float(timeout),
-            max_retries=2, default_headers={
-                **foreign_headers(),
-                **(
-                    {"X-Pplx-Integration": "was-node-suite-comfyui"}
-                    if (urlsplit(target.url).hostname or "").lower() == "api.perplexity.ai"
-                    else {}
-                ),
-            },
+            max_retries=2, default_headers=foreign_headers() | integration_headers(target.url),
         ))
         family = "provider"
     wired = wires.LanguageModel(
