@@ -57,7 +57,7 @@ or on a network this machine sits on, is refused by the node, by every node hand
 the browser, and again by the browser before it fetches. The browser learns whether
 `features.network` is on from what the server sends with a scene, never from the scene itself.
 Every other address the browser is handed is the pack's own asset route, a `data:` URL, a
-`blob:` URL or one of the ten fixed Marigold v2 downloads below. The Three.js runtime turns any
+`blob:` URL or one of the fifteen fixed Marigold v2 and Comfy Tatami downloads below. The Three.js runtime turns any
 other address a model names into an empty file, and refuses any other address a texture or an
 environment names. Content shown in the Content Viewer reaches no other address while
 `viewer.allow_scripts` is off, whatever `features.network` is set to: it runs no script of its
@@ -65,9 +65,10 @@ own and cannot move its frame. With `viewer.allow_scripts` on, a document loads 
 only to this server, `data:` and `blob:` URLs, opens no window, and has every navigation away
 from it cancelled in a browser with the Navigation API.
 
-Choosing `Marigold v2` on Power Preprocessor names any of its ten files the model folders lack
-in ComfyUI's missing models list, each with its fixed address under
-`https://huggingface.co/Comfy-Org/marigold-v2-0/resolve/main/`. The example workflows in
+Choosing `Marigold v2` or `Comfy Tatami` on Power Preprocessor names any of its files the model
+folders lack in ComfyUI's missing models list, each with its fixed address: ten under
+`https://huggingface.co/Comfy-Org/marigold-v2-0/resolve/main/` and five under
+`https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/`. The example workflows in
 `docs/workflows/` list the models they load, and opening one puts the listed files the model
 folders lack in the same list. Every listed model is a `.safetensors` or `.gguf` file at an `https` address
 on one of two hosts: a file under a repository's `resolve/` path on `huggingface.co`, or the
@@ -118,7 +119,7 @@ No other Python code here is an HTTP client: nothing else imports `requests`, `h
 page tool or a Three.js scene names, with `socket.getaddrinfo`, only while `features.network`
 is on, and connects to nothing. Three related names do appear, and none of them reaches the
 network. `aiohttp.web` serves
-this pack's own inbound routes in 26 modules, one of which only adds `Cache-Control: no-cache` to
+this pack's own inbound routes in 27 modules, one of which only adds `Cache-Control: no-cache` to
 the pack's scripts, and its client half is never used.
 `urllib.parse` reads strings in twelve files: it decodes a `data:` URI and a picture's name in
 the document exporter, checks the host of each preview picture Civitai Lookup takes, unescapes the file names a 3D model refers to, splits the address Three
@@ -183,6 +184,26 @@ only for a prompt queued with a client id and is offered only to a request carry
 frame is refused when its token, read from the first 512 bytes of the request, names no waiting
 job, and before it is read when the request declares no size or a size over the bound. Each
 frame a job takes back is bounded by the frame count it asked for and by 64 MB.
+
+## Shaders
+
+**Procedural GLSL** runs a shader whose text is in the workflow, as ComfyUI's own GLSL Shader node does. A shader
+answers pixels from the pictures and numbers wired into it. It has no way to open a file, an address or memory of
+ComfyUI's.
+
+- The text is typed or wired in. No shader is fetched.
+- It is checked and compiled by ANGLE, the library Chrome and Firefox use for shaders on web pages, in a graphics
+  context of its own that asks for robust access.
+- 60,000 letters are accepted at most. `#include` and any other line that is not GLSL is refused.
+- A loop that counts to a fixed number is left alone. Any other loop is given a limit of 20,000 turns a pixel.
+- It is drawn in small squares until it is known to be quick, and is stopped where a square takes over a second or a
+  frame over a minute.
+
+A shader made to be slow can still hold the graphics card for that long. Read one from a stranger before queueing it, as
+with anything else in a workflow.
+
+**Procedural Export** writes one `.html` or `.frag` file under ComfyUI's output folder and never replaces one. The page
+holds the graph's pictures and shaders, loads nothing from any address, and names no path.
 
 ## Files
 
@@ -335,6 +356,9 @@ folder that is refused if it would leave it. None takes a path to open.
 | `POST /was/interface/api/preview/discard` | a list of mask editor upload names | deletes those files: names matching `clipspace-…-<digits>.png`, directly in `input/clipspace/`, written in the last ten minutes, at most eight a call |
 | `GET /was/interface/api/run_result`, `/run_result_page` | node id, workflow, client id | an in-memory store, served only to the client id that queued the run, or to any client for a run queued without one |
 | `GET /was/interface/api/edit_regions` | node id, workflow, client id, node class | an in-memory store of what Image Edit Regions found on its last run, 16 nodes at most, served only to the client id that queued the run, or to any client for a run queued without one |
+| `POST /was/interface/api/procedural_view` | a procedural graph as JSON, 4 MB at most, with a node id, workflow and client id | a JPEG of one procedural block, worked out in memory. Only the pack's procedural blocks are built, with every value held to its input's range or menu. Pictures and sounds wired in come from an in-memory store of the last run, held for 24 workflows and 2 GB at most and served only to the client id and workflow that queued it. No file is read or written. It answers nothing while ComfyUI is running a prompt |
+| `POST /was/interface/api/procedural_script` | a procedural graph as JSON, 4 MB at most, with the id of a Procedural Script in it, a workflow and client id | the blocks that script stands for, as JSON, for the page to add. The text is parsed and walked, never run, and names nothing but the pack's procedural blocks, numbers, words and arithmetic: 40,000 characters and 400 blocks at most |
+| `POST /was/interface/api/procedural_marks` | which held song and clip, by node id, with a workflow and client id, 64 KB at most | the times of a song's beats and a clip's cuts, as JSON, from the same in-memory store as the route above and served only to the client id and workflow that queued it |
 | `GET /was/interface/api/text_lines` | menu label | the file listing, then the allowlist |
 | `GET /was/interface/api/font` | font name | the font catalog |
 | `GET /was/interface/api/file_listing` | suffixes, a count | names, sizes and times of files in the permitted folders, 5000 at most. Symlinks and Windows junctions are not followed |

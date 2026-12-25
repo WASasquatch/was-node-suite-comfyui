@@ -1,7 +1,7 @@
-"""Making an image tile against itself, and repeating the tile into a grid.
+"""Making an image tile against itself, repeating the tile, and wrapping it past its borders.
 
-Images are ``(batch, height, width, channels)`` on a 0 to 1 scale. An answer is smaller
-than its source by the blended fraction on each axis.
+Images are ``(batch, height, width, channels)`` on a 0 to 1 scale. A seamless answer is smaller
+by the blended fraction on each axis.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import torch
 
 from . import scratch
 
-__all__ = ["LARGEST_BLEND", "make_seamless", "seamless_size"]
+__all__ = ["LARGEST_BLEND", "make_seamless", "seamless_size", "unwrapped", "wrapped"]
 
 #: Largest fraction of a side the blend can span. Above a half the stripe taken off one edge
 #: reaches past the middle and there is nothing left to keep.
@@ -46,6 +46,59 @@ def _blended(planes: torch.Tensor, fraction: float, axis: int) -> torch.Tensor:
     kept = planes.narrow(axis, 0, length - stripe).clone()
     kept.narrow(axis, 0, stripe).copy_(far * weight + near * (1.0 - weight))
     return kept
+
+
+def wrapped(planes: torch.Tensor, margins: tuple[int, int], axes: tuple[int, int] = (1, 2)) -> torch.Tensor:
+    """A tile with its opposite edges repeated past every border.
+
+    Args:
+        planes: Tensor holding the tile.
+        margins: Samples added at each end of the height and of the width.
+        axes: Height axis and width axis of ``planes``.
+
+    Returns:
+        A tensor longer by twice the margin along each axis.
+    """
+    for axis, margin in zip(axes, margins):
+        if margin > 0:
+            size = int(planes.shape[axis])
+            taken = torch.arange(-margin, size + margin, device=planes.device) % size
+            planes = planes.index_select(axis, taken)
+    return planes
+
+
+def unwrapped(planes: torch.Tensor, margins: tuple[int, int], axes: tuple[int, int] = (1, 2)) -> torch.Tensor:
+    """The tile inside a wrapped answer, tiling against itself.
+
+    Args:
+        planes: A floating point answer the size :func:`wrapped` made its source.
+        margins: Samples :func:`wrapped` added at each end of the height and of the width.
+        axes: Height axis and width axis of ``planes``.
+
+    Returns:
+        A tensor shorter by twice the margin along each axis. Along each border the answer fades
+        into its other copy in the margin, half of each at the border itself.
+    """
+    for axis, margin in zip(axes, margins):
+        if margin < 1:
+            continue
+        size = int(planes.shape[axis]) - 2 * margin
+        tile = planes.narrow(axis, margin, size).clone()
+        # The outer half of the margin is left out of the fade.
+        reach = min((margin + 1) // 2, size // 2)
+        if reach < 1:
+            planes = tile
+            continue
+        steps = torch.arange(reach, device=planes.device, dtype=planes.dtype) + 0.5
+        shape = [1] * planes.dim()
+        shape[axis] = reach
+        weight = (0.5 - 0.5 * steps / reach).view(shape)
+        near = tile.narrow(axis, 0, reach)
+        near.copy_(torch.lerp(near, planes.narrow(axis, margin + size, reach), weight))
+        far = tile.narrow(axis, size - reach, reach)
+        far.copy_(torch.lerp(far, planes.narrow(axis, margin - reach, reach), weight.flip(axis)))
+        planes = tile
+    return planes
 
 
 def seamless_size(height: int, width: int, blending: float) -> tuple[int, int]:

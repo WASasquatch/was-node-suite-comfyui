@@ -1,0 +1,2631 @@
+{
+  "id": "47aba987-2bea-4bb3-863d-190cbee1d5bd",
+  "revision": 0,
+  "last_node_id": 21,
+  "last_link_id": 20,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        40,
+        120
+      ],
+      "size": [
+        400,
+        502
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralGLSL",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "shader": true,
+            "control_1": true,
+            "control_2": true,
+            "control_3": true,
+            "control_4": true,
+            "edge": true,
+            "opaque": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "shader",
+          "name": "shader",
+          "type": "STRING",
+          "widget": {
+            "name": "shader"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_1",
+          "name": "control_1",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_2",
+          "name": "control_2",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_3",
+          "name": "control_3",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_4",
+          "name": "control_4",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "edge",
+          "name": "edge",
+          "type": "COMBO",
+          "widget": {
+            "name": "edge"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "opaque",
+          "name": "opaque",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "opaque"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "picture_1",
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "localized_name": "picture_2",
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "localized_name": "picture_3",
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "localized_name": "picture_4",
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "color",
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// Ribbons of light, written for this graph\nvoid mainImage(out vec4 color, in vec2 at) {\n  vec2 p = (at * 2.0 - iResolution.xy) / iResolution.y;\n  vec3 light = vec3(0.02, 0.01, 0.05);\n  for (int k = 0; k < 7; k++) {\n    float n = float(k);\n    float sway = 0.7 * sin(p.x * (1.1 + n * 0.3) + iTime * (0.6 + n * 0.12) + n * 1.9);\n    float away = abs(p.y - sway) / (1.0 + 0.6 * abs(cos(p.x * 1.7 + n)));\n    vec3 ink = mix(vec3(0.05, 0.75, 1.0), vec3(1.0, 0.2, 0.6), n / 6.0);\n    light += ink * (0.022 / (away + 0.012)) * (0.6 + 0.4 * sin(p.x * 6.0 - iTime * 3.0 + n * 2.0));\n  }\n  color = vec4(light / (1.0 + light * 0.35), 1.0);\n}",
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// Ribbons of light, written for this graph\nvoid mainImage(out vec4 color, in vec2 at) {\n  vec2 p = (at * 2.0 - iResolution.xy) / iResolution.y;\n  vec3 light = vec3(0.02, 0.01, 0.05);\n  for (int k = 0; k < 7; k++) {\n    float n = float(k);\n    float sway = 0.7 * sin(p.x * (1.1 + n * 0.3) + iTime * (0.6 + n * 0.12) + n * 1.9);\n    float away = abs(p.y - sway) / (1.0 + 0.6 * abs(cos(p.x * 1.7 + n)));\n    vec3 ink = mix(vec3(0.05, 0.75, 1.0), vec3(1.0, 0.2, 0.6), n / 6.0);\n    light += ink * (0.022 / (away + 0.012)) * (0.6 + 0.4 * sin(p.x * 6.0 - iTime * 3.0 + n * 2.0));\n  }\n  color = vec4(light / (1.0 + light * 0.35), 1.0);\n}",
+        "control_1": 0.5,
+        "control_2": 0.5,
+        "control_3": 0.5,
+        "control_4": 0.5,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 2,
+      "type": "WASProceduralWrap",
+      "pos": [
+        520,
+        120
+      ],
+      "size": [
+        300,
+        360
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralWrap",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "onto": true,
+            "tile": true,
+            "around": true,
+            "length": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "field",
+          "name": "field",
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 1
+        },
+        {
+          "localized_name": "onto",
+          "name": "onto",
+          "type": "COMBO",
+          "widget": {
+            "name": "onto"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tile",
+          "name": "tile",
+          "type": "COMBO",
+          "widget": {
+            "name": "tile"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "around",
+          "name": "around",
+          "type": "INT",
+          "widget": {
+            "name": "around"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "length",
+          "name": "length",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "length"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "position",
+          "name": "position",
+          "shape": 7,
+          "type": "WAS_FIELD",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "field",
+          "name": "field",
+          "type": "WAS_FIELD",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "widgets_values": [
+        "tube",
+        "mirror",
+        4,
+        1
+      ],
+      "widgets_values_named": {
+        "onto": "tube",
+        "tile": "mirror",
+        "around": 4,
+        "length": 1
+      }
+    },
+    {
+      "id": 3,
+      "type": "WASProceduralFormula",
+      "pos": [
+        40,
+        712
+      ],
+      "size": [
+        400,
+        290
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralFormula",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "formula": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "formula",
+          "name": "formula",
+          "type": "STRING",
+          "widget": {
+            "name": "formula"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "a",
+          "name": "a",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK,FLOAT,INT",
+          "link": null
+        },
+        {
+          "localized_name": "b",
+          "name": "b",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK,FLOAT,INT",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "field",
+          "name": "field",
+          "type": "WAS_FIELD",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "widgets_values": [
+        "time * 0.8"
+      ],
+      "widgets_values_named": {
+        "formula": "time * 0.8"
+      }
+    },
+    {
+      "id": 4,
+      "type": "WASProceduralCamera",
+      "pos": [
+        520,
+        570
+      ],
+      "size": [
+        300,
+        454
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralCamera",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "x": true,
+            "y": true,
+            "z": true,
+            "pan": true,
+            "tilt": true,
+            "roll": true,
+            "lens": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "x",
+          "name": "x",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "x"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "y",
+          "name": "y",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "y"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "z",
+          "name": "z",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "z"
+          },
+          "link": 2
+        },
+        {
+          "localized_name": "pan",
+          "name": "pan",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "pan"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tilt",
+          "name": "tilt",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "tilt"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "roll",
+          "name": "roll",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "roll"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lens",
+          "name": "lens",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "lens"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "path",
+          "name": "path",
+          "shape": 7,
+          "type": "WAS_FIELD",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "camera",
+          "name": "camera",
+          "type": "WAS_PROCEDURAL_CAMERA",
+          "links": [
+            3
+          ]
+        },
+        {
+          "localized_name": "looking",
+          "name": "looking",
+          "type": "WAS_FIELD",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        0,
+        0,
+        -1,
+        0,
+        0,
+        0,
+        1.2
+      ],
+      "widgets_values_named": {
+        "x": 0,
+        "y": 0,
+        "z": -1,
+        "pan": 0,
+        "tilt": 0,
+        "roll": 0,
+        "lens": 1.2
+      }
+    },
+    {
+      "id": 5,
+      "type": "WASProceduralSolid",
+      "pos": [
+        520,
+        1114
+      ],
+      "size": [
+        300,
+        468
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralSolid",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "shape": true,
+            "size": true,
+            "stretch": true,
+            "thickness": true,
+            "rounding": true,
+            "x": true,
+            "y": true,
+            "z": true,
+            "hollow": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "shape",
+          "name": "shape",
+          "type": "COMBO",
+          "widget": {
+            "name": "shape"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "size",
+          "name": "size",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "stretch",
+          "name": "stretch",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "stretch"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "thickness",
+          "name": "thickness",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "thickness"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "rounding",
+          "name": "rounding",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "rounding"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "x",
+          "name": "x",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "x"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "y",
+          "name": "y",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "y"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "z",
+          "name": "z",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "z"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "hollow",
+          "name": "hollow",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "hollow"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "solid",
+          "name": "solid",
+          "type": "WAS_FIELD",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "widgets_values": [
+        "tube",
+        2,
+        1,
+        0.2,
+        0,
+        0,
+        0,
+        0,
+        true
+      ],
+      "widgets_values_named": {
+        "shape": "tube",
+        "size": 2,
+        "stretch": 1,
+        "thickness": 0.2,
+        "rounding": 0,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "hollow": true
+      }
+    },
+    {
+      "id": 6,
+      "type": "WASProcedural3DView",
+      "pos": [
+        900,
+        120
+      ],
+      "size": [
+        300,
+        514
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProcedural3DView",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "fade": true,
+            "shade": true,
+            "crevices": true,
+            "samples": true,
+            "shadow": true,
+            "roughness": true,
+            "metal": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "camera",
+          "name": "camera",
+          "type": "WAS_PROCEDURAL_CAMERA",
+          "link": 3
+        },
+        {
+          "localized_name": "solid",
+          "name": "solid",
+          "type": "WAS_FIELD",
+          "link": 4
+        },
+        {
+          "localized_name": "fade",
+          "name": "fade",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "fade"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shade",
+          "name": "shade",
+          "type": "FLOAT",
+          "widget": {
+            "name": "shade"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "crevices",
+          "name": "crevices",
+          "type": "FLOAT",
+          "widget": {
+            "name": "crevices"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "samples",
+          "name": "samples",
+          "type": "INT",
+          "widget": {
+            "name": "samples"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shadow",
+          "name": "shadow",
+          "type": "FLOAT",
+          "widget": {
+            "name": "shadow"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "roughness",
+          "name": "roughness",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "roughness"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "metal",
+          "name": "metal",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "metal"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "surface",
+          "name": "surface",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE",
+          "link": 5
+        },
+        {
+          "localized_name": "lamp",
+          "name": "lamp",
+          "shape": 7,
+          "type": "WAS_FIELD",
+          "link": null
+        },
+        {
+          "localized_name": "sky",
+          "name": "sky",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "color",
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            6
+          ]
+        },
+        {
+          "localized_name": "depth",
+          "name": "depth",
+          "type": "WAS_FIELD",
+          "links": null
+        },
+        {
+          "localized_name": "light",
+          "name": "light",
+          "type": "WAS_FIELD",
+          "links": null
+        },
+        {
+          "localized_name": "position",
+          "name": "position",
+          "type": "WAS_FIELD",
+          "links": null
+        },
+        {
+          "localized_name": "facing",
+          "name": "facing",
+          "type": "WAS_FIELD",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        6,
+        0.6,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "widgets_values_named": {
+        "fade": 6,
+        "shade": 0.6,
+        "crevices": 0,
+        "samples": 1,
+        "shadow": 0,
+        "roughness": 1,
+        "metal": 0
+      }
+    },
+    {
+      "id": 7,
+      "type": "WASProceduralRender",
+      "pos": [
+        1280,
+        120
+      ],
+      "size": [
+        270,
+        628
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralRender",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "width": true,
+            "height": true,
+            "frames": true,
+            "fps": true,
+            "background": true,
+            "loop": true,
+            "tile": true,
+            "tile_blend": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "field",
+          "name": "field",
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 6
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "frames",
+          "name": "frames",
+          "type": "INT",
+          "widget": {
+            "name": "frames"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "background",
+          "name": "background",
+          "type": "STRING",
+          "widget": {
+            "name": "background"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "loop",
+          "name": "loop",
+          "type": "FLOAT",
+          "widget": {
+            "name": "loop"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tile",
+          "name": "tile",
+          "type": "COMBO",
+          "widget": {
+            "name": "tile"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tile_blend",
+          "name": "tile_blend",
+          "type": "FLOAT",
+          "widget": {
+            "name": "tile_blend"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "match",
+          "name": "match",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            7
+          ]
+        },
+        {
+          "localized_name": "mask",
+          "name": "mask",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        1280,
+        720,
+        96,
+        24,
+        "#000000",
+        0,
+        "off",
+        0.12
+      ],
+      "widgets_values_named": {
+        "width": 1280,
+        "height": 720,
+        "frames": 96,
+        "fps": 24,
+        "background": "#000000",
+        "loop": 0,
+        "tile": "off",
+        "tile_blend": 0.12
+      }
+    },
+    {
+      "id": 8,
+      "type": "CreateVideo",
+      "pos": [
+        1630,
+        120
+      ],
+      "size": [
+        270,
+        174
+      ],
+      "flags": {},
+      "order": 17,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "CreateVideo",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "fps": true,
+            "bit_depth": true,
+            "color_space": true,
+            "chroma_subsampling": true,
+            "codec": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 7
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "bit_depth",
+          "name": "bit_depth",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "bit_depth"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "color_space",
+          "name": "color_space",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "color_space"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "chroma_subsampling",
+          "name": "chroma_subsampling",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "chroma_subsampling"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "codec",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "codec"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "VIDEO",
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            8
+          ]
+        }
+      ],
+      "widgets_values": [
+        24,
+        "auto",
+        "sRGB",
+        "auto",
+        "none"
+      ],
+      "widgets_values_named": {
+        "fps": 24,
+        "bit_depth": "auto",
+        "color_space": "sRGB",
+        "chroma_subsampling": "auto",
+        "codec": "none"
+      }
+    },
+    {
+      "id": 9,
+      "type": "SaveVideo",
+      "pos": [
+        1980,
+        120
+      ],
+      "size": [
+        460,
+        106
+      ],
+      "flags": {},
+      "order": 20,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SaveVideo",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "filename_prefix": true,
+            "format": true,
+            "format.codec": true,
+            "codec": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 8
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "format.codec",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format.codec"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "codec",
+          "shape": 7,
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "codec"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "procedural/shader_in",
+        "auto",
+        "auto",
+        "auto"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "procedural/shader_in",
+        "format": "auto",
+        "format.codec": "auto",
+        "codec": "auto"
+      }
+    },
+    {
+      "id": 10,
+      "type": "WASProceduralFormula",
+      "pos": [
+        40,
+        1922
+      ],
+      "size": [
+        400,
+        290
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralFormula",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "formula": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "formula",
+          "name": "formula",
+          "type": "STRING",
+          "widget": {
+            "name": "formula"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "a",
+          "name": "a",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK,FLOAT,INT",
+          "link": null
+        },
+        {
+          "localized_name": "b",
+          "name": "b",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK,FLOAT,INT",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "field",
+          "name": "field",
+          "type": "WAS_FIELD",
+          "links": [
+            9
+          ]
+        }
+      ],
+      "widgets_values": [
+        "time * 1.4"
+      ],
+      "widgets_values_named": {
+        "formula": "time * 1.4"
+      }
+    },
+    {
+      "id": 11,
+      "type": "WASProceduralFormula",
+      "pos": [
+        40,
+        2374
+      ],
+      "size": [
+        400,
+        290
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralFormula",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "formula": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "formula",
+          "name": "formula",
+          "type": "STRING",
+          "widget": {
+            "name": "formula"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "a",
+          "name": "a",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK,FLOAT,INT",
+          "link": null
+        },
+        {
+          "localized_name": "b",
+          "name": "b",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK,FLOAT,INT",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "field",
+          "name": "field",
+          "type": "WAS_FIELD",
+          "links": [
+            10
+          ]
+        }
+      ],
+      "widgets_values": [
+        "way(0.6 * sin(z * 0.4), 0.3 * sin(z * 0.55))"
+      ],
+      "widgets_values_named": {
+        "formula": "way(0.6 * sin(z * 0.4), 0.3 * sin(z * 0.55))"
+      }
+    },
+    {
+      "id": 12,
+      "type": "WASProceduralCamera",
+      "pos": [
+        900,
+        1922
+      ],
+      "size": [
+        300,
+        454
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralCamera",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "x": true,
+            "y": true,
+            "z": true,
+            "pan": true,
+            "tilt": true,
+            "roll": true,
+            "lens": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "x",
+          "name": "x",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "x"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "y",
+          "name": "y",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "y"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "z",
+          "name": "z",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "z"
+          },
+          "link": 9
+        },
+        {
+          "localized_name": "pan",
+          "name": "pan",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "pan"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tilt",
+          "name": "tilt",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "tilt"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "roll",
+          "name": "roll",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "roll"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lens",
+          "name": "lens",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "lens"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "path",
+          "name": "path",
+          "shape": 7,
+          "type": "WAS_FIELD",
+          "link": 10
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "camera",
+          "name": "camera",
+          "type": "WAS_PROCEDURAL_CAMERA",
+          "links": [
+            14
+          ]
+        },
+        {
+          "localized_name": "looking",
+          "name": "looking",
+          "type": "WAS_FIELD",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        0,
+        0,
+        -1,
+        0,
+        0,
+        0,
+        1.2
+      ],
+      "widgets_values_named": {
+        "x": 0,
+        "y": 0,
+        "z": -1,
+        "pan": 0,
+        "tilt": 0,
+        "roll": 0,
+        "lens": 1.2
+      }
+    },
+    {
+      "id": 13,
+      "type": "WASProceduralNoise",
+      "pos": [
+        520,
+        1922
+      ],
+      "size": [
+        270,
+        526
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralNoise",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "pattern": true,
+            "scale": true,
+            "detail": true,
+            "roughness": true,
+            "speed": true,
+            "hold": true,
+            "seed": true,
+            "tile": true,
+            "loop": true,
+            "stretch": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "pattern",
+          "name": "pattern",
+          "type": "COMBO",
+          "widget": {
+            "name": "pattern"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "scale",
+          "name": "scale",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "scale"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "detail",
+          "name": "detail",
+          "type": "INT",
+          "widget": {
+            "name": "detail"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "roughness",
+          "name": "roughness",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "roughness"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "speed",
+          "name": "speed",
+          "type": "FLOAT",
+          "widget": {
+            "name": "speed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "hold",
+          "name": "hold",
+          "type": "INT",
+          "widget": {
+            "name": "hold"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tile",
+          "name": "tile",
+          "type": "FLOAT",
+          "widget": {
+            "name": "tile"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "loop",
+          "name": "loop",
+          "type": "FLOAT",
+          "widget": {
+            "name": "loop"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "stretch",
+          "name": "stretch",
+          "type": "FLOAT",
+          "widget": {
+            "name": "stretch"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "position",
+          "name": "position",
+          "shape": 7,
+          "type": "WAS_FIELD",
+          "link": null
+        },
+        {
+          "localized_name": "evolve",
+          "name": "evolve",
+          "shape": 7,
+          "type": "WAS_FIELD",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "value",
+          "name": "value",
+          "type": "WAS_FIELD",
+          "links": [
+            12,
+            13
+          ]
+        },
+        {
+          "localized_name": "flow",
+          "name": "flow",
+          "type": "WAS_FIELD",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "ridged",
+        1.2,
+        4,
+        0.45,
+        0,
+        1,
+        7,
+        0,
+        0,
+        1
+      ],
+      "widgets_values_named": {
+        "pattern": "ridged",
+        "scale": 1.2,
+        "detail": 4,
+        "roughness": 0.45,
+        "speed": 0,
+        "hold": 1,
+        "seed": 7,
+        "tile": 0,
+        "loop": 0,
+        "stretch": 1
+      }
+    },
+    {
+      "id": 14,
+      "type": "WASProceduralSolid",
+      "pos": [
+        520,
+        2538
+      ],
+      "size": [
+        300,
+        468
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralSolid",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "shape": true,
+            "size": true,
+            "stretch": true,
+            "thickness": true,
+            "rounding": true,
+            "x": true,
+            "y": true,
+            "z": true,
+            "hollow": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "shape",
+          "name": "shape",
+          "type": "COMBO",
+          "widget": {
+            "name": "shape"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "size",
+          "name": "size",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "stretch",
+          "name": "stretch",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "stretch"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "thickness",
+          "name": "thickness",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "thickness"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "rounding",
+          "name": "rounding",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "rounding"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "x",
+          "name": "x",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "x"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "y",
+          "name": "y",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "y"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "z",
+          "name": "z",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "z"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "hollow",
+          "name": "hollow",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "hollow"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "solid",
+          "name": "solid",
+          "type": "WAS_FIELD",
+          "links": [
+            11
+          ]
+        }
+      ],
+      "widgets_values": [
+        "tube",
+        2.2,
+        1,
+        0.2,
+        0,
+        0,
+        0,
+        0,
+        true
+      ],
+      "widgets_values_named": {
+        "shape": "tube",
+        "size": 2.2,
+        "stretch": 1,
+        "thickness": 0.2,
+        "rounding": 0,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "hollow": true
+      }
+    },
+    {
+      "id": 15,
+      "type": "WASProceduralFormula",
+      "pos": [
+        900,
+        2878
+      ],
+      "size": [
+        400,
+        310
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralFormula",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "formula": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "formula",
+          "name": "formula",
+          "type": "STRING",
+          "widget": {
+            "name": "formula"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "a",
+          "name": "a",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK,FLOAT,INT",
+          "link": 11
+        },
+        {
+          "localized_name": "b",
+          "name": "b",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK,FLOAT,INT",
+          "link": 12
+        },
+        {
+          "localized_name": "c",
+          "name": "c",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK,FLOAT,INT",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "field",
+          "name": "field",
+          "type": "WAS_FIELD",
+          "links": [
+            15
+          ]
+        }
+      ],
+      "widgets_values": [
+        "a - b * 0.8"
+      ],
+      "widgets_values_named": {
+        "formula": "a - b * 0.8"
+      }
+    },
+    {
+      "id": 16,
+      "type": "WASProceduralColorRamp",
+      "pos": [
+        900,
+        2466
+      ],
+      "size": [
+        400,
+        322
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralColorRamp",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "colors": true,
+            "steps": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "field",
+          "name": "field",
+          "type": "WAS_FIELD,IMAGE,MASK,FLOAT",
+          "link": 13
+        },
+        {
+          "localized_name": "colors",
+          "name": "colors",
+          "type": "STRING",
+          "widget": {
+            "name": "colors"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "steps",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "color",
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            16
+          ]
+        }
+      ],
+      "widgets_values": [
+        "#1a1033, #5b2a86 45%, #ff5f6d 75%, #ffd56b",
+        0
+      ],
+      "widgets_values_named": {
+        "colors": "#1a1033, #5b2a86 45%, #ff5f6d 75%, #ffd56b",
+        "steps": 0
+      }
+    },
+    {
+      "id": 17,
+      "type": "WASProcedural3DView",
+      "pos": [
+        1380,
+        1922
+      ],
+      "size": [
+        300,
+        514
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProcedural3DView",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "fade": true,
+            "shade": true,
+            "crevices": true,
+            "samples": true,
+            "shadow": true,
+            "roughness": true,
+            "metal": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "camera",
+          "name": "camera",
+          "type": "WAS_PROCEDURAL_CAMERA",
+          "link": 14
+        },
+        {
+          "localized_name": "solid",
+          "name": "solid",
+          "type": "WAS_FIELD",
+          "link": 15
+        },
+        {
+          "localized_name": "fade",
+          "name": "fade",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "fade"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shade",
+          "name": "shade",
+          "type": "FLOAT",
+          "widget": {
+            "name": "shade"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "crevices",
+          "name": "crevices",
+          "type": "FLOAT",
+          "widget": {
+            "name": "crevices"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "samples",
+          "name": "samples",
+          "type": "INT",
+          "widget": {
+            "name": "samples"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shadow",
+          "name": "shadow",
+          "type": "FLOAT",
+          "widget": {
+            "name": "shadow"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "roughness",
+          "name": "roughness",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "roughness"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "metal",
+          "name": "metal",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "metal"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "surface",
+          "name": "surface",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE",
+          "link": 16
+        },
+        {
+          "localized_name": "lamp",
+          "name": "lamp",
+          "shape": 7,
+          "type": "WAS_FIELD",
+          "link": null
+        },
+        {
+          "localized_name": "sky",
+          "name": "sky",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "color",
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            17,
+            18
+          ]
+        },
+        {
+          "localized_name": "depth",
+          "name": "depth",
+          "type": "WAS_FIELD",
+          "links": null
+        },
+        {
+          "localized_name": "light",
+          "name": "light",
+          "type": "WAS_FIELD",
+          "links": null
+        },
+        {
+          "localized_name": "position",
+          "name": "position",
+          "type": "WAS_FIELD",
+          "links": null
+        },
+        {
+          "localized_name": "facing",
+          "name": "facing",
+          "type": "WAS_FIELD",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        7,
+        0.85,
+        0.6,
+        1,
+        0,
+        1,
+        0
+      ],
+      "widgets_values_named": {
+        "fade": 7,
+        "shade": 0.85,
+        "crevices": 0.6,
+        "samples": 1,
+        "shadow": 0,
+        "roughness": 1,
+        "metal": 0
+      }
+    },
+    {
+      "id": 18,
+      "type": "WASProceduralExport",
+      "pos": [
+        1760,
+        1922
+      ],
+      "size": [
+        270,
+        230
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralExport",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "how": true,
+            "width": true,
+            "height": true,
+            "frames": true,
+            "fps": true,
+            "background": true,
+            "filename_prefix": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "field",
+          "name": "field",
+          "type": "WAS_FIELD,IMAGE",
+          "link": 17
+        },
+        {
+          "localized_name": "how",
+          "name": "how",
+          "type": "COMBO",
+          "widget": {
+            "name": "how"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "frames",
+          "name": "frames",
+          "type": "INT",
+          "widget": {
+            "name": "frames"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "background",
+          "name": "background",
+          "type": "STRING",
+          "widget": {
+            "name": "background"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "text",
+          "name": "text",
+          "type": "STRING",
+          "links": [
+            19
+          ]
+        }
+      ],
+      "widgets_values": [
+        "shadertoy",
+        1280,
+        720,
+        240,
+        24,
+        "#000000",
+        "procedural/flight"
+      ],
+      "widgets_values_named": {
+        "how": "shadertoy",
+        "width": 1280,
+        "height": 720,
+        "frames": 240,
+        "fps": 24,
+        "background": "#000000",
+        "filename_prefix": "procedural/flight"
+      }
+    },
+    {
+      "id": 19,
+      "type": "WASProceduralExport",
+      "pos": [
+        1760,
+        2242
+      ],
+      "size": [
+        270,
+        230
+      ],
+      "flags": {},
+      "order": 16,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralExport",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "how": true,
+            "width": true,
+            "height": true,
+            "frames": true,
+            "fps": true,
+            "background": true,
+            "filename_prefix": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "field",
+          "name": "field",
+          "type": "WAS_FIELD,IMAGE",
+          "link": 18
+        },
+        {
+          "localized_name": "how",
+          "name": "how",
+          "type": "COMBO",
+          "widget": {
+            "name": "how"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "frames",
+          "name": "frames",
+          "type": "INT",
+          "widget": {
+            "name": "frames"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "background",
+          "name": "background",
+          "type": "STRING",
+          "widget": {
+            "name": "background"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "text",
+          "name": "text",
+          "type": "STRING",
+          "links": [
+            20
+          ]
+        }
+      ],
+      "widgets_values": [
+        "web page",
+        1280,
+        720,
+        240,
+        24,
+        "#000000",
+        "procedural/flight"
+      ],
+      "widgets_values_named": {
+        "how": "web page",
+        "width": 1280,
+        "height": 720,
+        "frames": 240,
+        "fps": 24,
+        "background": "#000000",
+        "filename_prefix": "procedural/flight"
+      }
+    },
+    {
+      "id": 20,
+      "type": "PreviewAny",
+      "pos": [
+        2110,
+        1922
+      ],
+      "size": [
+        300,
+        200
+      ],
+      "flags": {},
+      "order": 18,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PreviewAny",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "source",
+          "name": "source",
+          "type": "*",
+          "link": 19
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "STRING",
+          "name": "STRING",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 21,
+      "type": "PreviewAny",
+      "pos": [
+        2110,
+        2212
+      ],
+      "size": [
+        300,
+        200
+      ],
+      "flags": {},
+      "order": 19,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PreviewAny",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "source",
+          "name": "source",
+          "type": "*",
+          "link": 20
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "STRING",
+          "name": "STRING",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      3,
+      4,
+      0,
+      6,
+      0,
+      "WAS_PROCEDURAL_CAMERA"
+    ],
+    [
+      4,
+      5,
+      0,
+      6,
+      1,
+      "WAS_FIELD"
+    ],
+    [
+      6,
+      6,
+      0,
+      7,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      7,
+      7,
+      0,
+      8,
+      0,
+      "IMAGE"
+    ],
+    [
+      13,
+      13,
+      0,
+      16,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      14,
+      12,
+      0,
+      17,
+      0,
+      "WAS_PROCEDURAL_CAMERA"
+    ],
+    [
+      15,
+      15,
+      0,
+      17,
+      1,
+      "WAS_FIELD"
+    ],
+    [
+      17,
+      17,
+      0,
+      18,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      18,
+      17,
+      0,
+      19,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      19,
+      18,
+      0,
+      20,
+      0,
+      "STRING"
+    ],
+    [
+      20,
+      19,
+      0,
+      21,
+      0,
+      "STRING"
+    ],
+    [
+      2,
+      3,
+      0,
+      4,
+      2,
+      "WAS_FIELD"
+    ],
+    [
+      5,
+      2,
+      0,
+      6,
+      9,
+      "WAS_FIELD"
+    ],
+    [
+      10,
+      11,
+      0,
+      12,
+      7,
+      "WAS_FIELD"
+    ],
+    [
+      9,
+      10,
+      0,
+      12,
+      2,
+      "WAS_FIELD"
+    ],
+    [
+      16,
+      16,
+      0,
+      17,
+      9,
+      "WAS_FIELD"
+    ],
+    [
+      8,
+      8,
+      0,
+      9,
+      0,
+      "VIDEO"
+    ],
+    [
+      12,
+      13,
+      0,
+      15,
+      2,
+      "WAS_FIELD"
+    ],
+    [
+      11,
+      14,
+      0,
+      15,
+      1,
+      "WAS_FIELD"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "Look 2: work sent out as a shader and as a web page",
+      "bounding": [
+        0,
+        1802,
+        2450,
+        1538
+      ],
+      "color": "#2f7d6b",
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "Look 1: a shader brought in, wrapped round a tunnel",
+      "bounding": [
+        0,
+        0,
+        2480,
+        1682
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ue_links": [],
+    "links_added_by_ue": [],
+    "ds": {
+      "scale": 0.29550473186119874,
+      "offset": [
+        3624.6111889511612,
+        448.3333333333335
+      ]
+    }
+  },
+  "version": 0.4
+}

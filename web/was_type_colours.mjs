@@ -27,6 +27,14 @@ const COLOURS = {
   // Colour handling.
   LUT: "#CE93D8",
 
+  // Procedural graphs.
+  WAS_FIELD: "#4FC3F7",
+  WAS_POINTS: "#FFB74D",
+  WAS_SHAPES: "#81C784",
+  WAS_PROCEDURAL_LOOP: "#90A4AE",
+  WAS_TIMELINE: "#F06292",
+  WAS_PROCEDURAL_CAMERA: "#7986CB",
+
   // Graph plumbing.
   BUS: "#78909C",
   WAS_LOOP: "#90A4AE",

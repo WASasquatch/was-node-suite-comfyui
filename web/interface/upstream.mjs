@@ -299,6 +299,18 @@ function valueAt(node, slot, walking, depth) {
 }
 
 /**
+ * What a node answers on one of its outputs.
+ *
+ * @param {object} node - The node.
+ * @param {number} slot - The output's index.
+ * @returns {{known: boolean, value: *, from: string}} The answer. `known` is false where only a run
+ *   can tell.
+ */
+export function answerOf(node, slot) {
+  return outputValue(node, slot, new Set(), 0);
+}
+
+/**
  * What one input of a node holds or will receive.
  *
  * @param {object} node - The node.

@@ -70,8 +70,31 @@ function holdSocketOffNode(widget) {
   HELD.add(widget);
 }
 
+/** Widgets folded away along with the one they belong to. */
+const FOLLOWING = new WeakSet();
+
 /**
- * Draw one widget or fold it away.
+ * Fold a seed's own control away with it, and bring back only what was folded so.
+ *
+ * @param {object} widget - The widget being set.
+ * @param {boolean} hidden - True to fold its own widgets away.
+ * @returns {boolean} True where this changed what is drawn.
+ */
+function setFollowersHidden(widget, hidden) {
+  let moved = false;
+  for (const linked of widget.linkedWidgets ?? []) {
+    if (hidden ? linked.hidden : !FOLLOWING.has(linked)) continue;
+    if (hidden) FOLLOWING.add(linked);
+    else FOLLOWING.delete(linked);
+    linked.hidden = hidden;
+    (linked.options ?? (linked.options = {})).hidden = hidden;
+    moved = true;
+  }
+  return moved;
+}
+
+/**
+ * Draw one widget or fold it away, and a seed's own control with it.
  *
  * @param {object} widget - The widget to set.
  * @param {boolean} hidden - True to fold it away.
@@ -82,7 +105,8 @@ export function setWidgetHidden(widget, hidden) {
   const wanted = Boolean(hidden);
   if (wanted) holdSocketOffNode(widget);
   const options = widget.options ?? (widget.options = {});
-  if (Boolean(widget.hidden) === wanted && Boolean(options.hidden) === wanted) return false;
+  const followed = setFollowersHidden(widget, wanted);
+  if (Boolean(widget.hidden) === wanted && Boolean(options.hidden) === wanted) return followed;
   widget.hidden = wanted;
   options.hidden = wanted;
   return true;

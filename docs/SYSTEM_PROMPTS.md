@@ -103,7 +103,7 @@ under its own name, then loads the first skill it holds on the node.
 
 ## Built-in prompts
 
-The pack ships prompt enhancers for image and video models. They are listed under `Built-in` in
+The pack ships prompt enhancers for image and video models, and the Procedural Director skill. They are listed under `Built-in` in
 the library, one folder per model family, and are read-only.
 
 | | |
@@ -137,6 +137,7 @@ Most take the idea as it is typed. These want something more:
 | MiniMax H3 Image Source Survey | `Describe this picture.`, then any notes from the person who supplied it, with the picture on the generating node's `image` input |
 | MiniMax H3 Image Edit Prompt Writer | `Built-in/MiniMax H3/MiniMax H3 Image Edit Brief.md` through LLM Prompt Template: `value_a` the skill's documents found by LLM Retrieve for the goal plus the Source Survey's description, `value_b` that description, `value_c` the edit goal naming `<Picture 1>`, `value_d` the supplier's notes. `thinking` off, 1536 tokens |
 | MiniMax H3 Prompt Writer, MiniMax H3 Director | `Built-in/MiniMax H3/MiniMax H3 Prompt Brief.md`, or for the Director `Built-in/MiniMax H3/MiniMax H3 Director Brief.md`, through LLM Prompt Template: `value_a` the skill's documents found by LLM Retrieve for the idea plus the Reference Survey's description, `value_b` that description, or `No pictures are attached.`, `value_c` the idea, saying what each picture is for, `value_d` the length in seconds. The pictures go on LLM Complete's `image` input, in order. The Director writes 50 to 80 words a second of clip, so its LLM Complete takes 4096 tokens |
+| Procedural Director | A picture, effect or motion in plain words, on a model that reasons with `thinking` on and a context of 32,000 tokens or more. The answer goes into **Procedural Script**; see [Procedural Math Functions](PROCEDURAL.md#ask-for-it) |
 | MiniMax H3 Reference Survey | `Describe each picture.`, with the pictures on the generating node's `image` input, in order |
 | MAGI-2 Prompt Writer | What happens, with any spoken lines and on-screen text quoted, the length in seconds and the aspect ratio, such as `12 seconds, 9:16`. A first frame or reference pictures go on the generating node's `image` input, named in the request as `Image 1`, `Image 2`. `thinking` on, 8000 tokens |
 | MAGI-2 Chinese Translation | The English prompt from MAGI-2 Prompt Writer, alone. `thinking` off, 8000 tokens |

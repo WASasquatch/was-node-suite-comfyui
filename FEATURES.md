@@ -23,9 +23,51 @@ For seeing whether a node did what was wanted without wiring a preview to find o
 
 ---
 
+## Procedural Math Functions
+
+59 blocks that build pictures, animations, 3D scenes and textures out of maths, with no model. **Procedural Noise**,
+**Pattern**, **Position** and **Formula** make values; **Color Ramp**, **Mix**, **Warp**, **Blur** and **Streaks** shape
+them; **Scatter Points**, **Shape**, **Text** and **Path** place marks and lines; **Solid**, **Camera**, **3D View** and
+**Volume** fly through what they make. Most settings take a wire, so a photo, a mask, a depth map, a beat or a song's
+pitches can drive them. Live views show each block's answer while its settings are turned, before anything is queued, and
+**Procedural Render** hands the result to any other node as a picture, a clip and a mask, at any size.
+
+- **Materials.** **Procedural Material** turns a height into colour, normal, roughness, metal, occlusion and packed maps
+  that tile, and **Procedural Relight** holds a lamp over a material, a photo or a video.
+- **Sound.** **Procedural Beat** and **Loudness** read a song's **Audio Beat Map**, and **Spectrum** the pitches of the
+  sound itself.
+- **Time.** **Procedural Timeline** holds looks and curves on lanes that snap to bars and cuts, and **Procedural Director**
+  plays them.
+- **Memory.** **Procedural Loop Start**, **Loop End** and **Fluid** carry a frame into the next, for trails, growth, swarms
+  and ink.
+- **Loops and tiles.** One setting makes a clip loop or a texture tile without a seam.
+- **Text to graph.** **Procedural Script** holds a graph as a few lines of text, one button lays them out as nodes, and the
+  built-in Procedural Director skill has a language model write them.
+- **Shaders.** **Procedural GLSL** runs a shader as one more block, and **Procedural Export** saves a look as a shader or as a
+  web page that plays in a browser.
+- **Blueprints.** 192 finished looks, each one node that opens into its blocks: titles, transitions, print looks, music
+  visuals, materials, keys and worlds.
+
+For motion graphics, music videos, overlays, stream backgrounds, game textures and effects laid over generated or filmed
+footage.
+
+Every idea with pictures: [`docs/PROCEDURAL.md`](docs/PROCEDURAL.md). [The video](https://youtu.be/91WHuTc1yj0). Every blueprint:
+[`docs/PROCEDURAL_BLUEPRINTS.md`](docs/PROCEDURAL_BLUEPRINTS.md). [`NODES.md`](NODES.md) under **WAS
+Suite/Procedural**. Graphs: [`procedural-flight.json`](docs/workflows/procedural-flight.json),
+[`procedural-3d-blocks.json`](docs/workflows/procedural-3d-blocks.json),
+[`procedural-materials.json`](docs/workflows/procedural-materials.json),
+[`procedural-timeline.json`](docs/workflows/procedural-timeline.json),
+[`procedural-loops-and-tiles.json`](docs/workflows/procedural-loops-and-tiles.json),
+[`procedural-music.json`](docs/workflows/procedural-music.json),
+[`procedural-script.json`](docs/workflows/procedural-script.json),
+[`procedural-director.json`](docs/workflows/procedural-director.json),
+[`procedural-shaders.json`](docs/workflows/procedural-shaders.json).
+
+---
+
 ## Masking and regions
 
-36 nodes. **CLIPSeg Masking** and **SAM Image Mask** make a mask from a prompt or from points,
+43 nodes. **CLIPSeg Masking** and **SAM Image Mask** make a mask from a prompt or from points,
 and **Image Skin Mask** and **Image Simple Skin Mask** from the people in a picture.
 **Mask Crop Region**, **Mask Dominant Region**, **Mask Minority Region** and **Mask Arbitrary
 Region** isolate part of one. **Mask Grow**, **Mask Feather**, **Mask Dilate Region**, **Mask
@@ -126,7 +168,7 @@ out.
 
 ## A region as a value
 
-16 nodes. **Image Bounds**, **Mask to Bounds** and **Bounding Boxes to Bounds** produce a
+17 nodes. **Image Bounds**, **Mask to Bounds** and **Bounding Boxes to Bounds** produce a
 bounds value. **Bounded Image Crop**, **Bounded Image Blend** and their masked variants act on
 one, **Inset Image Bounds** and **Bounding Boxes Filter** adjust it, **Draw Image Bounds**
 shows it, and **Bounds to Mask**, **Bounds to Numbers** and **Bounds to Crop Data** convert it.
@@ -140,7 +182,7 @@ For measuring a region once, then cropping to it, working on it and pasting the 
 
 ## Filters, optics and processing
 
-51 nodes. **Image Style Filter** carries 37 looks. **Image Bloom Filter**, **Image Chromatic
+52 nodes. **Image Style Filter** carries 37 looks. **Image Bloom Filter**, **Image Chromatic
 Aberration**, **Image Lens Distortion**, **Image Vignette**, **Image fDOF Filter**, **Image Film
 Grain** and **Image Monitor Effects Filter** are optical. **Image SSAO (Ambient Occlusion)**
 shades from a height map in 8, 16 or 32 bit and **Image SSDO (Direct Occlusion)** from depth.
@@ -170,20 +212,26 @@ For grading and finishing a render inside the graph.
 
 ## One node that measures a picture
 
-4 nodes. **Power Preprocessor** answers 22 questions about an image: depth, surface
+4 nodes. **Power Preprocessor** answers 24 questions about an image: depth, height, surface
 direction, body and animal pose, what every pixel is, edges, drawn lines, straight runs, the
 paint and the light it was lit by, and the frame with its noise or its darkness taken out.
 Picking the question redraws the node so only what that question reads is on it. **HDR
 Reconstruct**, **Image Remove Background** and its model loader sit beside it.
 
-Five answers need no model and most fetch a checkpoint on first use. **Marigold v2** is the
-exception: pick it from the model menu on `depth_map`, `normal_map` or `albedo` and the node
-wires a Load Diffusion Model on its transformer, finds that map's adapter, decoder and prompt
-embedding by name in ComfyUI's own model folders, and names any file still to download in
-ComfyUI's missing models list. One transformer serves all three maps, it takes a single
-step, and it is the sharpest of the three. See [`docs/MODELS.md`](docs/MODELS.md).
+Five answers need no model and most fetch a checkpoint on first use. **Marigold v2** and
+**Comfy Tatami** are the exceptions: pick one from the model menu and the node wires a Load
+Diffusion Model on their transformer, finds that map's adapter, decoder and prompt embedding by
+name in ComfyUI's own model folders, and names any file still to download in ComfyUI's missing
+models list. One transformer serves every map of both, in a single step. Marigold v2 is the
+sharpest reading of a photograph's depth, normals and albedo. Comfy Tatami turns a flat texture
+into its PBR maps: base colour, normals, height, roughness and ambient occlusion. See
+[`docs/MODELS.md`](docs/MODELS.md).
 
-For feeding a ControlNet, and for relighting, defocus, parallax, masking and stylising.
+`seamless` reads a texture that tiles with its borders wrapped round, so its depth, normal,
+height, occlusion and material maps tile too.
+
+For feeding a ControlNet, building a material from one texture picture, and for relighting,
+defocus, parallax, masking and stylising.
 
 [`NODES.md`](NODES.md) under **WAS Suite/Image/Preprocess**. Graph:
 [`preprocessors.json`](docs/workflows/preprocessors.json),
@@ -247,7 +295,7 @@ For quick, faithful enlargements of long clips that are finished in post afterwa
 
 ## Colour, levels and LUTs
 
-16 nodes. **Image Levels Adjustment**, **Image Curves**, **Image Auto Levels**, **Image Color
+18 nodes. **Image Levels Adjustment**, **Image Curves**, **Image Auto Levels**, **Image Color
 Balance**, **Image White Balance**, **Image Shadows and Highlights** and **Image Rotate Hue**
 grade. **Image Color Match** matches one image to another, its `tonal` method keeping black
 and white points and colouring shadows, midtones and highlights each to the reference's own,
@@ -297,7 +345,7 @@ and **Image Film Damage** add the red glow round highlights, a softening filter,
 and dust, hairs, scratches and uneven density.
 
 Sixteen ready looks, from Kodachrome Classic and Teal and Orange to Dramatic Black and White,
-are in the Node Library under Subgraph Blueprints › WAS Suite › Image › Looks, each with an
+are in the Node Library under Subgraph Blueprints › Comfy Blueprints › WAS Suite › Image › Looks, each with an
 `amount` and two controls of its own.
 
 For a film look built from the parts a lab would use rather than a single filter.
@@ -390,7 +438,7 @@ For deciding whether a change improved anything, from a number rather than an im
 
 ## Logic and flow
 
-36 nodes. **For Loop Open** and **For Loop Close**, **While Loop Open** and **While Loop
+48 nodes. **For Loop Open** and **For Loop Close**, **While Loop Open** and **While Loop
 Close** iterate, and **Collect to List** gathers the results. **Condition Chain**, **Boolean
 Reduce**, **Compare**, **Logic Comparison AND**, **Logic Comparison OR**,
 **Logic Comparison XOR** and **Logic NOT** decide.
@@ -440,7 +488,7 @@ For driving a setting from something the graph worked out rather than a typed co
 
 ## Text, lists and dictionaries
 
-47 nodes. **Text Multiline**, **Text Multiline (Code Compatible)** and **Rich Text Editor**
+69 nodes. **Text Multiline**, **Text Multiline (Code Compatible)** and **Rich Text Editor**
 author text. **Text List**, **Text Split to List**, **Text List Slice**, **Text List Get** and
 **Text List to Numbers** work on lists; **Text List Get** also reads a STRING list such as
 **Multiline Text Lists**' lines, one entry per For Loop pass. **Text List Filter** keeps or drops
@@ -502,7 +550,8 @@ answers.
 
 The library ships with built-in prompt enhancers under **Built-in**, read-only, one folder per
 model family: FLUX.1 to FLUX 3 Klein, Krea 2, LTX-Video and LTX-2, MAGI-2, MiniMax H3 and H3 Image, Wan, HunyuanVideo,
-Kandinsky 6, Qwen-Image, Z-Image, ERNIE Image, MOSS-Image, Fibo and the tag-based SDXL models. Each
+Kandinsky 6, Qwen-Image, Z-Image, ERNIE Image, MOSS-Image, Fibo and the tag-based SDXL models, and the Procedural Director
+skill, which writes Procedural Scripts. Each
 turns a short idea, a picture or an edit request into the prompt that model reads, and where the
 model's makers publish an enhancer prompt, it is theirs, unchanged or with its changes listed.
 Any prompt or skill opens in an editor on the node's library: **Edit a copy** on a built-in saves
@@ -530,7 +579,7 @@ boxes are placed on the size being generated, and its summary tags, canvas and b
 The panel lists the caption and every box.
 
 The whole chain is ready made as **MOSS Prompt-Enhancement Skill**, in the Node Library under
-Subgraph Blueprints › WAS Suite › Text › Prompt Enhancers: an idea and a size in, a MOSS-Image
+Subgraph Blueprints › Comfy Blueprints › WAS Suite › Text › Prompt Enhancers: an idea and a size in, a MOSS-Image
 prompt out, written by Qwen3 32B with the built-in skill. It needs `features.llm` on in
 `config.yaml`.
 
@@ -814,7 +863,7 @@ them.
 
 ## Animation and video
 
-12 nodes. **Load Video (Advanced)**, **Video Dump Frames** and **Video Frame Sample
+43 nodes for clips, with the loaders and savers beside them. **Load Video (Advanced)**, **Video Dump Frames** and **Video Frame Sample
 (Advanced)** read a clip. **Create Video from Path**, **Write to Video**, **Write to GIF** and
 **Save Video (Advanced)** write one. **EMA-VFI Frame Interpolation** adds frames, **Video Super
 Resolution (PS-SR)** enlarges them, **Camera Motion Trajectory from Images** measures the move,
@@ -1752,7 +1801,7 @@ side.
 
 ## Models and LoRA
 
-16 nodes. **Power LoRA Loader** stacks LoRAs on one node, **Power LoRA Merger** bakes a stack
+38 nodes. **Power LoRA Loader** stacks LoRAs on one node, **Power LoRA Merger** bakes a stack
 into a model, and **Apply Reweighted LoRA** reweights one. Each Power LoRA Loader row has a
 strength curve over sampling, drawn in its LoRA window, for a LoRA that fades out once the
 layout is set, comes in only for the detail, or hands over to another LoRA partway through; a

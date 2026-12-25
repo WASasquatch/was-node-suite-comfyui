@@ -418,6 +418,14 @@ registerExtension({
       defaultValue: true,
     },
     {
+      id: "WAS.Procedural.ShowView",
+      category: ["WAS Node Suite", "Procedural", "Show the live view"],
+      name: "Draw the live view",
+      tooltip: "Draw what every procedural block makes on the block itself, following the canvas without a queue, with play and a time bar on Procedural Render. It pauses while ComfyUI is running a prompt. The nodes run the same either way. This applies to nodes added after the setting changes, so a reload shows it everywhere.",
+      type: "boolean",
+      defaultValue: true,
+    },
+    {
       id: "WAS.Pixels.ShowBeforeAfter",
       category: ["WAS Node Suite", "Pixels", "Show the before and after"],
       name: "Draw the before and after comparison",

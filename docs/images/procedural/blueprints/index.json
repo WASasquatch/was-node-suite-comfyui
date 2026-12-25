@@ -1,0 +1,1154 @@
+[
+ {
+  "slug": "neon-outline",
+  "name": "Neon Outline",
+  "category": "Social",
+  "description": "A neon tube draws itself round the subject and lights the picture behind it. Wire a mask of the subject."
+ },
+ {
+  "slug": "sticker-cut-out",
+  "name": "Sticker Cut-Out",
+  "category": "Social",
+  "description": "The subject as a die-cut vinyl sticker, wobbling on a bold patterned ground. Wire a mask of the subject."
+ },
+ {
+  "slug": "glitch-hits",
+  "name": "Glitch Hits",
+  "category": "Social",
+  "description": "Bursts of digital breakup: torn blocks, sliding colour channels and scan noise, with calm between them."
+ },
+ {
+  "slug": "paper-collage",
+  "name": "Paper Collage",
+  "category": "Social",
+  "description": "The subject torn out of paper and pinned over a halftone poster, moving on threes like stop motion. Wire a mask of the subject."
+ },
+ {
+  "slug": "comic-panel",
+  "name": "Comic Panel",
+  "category": "Social",
+  "description": "Flat comic inks, black outlines and dot shading, with the picture's own colours pushed to newsprint brights."
+ },
+ {
+  "slug": "highlight-sparkle",
+  "name": "Highlight Sparkle",
+  "category": "Social",
+  "description": "Star glints burst from the brightest points of the picture and twinkle out of step."
+ },
+ {
+  "slug": "vhs-tape",
+  "name": "VHS Tape",
+  "category": "Social",
+  "description": "A worn home recording: smeared colour, drifting tracking bars, line jitter and a soft bloom."
+ },
+ {
+  "slug": "text-behind-subject",
+  "name": "Text Behind Subject",
+  "category": "Social",
+  "description": "A huge headline set behind the subject and lit by the scene. Wire a mask of the subject."
+ },
+ {
+  "slug": "scribble-glow",
+  "name": "Scribble Glow",
+  "category": "Social",
+  "description": "Chalky hand-drawn lines wrap the subject and redraw themselves eight times a second. Wire a mask of the subject."
+ },
+ {
+  "slug": "rainbow-echo",
+  "name": "Rainbow Echo",
+  "category": "Social",
+  "description": "Seventies stripes ripple outward from the subject's silhouette. Wire a mask of the subject."
+ },
+ {
+  "slug": "freeze-frame-title",
+  "name": "Freeze Frame Title",
+  "category": "Social",
+  "description": "The heist-film introduction: the picture stops, the ground turns to flat ink and a name slams in. Wire a mask of the subject."
+ },
+ {
+  "slug": "pixel-stretch",
+  "name": "Pixel Stretch",
+  "category": "Social",
+  "description": "The subject is sliced and its edge pixels pour out sideways as a long curling ribbon of colour. Wire a mask of the subject."
+ },
+ {
+  "slug": "pocket-console",
+  "name": "Pocket Console",
+  "category": "Social",
+  "description": "Four shades of pea green on a dot-matrix screen, with dithering, grid lines and a slow refresh."
+ },
+ {
+  "slug": "disposable-camera",
+  "name": "Disposable Camera",
+  "category": "Social",
+  "description": "Party flash on cheap film: hot centre, crushed corners, green shadows, bloom, grain and an orange date."
+ },
+ {
+  "slug": "infrared-film",
+  "name": "Infrared Film",
+  "category": "Social",
+  "description": "Foliage turns crimson and pink and skies sink deep, like false-colour infrared slide film."
+ },
+ {
+  "slug": "broken-mirror",
+  "name": "Broken Mirror",
+  "category": "Social",
+  "description": "The picture seen in a cracked mirror: shards tilt and shift from the point of impact."
+ },
+ {
+  "slug": "flooded-street",
+  "name": "Flooded Street",
+  "category": "Social",
+  "description": "Everything below the waterline becomes still water that mirrors the scene and slowly ripples."
+ },
+ {
+  "slug": "focus-lines",
+  "name": "Focus Lines",
+  "category": "Social",
+  "description": "Manga speed lines race in towards the subject and jump on twos. Wire a mask of the subject."
+ },
+ {
+  "slug": "thermal-camera",
+  "name": "Thermal Camera",
+  "category": "Social",
+  "description": "Heat-map colours with a soft sensor, a target cross and a scale down the side. Wire a mask of the subject, which runs hottest."
+ },
+ {
+  "slug": "light-ribbon",
+  "name": "Light Ribbon",
+  "category": "Social",
+  "description": "A ribbon of light coils round the subject, passing behind and in front. Wire a mask of the subject."
+ },
+ {
+  "slug": "magazine-cover",
+  "name": "Magazine Cover",
+  "category": "Social",
+  "description": "A newsstand cover from one portrait: masthead behind the head, cover lines in front, barcode in the corner. Wire a mask of the subject."
+ },
+ {
+  "slug": "pop-art-grid",
+  "name": "Pop Art Grid",
+  "category": "Social",
+  "description": "Four screen prints of one portrait, each in its own loud pair of inks and a little off register."
+ },
+ {
+  "slug": "silent-film",
+  "name": "Silent Film",
+  "category": "Social",
+  "description": "A 1920s print: warm tone, flicker, gate weave, scratches, dust and an iris round the edge."
+ },
+ {
+  "slug": "film-burn",
+  "name": "Film Burn",
+  "category": "Social",
+  "description": "Hot light leaks wash over the picture in red, orange and white, and come back round without a jump."
+ },
+ {
+  "slug": "ghost-trails",
+  "name": "Ghost Trails",
+  "category": "Social",
+  "description": "Everything that moves leaves glowing copies of itself that change colour as they fade. Made for clips. Wire a mask of the subject."
+ },
+ {
+  "slug": "meltdown",
+  "name": "Meltdown",
+  "category": "Social",
+  "description": "The picture softens and runs down the frame in long glossy drips, then keeps going."
+ },
+ {
+  "slug": "ring-lock-reveal",
+  "name": "Ring Lock Reveal",
+  "category": "Social",
+  "description": "The picture is cut into turning rings that spin against each other and lock into place."
+ },
+ {
+  "slug": "tiny-planet",
+  "name": "Tiny Planet",
+  "category": "Social",
+  "description": "The picture is rolled into a little world with its sky all round. Works best where the ground is wide."
+ },
+ {
+  "slug": "confetti-pop",
+  "name": "Confetti Pop",
+  "category": "Social",
+  "description": "Two party cannons fire paper confetti up from the corners and it flutters down round the subject. Wire a mask of the subject."
+ },
+ {
+  "slug": "instant-photo",
+  "name": "Instant Photo",
+  "category": "Social",
+  "description": "The picture as an instant print on a table, developing from grey to full colour, with a written caption."
+ },
+ {
+  "slug": "spectrum-terrain",
+  "name": "Spectrum Terrain",
+  "category": "Music Video",
+  "description": "Fly low over mountains raised by the song's own spectrum, under a striped sun."
+ },
+ {
+  "slug": "neon-tunnel",
+  "name": "Neon Tunnel",
+  "category": "Music Video",
+  "description": "Race down a glass tunnel whose light bars fire outward from every kick and shove the camera on the beat."
+ },
+ {
+  "slug": "pulse-rings",
+  "name": "Pulse Rings",
+  "category": "Music Video",
+  "description": "A dark core sends shock rings outward on each kick, wrapped in a crown of spectrum spikes."
+ },
+ {
+  "slug": "beat-kaleidoscope",
+  "name": "Beat Kaleidoscope",
+  "category": "Music Video",
+  "description": "Any picture or clip folded into a turning mandala that zooms on the kick and turns on the bar."
+ },
+ {
+  "slug": "lyric-card",
+  "name": "Lyric Card",
+  "category": "Music Video",
+  "description": "One line of lyrics that punches in, breathes with the beat and throws coloured echoes."
+ },
+ {
+  "slug": "soft-strobe",
+  "name": "Soft Strobe",
+  "category": "Music Video",
+  "description": "The energy of a strobe without the flicker: colour and contrast swell on the beat, never faster than twice a second. Wire a mask of the subject."
+ },
+ {
+  "slug": "beat-cutter",
+  "name": "Beat Cutter",
+  "category": "Music Video",
+  "description": "Cuts between two clips on every beat through a new hard shape each time: slats, blocks, circles and wedges."
+ },
+ {
+  "slug": "beat-zoom",
+  "name": "Beat Zoom",
+  "category": "Music Video",
+  "description": "The picture punches in on kicks, splits its colours on snares and shakes on the first beat of the bar."
+ },
+ {
+  "slug": "slice-shuffle",
+  "name": "Slice Shuffle",
+  "category": "Music Video",
+  "description": "The frame is cut into strips that jump sideways and swap places on every drum hit, then snap back."
+ },
+ {
+  "slug": "vinyl-spectrum",
+  "name": "Vinyl Spectrum",
+  "category": "Music Video",
+  "description": "Your cover art on a spinning record, grooves catching the light, with spectrum bars standing round the rim."
+ },
+ {
+  "slug": "speaker-wall",
+  "name": "Speaker Wall",
+  "category": "Music Video",
+  "description": "A stack of loudspeakers in 3D: the cones jump on the kick and the tweeters flicker with the hats."
+ },
+ {
+  "slug": "laser-show",
+  "name": "Laser Show",
+  "category": "Music Video",
+  "description": "Fans of laser light sweep through haze and jump to a new pattern on every bar, over a silhouetted crowd."
+ },
+ {
+  "slug": "dance-floor",
+  "name": "Dance Floor",
+  "category": "Music Video",
+  "description": "A glowing tiled floor stretching away, every tile its own note of the spectrum, with a mirror ball above."
+ },
+ {
+  "slug": "liquid-chrome",
+  "name": "Liquid Chrome",
+  "category": "Music Video",
+  "description": "A drop of mercury hangs in a coloured void; kicks throw waves through it and bass makes it swell."
+ },
+ {
+  "slug": "kick-burst",
+  "name": "Kick Burst",
+  "category": "Music Video",
+  "description": "A swarm of sparks hangs round the middle and is blown outward by every kick, then drawn back in."
+ },
+ {
+  "slug": "infinite-feedback",
+  "name": "Infinite Feedback",
+  "category": "Music Video",
+  "description": "A camera pointed at its own screen: the picture echoes inward for ever, twisting and changing colour with the beat. Wire a mask of the subject."
+ },
+ {
+  "slug": "ink-drops",
+  "name": "Ink Drops",
+  "category": "Music Video",
+  "description": "Coloured ink bursts into water on every beat and folds into the clouds left by the ones before."
+ },
+ {
+  "slug": "pulsar-lines",
+  "name": "Pulsar Lines",
+  "category": "Music Video",
+  "description": "Stacked white ridgelines on black, each row the spectrum a moment earlier, rising like a mountain range."
+ },
+ {
+  "slug": "hypno-spiral",
+  "name": "Hypno Spiral",
+  "category": "Music Video",
+  "description": "A bold optical spiral that winds up on every beat, with bands that swell to the bass."
+ },
+ {
+  "slug": "led-wall",
+  "name": "LED Wall",
+  "category": "Music Video",
+  "description": "The picture shown on a giant concert screen: glowing diodes, panel seams, and brightness that pumps to the kick."
+ },
+ {
+  "slug": "sound-halo",
+  "name": "Sound Halo",
+  "category": "Music Video",
+  "description": "Spectrum bars grow straight out of the subject's outline and dance round it. Wire a mask of the subject."
+ },
+ {
+  "slug": "colour-flip",
+  "name": "Colour Flip",
+  "category": "Music Video",
+  "description": "Two flat inks over the picture that trade places on every beat, wiping across in a new direction each time."
+ },
+ {
+  "slug": "stage-beams",
+  "name": "Stage Beams",
+  "category": "Music Video",
+  "description": "Volumetric spotlights swing through smoke behind your performer, pulsing with the kick and crossing on the bar. Wire a mask of the subject."
+ },
+ {
+  "slug": "oscilloscope",
+  "name": "Oscilloscope",
+  "category": "Music Video",
+  "description": "A glowing beam draws knotted figures on a round lab screen; the figure changes with the bar and shakes with the sound."
+ },
+ {
+  "slug": "blooming-mandala",
+  "name": "Blooming Mandala",
+  "category": "Music Video",
+  "description": "Layered petals open one ring at a time with each bar and breathe with the spectrum, in glowing line work."
+ },
+ {
+  "slug": "vu-meters",
+  "name": "VU Meters",
+  "category": "Music Video",
+  "description": "Two warm backlit needle meters swinging to the bass and the treble, with red zones and a peak lamp."
+ },
+ {
+  "slug": "cymatic-plate",
+  "name": "Cymatic Plate",
+  "category": "Music Video",
+  "description": "Sand on a vibrating plate gathers into sharp symmetrical figures, a new one for every bar."
+ },
+ {
+  "slug": "word-wall",
+  "name": "Word Wall",
+  "category": "Music Video",
+  "description": "One word tiled across the frame in thick type; every line stretches and squashes to its own band of the song."
+ },
+ {
+  "slug": "campfire",
+  "name": "Campfire",
+  "category": "Special Effects",
+  "description": "Rolling flames with embers, on black with a matte, to light a scene or lay over one with an add blend."
+ },
+ {
+  "slug": "fire-aura",
+  "name": "Fire Aura",
+  "category": "Special Effects",
+  "description": "The subject burns: flames lick up off its outline, light the scene and throw sparks. Wire a mask of the subject."
+ },
+ {
+  "slug": "power-up-aura",
+  "name": "Power Up Aura",
+  "category": "Special Effects",
+  "description": "A roaring column of energy round the subject with racing streaks, rising debris and crackling arcs. Wire a mask of the subject."
+ },
+ {
+  "slug": "magic-portal",
+  "name": "Magic Portal",
+  "category": "Special Effects",
+  "description": "A spinning ring of sparks cuts a doorway in the picture and opens onto a second one."
+ },
+ {
+  "slug": "force-field",
+  "name": "Force Field",
+  "category": "Special Effects",
+  "description": "A glassy dome of hexagons bends the view and flares where it is struck."
+ },
+ {
+  "slug": "hologram",
+  "name": "Hologram",
+  "category": "Special Effects",
+  "description": "The subject as a flickering projection: scan lines, sliding slices, colour fringes and a beam from below. Wire a mask of the subject."
+ },
+ {
+  "slug": "ash-dissolve",
+  "name": "Ash Dissolve",
+  "category": "Special Effects",
+  "description": "The subject breaks up from one side into flakes that lift off and blow away. Wire a mask of the subject, and the same shot without it as `background`."
+ },
+ {
+  "slug": "burn-through",
+  "name": "Burn Through",
+  "category": "Special Effects",
+  "description": "The first picture catches fire and burns away to the second, with charred edges and drifting embers."
+ },
+ {
+  "slug": "rain-on-glass",
+  "name": "Rain on Glass",
+  "category": "Special Effects",
+  "description": "The picture through a wet window: fogged glass, beads that hold a tiny upside-down view, and runs that trickle."
+ },
+ {
+  "slug": "downpour",
+  "name": "Downpour",
+  "category": "Special Effects",
+  "description": "Hard slanting rain in depth, with mist, darkened light and splashes bouncing off the ground."
+ },
+ {
+  "slug": "snowfall",
+  "name": "Snowfall",
+  "category": "Special Effects",
+  "description": "Soft flakes at three depths, the near ones out of focus, wandering down on a changing wind."
+ },
+ {
+  "slug": "lightning-strike",
+  "name": "Lightning Strike",
+  "category": "Special Effects",
+  "description": "Forked lightning tears down the sky, flashes twice and lights the whole scene."
+ },
+ {
+  "slug": "electric-arcs",
+  "name": "Electric Arcs",
+  "category": "Special Effects",
+  "description": "Live current crawls over the subject's outline and jumps clear in bright broken arcs. Wire a mask of the subject."
+ },
+ {
+  "slug": "desert-mirage",
+  "name": "Desert Mirage",
+  "category": "Special Effects",
+  "description": "Air shimmers off hot ground and the horizon melts into a wavering pool of sky."
+ },
+ {
+  "slug": "god-rays",
+  "name": "God Rays",
+  "category": "Special Effects",
+  "description": "Shafts of light pour out of the brightest part of the picture, broken up by drifting dust."
+ },
+ {
+  "slug": "chrome-title",
+  "name": "Chrome Title",
+  "category": "Special Effects",
+  "description": "Your words as solid polished chrome swinging over a horizon of stars, with a glint running across."
+ },
+ {
+  "slug": "neon-sign",
+  "name": "Neon Sign",
+  "category": "Special Effects",
+  "description": "Your words in glass tubing on a wet brick wall, humming, buzzing and lighting the bricks around them."
+ },
+ {
+  "slug": "lava-title",
+  "name": "Lava Title",
+  "category": "Special Effects",
+  "description": "Your words carved in black rock with molten light breaking through moving cracks."
+ },
+ {
+  "slug": "frost-over",
+  "name": "Frost Over",
+  "category": "Special Effects",
+  "description": "Ice crystals creep in from the edges of the frame until only a clear patch is left."
+ },
+ {
+  "slug": "smoke-writing",
+  "name": "Smoke Writing",
+  "category": "Special Effects",
+  "description": "Your words hang in white smoke, then curl, shear and drift apart."
+ },
+ {
+  "slug": "underwater",
+  "name": "Underwater",
+  "category": "Special Effects",
+  "description": "Dancing caustics, blue depth, drifting specks and shafts of light turn any scene into the sea floor."
+ },
+ {
+  "slug": "invisible-cloak",
+  "name": "Invisible Cloak",
+  "category": "Special Effects",
+  "description": "The subject turns to moving glass: the scene behind shows through it, bent, with a shimmer on its edge. Wire a mask, and the same shot without the subject as `background`."
+ },
+ {
+  "slug": "shockwave",
+  "name": "Shockwave",
+  "category": "Special Effects",
+  "description": "A blast ring races out from a point, bending the picture and dragging dust behind it."
+ },
+ {
+  "slug": "explosion",
+  "name": "Explosion",
+  "category": "Special Effects",
+  "description": "A fireball bursts open, rolls into black smoke and throws glowing debris, on black with a matte."
+ },
+ {
+  "slug": "anamorphic-flares",
+  "name": "Anamorphic Flares",
+  "category": "Special Effects",
+  "description": "Long blue streaks, soft ghosts and a warm bloom on every bright light, as from a widescreen cinema lens."
+ },
+ {
+  "slug": "code-rain",
+  "name": "Code Rain",
+  "category": "Special Effects",
+  "description": "Columns of glowing glyphs pour down and brighten where the picture is light, so the subject appears in code."
+ },
+ {
+  "slug": "black-hole",
+  "name": "Black Hole",
+  "category": "Special Effects",
+  "description": "A star field bent round a dark sphere, with a blazing disc that wraps over and under it."
+ },
+ {
+  "slug": "fireflies",
+  "name": "Fireflies",
+  "category": "Special Effects",
+  "description": "Dusk falls on the picture and slow golden lights wander through it, blinking and lighting what they pass."
+ },
+ {
+  "slug": "slime-drip",
+  "name": "Slime Drip",
+  "category": "Special Effects",
+  "description": "Thick glossy slime oozes from the top of the frame, stretching into drops with highlights and a shadow."
+ },
+ {
+  "slug": "scanner-sweep",
+  "name": "Scanner Sweep",
+  "category": "Special Effects",
+  "description": "A bright line passes down the picture and leaves a glowing contour map of it, with a data grid."
+ },
+ {
+  "slug": "fireworks",
+  "name": "Fireworks",
+  "category": "Special Effects",
+  "description": "Shells climb, burst and rain down in overlapping colours above still water that mirrors them."
+ },
+ {
+  "slug": "ground-fog",
+  "name": "Ground Fog",
+  "category": "Special Effects",
+  "description": "Banks of low fog creep over the ground in perspective, thicker with distance and lit by the scene."
+ },
+ {
+  "slug": "fairy-dust-swirl",
+  "name": "Fairy Dust Swirl",
+  "category": "Special Effects",
+  "description": "A comet of golden dust spirals round the subject, shedding glitter that hangs and falls. Wire a mask of the subject."
+ },
+ {
+  "slug": "hyperspace",
+  "name": "Hyperspace",
+  "category": "Special Effects",
+  "description": "Stars stretch into blue lines and the ship drops into a rushing tunnel of light."
+ },
+ {
+  "slug": "cmyk-halftone",
+  "name": "CMYK Halftone",
+  "category": "Print and Art",
+  "description": "Four-colour offset print with a rosette of tilted dot screens, ink spread and a slight misregister."
+ },
+ {
+  "slug": "risograph",
+  "name": "Risograph",
+  "category": "Print and Art",
+  "description": "Two spot inks on rough paper, printed a little out of register with speckled solids."
+ },
+ {
+  "slug": "banknote-engraving",
+  "name": "Banknote Engraving",
+  "category": "Print and Art",
+  "description": "Fine engraved lines that swell in the shadows and bend with the form, with cross-hatching in the darks."
+ },
+ {
+  "slug": "stipple-drawing",
+  "name": "Stipple Drawing",
+  "category": "Print and Art",
+  "description": "Thousands of pen dots, crowded in the shadows and scattered in the light, on warm paper."
+ },
+ {
+  "slug": "cross-stitch",
+  "name": "Cross-Stitch",
+  "category": "Print and Art",
+  "description": "Counted cotton crosses on woven cloth, each thread with its own sheen and shadow."
+ },
+ {
+  "slug": "roman-mosaic",
+  "name": "Roman Mosaic",
+  "category": "Print and Art",
+  "description": "Hand-cut stone tiles set in rows that follow the picture's shapes, with grout, chips and a worn polish."
+ },
+ {
+  "slug": "stained-glass",
+  "name": "Stained Glass",
+  "category": "Print and Art",
+  "description": "Leaded panes of glowing colour cut from the picture, with ripples in the glass and light from behind."
+ },
+ {
+  "slug": "ascii-terminal",
+  "name": "ASCII Terminal",
+  "category": "Print and Art",
+  "description": "The picture typed out in glowing characters on a curved green screen."
+ },
+ {
+  "slug": "linocut",
+  "name": "Linocut",
+  "category": "Print and Art",
+  "description": "A bold relief print: gouged highlights, chatter marks left by the tool and uneven rolled ink."
+ },
+ {
+  "slug": "watercolour",
+  "name": "Watercolour",
+  "category": "Print and Art",
+  "description": "Loose washes with pooled edges, soft blooms and pencil underdrawing on cold-press paper."
+ },
+ {
+  "slug": "contour-map",
+  "name": "Contour Map",
+  "category": "Print and Art",
+  "description": "The picture's light and dark read as hills: tinted elevations, fine contour lines and heavier index lines."
+ },
+ {
+  "slug": "blueprint-drawing",
+  "name": "Blueprint Drawing",
+  "category": "Print and Art",
+  "description": "White drafting lines on faded blue: construction rings, a grid, a border and a title block. Wire a mask of the subject."
+ },
+ {
+  "slug": "newspaper-front-page",
+  "name": "Newspaper Front Page",
+  "category": "Print and Art",
+  "description": "The picture runs as the lead photo of a printed front page, with your masthead, headline and columns."
+ },
+ {
+  "slug": "oil-painting",
+  "name": "Oil Painting",
+  "category": "Print and Art",
+  "description": "Thick directional brushwork that follows the forms, with bristle marks and light catching the ridges."
+ },
+ {
+  "slug": "starry-swirls",
+  "name": "Starry Swirls",
+  "category": "Print and Art",
+  "description": "Rows of short bright strokes stream round whirlpools in the light, in a night-sky palette."
+ },
+ {
+  "slug": "pencil-sketch",
+  "name": "Pencil Sketch",
+  "category": "Print and Art",
+  "description": "Graphite outlines and layered hatching that darkens with the shadows, smudged into toothy paper."
+ },
+ {
+  "slug": "toy-bricks",
+  "name": "Toy Bricks",
+  "category": "Print and Art",
+  "description": "The picture built from glossy studded bricks, each lit from the corner and snapped to a toy palette."
+ },
+ {
+  "slug": "knitted-wool",
+  "name": "Knitted Wool",
+  "category": "Print and Art",
+  "description": "Rows of chunky knit stitches, each with twisted fibres, soft fuzz and shadow between."
+ },
+ {
+  "slug": "paper-cut-layers",
+  "name": "Paper Cut Layers",
+  "category": "Print and Art",
+  "description": "Light and dark become seven sheets of cut card, stacked deep with real shadows between them."
+ },
+ {
+  "slug": "chalkboard",
+  "name": "Chalkboard",
+  "category": "Print and Art",
+  "description": "Dusty chalk drawing on a green school board, with wiped smears and coloured chalk fills. Wire a mask of the subject."
+ },
+ {
+  "slug": "constructivist-poster",
+  "name": "Constructivist Poster",
+  "category": "Print and Art",
+  "description": "A revolutionary print: red rays, a black disc, the subject in hard contrast and a slogan on a slant. Wire a mask of the subject."
+ },
+ {
+  "slug": "cyanotype",
+  "name": "Cyanotype",
+  "category": "Print and Art",
+  "description": "A sun print in Prussian blue with brushed emulsion edges and a slightly uneven wash."
+ },
+ {
+  "slug": "gold-foil",
+  "name": "Gold Foil",
+  "category": "Print and Art",
+  "description": "The picture as fine foil-stamped contour lines that catch the light on dark textured card."
+ },
+ {
+  "slug": "satin-embroidery",
+  "name": "Satin Embroidery",
+  "category": "Print and Art",
+  "description": "Solid areas filled with shining satin thread, each colour sewn in its own direction."
+ },
+ {
+  "slug": "one-line-spiral",
+  "name": "One-Line Spiral",
+  "category": "Print and Art",
+  "description": "A single unbroken spiral from the centre out, drawn thick and thin to make the picture."
+ },
+ {
+  "slug": "postage-stamp",
+  "name": "Postage Stamp",
+  "category": "Print and Art",
+  "description": "A perforated stamp of the picture with a printed border, value and a smudged round postmark."
+ },
+ {
+  "slug": "one-bit-dither",
+  "name": "One-Bit Dither",
+  "category": "Print and Art",
+  "description": "Crisp two-colour pixels in an ordered dither, like a poster from an early desktop computer."
+ },
+ {
+  "slug": "woodblock-print",
+  "name": "Woodblock Print",
+  "category": "Print and Art",
+  "description": "Flat indigo and vermilion inks with hand-wiped gradation, carved outlines, wood grain and a red seal."
+ },
+ {
+  "slug": "marbled-paper",
+  "name": "Marbled Paper",
+  "category": "Print and Art",
+  "description": "Combed and swirled book-end marbling, drawn fresh at any size and drifting slowly over more frames."
+ },
+ {
+  "slug": "greetings-postcard",
+  "name": "Greetings Postcard",
+  "category": "Print and Art",
+  "description": "Big extruded holiday letters filled with the picture, over a sunburst and a scalloped border."
+ },
+ {
+  "slug": "lower-third-clean",
+  "name": "Lower Third Clean",
+  "category": "Professional",
+  "description": "Name and role on a solid bar with an accent block that slides in, holds and slides away."
+ },
+ {
+  "slug": "lower-third-glass",
+  "name": "Lower Third Glass",
+  "category": "Professional",
+  "description": "Name and role on a frosted glass card that picks up the picture behind it, with a lit edge."
+ },
+ {
+  "slug": "news-banner",
+  "name": "News Banner",
+  "category": "Professional",
+  "description": "A broadcast strap: headline bar, flashing tag and a ticker that crawls along the foot of the picture."
+ },
+ {
+  "slug": "chapter-title",
+  "name": "Chapter Title",
+  "category": "Professional",
+  "description": "A quiet opening card: large number, thin rules that draw outward and a title that lifts into place."
+ },
+ {
+  "slug": "soft-gradient-loop",
+  "name": "Soft Gradient Loop",
+  "category": "Professional",
+  "description": "Slow blooms of blended colour with fine grain, for slides, apps and behind titles. Loops without a jump."
+ },
+ {
+  "slug": "silk-folds-loop",
+  "name": "Silk Folds Loop",
+  "category": "Professional",
+  "description": "Heavy satin rolling in slow folds with a soft sheen, for luxury titles and product shots. Loops cleanly."
+ },
+ {
+  "slug": "contour-lines-loop",
+  "name": "Contour Lines Loop",
+  "category": "Professional",
+  "description": "Fine survey lines drifting over a dark ground, thick and thin, for technology and outdoor brands. Loops cleanly."
+ },
+ {
+  "slug": "hex-panel-loop",
+  "name": "Hex Panel Loop",
+  "category": "Professional",
+  "description": "Bevelled hexagon tiles that rise and glow in passing waves, for games, finance and data titles. Loops cleanly."
+ },
+ {
+  "slug": "bokeh-lights-loop",
+  "name": "Bokeh Lights Loop",
+  "category": "Professional",
+  "description": "Out-of-focus lights with bright rims floating in warm haze, for weddings, holidays and credits. Loops cleanly."
+ },
+ {
+  "slug": "paper-waves-loop",
+  "name": "Paper Waves Loop",
+  "category": "Professional",
+  "description": "Layers of cut paper rolling like hills, each with its own soft shadow. Loops without a jump."
+ },
+ {
+  "slug": "bauhaus-tiles-loop",
+  "name": "Bauhaus Tiles Loop",
+  "category": "Professional",
+  "description": "Circles, arcs and blocks in a bold grid that turn a quarter at a time in passing waves. Loops cleanly."
+ },
+ {
+  "slug": "dot-wave-loop",
+  "name": "Dot Wave Loop",
+  "category": "Professional",
+  "description": "A field of glowing dots rolling away to the horizon like a calm sea. Loops without a jump."
+ },
+ {
+  "slug": "marble-maps",
+  "name": "Marble Maps",
+  "category": "Professional",
+  "description": "Polished veined marble as every map of a material. Tiles without seams."
+ },
+ {
+  "slug": "wood-plank-maps",
+  "name": "Wood Plank Maps",
+  "category": "Professional",
+  "description": "Oiled floorboards with grain, knots and staggered joints, as every map of a material. Tiles without seams."
+ },
+ {
+  "slug": "brick-wall-maps",
+  "name": "Brick Wall Maps",
+  "category": "Professional",
+  "description": "Weathered fired brick with raked mortar, chips and salt stains, as every map of a material. Tiles without seams."
+ },
+ {
+  "slug": "woven-cloth-maps",
+  "name": "Woven Cloth Maps",
+  "category": "Professional",
+  "description": "Close-up woven cloth with round threads and natural slubs, as every map of a material. Tiles without seams."
+ },
+ {
+  "slug": "terrazzo-maps",
+  "name": "Terrazzo Maps",
+  "category": "Professional",
+  "description": "Polished terrazzo with chips of three stones in a speckled binder, as every map of a material. Tiles without seams."
+ },
+ {
+  "slug": "rusted-metal-maps",
+  "name": "Rusted Metal Maps",
+  "category": "Professional",
+  "description": "Painted steel with blistered edges and spreading rust, as every map of a material. Tiles without seams."
+ },
+ {
+  "slug": "mossy-cobblestone-maps",
+  "name": "Mossy Cobblestone Maps",
+  "category": "Professional",
+  "description": "Rounded street stones with moss creeping out of the joints, as every map of a material. Tiles without seams."
+ },
+ {
+  "slug": "hammered-gold-maps",
+  "name": "Hammered Gold Maps",
+  "category": "Professional",
+  "description": "Beaten metal with a facet for every blow and dark patina in the dips, as every map of a material. Tiles without seams."
+ },
+ {
+  "slug": "worn-leather-maps",
+  "name": "Worn Leather Maps",
+  "category": "Professional",
+  "description": "Full-grain hide with creases, pores and rubbed high spots, as every map of a material. Tiles without seams."
+ },
+ {
+  "slug": "cracked-earth-maps",
+  "name": "Cracked Earth Maps",
+  "category": "Professional",
+  "description": "A dry lake bed split into curling plates over dark gaps, as every map of a material. Tiles without seams."
+ },
+ {
+  "slug": "sci-fi-panel-maps",
+  "name": "Sci-Fi Panel Maps",
+  "category": "Professional",
+  "description": "Armoured hull plates with bevels, bolts, warning paint and worn edges, as every map of a material. Tiles without seams."
+ },
+ {
+  "slug": "dragon-scale-maps",
+  "name": "Dragon Scale Maps",
+  "category": "Professional",
+  "description": "Overlapping scales that turn colour from one to the next, ridged and polished, as every map of a material. Tiles without seams."
+ },
+ {
+  "slug": "relief-maps-from-picture",
+  "name": "Relief Maps from Picture",
+  "category": "Professional",
+  "description": "Turn any photo of a surface into height, normal and cavity maps for relighting, displacement or 3D."
+ },
+ {
+  "slug": "green-screen-key",
+  "name": "Green Screen Key",
+  "category": "Professional",
+  "description": "Cut a subject off a green or blue screen with a soft edge and spill removed, over a new background or as a matte."
+ },
+ {
+  "slug": "tone-mattes",
+  "name": "Tone Mattes",
+  "category": "Professional",
+  "description": "Split a picture into soft shadow, midtone and highlight mattes that always add up to white, to grade each on its own."
+ },
+ {
+  "slug": "light-wrap-composite",
+  "name": "Light Wrap Composite",
+  "category": "Professional",
+  "description": "Seat a cut-out in a new scene: light spills round its edges, colour and black level are matched, a contact shadow is laid. Wire a mask of the subject."
+ },
+ {
+  "slug": "cinematic-finish",
+  "name": "Cinematic Finish",
+  "category": "Professional",
+  "description": "The last coat for a shot: gentle film curve, teal and amber split, red halation, vignette, grain and scope bars."
+ },
+ {
+  "slug": "tilt-shift-miniature",
+  "name": "Tilt Shift Miniature",
+  "category": "Professional",
+  "description": "A narrow band of focus, punchy colour and lifted light make any wide view look like a scale model."
+ },
+ {
+  "slug": "studio-sweep",
+  "name": "Studio Sweep",
+  "category": "Professional",
+  "description": "Stand a cut-out product on a seamless paper sweep with a pool of light, a contact shadow and a soft reflection. Wire a mask of the product."
+ },
+ {
+  "slug": "product-podium",
+  "name": "Product Podium",
+  "category": "Professional",
+  "description": "A 3D stage of plinths and arches in tinted light with your product standing on it. Wire the picture and a mask of the product."
+ },
+ {
+  "slug": "logo-light-sweep",
+  "name": "Logo Light Sweep",
+  "category": "Professional",
+  "description": "A logo sits on brushed dark metal while a band of light runs over it, catching its bevelled edges."
+ },
+ {
+  "slug": "logo-in-solid-3d",
+  "name": "Logo in Solid 3D",
+  "category": "Professional",
+  "description": "Your logo's shape cut from thick metal and turning in studio light. Wire a mask of the logo."
+ },
+ {
+  "slug": "ink-bleed-transition",
+  "name": "Ink Bleed Transition",
+  "category": "Professional",
+  "description": "The second clip soaks through the first like ink spreading in wet paper, with a dark feathered front."
+ },
+ {
+  "slug": "whip-pan-transition",
+  "name": "Whip Pan Transition",
+  "category": "Professional",
+  "description": "The camera whips sideways, smearing the first clip into the second, and settles with a slight overshoot."
+ },
+ {
+  "slug": "zoom-through-transition",
+  "name": "Zoom Through Transition",
+  "category": "Professional",
+  "description": "Dive into the first clip and burst out into the second, with radial blur, a colour fringe and a flash."
+ },
+ {
+  "slug": "tile-flip-transition",
+  "name": "Tile Flip Transition",
+  "category": "Professional",
+  "description": "The frame breaks into tiles that turn over one after another to show the second clip on their backs."
+ },
+ {
+  "slug": "animated-bar-chart",
+  "name": "Animated Bar Chart",
+  "category": "Professional",
+  "description": "Five clean bars that grow to the values you set, with three-letter labels, a highlighted best bar and a light grid."
+ },
+ {
+  "slug": "progress-ring",
+  "name": "Progress Ring",
+  "category": "Professional",
+  "description": "A rounded ring that fills to a percentage, with soft track, glowing tip and your own caption."
+ },
+ {
+  "slug": "podcast-waveform",
+  "name": "Podcast Waveform",
+  "category": "Professional",
+  "description": "Rounded bars that follow a voice or a song in real time, with cover art and a title, ready for a clip."
+ },
+ {
+  "slug": "before-and-after",
+  "name": "Before and After",
+  "category": "Professional",
+  "description": "Two pictures on either side of a sliding divider with a handle and labels."
+ },
+ {
+  "slug": "rounded-frame",
+  "name": "Rounded Frame",
+  "category": "Professional",
+  "description": "Put a clip on a coloured ground with rounded corners, a hairline edge, a deep shadow and a gentle float."
+ },
+ {
+  "slug": "three-way-split",
+  "name": "Three-Way Split",
+  "category": "Professional",
+  "description": "Three pictures in slanted panels that slide in one after another, with gutters between them."
+ },
+ {
+  "slug": "countdown-leader",
+  "name": "Countdown Leader",
+  "category": "Professional",
+  "description": "The classic film leader: sweeping wash, crosshairs, big numbers and scratches, counting down to your start."
+ },
+ {
+  "slug": "safe-area-guides",
+  "name": "Safe Area Guides",
+  "category": "Professional",
+  "description": "Framing guides over a shot: action and title safe, thirds, centre cross and a vertical crop, each with its own strength."
+ },
+ {
+  "slug": "night-city-flight",
+  "name": "Night City Flight",
+  "category": "Worlds",
+  "description": "Glide between endless towers at night, windows lit floor by floor and traffic streaming along the streets."
+ },
+ {
+  "slug": "alpine-flight",
+  "name": "Alpine Flight",
+  "category": "Worlds",
+  "description": "Soar over snowy peaks in low sun, with haze filling the valleys."
+ },
+ {
+  "slug": "above-the-clouds",
+  "name": "Above the Clouds",
+  "category": "Worlds",
+  "description": "Drift over a sunlit sea of cloud with towers rising out of it and a soft halo round the sun."
+ },
+ {
+  "slug": "gyroid-cathedral",
+  "name": "Gyroid Cathedral",
+  "category": "Worlds",
+  "description": "Wander through an endless curved lattice of glowing chambers. Loops cleanly at the default speed."
+ },
+ {
+  "slug": "coral-reef-passage",
+  "name": "Coral Reef Passage",
+  "category": "Worlds",
+  "description": "Swim down a tunnel of living coral, polyps glowing, with drifting plankton and shafts of blue light."
+ },
+ {
+  "slug": "planet-rise",
+  "name": "Planet Rise",
+  "category": "Worlds",
+  "description": "A world with seas, cloud and city lights turns under its thin atmosphere while the sun breaks over the edge."
+ },
+ {
+  "slug": "desert-dunes",
+  "name": "Desert Dunes",
+  "category": "Worlds",
+  "description": "Skim over wind-rippled dunes at dusk with long shadows, blowing sand and a huge low sun."
+ },
+ {
+  "slug": "sunset-ocean",
+  "name": "Sunset Ocean",
+  "category": "Worlds",
+  "description": "Ride just above a rolling sea, with a glittering path of light running to the setting sun."
+ },
+ {
+  "slug": "crystal-cave",
+  "name": "Crystal Cave",
+  "category": "Worlds",
+  "description": "Move through a cavern crowded with faceted crystals lit from within, their colours shifting as you pass."
+ },
+ {
+  "slug": "floating-islands",
+  "name": "Floating Islands",
+  "category": "Worlds",
+  "description": "Grass-topped rocks hang in warm evening air, one behind another, with trailing cloud and drifting seeds."
+ },
+ {
+  "slug": "paper-canyon",
+  "name": "Paper Canyon",
+  "category": "Worlds",
+  "description": "Fly between torn sheets of coloured paper hung one behind another, each with its own hole to slip through."
+ },
+ {
+  "slug": "endless-colonnade",
+  "name": "Endless Colonnade",
+  "category": "Worlds",
+  "description": "Walk a marble hall of columns and arches without end, sunlight falling in bars across a polished floor. Loops cleanly."
+ },
+ {
+  "slug": "lava-lamp",
+  "name": "Lava Lamp",
+  "category": "Worlds",
+  "description": "Fat blobs of wax rise, touch, merge and sink in glowing liquid. Loops without a jump."
+ },
+ {
+  "slug": "birch-forest",
+  "name": "Birch Forest",
+  "category": "Worlds",
+  "description": "Walk between pale trunks into morning mist, light breaking through and leaves drifting down."
+ },
+ {
+  "slug": "river-canyon",
+  "name": "River Canyon",
+  "category": "Worlds",
+  "description": "Follow a winding river between banded red cliffs, the water holding the sky."
+ },
+ {
+  "slug": "nebula-drift",
+  "name": "Nebula Drift",
+  "category": "Worlds",
+  "description": "Slide through glowing gas and dust lanes with stars burning behind them."
+ },
+ {
+  "slug": "cube-sea",
+  "name": "Cube Sea",
+  "category": "Worlds",
+  "description": "A plain of thousands of cubes rising and falling in long waves, lit along their crests. Loops without a jump."
+ },
+ {
+  "slug": "space-station-corridor",
+  "name": "Space Station Corridor",
+  "category": "Worlds",
+  "description": "Float down a panelled corridor of light strips, vents and hatches, with a planet waiting at the far end. Loops cleanly."
+ },
+ {
+  "slug": "bubblegum-valley",
+  "name": "Bubblegum Valley",
+  "category": "Worlds",
+  "description": "Glossy candy-coloured balls crowd a rolling valley under a soft sky, like a toy shop that never ends."
+ },
+ {
+  "slug": "voxel-land",
+  "name": "Voxel Land",
+  "category": "Worlds",
+  "description": "A blocky world of grass, sand, snow and water built from cubes, seen from a low gliding camera."
+ },
+ {
+  "slug": "picture-gallery",
+  "name": "Picture Gallery",
+  "category": "Worlds",
+  "description": "Glide through an endless exhibition with your picture framed and lit on every wall."
+ },
+ {
+  "slug": "fractal-halls",
+  "name": "Fractal Halls",
+  "category": "Worlds",
+  "description": "Descend through a cube carved into cubes carved into cubes, lit by lamps deep inside. Loops cleanly."
+ },
+ {
+  "slug": "lantern-night",
+  "name": "Lantern Night",
+  "category": "Worlds",
+  "description": "Hundreds of paper lanterns float up past you over dark water, their reflections trembling below."
+ },
+ {
+  "slug": "asteroid-field",
+  "name": "Asteroid Field",
+  "category": "Worlds",
+  "description": "Weave between tumbling rocks and dust in front of a ringed planet, with hard sunlight and black shadow."
+ }
+]

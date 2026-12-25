@@ -588,6 +588,11 @@ def _pick(activation: np.ndarray, frame_rate: float, sensitivity: float, combine
     return np.asarray(kept, dtype=np.int64)
 
 
+def around(values: np.ndarray, frame: int) -> float:
+    """The highest value within two frames of one."""
+    return float(values[max(0, frame - 2):frame + 3].max())
+
+
 def _bands(centres: np.ndarray, low: float, high: float) -> np.ndarray:
     return np.nonzero((centres >= low) & (centres < high))[0]
 
@@ -634,9 +639,6 @@ def drum_analysis(samples: np.ndarray, rate: int, sensitivity: float = 1.0) -> d
     snare_n = 0.65 * noise_n + 0.35 * body_n
     onsets = _pick(every_n, frame_rate, sensitivity / PERCUSSIVE_MARGIN)
     level = CLASS_LEVEL / max(sensitivity, 1e-3)
-
-    def around(values, frame):
-        return float(values[max(0, frame - 2):frame + 3].max())
 
     # Each percussive hit is named by the bands its transient carries; one hit may be several drums.
     frames = {
@@ -852,7 +854,7 @@ def analyse(audio: dict, fps: float, beats_per_bar: int = 0, tracker: str = "spe
         for frame in drums["frames"][kind]:
             seconds = frame / drums["rate"]
             _, divisor = result.snap(seconds)
-            entries.append((round(float(seconds), 3), round(float(min(1.0, activation[frame])), 3), divisor))
+            entries.append((round(float(seconds), 3), round(min(1.0, around(activation, frame)), 3), divisor))
         hits[kind] = entries
     result.hits = hits
     result.sections = find_sections(np.asarray(beat_times), np.asarray(down_times), drums, energy_db, frame_rate,

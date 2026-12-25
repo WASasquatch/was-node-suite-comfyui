@@ -211,6 +211,8 @@ cost of one set of weights.
 | `Manga Line` | Manga and comic linework | 173 MB |
 | `MLSD Line Segments` | Straight runs, for architecture and interiors | 6 MB |
 | `AnyLine` | A fine edge pass merged with a lineart pass | 0.2 MB |
+| `Marigold v2` | Depth, normals and albedo, on files placed by hand | see [below](#marigold-v2) |
+| `Comfy Tatami` | Albedo, normals, height, roughness and ambient occlusion of a flat texture, on files placed by hand | see [below](#comfy-tatami) |
 | `Marigold IID Appearance` | Albedo, roughness, metallicity and material | 1.9 GB |
 | `Marigold IID Lighting` | Albedo, shading and residual | 1.9 GB, or 1.7 GB once the other is on disk |
 | `SCUNet` | Denoising, the widest range of noise | 72 MB |
@@ -238,9 +240,9 @@ second checkpoint reads the copy the first one left in `ComfyUI/models/intrinsic
 
 ### Marigold v2
 
-`Marigold v2` is a model for `depth_map`, `normal_map` and `albedo`, and the one model the
-node does not download. Picking it reads the `model`, `vae` and `conditioning_name`
-inputs instead. Take the files from
+`Marigold v2` is a model for `depth_map`, `normal_map` and `albedo`. The node does not download
+it, nor [Comfy Tatami](#comfy-tatami) below. Picking either reads the `model`, `vae` and
+`conditioning_name` inputs instead. Take the files from
 [Comfy-Org/marigold-v2-0](https://huggingface.co/Comfy-Org/marigold-v2-0) and place them
 yourself:
 
@@ -293,7 +295,7 @@ The LoRA is what decides the map. Running the depth adapter against another map'
 moves the result by 0.005 on a 0 to 1 scale, and against a short one by 0.226, so an
 override is worth setting only to a full length embedding.
 
-One transformer serves all three answers, and only the LoRA, the VAE and the conditioning
+One transformer serves every answer, and only the LoRA, the VAE and the conditioning
 change. It occupies about 19 GB of VRAM, so a 24 GB card runs it with little room for a
 checkpoint beside it. The first answer costs about 10 seconds while the transformer loads,
 and each one after that about 0.8 seconds a frame.
@@ -308,6 +310,40 @@ and each one after that about 0.8 seconds a frame.
 | A map that looks like noise | The LoRA and the VAE name different maps. |
 | Depth flat or inverted | The answer already turns log depth over, so no invert node is wanted after it. |
 | The `conditioning` menu is empty | The files are not in `ComfyUI/models/embeddings`. Put them there and reload the page. |
+
+### Comfy Tatami
+
+`Comfy Tatami` reads the PBR maps of a flat, evenly lit texture seen from straight above. It is
+five LoRAs for the [Marigold v2](#marigold-v2) transformer, trained on 1024 pixel squares of
+material renders, and it needs that model's transformer, VAEs and conditioning files from the
+table above beside its own:
+
+| File | Goes in | Answer | Size |
+|---|---|---|--:|
+| [`comfy_tatami_basecolor.safetensors`](https://huggingface.co/Comfy-Org/Comfy-Tatami/blob/main/loras/comfy_tatami_basecolor.safetensors) | `ComfyUI/models/loras` | `albedo` | 1.7 GB |
+| [`comfy_tatami_normal.safetensors`](https://huggingface.co/Comfy-Org/Comfy-Tatami/blob/main/loras/comfy_tatami_normal.safetensors) | `ComfyUI/models/loras` | `normal_map` | 1.7 GB |
+| [`comfy_tatami_height.safetensors`](https://huggingface.co/Comfy-Org/Comfy-Tatami/blob/main/loras/comfy_tatami_height.safetensors) | `ComfyUI/models/loras` | `height_map` | 1.7 GB |
+| [`comfy_tatami_roughness.safetensors`](https://huggingface.co/Comfy-Org/Comfy-Tatami/blob/main/loras/comfy_tatami_roughness.safetensors) | `ComfyUI/models/loras` | `roughness` | 1.7 GB |
+| [`comfy_tatami_ao.safetensors`](https://huggingface.co/Comfy-Org/Comfy-Tatami/blob/main/loras/comfy_tatami_ao.safetensors) | `ComfyUI/models/loras` | `ambient_occlusion` | 1.7 GB |
+
+All of them are published by [Comfy-Org/Comfy-Tatami](https://huggingface.co/Comfy-Org/Comfy-Tatami)
+under the Apache 2.0 licence, and that repository holds the shared files too.
+
+| Answer | VAE | Conditioning | The map |
+|---|---|---|---|
+| `albedo` | `..._albedo_vae` | `..._albedo_conditioning` | Base colour in picture colours. |
+| `normal_map` | `..._normals_vae` | `..._normals_conditioning` | OpenGL layout, green up. |
+| `height_map` | `..._depth_log_stage2_vae` | `..._depth_conditioning` | High bright, low dark. Each picture is stretched from its own lowest point to its highest. |
+| `roughness` | `..._albedo_vae` | `..._albedo_conditioning` | Grey, rough bright and glossy dark, as data with no display curve. |
+| `ambient_occlusion` | `..._depth_log_stage2_vae` | `..._depth_conditioning` | Grey, open bright and enclosed dark, as data with no display curve. |
+
+It answers no metallic map. Choosing it on the canvas wires the transformer and names missing
+files as `Marigold v2` does, and raises a `resolution` still on 512 to 1024.
+
+`seamless` is for a texture that tiles. The picture is read with its borders wrapped round, 128
+pixels at the working size, and the map comes back tiling. It works with every model of
+`depth_map`, `normal_map`, `height_map`, `ambient_occlusion` and the six intrinsic maps. A
+texture that does not tile yet goes through **Image Seamless Texture** first.
 
 ## Skin masks
 

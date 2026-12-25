@@ -26,7 +26,7 @@ MORE_KEY_HINT = "key name"
 MORE_VALUE_HINT = "value"
 MORE_KEY_TIP = "Key name, such as `subject` or `style`; STRING. Empty keys are skipped."
 MORE_VALUE_TIP = (
-    "Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection."
+    "Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection."
 )
 
 

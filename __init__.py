@@ -168,6 +168,12 @@ def register_interface_routes() -> None:
     else:
         register_run_results()
     try:
+        from .modules.interface.procedural_view import register_routes as register_procedural_views
+    except Exception as error:
+        logger.debug("the interface procedural view is unavailable (%s)", error)
+    else:
+        register_procedural_views()
+    try:
         from .modules.interface.lines import register_routes as register_lines
     except Exception as error:
         logger.debug("the interface text line channel is unavailable (%s)", error)

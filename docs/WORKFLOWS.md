@@ -1,11 +1,12 @@
 # Workflow index
 
-All 186 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
+All 195 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
 
 | Section | Workflows |
 |---|--:|
 | [Image generation and sampling](#image-generation-and-sampling) | 22 |
 | [Image editing](#image-editing) | 11 |
+| [Procedural Math Functions](#procedural-math-functions) | 9 |
 | [Photo and film looks](#photo-and-film-looks) | 4 |
 | [Colour, HDR and scopes](#colour-hdr-and-scopes) | 6 |
 | [Masks, regions and subjects](#masks-regions-and-subjects) | 7 |
@@ -65,6 +66,22 @@ All 186 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **FLUX.2 klein edit, judge and retry** | The edit, judge and retry loop on FLUX.2 klein 9B with reference latents, ending on the best scored edit. | [open](workflows/edit-refine-loop.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/edit-refine-loop.json) |
 | <a href="workflows/images/portrait-retouch.webp"><img src="workflows/images/portrait-retouch.webp" width="240" alt="Portrait retouch"></a> | **Portrait retouch** | Image Skin Mask finds the face, and Image Portrait Retouch evens blotchy redness and heals small red spots while keeping pores and lines, compared whole and up close. | [open](workflows/portrait-retouch.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/portrait-retouch.json) |
 |  | **Image to SVG** | A logo redrawn as editable SVG markup with Unlimited-SVG, the markup saved as a file and drawn back to a picture beside the source, its tokens, speed and decode path reported. | [open](workflows/image-to-svg.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/image-to-svg.json) |
+
+---
+
+## Procedural Math Functions
+
+| Preview | Workflow | What it does | Get it |
+|---|---|---|---|
+| <a href="workflows/images/procedural-flight.webp"><img src="workflows/images/procedural-flight.webp" width="240" alt="A flight through a cave"></a> | **A flight through a cave** | Nine blocks: noise carved out of a tube, coloured, and flown through by a camera on a swaying path. The graph the guide takes apart. | [open](workflows/procedural-flight.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-flight.json) |
+| <a href="workflows/images/procedural-3d-blocks.webp"><img src="workflows/images/procedural-3d-blocks.webp" width="240" alt="Noise, a city and solid letters in 3D"></a> | **Noise, a city and solid letters in 3D** | Three scenes from solids and a camera: a cave of ridged noise, an endless city of one repeated box, and turning letters. | [open](workflows/procedural-3d-blocks.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-3d-blocks.json) |
+| <a href="workflows/images/procedural-materials.webp"><img src="workflows/images/procedural-materials.webp" width="240" alt="PBR materials, made and read"></a> | **PBR materials, made and read** | One height becomes every map of flaking paint over rust, a lamp passes over it, and Comfy Tatami reads the maps of another picture and lights it again. | [open](workflows/procedural-materials.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-materials.json) |
+| <a href="workflows/images/procedural-timeline.webp"><img src="workflows/images/procedural-timeline.webp" width="240" alt="Looks on a timeline"></a> | **Looks on a timeline** | Halftone, neon lines and melting on three lanes of Procedural Timeline, played over one picture by Procedural Director. Needs no files. | [open](workflows/procedural-timeline.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-timeline.json) |
+| <a href="workflows/images/procedural-loops-and-tiles.webp"><img src="workflows/images/procedural-loops-and-tiles.webp" width="240" alt="Seamless loops and tiles"></a> | **Seamless loops and tiles** | Noise that returns to its start, a flight without an end, a stone texture that tiles, a turning star on clear, and any video made to loop. | [open](workflows/procedural-loops-and-tiles.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-loops-and-tiles.json) |
+| <a href="workflows/images/procedural-music.webp"><img src="workflows/images/procedural-music.webp" width="240" alt="A crowd of petals played by a song"></a> | **A crowd of petals played by a song** | Points in a sunflower's spiral, each answering its own pitch, with the kick rippling out from the centre. | [open](workflows/procedural-music.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-music.json) |
+| <a href="workflows/images/procedural-script.webp"><img src="workflows/images/procedural-script.webp" width="240" alt="A graph written as text"></a> | **A graph written as text** | Procedural Script holds a black hole as 18 lines, with a button that lays them out as 44 nodes. | [open](workflows/procedural-script.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-script.json) |
+| <a href="workflows/images/procedural-director.webp"><img src="workflows/images/procedural-director.webp" width="240" alt="A language model writes the graph"></a> | **A language model writes the graph** | A request in plain words, the built-in Procedural Director skill, and a loop that sends mistakes back until the script draws. | [open](workflows/procedural-director.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-director.json) |
+| <a href="workflows/images/procedural-shaders.webp"><img src="workflows/images/procedural-shaders.webp" width="240" alt="Shaders in and out"></a> | **Shaders in and out** | A Shadertoy style shader wrapped round a tunnel, and a cave flight saved as a shader and as a web page that plays in a browser. | [open](workflows/procedural-shaders.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-shaders.json) |
 
 ---
 

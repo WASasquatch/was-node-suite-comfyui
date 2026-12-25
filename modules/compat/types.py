@@ -26,6 +26,7 @@ __all__ = [
     "EDIT_CROP",
     "EDIT_JOBS",
     "EMA_VFI_MODEL",
+    "FIELD",
     "FILE_3D",
     "FILE_3D_FBX",
     "FILE_3D_GLB",
@@ -65,10 +66,14 @@ __all__ = [
     "MOTION_MODEL",
     "VIDEO_TRACK",
     "NUMBER",
+    "POINTS",
+    "PROCEDURAL_CAMERA",
+    "PROCEDURAL_LOOP",
     "REMBG_MODEL",
     "SAM_MODEL",
     "SAM_PARAMETERS",
     "SEED",
+    "SHAPES",
     "SPLAT",
     "STEPPE_TRANSLATOR",
     "STEPPE_UPSCALER",
@@ -83,6 +88,7 @@ __all__ = [
     "THREE_SCENE",
     "THREE_TRACK",
     "THREE_TEXTURE",
+    "TIMELINE",
     "UNLIMITED_SVG_MODEL",
     "WAS_COLOUR_PROFILE",
     "WAS_LOOP",
@@ -420,3 +426,25 @@ WAS_VIDEO_METADATA = io.Custom("WAS_VIDEO_METADATA")
 #: `modules.model.yunet.Detector`, which holds the torch network and the input size
 #: it was built for, rather than a bare session.
 YUNET_MODEL = io.Custom("YUNET_MODEL")
+
+#: Every procedural node. A value, direction or colour at every position and moment, as a
+#: `modules.procedural.core.Field`.
+FIELD = io.Custom("WAS_FIELD")
+
+#: `Procedural Scatter Points` and `Procedural Points on Shapes` -> the nodes that move and draw
+#: them, as a `modules.procedural.core.Points`.
+POINTS = io.Custom("WAS_POINTS")
+
+#: `Procedural Shape`, `Procedural Text` and `Procedural Contours` -> the nodes that draw and
+#: measure them, as a `modules.procedural.core.Shapes`.
+SHAPES = io.Custom("WAS_SHAPES")
+
+#: `Procedural Loop Start` -> `Procedural Loop End`, as a `modules.procedural.core.Slot`.
+PROCEDURAL_LOOP = io.Custom("WAS_PROCEDURAL_LOOP")
+
+#: `Procedural Camera` -> the nodes that look through it, as a `modules.procedural.space.Camera`.
+PROCEDURAL_CAMERA = io.Custom("WAS_PROCEDURAL_CAMERA")
+
+#: `Procedural Timeline` -> `Procedural Director` and `Procedural Cue`, as a
+#: `modules.procedural.timeline.Timeline`.
+TIMELINE = io.Custom("WAS_TIMELINE")

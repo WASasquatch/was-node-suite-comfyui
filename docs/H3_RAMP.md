@@ -13,7 +13,7 @@ Graphs:
 | [`minimax-h3-ramp.json`](workflows/minimax-h3-ramp.json) | Two picture references, the kaiju in Picture 2 turned down to `0.5` |
 | [`minimax-h3-ramp-mask.json`](workflows/minimax-h3-ramp-mask.json) | The kaiju kept off the left half of the frame, so the boy holds the left and the kaiju takes the right |
 
-Every input, output and tooltip of the nodes is in [`NODES.md`](../NODES.md#sampling).
+Every input, output and tooltip of the nodes is in [`NODES.md`](../NODES.md) under **WAS Suite/Sampling**.
 
 <img src="images/ramp/kaiju.jpg" alt="Three rows of four frames from one prompt and seed, each opening on a boy hero on a night rooftop. Top: both references at 1, the black kaiju towers over a small boy in the middle of the frame. Middle: the kaiju at 0.5 becomes a white robot with a red glow, the boy on the left. Bottom: the kaiju kept off the left half, the boy on the left and the black kaiju roaring on the right" width="1000">
 

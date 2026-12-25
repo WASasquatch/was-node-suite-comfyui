@@ -2,6 +2,7 @@
   "sections": [
     "Image generation and sampling",
     "Image editing",
+    "Procedural Math Functions",
     "Photo and film looks",
     "Colour, HDR and scopes",
     "Masks, regions and subjects",
@@ -1131,6 +1132,60 @@
       "section": "Image editing",
       "title": "Image to SVG",
       "description": "A logo redrawn as editable SVG markup with Unlimited-SVG, the markup saved as a file and drawn back to a picture beside the source, its tokens, speed and decode path reported."
+    },
+    {
+      "file": "procedural-flight.json",
+      "section": "Procedural Math Functions",
+      "title": "A flight through a cave",
+      "description": "Nine blocks: noise carved out of a tube, coloured, and flown through by a camera on a swaying path. The graph the guide takes apart."
+    },
+    {
+      "file": "procedural-3d-blocks.json",
+      "section": "Procedural Math Functions",
+      "title": "Noise, a city and solid letters in 3D",
+      "description": "Three scenes from solids and a camera: a cave of ridged noise, an endless city of one repeated box, and turning letters."
+    },
+    {
+      "file": "procedural-materials.json",
+      "section": "Procedural Math Functions",
+      "title": "PBR materials, made and read",
+      "description": "One height becomes every map of flaking paint over rust, a lamp passes over it, and Comfy Tatami reads the maps of another picture and lights it again."
+    },
+    {
+      "file": "procedural-timeline.json",
+      "section": "Procedural Math Functions",
+      "title": "Looks on a timeline",
+      "description": "Halftone, neon lines and melting on three lanes of Procedural Timeline, played over one picture by Procedural Director. Needs no files."
+    },
+    {
+      "file": "procedural-loops-and-tiles.json",
+      "section": "Procedural Math Functions",
+      "title": "Seamless loops and tiles",
+      "description": "Noise that returns to its start, a flight without an end, a stone texture that tiles, a turning star on clear, and any video made to loop."
+    },
+    {
+      "file": "procedural-music.json",
+      "section": "Procedural Math Functions",
+      "title": "A crowd of petals played by a song",
+      "description": "Points in a sunflower's spiral, each answering its own pitch, with the kick rippling out from the centre."
+    },
+    {
+      "file": "procedural-script.json",
+      "section": "Procedural Math Functions",
+      "title": "A graph written as text",
+      "description": "Procedural Script holds a black hole as 18 lines, with a button that lays them out as 44 nodes."
+    },
+    {
+      "file": "procedural-director.json",
+      "section": "Procedural Math Functions",
+      "title": "A language model writes the graph",
+      "description": "A request in plain words, the built-in Procedural Director skill, and a loop that sends mistakes back until the script draws."
+    },
+    {
+      "file": "procedural-shaders.json",
+      "section": "Procedural Math Functions",
+      "title": "Shaders in and out",
+      "description": "A Shadertoy style shader wrapped round a tunnel, and a cave flight saved as a shader and as a web page that plays in a browser."
     }
   ]
 }

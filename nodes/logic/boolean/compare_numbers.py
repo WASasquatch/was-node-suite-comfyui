@@ -50,7 +50,7 @@ class LogicCompareNumbers(io.ComfyNode):
                     io.Float.Input("number_a", default=0.0, min=-1e18, max=1e18, step=0.01),
                     [io.Float, io.Int, NUMBER],
                     tooltip=(
-                        "The number on the left of the test; FLOAT, INT or NUMBER. Type it, or "
+                        "The number on the left of the test, as `4.5`; FLOAT, INT or NUMBER. Type it, or "
                         "wire it from a counter or a measurement."
                     ),
                 ),
@@ -58,7 +58,7 @@ class LogicCompareNumbers(io.ComfyNode):
                     io.Float.Input("number_b", default=0.0, min=-1e18, max=1e18, step=0.01),
                     [io.Float, io.Int, NUMBER],
                     tooltip=(
-                        "The number on the right of the test; FLOAT, INT or NUMBER. Type it, or "
+                        "The number on the right of the test, as `10`; FLOAT, INT or NUMBER. Type it, or "
                         "wire it from a counter or a measurement."
                     ),
                 ),

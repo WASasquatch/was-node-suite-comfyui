@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import torch
 from comfy_api.latest import io
 
+from ....modules.image import seamless as tiling
 from ....modules.io import picker
 from ....modules.model import marigold_v2
 
@@ -67,11 +69,17 @@ ADAPTER = "adapter_name"
 DECODER_NAME = "vae_name"
 PROMPT = "conditioning"
 
+#: Whether a tiling picture is read with its borders wrapped round.
+SEAMLESS = "seamless"
+
 #: Intrinsic answer -> the checkpoints that read it, the first being what it starts on.
-#: Every one of them takes a step count and a seed.
+#: The Marigold IID ones take a step count and a seed.
 INTRINSIC: dict[str, tuple[str, ...]] = {
-    "albedo": ("Marigold IID Appearance", "Marigold IID Lighting", marigold_v2.MODEL_NAME),
-    "roughness": ("Marigold IID Appearance",),
+    "albedo": (
+        "Marigold IID Appearance", "Marigold IID Lighting", marigold_v2.MODEL_NAME,
+        marigold_v2.TATAMI,
+    ),
+    "roughness": ("Marigold IID Appearance", marigold_v2.TATAMI),
     "metallicity": ("Marigold IID Appearance",),
     "material": ("Marigold IID Appearance",),
     "shading": ("Marigold IID Lighting",),
@@ -128,7 +136,12 @@ CONTROLS: dict[str, dict[str, Control]] = {
         }
         for name in INTRINSIC
     },
+    "height_map": {},
+    "ambient_occlusion": {},
 }
+
+#: The preprocessors answering a map of a surface, which `seamless` wraps the picture for.
+SURFACES = ("depth_map", "normal_map", *INTRINSIC, "height_map", "ambient_occlusion")
 
 #: Preprocessor -> the models it can run, the first being what it starts on. An empty tuple
 #: means it needs none, and the model widget is not drawn for it.
@@ -144,7 +157,7 @@ MODELS: dict[str, tuple[str, ...]] = {
     ),
     "normal_map": (
         "Depth Anything V2 Small", "Depth Anything V2 Base", "Depth Anything V2 Large",
-        "DPT SwinV2 Tiny", "DPT Large", marigold_v2.MODEL_NAME,
+        "DPT SwinV2 Tiny", "DPT Large", marigold_v2.MODEL_NAME, marigold_v2.TATAMI,
     ),
     "openpose": ("ViTPose Base", "ViTPose Small", "ViTPose Wholebody"),
     "animal_pose": ("ViTPose Animal",),
@@ -171,6 +184,8 @@ MODELS: dict[str, tuple[str, ...]] = {
         "HVI-CIDNet Extreme Dark",
     ),
     **INTRINSIC,
+    "height_map": (marigold_v2.TATAMI,),
+    "ambient_occlusion": (marigold_v2.TATAMI,),
 }
 
 #: Widget option -> the scenario :func:`modules.model.cidnet.load` takes.
@@ -200,6 +215,10 @@ NARROWEST = 8
 #: Longest edge a result is computed at before it is scaled back to the source size. Working
 #: at a fixed edge is what keeps a setting meaning the same thing on every image size.
 DEFAULT_EDGE = 512
+
+#: Pixels, at the size the work is done at, a wrapped picture gains past each border. A side
+#: under twice this gains half of itself.
+WRAP = 128
 
 #: Source samples one pass of a preprocessor without a model reads at once.
 PASS_SAMPLES = 1 << 24
@@ -326,14 +345,20 @@ class PowerPreprocessor(io.ComfyNode):
                 "shading",
                 "intrinsic maps",
                 "relight",
+                "height map",
+                "displacement map",
+                "ambient occlusion",
+                "PBR material maps",
+                "texture maps",
+                "Comfy Tatami",
             ],
             category="WAS Suite/Image/Preprocess",
             description=(
-                "Turn an image into a ControlNet hint or a map for relighting, defocus and "
-                "masking: depth, normals, pose, segmentation, edges, line art, material and "
-                "shading, or a denoised or brightened frame. The node shows only the inputs "
-                "the chosen preprocessor reads. Most models download on first use; `Marigold "
-                "v2` reads files placed by hand."
+                "Turn an image into a ControlNet hint, a map for relighting, defocus and "
+                "masking, or a texture's PBR maps: depth, height, normals, material, pose, "
+                "segments, edges, line art, or a denoised or brightened frame. The node shows "
+                "only the inputs its preprocessor reads. Most models download on first use; "
+                "`Marigold v2` and `Comfy Tatami` read files placed by hand."
             ),
             inputs=[
                 io.Image.Input(
@@ -355,10 +380,10 @@ class PowerPreprocessor(io.ComfyNode):
                     options=EVERY_MODEL,
                     default="Depth Anything V2 Small",
                     tooltip=(
-                        "Which model answers. In a family the smaller is quicker, the larger "
-                        "more accurate: `Depth Anything V2 Small` 99 MB, `Large` 1.3 GB. "
-                        "`Marigold v2` is the sharpest; choosing it wires a Load Diffusion "
-                        "Model into `model` and names any file still to download."
+                        "Which model. `Depth Anything V2 Small` 99 MB = quick; `Large` "
+                        "1.3 GB = more accurate; `Marigold v2` = the sharpest; `Comfy Tatami` = "
+                        "PBR maps of a flat texture. Choosing either of those two wires a "
+                        "Load Diffusion Model and names missing files."
                     ),
                 ),
                 io.Int.Input(
@@ -369,8 +394,8 @@ class PowerPreprocessor(io.ComfyNode):
                     step=64,
                     tooltip=(
                         "Longest edge the work is done at, never above the image's own, then "
-                        "scaled back to its size. 512 = a sensible start; 1024 = finer "
-                        "detail, slower. Ignored by `openpose`, `animal_pose`, "
+                        "scaled back. 512 = a sensible start; 1024 = finer, slower, and what "
+                        "`Comfy Tatami` was trained at. Ignored by `openpose`, `animal_pose`, "
                         "`line_segments`, `denoise` and `low_light`."
                     ),
                 ),
@@ -434,8 +459,8 @@ class PowerPreprocessor(io.ComfyNode):
                     tooltip=(
                         "Chooses between equally good random answers. `shuffle`: `0` and `1` "
                         "give two different scrambles, and one seed always gives the same "
-                        "one. `albedo`, `roughness`, `metallicity`, `material`, `shading` and "
-                        "`residual`: the starting noise, shared by every frame of a batch."
+                        "one. The `Marigold IID` models: the starting noise, shared by every "
+                        "frame of a batch."
                     ),
                 ),
                 io.Int.Input(
@@ -457,20 +482,19 @@ class PowerPreprocessor(io.ComfyNode):
                     min=1,
                     max=20,
                     tooltip=(
-                        "How many passes a question that denoises takes. `albedo`, "
-                        "`roughness`, `metallicity`, `material`, `shading` and `residual` "
-                        "read 1 to 20: 4 is what Marigold was tuned for, 1 is roughly twice "
-                        "as quick and coarser, and above 8 the answer stops changing much."
+                        "How many passes a `Marigold IID` model takes, 1 to 20: 1 = about twice "
+                        "as quick and coarser; 4 = what it was tuned for; above 8 = little "
+                        "more change. `Marigold v2` and `Comfy Tatami` always take one."
                     ),
                 ),
                 io.Model.Input(
                     TRANSFORMER,
                     optional=True,
                     tooltip=(
-                        "The transformer `Marigold v2` runs on: Load Diffusion Model on "
-                        "`qwen_image_edit_2509_int8_convrot` or another `qwen_image_edit_2509` "
-                        "build. Choosing `Marigold v2` wires one in, reusing one already in "
-                        "the graph. One transformer answers every map."
+                        "The transformer `Marigold v2` and `Comfy Tatami` run on: Load "
+                        "Diffusion Model on `qwen_image_edit_2509_int8_convrot` or another "
+                        "`qwen_image_edit_2509` build. Choosing either wires one in, reusing "
+                        "one already in the graph. One transformer answers every map."
                     ),
                 ),
                 io.Vae.Input(
@@ -525,6 +549,17 @@ class PowerPreprocessor(io.ComfyNode):
                         "wording barely moves it."
                     ),
                 ),
+                io.Boolean.Input(
+                    SEAMLESS,
+                    default=False,
+                    optional=True,
+                    tooltip=(
+                        "`on` = the borders wrap round, so maps of a texture that tiles tile "
+                        "too, at 7 to 35 percent more time at 1024; `off` = the picture as it "
+                        "is. Leave it off for a picture that does not tile, whose edges would "
+                        "blend."
+                    ),
+                ),
             ],
             outputs=[
                 io.Image.Output(
@@ -543,7 +578,7 @@ class PowerPreprocessor(io.ComfyNode):
         cls, image, preprocessor, model_name, resolution, threshold_low, threshold_high,
         radius, strength, seed, steps, tile, model=None, vae=None,
         adapter_name=marigold_v2.AUTOMATIC, vae_name=marigold_v2.AUTOMATIC,
-        conditioning_name=marigold_v2.AUTOMATIC, conditioning=None,
+        conditioning_name=marigold_v2.AUTOMATIC, conditioning=None, seamless=False,
     ) -> io.NodeOutput:
         """Work out the chosen answer.
 
@@ -568,10 +603,15 @@ class PowerPreprocessor(io.ComfyNode):
             TILE: int(bounded(TILE, int(tile), preprocessor)),
         }
 
-        if model_name == marigold_v2.MODEL_NAME and model_name in allowed:
+        margins = (0, 0)
+        if seamless and preprocessor in SURFACES:
+            margins = _margins(int(image.shape[1]), int(image.shape[2]), int(resolution))
+
+        if model_name in marigold_v2.READINGS and model_name in allowed:
             return io.NodeOutput(
-                _wired(preprocessor, model, vae, adapter_name, vae_name,
-                       conditioning_name, conditioning, image, int(resolution))
+                _wired(marigold_v2.READINGS[model_name][preprocessor], model, vae,
+                       adapter_name, vae_name, conditioning_name, conditioning, image,
+                       int(resolution), margins)
             )
         if not allowed:
             return io.NodeOutput(_without_model(preprocessor, image, int(resolution), settings))
@@ -581,7 +621,14 @@ class PowerPreprocessor(io.ComfyNode):
                 f"Choose one of: {', '.join(allowed)}."
             )
         loaded = Loaded(backend=build(model_name), name=model_name)
-        result = _with_model(preprocessor, loaded, image, int(resolution), settings)
+        if any(margins):
+            result = _with_model(
+                preprocessor, loaded, tiling.wrapped(image, margins),
+                _wrapped_edge(image, margins, int(resolution)), settings,
+            )
+            result = _tile_of(preprocessor, result, margins)
+        else:
+            result = _with_model(preprocessor, loaded, image, int(resolution), settings)
         frames, channels, height, width = (int(side) for side in result.shape)
         answer = _allocated(image, (frames, height, width, channels))
         _store(answer, 0, result, 255.0)
@@ -614,12 +661,12 @@ def _prompt_of(conditioning):
     return held if held.ndim == 3 else held.unsqueeze(0)
 
 
-def _wired(name, model, vae, adapter_name, vae_name, conditioning_name, conditioning,
-           image, resolution: int):
+def _wired(reading, model, vae, adapter_name, vae_name, conditioning_name, conditioning,
+           image, resolution: int, margins=(0, 0)):
     """Work out one map from a transformer and a decoder wired into the node.
 
     Args:
-        name: A key of :data:`marigold_v2.MODALITIES`.
+        reading: The map to read, from :data:`marigold_v2.READINGS`.
         model: The ``MODEL`` wired in, or None.
         vae: The ``VAE`` wired in, or None.
         adapter_name: The adapter's file name or full path, or the automatic entry.
@@ -629,6 +676,7 @@ def _wired(name, model, vae, adapter_name, vae_name, conditioning_name, conditio
         conditioning: A ``CONDITIONING`` wired in, which wins over the file above.
         image: ``(batch, height, width, channels)`` in ``[0, 1]``.
         resolution: Longest edge the map is read at.
+        margins: Pixels wrapped past the height's and the width's ends, from :func:`_margins`.
 
     Returns:
         A ``(batch, height, width, 3)`` tensor in ``[0, 1]``, the size it arrived at.
@@ -639,15 +687,14 @@ def _wired(name, model, vae, adapter_name, vae_name, conditioning_name, conditio
     """
     import torch.nn.functional as functional
 
-    modality = marigold_v2.MODALITIES[name]
     if model is None:
         raise ValueError(
-            f"{marigold_v2.MODEL_NAME} reads its transformer off the node's own socket, "
+            f"{reading.model} reads its transformer off the node's own socket, "
             f"and {TRANSFORMER} is not wired.\n"
             f"  Wire Load Diffusion Model on qwen_image_edit_2509_int8_convrot into "
             f"{TRANSFORMER}, or set {MODEL} to another model and back to "
-            f"{marigold_v2.MODEL_NAME} on the node, which adds and wires one.\n"
-            f"  The {modality} adapter, decoder and prompt embedding are found by name "
+            f"{reading.model} on the node, which adds and wires one.\n"
+            f"  The {reading.map} adapter, decoder and prompt embedding are found by name "
             f"here, so no other loader is needed.\n"
             f"  Nothing is downloaded for it: place the files in your models folders "
             f"yourself."
@@ -656,10 +703,11 @@ def _wired(name, model, vae, adapter_name, vae_name, conditioning_name, conditio
     vae_name = picker.model_name(vae_name, ("vae",))
     conditioning_name = picker.model_name(conditioning_name, ("embeddings",))
 
-    planes = image[..., :3].permute(0, 3, 1, 2).to(dtype=torch.float32)
+    edge = _wrapped_edge(image, margins, resolution)
+    planes = tiling.wrapped(image[..., :3], margins).permute(0, 3, 1, 2).to(dtype=torch.float32)
     height, width = planes.shape[-2:]
     # Held to a multiple the decoder and the transformer both take.
-    working = _working_size(height, width, resolution)
+    working = _working_size(height, width, edge)
     step = marigold_v2.MULTIPLE
     working = tuple(max(step, int(round(side / step)) * step) for side in working)
     if working != (height, width):
@@ -670,22 +718,24 @@ def _wired(name, model, vae, adapter_name, vae_name, conditioning_name, conditio
     # A wired socket wins over the file it would otherwise find.
     prompt = _prompt_of(conditioning)
     if prompt is None:
-        prompt = marigold_v2.conditioning(conditioning_name, modality)
+        prompt = marigold_v2.conditioning(conditioning_name, reading)
     decoded = marigold_v2.predict(
-        marigold_v2.adapted(model, adapter_name, modality),
-        vae if vae is not None else marigold_v2.decoder(vae_name, modality),
+        marigold_v2.adapted(model, adapter_name, reading),
+        vae if vae is not None else marigold_v2.decoder(vae_name, reading),
         planes.permute(0, 2, 3, 1).contiguous(),
         prompt,
+        reading.timestep,
     )
-    if modality == "depth":
-        # Stretched over the whole batch.
-        answer = marigold_v2.depth(decoded)
-    elif modality == "normals":
-        answer = marigold_v2.normals(decoded)
-    else:
-        answer = marigold_v2.albedo(decoded)
+    if any(margins):
+        if working != (height, width):
+            decoded = functional.interpolate(
+                decoded.permute(0, 3, 1, 2), size=(height, width), mode="bicubic",
+                align_corners=False,
+            ).permute(0, 2, 3, 1)
+        decoded = tiling.unwrapped(decoded, margins)
+    answer = marigold_v2.read(decoded, reading)
 
-    out = _allocated(image, (int(answer.shape[0]), height, width, int(answer.shape[-1])))
+    out = _allocated(image, (int(answer.shape[0]), *image.shape[1:3], int(answer.shape[-1])))
     _store(out, 0, answer.permute(0, 3, 1, 2), 1.0)
     return out
 
@@ -779,6 +829,65 @@ def _with_model(name, loaded, image, resolution: int, settings):
     return preprocess_models.line_segments(
         loaded, image, resolution, settings[LOW], settings[HIGH]
     )
+
+
+def _margins(height: int, width: int, resolution: int) -> tuple[int, int]:
+    """The pixels wrapped past each border of a tiling picture.
+
+    Args:
+        height: Source height in pixels.
+        width: Source width in pixels.
+        resolution: Longest edge the work is done at.
+
+    Returns:
+        Source pixels added at each end of the height and of the width, 0 on a side too short to
+        wrap.
+    """
+    scale = min(1.0, resolution / float(max(height, width)))
+    margins = []
+    for side in (height, width):
+        working = min(WRAP, int(side * scale) // 2)
+        working -= working % marigold_v2.MULTIPLE
+        margins.append(int(math.ceil(working / scale)))
+    return margins[0], margins[1]
+
+
+def _wrapped_edge(image, margins, resolution: int) -> int:
+    """The longest edge of a wrapped picture that reads its tile at ``resolution``.
+
+    Args:
+        image: ``(batch, height, width, channels)`` before it is wrapped.
+        margins: What :func:`_margins` answered.
+        resolution: Longest edge the tile itself is read at.
+
+    Returns:
+        ``resolution`` scaled by how much longer the wrapped picture is.
+    """
+    height, width = int(image.shape[1]), int(image.shape[2])
+    longest = max(height + 2 * margins[0], width + 2 * margins[1])
+    return int(round(resolution * longest / float(max(height, width))))
+
+
+def _tile_of(name, result, margins):
+    """The tile inside a wrapped answer, back on the scale of its own map.
+
+    Args:
+        name: A name from :data:`SURFACES`.
+        result: ``(batch, 3, height, width)`` answer to a wrapped picture on a 0 to 255 scale.
+        margins: What :func:`_margins` answered.
+
+    Returns:
+        The tile, ``(batch, 3, height, width)`` on a 0 to 255 scale.
+    """
+    tile = tiling.unwrapped(result, margins, axes=(2, 3))
+    if name == "depth_map":
+        low, high = tile.amin(), tile.amax()
+        return (tile - low) / (high - low).clamp_min(1e-6) * 255.0
+    if name == "normal_map":
+        # The fade shortens a direction, so each is brought back to unit length.
+        facing = tile / 127.5 - 1.0
+        return (facing / facing.norm(dim=1, keepdim=True).clamp_min(1e-6) + 1.0) * 127.5
+    return tile
 
 
 def _allocated(image, shape):

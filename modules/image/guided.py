@@ -33,7 +33,8 @@ def _windowed_sum(values, radius: int, dim: int):
         edge entry sums the part of its window that exists.
     """
     length = values.shape[dim]
-    cumulative = values.cumsum(dim)
+    # Running sums keep 64 bits where the device has them.
+    cumulative = values.cumsum(dim, dtype=values.dtype if values.device.type == "mps" else torch.float64)
     positions = torch.arange(length, device=values.device)
 
     upper = cumulative.index_select(dim, torch.clamp(positions + radius, max=length - 1))
@@ -43,8 +44,8 @@ def _windowed_sum(values, radius: int, dim: int):
     # the first entry instead of zero.
     shape = [1] * values.dim()
     shape[dim] = length
-    inside = (lower_at >= 0).reshape(shape).to(values.dtype)
-    return upper - lower * inside
+    inside = (lower_at >= 0).reshape(shape).to(cumulative.dtype)
+    return (upper - lower * inside).to(values.dtype)
 
 
 def _counts(height: int, width: int, radius: int, like):

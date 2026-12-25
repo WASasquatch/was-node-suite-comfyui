@@ -35,7 +35,7 @@ class CompareAny(io.ComfyNode):
                 io.MultiType.Input(
                     io.String.Input("value_a", default="", multiline=False),
                     [io.String, io.Int, io.Float, NUMBER, io.Boolean],
-                    tooltip="Left-hand value. Text, a number or a switch.",
+                    tooltip="Left-hand value: text as `cat`, a number as `4`, or a switch as `true`.",
                 ),
                 io.Combo.Input(
                     "comparison",

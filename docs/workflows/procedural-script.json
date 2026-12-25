@@ -1,0 +1,605 @@
+{
+  "id": "0149f15c-59e5-428c-b544-6e3d3f982544",
+  "revision": 0,
+  "last_node_id": 48,
+  "last_link_id": 59,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "WASProceduralScript",
+      "pos": [
+        40,
+        120
+      ],
+      "size": [
+        300,
+        490
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralScript",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "script": true,
+            "knob_1": true,
+            "knob_2": true,
+            "knob_3": true,
+            "knob_4": true,
+            "on_trouble": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "script",
+          "name": "script",
+          "type": "STRING",
+          "widget": {
+            "name": "script"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "knob_1",
+          "name": "knob_1",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "knob_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "knob_2",
+          "name": "knob_2",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "knob_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "knob_3",
+          "name": "knob_3",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "knob_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "knob_4",
+          "name": "knob_4",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "knob_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "on_trouble",
+          "name": "on_trouble",
+          "type": "COMBO",
+          "widget": {
+            "name": "on_trouble"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "image",
+          "name": "image",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "localized_name": "image_2",
+          "name": "image_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "localized_name": "image_3",
+          "name": "image_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "localized_name": "mask",
+          "name": "mask",
+          "shape": 7,
+          "type": "WAS_FIELD,MASK,IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "beats",
+          "name": "beats",
+          "shape": 7,
+          "type": "WAS_BEATS,WAS_BEAT_KEYS",
+          "link": null
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "color",
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            1
+          ]
+        },
+        {
+          "localized_name": "trouble",
+          "name": "trouble",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "# A black hole: stars bent around it, a glowing disc in front and behind\ncam = camera(z=-2.4, y=-0.42, tilt=-10 + 1.5 * sin(time * 0.3), x=0.15 * sin(time * 0.25), roll=9)\nstars = draw_points(scatter_points(\"random\", spacing=0.035), \"circle\", size=0.04 + random ** 5 * 0.16, color=color_ramp(random(1), \"#9fc0ff, #ffffff, #ffd9a8\"))\nbent = warp(stars, direction(across, down) / max(distance, 0.05), -0.085 / max(distance, 0.06))\nspot = position()\nfar = spot.reach\nround_it = atan2(spot.z, spot.x) / tau + time * 0.12 / max(far, 0.3)\nrings = noise(\"ridged\", scale=3, detail=5, position=direction(far * 4, sin(round_it * tau) * 0.5, cos(round_it * tau) * 0.5))\nheat = ramp(1.5 - far, 0, 1) * smooth(far, 0.46, 0.56)\nfire = color_ramp(heat, \"#3a0a02, #c2410c 35%, #ffb04a 70%, #fff4d6\") * (rings * 1.5 + 0.15) * heat * 2.2\nslab = max(abs(spot.y) - 0.003, far - 1.5)\nflat_disc = view_3d(cam, slab, fire, fade=60, shade=0, samples=2)\nhole = 1 - smooth(distance, 0.205, 0.215)\nhalo = exp(-90 * abs(distance - 0.225)) * 1.6\nbehind = mix(bent, flat_disc * (down < 0), blend=\"add\")\nlook = mix(behind, \"#000000\", hole)\nlook = mix(look, color(\"#ffc27a\") * halo, blend=\"add\")\nlook = mix(look, flat_disc * (down >= 0), blend=\"add\")\nout = mix(look, blur(flat_disc, 0.03) + blur(color(\"#ffb060\") * halo, 0.02), blend=\"add\")\n",
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        "stop"
+      ],
+      "widgets_values_named": {
+        "script": "# A black hole: stars bent around it, a glowing disc in front and behind\ncam = camera(z=-2.4, y=-0.42, tilt=-10 + 1.5 * sin(time * 0.3), x=0.15 * sin(time * 0.25), roll=9)\nstars = draw_points(scatter_points(\"random\", spacing=0.035), \"circle\", size=0.04 + random ** 5 * 0.16, color=color_ramp(random(1), \"#9fc0ff, #ffffff, #ffd9a8\"))\nbent = warp(stars, direction(across, down) / max(distance, 0.05), -0.085 / max(distance, 0.06))\nspot = position()\nfar = spot.reach\nround_it = atan2(spot.z, spot.x) / tau + time * 0.12 / max(far, 0.3)\nrings = noise(\"ridged\", scale=3, detail=5, position=direction(far * 4, sin(round_it * tau) * 0.5, cos(round_it * tau) * 0.5))\nheat = ramp(1.5 - far, 0, 1) * smooth(far, 0.46, 0.56)\nfire = color_ramp(heat, \"#3a0a02, #c2410c 35%, #ffb04a 70%, #fff4d6\") * (rings * 1.5 + 0.15) * heat * 2.2\nslab = max(abs(spot.y) - 0.003, far - 1.5)\nflat_disc = view_3d(cam, slab, fire, fade=60, shade=0, samples=2)\nhole = 1 - smooth(distance, 0.205, 0.215)\nhalo = exp(-90 * abs(distance - 0.225)) * 1.6\nbehind = mix(bent, flat_disc * (down < 0), blend=\"add\")\nlook = mix(behind, \"#000000\", hole)\nlook = mix(look, color(\"#ffc27a\") * halo, blend=\"add\")\nlook = mix(look, flat_disc * (down >= 0), blend=\"add\")\nout = mix(look, blur(flat_disc, 0.03) + blur(color(\"#ffb060\") * halo, 0.02), blend=\"add\")\n",
+        "knob_1": 0.5,
+        "knob_2": 0.5,
+        "knob_3": 0.5,
+        "knob_4": 0.5,
+        "on_trouble": "stop"
+      }
+    },
+    {
+      "id": 2,
+      "type": "WASProceduralRender",
+      "pos": [
+        540,
+        120
+      ],
+      "size": [
+        270,
+        600
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "WASProceduralRender",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "width": true,
+            "height": true,
+            "frames": true,
+            "fps": true,
+            "background": true,
+            "loop": true,
+            "tile": true,
+            "tile_blend": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "field",
+          "name": "field",
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 1
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "frames",
+          "name": "frames",
+          "type": "INT",
+          "widget": {
+            "name": "frames"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "background",
+          "name": "background",
+          "type": "STRING",
+          "widget": {
+            "name": "background"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "loop",
+          "name": "loop",
+          "type": "FLOAT",
+          "widget": {
+            "name": "loop"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tile",
+          "name": "tile",
+          "type": "COMBO",
+          "widget": {
+            "name": "tile"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tile_blend",
+          "name": "tile_blend",
+          "type": "FLOAT",
+          "widget": {
+            "name": "tile_blend"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "match",
+          "name": "match",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            2
+          ]
+        },
+        {
+          "localized_name": "mask",
+          "name": "mask",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        1280,
+        720,
+        144,
+        24,
+        "#000000",
+        0,
+        "off",
+        0.12
+      ],
+      "widgets_values_named": {
+        "width": 1280,
+        "height": 720,
+        "frames": 144,
+        "fps": 24,
+        "background": "#000000",
+        "loop": 0,
+        "tile": "off",
+        "tile_blend": 0.12
+      }
+    },
+    {
+      "id": 3,
+      "type": "CreateVideo",
+      "pos": [
+        890,
+        120
+      ],
+      "size": [
+        270,
+        174
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "CreateVideo",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "fps": true,
+            "bit_depth": true,
+            "color_space": true,
+            "chroma_subsampling": true,
+            "codec": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 2
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "bit_depth",
+          "name": "bit_depth",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "bit_depth"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "color_space",
+          "name": "color_space",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "color_space"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "chroma_subsampling",
+          "name": "chroma_subsampling",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "chroma_subsampling"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "codec",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "codec"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "VIDEO",
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "widgets_values": [
+        24,
+        "auto",
+        "sRGB",
+        "auto",
+        "none"
+      ],
+      "widgets_values_named": {
+        "fps": 24,
+        "bit_depth": "auto",
+        "color_space": "sRGB",
+        "chroma_subsampling": "auto",
+        "codec": "none"
+      }
+    },
+    {
+      "id": 4,
+      "type": "SaveVideo",
+      "pos": [
+        1240,
+        120
+      ],
+      "size": [
+        460,
+        106
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SaveVideo",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "filename_prefix": true,
+            "format": true,
+            "format.codec": true,
+            "codec": true
+          },
+          "version": "8.0.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 3
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "format.codec",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format.codec"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "codec",
+          "shape": 7,
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "codec"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "procedural/script",
+        "auto",
+        "auto",
+        "auto"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "procedural/script",
+        "format": "auto",
+        "format.codec": "auto",
+        "codec": "auto"
+      }
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "IMAGE"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "VIDEO"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "Written as text",
+      "bounding": [
+        0,
+        0,
+        380,
+        680
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "Render",
+      "bounding": [
+        500,
+        0,
+        1240,
+        790
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.6421404682274248,
+      "offset": [
+        -30,
+        -1010
+      ]
+    },
+    "ue_links": [],
+    "links_added_by_ue": []
+  },
+  "version": 0.4
+}

@@ -1,21 +1,24 @@
 <div align="center">
 
-<img src="was-node-suite-v3.png" width="520">
+<img src="was-node-suite-v3.png" alt="WAS Node Suite v3" width="520">
 
 # WAS Node Suite v3
 
-**861 nodes for ComfyUI. Image, video, 3D, language models and the plumbing between them.**<br>
+**920 nodes for ComfyUI. Image, video, 3D, language models and the plumbing between them.**<br>
 MIT since 2023 · over a million downloads · nothing installed, nothing fetched unless you ask
 
 ![ComfyUI](https://img.shields.io/badge/ComfyUI-Custom_Node-blue) [![Open Manager](https://img.shields.io/badge/Open_Manager-Compatible-yellow)](https://github.com/WASasquatch/open-manager-comfyui) ![License](https://img.shields.io/badge/License-MIT-green) [![Discord](https://img.shields.io/badge/Discord-Open_Nodes-5865F2?logo=discord&logoColor=white)](https://discord.gg/y7FRDaNNun) [![Donate](https://img.shields.io/badge/Donate-PayPal-blue.svg)](https://paypal.me/ThompsonJordan?country.x=US&locale.x=en_US)
 
-**[Install](#install)** · **[What's inside](#highlights-of-what-youll-find)** · **[Hosted services](#hosted-services)** · **[Node reference](NODES.md)** · **[Features](FEATURES.md)** · **[183 example workflows](docs/WORKFLOWS.md)** · **[Models](docs/MODELS.md)** · **[Configuration](docs/CONFIG.md)** · **[Upgrading from v2](#upgrading-from-v2)**
+**[Install](#install)** · **[What's inside](#highlights-of-what-youll-find)** · **[Hosted services](#hosted-services)** · **[Node reference](NODES.md)** · **[Features](FEATURES.md)** · **[195 example workflows](docs/WORKFLOWS.md)** · **[Models](docs/MODELS.md)** · **[Configuration](docs/CONFIG.md)** · **[Upgrading from v2](#upgrading-from-v2)**
 
 </div>
 
 ---
 
 <table>
+<tr>
+<td colspan="3"><a href="docs/PROCEDURAL.md"><img src="docs/images/readme/procedural.jpg" alt="Procedural Math Functions: a black hole, an owl in neon, crystals, dragon scales, a cave flight, a dancer with a ribbon of light and a kaleidoscope of gems, all built from blocks"></a></td>
+</tr>
 <tr>
 <td width="33%"><a href="docs/BLOCKOUT.md"><img src="docs/images/readme/blockout.jpg" alt="Blockout Scenes: a grey-box dinner for two inset over the candlelit restaurant MiniMax H3 filmed from it"></a></td>
 <td width="33%"><a href="docs/H3_COND_TIMELINE.md"><img src="docs/images/readme/prompt-timeline.jpg" alt="Prompt Timeline: a scene's prompt, its preview and the scene strip"></a></td>
@@ -35,6 +38,17 @@ MIT since 2023 · over a million downloads · nothing installed, nothing fetched
 ## Highlights of What You'll Find
 
 <table>
+<tr>
+<td colspan="2" valign="top">
+
+<img src="docs/images/readme/icons/procedural-card.png" width="74" align="left">
+
+**[Procedural Math Functions](docs/PROCEDURAL.md)**<br>
+Effects, animations, 3D worlds and PBR materials built from blocks: noise, patterns, formulas, points, solids, sound. Live views, a timeline, seamless loops and tiles, shaders in and out, a language model that writes the graph, and [192 blueprints](docs/PROCEDURAL_BLUEPRINTS.md).<br>
+<sub>[9 example workflows](docs/WORKFLOWS.md#procedural-math-functions) · [Watch the video](https://youtu.be/91WHuTc1yj0)</sub>
+
+</td>
+</tr>
 <tr>
 <td width="50%" valign="top">
 
@@ -201,7 +215,7 @@ Since 2023, over a million downloads on Comfy Registry alone, and in daily use b
 
 ### 🎬 The whole pipeline in one pack
 Write it with a language model, generate it, edit it, grade it, film it, upscale it, cut it to
-music and save it, without leaving ComfyUI. 861 nodes, 186 example workflows ready to open.
+music and save it, without leaving ComfyUI. 920 nodes, 195 example workflows ready to open.
 
 </td>
 <td width="50%" valign="top">

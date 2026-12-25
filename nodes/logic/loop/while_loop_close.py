@@ -97,7 +97,7 @@ class WhileLoopClose(io.ComfyNode):
                     io.Boolean.Input("continue_loop", default=False),
                     [io.Boolean, NUMBER, io.Int, io.Float],
                     tooltip=(
-                        "true runs another iteration, false stops; BOOLEAN, or a NUMBER where "
+                        "`true` runs another iteration, `false` stops; BOOLEAN, or a NUMBER where "
                         "any non-zero value means true. Read after each iteration, so the body "
                         "always runs at least once. Wire it from Logic Compare Numbers, Text "
                         "Compare, or any Logic node."

@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **861** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **920** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-773 of them load in a fresh install. The other 88 wait behind a switch that starts off.
+832 of them load in a fresh install. The other 88 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,7 +12,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 611 |
+| [Always loaded](#always-loaded) | always on | 670 |
 | [`features.llm`](#featuresllm) | off | 80 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`features.triton`](#featurestriton) | off | 1 |
@@ -42,7 +42,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-611 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+670 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
 - [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
@@ -86,6 +86,15 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Logic/Switch](#was-suitelogicswitch) (9)
 - [WAS Suite/Number](#was-suitenumber) (7)
 - [WAS Suite/Number/Operations](#was-suitenumberoperations) (21)
+- [WAS Suite/Procedural/Draw](#was-suiteproceduraldraw) (3)
+- [WAS Suite/Procedural/Fields](#was-suiteproceduralfields) (22)
+- [WAS Suite/Procedural/Flow](#was-suiteproceduralflow) (7)
+- [WAS Suite/Procedural/Materials](#was-suiteproceduralmaterials) (2)
+- [WAS Suite/Procedural/Output](#was-suiteproceduraloutput) (3)
+- [WAS Suite/Procedural/Points](#was-suiteproceduralpoints) (7)
+- [WAS Suite/Procedural/Shapes](#was-suiteproceduralshapes) (5)
+- [WAS Suite/Procedural/Sound](#was-suiteproceduralsound) (3)
+- [WAS Suite/Procedural/Space](#was-suiteproceduralspace) (7)
 - [WAS Suite/Sampling](#was-suitesampling) (63)
 - [WAS Suite/Text](#was-suitetext) (14)
 - [WAS Suite/Text/Dictionary](#was-suitetextdictionary) (7)
@@ -11799,7 +11808,7 @@ One picture, clip or sound for a MiniMax H3 segment: a frame it opens on, closes
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `file` | `COMBO,STRING` | Yes |  |  | The assets before this one, from another MiniMax H3 Asset's assets output. This asset joins the end of that chain, so a run of any length is one wire into the next node. |
+| `file` | `COMBO,STRING` | Yes |  |  | Which picture, clip or sound to read, as `cast/alice.png [input]` or `takes/shot_03.mp4 [output]`. `(wired input)` reads the image, video and audio sockets instead, and a wired socket always wins over the file. A wired path, such as `E:\images\cat.png`, works too. |
 | `role` | `COMBO` | Yes | first frame | `first frame`, `last frame`, `keyframe`, `reference picture`, `reference clip`, `reference audio`, `beat keyframes` | `first frame` = the segment opens on it; `last frame` = closes on it; `keyframe` = pinned at `frame`; `reference picture`, `reference clip`, `reference audio` = named `<Picture N>`, `<Video N>`, `<Audio N>` in the prompt; `beat keyframes` = pinned on each beat key. |
 | `segment` | `INT` | Yes | 1 |  | Which segment it belongs to, as `1` for the opening segment or `3` for Segment 3. `0` = every segment, as a cast picture the whole run references. |
 | `frame` | `INT` | Yes | 0 |  | Where a `keyframe` lands, counted in the segment's new frames at 24 fps: `0` = its first new frame, `48` = two seconds in, `-1` = its last frame. With `(the video being made)`, the frame of the finished video to reference, as `120`. |
@@ -12489,7 +12498,7 @@ Saved MiniMax H3 references, RefMods, for one segment or every one, joined to th
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `refmod` | `COMBO,STRING` | Yes | (none) |  | The assets before these, from MiniMax H3 Asset or another MiniMax H3 RefMod. These join the end of that chain. |
+| `refmod` | `COMBO,STRING` | Yes | (none) |  | A RefMod in models/refmods: `(none)` = only what mods carries. A file holding a look and a voice adds both, as a `<Video N>` and an `<Audio N>`. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
 | `segment` | `INT` | Yes | 1 |  | Which segment's prompt names them, as `1` for the opening segment or `3` for Segment 3. `0` = every segment, for a cast member the whole run references. |
 | `strength` | `FLOAT` | Yes | 1.0 |  | `1` = as saved; `0.5` = softer, mixed toward a blurred copy; `0` = left out. Scales the strengths a RefMod Stack set too. |
 | `assets` | `WAS_H3_ASSETS` | No |  |  | The assets before these, from MiniMax H3 Asset or another MiniMax H3 RefMod. These join the end of that chain. |
@@ -13559,7 +13568,7 @@ Compare two values and answer true or false, whatever they are. Numbers compare 
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `value_a` | `STRING,INT,FLOAT,NUMBER,BOOLEAN` | Yes |  |  | Left-hand value. Text, a number or a switch. |
+| `value_a` | `STRING,INT,FLOAT,NUMBER,BOOLEAN` | Yes |  |  | Left-hand value: text as `cat`, a number as `4`, or a switch as `true`. |
 | `comparison` | `COMBO` | Yes | equals | `equals`, `does not equal`, `less than`, `less than or equals`, `greater than`, `greater than or equals`, `contains`, `does not contain`, `starts with`, `ends with`, `matches regex`, `is empty` | The test. `equals` and the four orderings read both sides as numbers where they can: 10 > 9. `contains`, `starts with`, `ends with` and `matches regex` read them as text. `is empty` ignores value_b. |
 | `value_b` | `STRING,INT,FLOAT,NUMBER,BOOLEAN` | Yes |  |  | Right-hand value. Ignored by `is empty`. |
 
@@ -13689,8 +13698,8 @@ Compare two numbers and report whether the test holds as a true or false value. 
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `number_a` | `FLOAT,INT,NUMBER` | Yes | 0.0 |  | The number on the left of the test; FLOAT, INT or NUMBER. Type it, or wire it from a counter or a measurement. |
-| `number_b` | `FLOAT,INT,NUMBER` | Yes | 0.0 |  | The number on the right of the test; FLOAT, INT or NUMBER. Type it, or wire it from a counter or a measurement. |
+| `number_a` | `FLOAT,INT,NUMBER` | Yes | 0.0 |  | The number on the left of the test, as `4.5`; FLOAT, INT or NUMBER. Type it, or wire it from a counter or a measurement. |
+| `number_b` | `FLOAT,INT,NUMBER` | Yes | 0.0 |  | The number on the right of the test, as `10`; FLOAT, INT or NUMBER. Type it, or wire it from a counter or a measurement. |
 | `comparison` | `COMBO` | Yes |  |  | Which test to apply; COMBO. 'a' is number_a and 'b' is number_b, so 'a > b' is true while number_a is the larger of the two. |
 
 **Outputs**
@@ -14047,7 +14056,7 @@ Finish one iteration of a While Loop and run another while continue_loop is true
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `iterator` | `WAS_LOOP` | Yes |  |  | Identifies the loop and where it is up to; WAS_LOOP. Wired straight from While Loop Open's iterator output, and nothing else. |
-| `continue_loop` | `BOOLEAN,NUMBER,INT,FLOAT` | Yes | False |  | Slot 1's value at the end of this iteration; any type. It goes back to While Loop Open's value_1 for the next one. |
+| `continue_loop` | `BOOLEAN,NUMBER,INT,FLOAT` | Yes | False |  | `true` runs another iteration, `false` stops; BOOLEAN, or a NUMBER where any non-zero value means true. Read after each iteration, so the body always runs at least once. Wire it from Logic Compare Numbers, Text Compare, or any Logic node. |
 | `accumulate` | `BOOLEAN` | Yes | False |  | Collect every iteration's values; BOOLEAN. On, each value output carries everything that slot received, batched where images, masks or latents batch and a LIST where they do not. |
 | `value_1` | `COMFY_MATCHTYPE_V3` | No |  |  | Slot 1's value at the end of this iteration; any type. It goes back to While Loop Open's value_1 for the next one. |
 | `value_2` | `COMFY_MATCHTYPE_V3` | No |  |  | Slot {n}'s value at the end of this iteration; any type. |
@@ -15117,8 +15126,8 @@ Generate a series of numbers between two values, by count or by step, shaped by 
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `start` | `FLOAT,NUMBER,INT` | Yes | 0.0 |  | The first value of the series. |
-| `stop` | `FLOAT,NUMBER,INT` | Yes | 1.0 |  | The value the series runs to. Lower than start counts downwards, which is how a fade-out is written. |
+| `start` | `FLOAT,NUMBER,INT` | Yes | 0.0 |  | The first value of the series, as `0`. |
+| `stop` | `FLOAT,NUMBER,INT` | Yes | 1.0 |  | The value the series runs to, as `1`. Lower than start counts downwards, which is how a fade-out is written. |
 | `mode` | `COMBO` | Yes |  | `count`, `step` | `count` = exactly that many values spread across the span, when the frame count is fixed; `step` = walks start towards stop by a fixed gap, as many as fit, when the spacing matters. |
 | `count` | `INT` | Yes | 10 |  | How many values to produce, read in `count` mode. A count of 1 gives start alone. Every node below this one runs this many times, so a large count is a large queue. |
 | `step` | `FLOAT` | Yes | 0.1 |  | The gap between values in `step` mode; its sign follows start to stop, so 0.1 and -0.1 match. The series ends on stop or the last whole step before it. 0 stops with an error. |
@@ -15293,6 +15302,1814 @@ Put a whole number, a decimal or a switch onto NUMBER, the wire this pack's own 
 | Name | Type | What it is |
 |---|---|---|
 | `number` | `NUMBER` | The same value on the NUMBER wire. A decimal keeps its fraction, so feed it to a node that rounds where a whole number is wanted. |
+
+</details>
+
+### WAS Suite/Procedural/Draw
+
+<a id="node-wasproceduraldrawpoints"></a>
+<details>
+<summary><b>Procedural Draw Points</b></summary>
+
+Draw a mark at every point, each with its own size, colour and angle. Wire a photo into `size` for a halftone, letters for ASCII, or a whole graph as the mark itself.
+
+| | |
+|---|---|
+| Node id | `WASProceduralDrawPoints` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `points` | `WAS_POINTS` | Yes |  |  | Where marks are drawn. |
+| `mark` | `COMBO` | Yes | circle | `circle`, `square`, `line`, `cross`, `plus`, `ring`, `triangle`, `letters`, `picture` | What is drawn. `letters` uses `text`; `picture` draws whatever is wired to `picture`. |
+| `size` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.9 |  | Width against the gap between points: `1` = touching; `0.3` = sparse. Wire a field to size each mark. |
+| `color` | `STRING,WAS_FIELD,IMAGE` | Yes | #111111 |  | One colour, as `#111111`. Wire a picture or field to colour each mark by what is under it. |
+| `angle` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Turns of the mark: `0.25` = a quarter turn. A direction is followed. Takes a field. |
+| `thickness` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.25 |  | Line width against the mark, for `line`, `cross`, `plus` and `ring`. Takes a field. |
+| `join` | `COMBO` | Yes | cover | `cover`, `add`, `in order` | Where marks meet: `cover` = like ink; `add` = like light, for glowing particles; `in order` = each over the last, the nearest on top for 3D points. |
+| `text` | `STRING` | Yes | PROCEDURAL |  | Letters drawn by `letters`, as `HELLO `, spelled out from point to point. The points of a Procedural Text draw their own. |
+| `font` | `COMBO` | Yes | DejaVu Sans |  | The typeface `letters` uses. |
+| `choice` | `WAS_FIELD,IMAGE,MASK` | No |  |  | Picks each point's letter instead: 0 the first, 1 the last. Order the text light to dark for ASCII. |
+| `picture` | `WAS_FIELD,IMAGE` | No |  |  | What `picture` draws in each mark, its whole canvas inside. Procedural Attribute varies it per point. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `color` | `WAS_FIELD` | The marks, clear between them, to lay over anything. |
+
+</details>
+
+<a id="node-wasproceduraldrawshapes"></a>
+<details>
+<summary><b>Procedural Draw Shapes</b></summary>
+
+Draw shapes as lines, filled or not. Wire a photo into `width` and the lines swell in its shadows, as an engraver's do.
+
+| | |
+|---|---|
+| Node id | `WASProceduralDrawShapes` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `shapes` | `WAS_SHAPES` | Yes |  |  | The shapes or contour lines. |
+| `width` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.004 |  | Line width in canvas heights: `0.001` = hairline; `0.01` = bold; `0` = none. Wire a field to vary it. |
+| `color` | `STRING,WAS_FIELD,IMAGE` | Yes | #111111 |  | Line colour, as `#111111`, or a field read along the line. |
+| `fill` | `WAS_FIELD,IMAGE` | No |  |  | What fills closed shapes, such as a pattern or a picture. Open lines have no inside. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `color` | `WAS_FIELD` | The drawing, clear where nothing is drawn. |
+
+</details>
+
+<a id="node-wasproceduralrender"></a>
+<details>
+<summary><b>Procedural Render</b></summary>
+
+Draw a procedural graph as a picture or a clip, with a mask of what is covered. The same graph draws at any size without changing its look, and can come out as a loop or a tile.
+
+| | |
+|---|---|
+| Node id | `WASProceduralRender` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `field` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | What is drawn: colour, or any value to look at it. |
+| `width` | `INT` | Yes | 1024 |  | Pixels across, as `1920`. The look stays the same at any size. |
+| `height` | `INT` | Yes | 1024 |  | Pixels down, as `1080`. Sizes in the graph are measured against it. |
+| `frames` | `INT` | Yes | 1 |  | Frames drawn: `1` = a still; `96` = four seconds at 24 fps. |
+| `fps` | `FLOAT` | Yes | 24.0 |  | Frames a second, as `24`, which sets how fast time and simulations run. |
+| `background` | `STRING` | Yes | #000000 |  | Colour behind whatever is clear, as `#f4ecd8`. `clear` = none, for stickers and sprites: join the picture and its mask for transparency. |
+| `loop` | `FLOAT` | Yes | 0.0 |  | Seconds of the end melted into the beginning, so any clip loops as a GIF or WebP: `0` = off; `0.5` = a quick melt; `1.5` = soft. With `match`, the clip comes out that much shorter. |
+| `tile` | `COMBO` | Yes | off | `off`, `across`, `down`, `both` | Melts opposite edges together, so any picture tiles: `across` = side to side, for a panorama; `both` = a texture for floors, cloth and games. |
+| `tile_blend` | `FLOAT` | Yes | 0.12 |  | Share of the picture the edges melt over when `tile` is on: `0.05` = tight; `0.12` = usual; `0.3` = soft, for clouds and stone. |
+| `match` | `IMAGE` | No |  |  | A picture or clip whose width and height are used instead of the ones above, and a clip's frame count too, as `96`. |
+| `audio` | `AUDIO` | No |  |  | A sound the clip lasts as long as, in place of `frames`, such as the song it moves to. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `image` | `IMAGE` | The finished frames. |
+| `mask` | `MASK` | What is covered, white, before the background is laid in. |
+
+</details>
+
+### WAS Suite/Procedural/Fields
+
+<a id="node-wasproceduralblur"></a>
+<details>
+<summary><b>Procedural Blur</b></summary>
+
+Soften any field, by one radius or by a field that sets it place by place. Inside a loop it spreads whatever the loop remembers.
+
+| | |
+|---|---|
+| Node id | `WASProceduralBlur` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `field` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | What is softened. |
+| `radius` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.01 |  | Softness in canvas heights: `0` = none; `0.01` = soft; `0.1` = a glow. Takes a field. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `field` | `WAS_FIELD` | The softened field. |
+
+</details>
+
+<a id="node-wasproceduralcolorramp"></a>
+<details>
+<summary><b>Procedural Color Ramp</b></summary>
+
+Turn any value into colour, blended or in flat bands, for duotones, heat maps and inks.
+
+| | |
+|---|---|
+| Node id | `WASProceduralColorRamp` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `field` | `WAS_FIELD,IMAGE,MASK,FLOAT` | Yes |  |  | The value: 0 reads the first colour, 1 the last. A picture is read as its brightness. |
+| `colors` | `STRING` | Yes | #101430, #e0457b, #ffd9a0 |  | Colours from low to high, as `#101430, #ffd9a0`. Add a place to move one, as `#e0457b 30%`. `#ffffff00` is clear. |
+| `steps` | `INT` | Yes | 0 |  | Flat bands instead of a blend: `0` = smooth; `4` = four inks. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `color` | `WAS_FIELD` | The colour at every position. |
+
+</details>
+
+<a id="node-wasproceduralcombinecolor"></a>
+<details>
+<summary><b>Procedural Combine Color</b></summary>
+
+Join red, green, blue and alpha into one colour, each from its own field. With Procedural Split it swaps channels, slides them apart for a colour fringe, or paints with three masks.
+
+| | |
+|---|---|
+| Node id | `WASProceduralCombineColor` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `red` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | Red, `0` = none, `1` = full. Takes a field, mask or picture. |
+| `green` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | Green, `0` = none, `1` = full. Takes a field, mask or picture. |
+| `blue` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | Blue, `0` = none, `1` = full. Takes a field, mask or picture. |
+| `alpha` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | Where the colour shows: `1` = solid; `0` = clear. Takes a field or mask. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `color` | `WAS_FIELD` | The four channels as one colour. |
+
+</details>
+
+<a id="node-wasproceduralcue"></a>
+<details>
+<summary><b>Procedural Cue</b></summary>
+
+Turn a look on for chosen shots and off for the rest. Wire `level` into Procedural Mix and one graph holds a treatment for every scene. It can follow a lane of Procedural Timeline, so both move together.
+
+| | |
+|---|---|
+| Node id | `WASProceduralCue` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `shots` | `STRING` | Yes | 0-2, 4-6 |  | Starts and ends in seconds, as `8.5-16.4, 21.5-24.6`, or `1:02-1:05`. An end that is the next start meets it exactly. |
+| `fade` | `FLOAT` | Yes | 0.0 |  | Seconds to come in and to go: `0` = cuts; `0.25` = a quick dissolve. |
+| `lane` | `INT` | Yes | 1 |  | The lane followed when `timeline` is wired: `1` = the first look's clips. |
+| `timeline` | `WAS_TIMELINE` | No |  |  | Takes the shots from the clips on one lane of Procedural Timeline, in place of `shots`. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `level` | `WAS_FIELD` | 1 inside a shot, 0 outside. |
+| `progress` | `WAS_FIELD` | 0 at the start of a shot, rising to 1 at its end. |
+| `since` | `WAS_FIELD` | Seconds since the shot began, for moves that start with it. |
+| `number` | `WAS_FIELD` | Which shot this is: 1 for the first, 0 outside them all. |
+
+</details>
+
+<a id="node-wasproceduraldirection"></a>
+<details>
+<summary><b>Procedural Direction</b></summary>
+
+Make a direction from two or three numbers or fields, for warps, winds, 3D moves and camera paths. Also holds several values together through one loop.
+
+| | |
+|---|---|
+| Node id | `WASProceduralDirection` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `x` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | How far right; below 0 points left. Takes a field. |
+| `y` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | How far down; below 0 points up. Takes a field. |
+| `z` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | How far into the picture; below 0 points towards the viewer. Takes a field. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `direction` | `WAS_FIELD` | x, y and z as one direction. |
+
+</details>
+
+<a id="node-wasproceduralformula"></a>
+<details>
+<summary><b>Procedural Formula</b></summary>
+
+Write arithmetic in one line instead of wiring a chain of Procedural Math blocks. Its letters are the fields wired in, and it knows the place, the time and each point's random number.
+
+| | |
+|---|---|
+| Node id | `WASProceduralFormula` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `formula` | `STRING` | Yes | 0.5 + 0.5 * sin((distance - time * 0.2) * 40) |  | Such as `smooth(a, 0.2, 0.8) * b`. Knows a to h, x y z, across, down, wide, distance, reach, angle, time, progress, loop, random, random(1); and sin, abs, fract, min, max, mix, clamp, ramp, smooth, melt, length, way, turn, dot, hash. |
+| `a` | `WAS_FIELD,IMAGE,MASK,FLOAT,INT` | No |  |  | What `a` stands for in the formula: a field, a picture or a number. |
+| `b` | `WAS_FIELD,IMAGE,MASK,FLOAT,INT` | No |  |  | What `b` stands for in the formula: a field, a picture or a number. |
+| `c` | `WAS_FIELD,IMAGE,MASK,FLOAT,INT` | No |  |  | What `c` stands for in the formula: a field, a picture or a number. |
+| `d` | `WAS_FIELD,IMAGE,MASK,FLOAT,INT` | No |  |  | What `d` stands for in the formula: a field, a picture or a number. |
+| `e` | `WAS_FIELD,IMAGE,MASK,FLOAT,INT` | No |  |  | What `e` stands for in the formula: a field, a picture or a number. |
+| `f` | `WAS_FIELD,IMAGE,MASK,FLOAT,INT` | No |  |  | What `f` stands for in the formula: a field, a picture or a number. |
+| `g` | `WAS_FIELD,IMAGE,MASK,FLOAT,INT` | No |  |  | What `g` stands for in the formula: a field, a picture or a number. |
+| `h` | `WAS_FIELD,IMAGE,MASK,FLOAT,INT` | No |  |  | What `h` stands for in the formula: a field, a picture or a number. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `field` | `WAS_FIELD` | The answer at every position. A colour times or plus a number stays a colour. |
+
+</details>
+
+<a id="node-wasproceduralmath"></a>
+<details>
+<summary><b>Procedural Math</b></summary>
+
+Combine two fields, or a field and a number, at every position. A colour times or plus a number stays a colour; any other sum of the two uses its brightness.
+
+| | |
+|---|---|
+| Node id | `WASProceduralMath` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `operation` | `COMBO` | Yes | multiply | `add`, `subtract`, `multiply`, `divide`, `power`, `minimum`, `maximum`, `difference`, `greater than`, `remainder`, `sine wave`, `round to steps` and 2 more | `sine wave` = a repeats b times as ripples; `remainder` = a repeats every b; `round to steps` = b flat levels; `turn` = direction a turned b times round; `dot` = how far two directions agree. |
+| `a` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | The first number, as `0.5`, or any field or picture wired in its place. |
+| `b` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | The second number, as `2`, or any field or picture wired in its place. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `field` | `WAS_FIELD` | The answer at every position. |
+
+</details>
+
+<a id="node-wasproceduralmeasure"></a>
+<details>
+<summary><b>Procedural Measure</b></summary>
+
+Find where a subject stands: its middle, its box and how much of the canvas it fills, frame by frame. Titles, lamps and shadows can then follow a person through a clip.
+
+| | |
+|---|---|
+| Node id | `WASProceduralMeasure` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `matte` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | White where the subject is, such as a cut-out's mask. |
+| `level` | `FLOAT` | Yes | 0.5 |  | How white counts as the subject: `0.5` = half; `0.05` = faint edges too. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `center_x` | `WAS_FIELD` | Its middle across the canvas, 0 to 1. `0.5` where there is nothing. |
+| `center_y` | `WAS_FIELD` | Its middle down the canvas, 0 to 1. |
+| `left` | `WAS_FIELD` | Its left edge across the canvas, 0 to 1. |
+| `right` | `WAS_FIELD` | Its right edge across the canvas, 0 to 1. |
+| `top` | `WAS_FIELD` | Its top edge down the canvas, 0 to 1. |
+| `bottom` | `WAS_FIELD` | Its bottom edge down the canvas, 0 to 1, where a shadow or a floor begins. |
+| `width` | `WAS_FIELD` | Its width in canvas heights. |
+| `height` | `WAS_FIELD` | Its height in canvas heights. |
+| `share` | `WAS_FIELD` | How much of the canvas it fills, 0 to 1. |
+
+</details>
+
+<a id="node-wasproceduralmix"></a>
+<details>
+<summary><b>Procedural Mix</b></summary>
+
+Lay one field over another through a matte: drawn marks over a photo, one treatment inside a subject and another outside, or a dissolve between two.
+
+| | |
+|---|---|
+| Node id | `WASProceduralMix` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `under` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | Shown where `amount` is 0. |
+| `over` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | Shown where `amount` is 1. Clear parts of a colour stay clear. |
+| `amount` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | How much of `over` shows, 0 to 1. Wire a mask or any field to use it as a matte. |
+| `blend` | `COMBO` | Yes | normal | `normal`, `add`, `multiply`, `screen`, `overlay`, `lighten`, `darken`, `difference` | How colours meet: `multiply` = ink on paper; `add` and `screen` = light; `overlay` = contrast. Colours only. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `field` | `WAS_FIELD` | The two together. |
+
+</details>
+
+<a id="node-wasproceduralmotion"></a>
+<details>
+<summary><b>Procedural Motion</b></summary>
+
+How a clip moves, as a direction in canvas heights a second. Drags fluid, throws points and marks whatever is moving.
+
+| | |
+|---|---|
+| Node id | `WASProceduralMotion` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `motion` | `WAS_MOTION` | Yes |  |  | The movement, from Video Motion on the same clip. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `direction` | `WAS_FIELD` | Which way each position is moving, and how fast. |
+| `speed` | `WAS_FIELD` | How fast alone: a matte of what moves, after Procedural Remap. |
+
+</details>
+
+<a id="node-wasproceduralnoise"></a>
+<details>
+<summary><b>Procedural Noise</b></summary>
+
+Seeded noise that fills 3D space without end, for mattes, texture, terrain and movement. The canvas is one slice of it. Answers a 0 to 1 value, and a direction that swirls, for warping and stirring.
+
+| | |
+|---|---|
+| Node id | `WASProceduralNoise` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `pattern` | `COMBO` | Yes | smooth | `smooth`, `ridged`, `cells`, `cell edges`, `random`, `billow`, `warped`, `plates`, `crystals`, `spots`, `scratches` | `smooth` = clouds; `ridged` = veins; `cells` = pebbles; `cell edges` = cracks; `random` = a value per square; `billow` = puffs; `warped` = marble and smoke; `plates` = flat shards; `crystals` = facets; `spots` = dots of many sizes; `scratches` = fine marks. |
+| `scale` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 4.0 |  | Features down the canvas: `2` = broad shapes; `40` = fine grain. |
+| `detail` | `INT` | Yes | 4 |  | Layers added, each twice as fine: `1` = soft blobs; `6` = crisp and busy. |
+| `roughness` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | How strong the finer layers are: `0.3` = smooth; `0.7` = gritty. |
+| `speed` | `FLOAT` | Yes | 0.0 |  | How fast it changes: `0` = still; `0.3` = drifting; `4` = boiling. |
+| `hold` | `INT` | Yes | 1 |  | Frames each moment stays up: `1` = smooth; `3` = the jitter of stop motion. Needs `speed`. |
+| `seed` | `INT` | Yes | 0 |  | The pattern drawn: `0`, `1`, `2` are three patterns, each the same at every size. |
+| `tile` | `FLOAT` | Yes | 0.0 |  | Canvases after which it repeats without a seam: `0` = never; `1` = opposite edges meet, for textures; `4` = every fourth. Into the picture it counts canvas heights, so a camera flown that far loops. |
+| `loop` | `FLOAT` | Yes | 0.0 |  | Seconds after which `speed` has brought it back to where it began: `0` = never; `4` = a clip of four seconds loops without a jump. Set it to the clip's length. |
+| `stretch` | `FLOAT` | Yes | 1.0 |  | Its grain's width against its height: `1` = even; `12` = brushed metal, wood and water; `0.1` = rain. |
+| `position` | `WAS_FIELD` | No |  |  | Positions to read instead of the canvas's own, from Procedural Position, Combine or a warp. Its z goes into the noise. |
+| `evolve` | `WAS_FIELD` | No |  |  | How far the noise has changed, on top of `speed`. Wire a beat or a curve to have sound stir it. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `value` | `WAS_FIELD` | The noise, 0 to 1. |
+| `flow` | `WAS_FIELD` | A swirling direction, for Procedural Warp and Move Points. |
+
+</details>
+
+<a id="node-wasproceduralpattern"></a>
+<details>
+<summary><b>Procedural Pattern</b></summary>
+
+Stripes, rings, tiles, dots and bricks that fill 3D space without end, with every measure open to a wire. Each piece has its own random number, and edges stay smooth at any size and distance.
+
+| | |
+|---|---|
+| Node id | `WASProceduralPattern` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `pattern` | `COMBO` | Yes | stripes | `stripes`, `waves`, `rings`, `checker`, `grid`, `dots`, `bricks`, `hexagons`, `herringbone`, `weave`, `scales`, `triangles` | `stripes` = upright bars; `waves` = soft bars; `rings` = round the centre; `grid` = lines between squares; `hexagons` = honeycomb; `herringbone` = parquet; `weave` = cloth; `scales` = roof tiles. Procedural Transform turns it. |
+| `scale` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 8.0 |  | Repeats down the canvas: `4` = large; `40` = fine. Takes a field. |
+| `width` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Share of each repeat that is filled: `0.1` = thin lines; `0.5` = half; `0.9` = thin gaps. Takes a field. |
+| `softness` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Share of a repeat its edges fade over: `0` = crisp; `0.5` = blurred. |
+| `tile` | `FLOAT` | Yes | 0.0 |  | Canvases after which it repeats without a seam, `scale` moved a hair to fit: `0` = as it falls; `1` = opposite edges meet, for textures and wallpaper. |
+| `position` | `WAS_FIELD` | No |  |  | Positions to read instead of the canvas's own, such as a warp or Procedural Position. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `value` | `WAS_FIELD` | The pattern, 1 where filled and 0 between. |
+| `random` | `WAS_FIELD` | A number from 0 to 1 for each piece, to colour or time them by. |
+| `inside` | `WAS_FIELD` | The way from the middle of each piece, -0.5 to 0.5, to draw something in every one. |
+| `edge` | `WAS_FIELD` | 0 at the border of each piece, rising to 1 at its middle, for bevels and heights. |
+
+</details>
+
+<a id="node-wasproceduralpicture"></a>
+<details>
+<summary><b>Procedural Picture</b></summary>
+
+Bring a picture or clip into a procedural graph, choosing how it fits the canvas and what lies past its edges. A clip plays one frame for each frame drawn.
+
+| | |
+|---|---|
+| Node id | `WASProceduralPicture` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `fit` | `COMBO` | Yes | cover | `cover`, `contain`, `stretch` | `cover` = fills the canvas, cropping; `contain` = all of it shown; `stretch` = forced to shape. |
+| `edge` | `COMBO` | Yes | clamp | `clamp`, `repeat`, `mirror`, `empty` | What a warp finds past the border: `clamp` = the edge pixels drawn out; `repeat` = tiles; `mirror` = flipped tiles; `empty` = nothing. |
+| `hold` | `INT` | Yes | 1 |  | Frames each picture of a clip stays up: `1` = smooth; `2` = on twos; `3` = stop motion. |
+| `image` | `IMAGE` | No |  |  | The picture, or a clip whose frames play in order and start again. Unwired = a drawn landscape, to try a graph with. |
+| `mask` | `MASK` | No |  |  | Shows the picture where white, such as a cut-out subject. |
+| `delay` | `WAS_FIELD,MASK,IMAGE,FLOAT` | No |  |  | Seconds late each place sees a clip: a gradient up to `1` = slit scan; `0.2` everywhere = an echo; below `0` = ahead. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `color` | `WAS_FIELD` | The picture's colour. |
+| `alpha` | `WAS_FIELD` | Where the picture shows, 0 to 1. |
+
+</details>
+
+<a id="node-wasproceduralposition"></a>
+<details>
+<summary><b>Procedural Position</b></summary>
+
+Where each part of the canvas is, measured from a centre you place. The start of gradients, falloffs, stripes and rays, with distances in canvas heights and a third axis into the picture.
+
+| | |
+|---|---|
+| Node id | `WASProceduralPosition` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `center_x` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Centre across the canvas: `0` = left; `0.5` = middle; `1` = right. |
+| `center_y` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Centre down the canvas: `0` = top; `0.5` = middle; `1` = bottom. |
+| `turn` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Degrees the x and y directions are turned, as `45` for diagonal stripes. |
+| `center_z` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Centre into the picture, in canvas heights: `0` = on the canvas; `2` = two behind it. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `x` | `WAS_FIELD` | Distance right of the centre, below 0 to its left. |
+| `y` | `WAS_FIELD` | Distance below the centre, below 0 above it. |
+| `distance` | `WAS_FIELD` | Distance from the centre, for round falloffs and rings. |
+| `angle` | `WAS_FIELD` | Direction round the centre, 0 to 1, for rays and spirals. |
+| `position` | `WAS_FIELD` | x, y and z together, to warp and hand to Procedural Noise. |
+| `z` | `WAS_FIELD` | Distance into the picture. 0 on the canvas; it counts inside solids, 3D views and volumes. |
+| `reach` | `WAS_FIELD` | Distance from the centre through space, for balls and shells. |
+
+</details>
+
+<a id="node-wasproceduralremap"></a>
+<details>
+<summary><b>Procedural Remap</b></summary>
+
+Fit a value to the control it drives: noise into a size, brightness into a line width, distance into a soft edge. Put the output low above the high to turn it upside down.
+
+| | |
+|---|---|
+| Node id | `WASProceduralRemap` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `field` | `WAS_FIELD,IMAGE,MASK,FLOAT` | Yes |  |  | The value to move. A picture is read as its brightness, 0 to 1. |
+| `in_low` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | The value that becomes `out_low`. Takes a field. |
+| `in_high` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | The value that becomes `out_high`. Takes a field. |
+| `out_low` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | The answer at `in_low`. Takes a field. |
+| `out_high` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | The answer at `in_high`. Takes a field. |
+| `path` | `COMBO` | Yes | straight | `straight`, `smooth`, `ease in`, `ease out`, `step` | How it travels between them: `straight`; `smooth` = soft at both ends; `ease in` = slow start; `ease out` = slow finish; `step` = one jump, halfway. |
+| `hold` | `BOOLEAN` | Yes | True |  | `true` = never leaves the output range; `false` = a straight path carries on past it. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `value` | `WAS_FIELD` | The value in its new range. |
+
+</details>
+
+<a id="node-wasproceduralrepeat"></a>
+<details>
+<summary><b>Procedural Repeat</b></summary>
+
+Repeat a look, a picture or a solid in rows across, down and into the picture, without end. Each copy has its own random number, so a city can have towers of different heights and colours.
+
+| | |
+|---|---|
+| Node id | `WASProceduralRepeat` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `field` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | What is repeated about the middle of the canvas, small enough for one gap. `random` in a Procedural Formula or Attribute before it differs from copy to copy. |
+| `gap_x` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | Canvas heights from one copy to the next across: `1` = one canvas height; `0` = a single copy. |
+| `gap_y` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | Canvas heights from one copy to the next down: `1` = one canvas height; `0` = a single copy. |
+| `gap_z` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Canvas heights from one copy to the next into the picture, for solids and 3D views: `0` = a single copy. |
+| `mirror` | `BOOLEAN` | Yes | False |  | Turn every other copy round so edges meet: `true` = no seams; `false` = all alike. |
+| `copies` | `INT` | Yes | 0 |  | Copies to each side of the first: `0` = without end; `2` = five in a row. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `field` | `WAS_FIELD` | The copies, still a value, direction, colour or solid. |
+| `random` | `WAS_FIELD` | A number from 0 to 1 for each copy, to colour or time them by. |
+
+</details>
+
+<a id="node-wasproceduralslope"></a>
+<details>
+<summary><b>Procedural Slope</b></summary>
+
+Which way a value climbs and how steeply, read as a landscape. Drives refraction from a pattern, strokes that follow form, and edges.
+
+| | |
+|---|---|
+| Node id | `WASProceduralSlope` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `field` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | The value read as height. |
+| `reach` | `FLOAT` | Yes | 0.004 |  | Distance compared over, in canvas heights: `0.002` = fine texture; `0.03` = broad form. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `direction` | `WAS_FIELD` | The way up, length 1, or 0 where flat. |
+| `steepness` | `WAS_FIELD` | How fast it climbs: high along edges. |
+
+</details>
+
+<a id="node-wasproceduralsplit"></a>
+<details>
+<summary><b>Procedural Split</b></summary>
+
+Take a direction apart into x, y and z, or a colour into red, green, blue and alpha. Colour is read as picture codes, 0 to 1.
+
+| | |
+|---|---|
+| Node id | `WASProceduralSplit` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `field` | `WAS_FIELD,IMAGE` | Yes |  |  | The direction, colour or picture to split. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `x_or_red` | `WAS_FIELD` | A direction's x, or a colour's red. |
+| `y_or_green` | `WAS_FIELD` | A direction's y, or a colour's green. |
+| `z_or_blue` | `WAS_FIELD` | A colour's blue, or a direction's z. |
+| `alpha` | `WAS_FIELD` | A colour's coverage; 1 for anything else. |
+
+</details>
+
+<a id="node-wasproceduralstreaks"></a>
+<details>
+<summary><b>Procedural Streaks</b></summary>
+
+Draw a look out in lines: along a direction for speed, out from a centre for a zoom or rays of light, or round it for a spin. A field can set how far, place by place.
+
+| | |
+|---|---|
+| Node id | `WASProceduralStreaks` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `field` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | What is drawn out. For rays, wire only its bright parts and add the answer over it. |
+| `path` | `COMBO` | Yes | along | `along`, `zoom`, `spin` | `along` = one way, set by `angle`; `zoom` = towards the centre; `spin` = round it. |
+| `amount` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.15 |  | How far: canvas heights for `along`, a share of the way to the centre for `zoom`, and turns for `spin`. `0.02` = a touch; `0.5` = a blast. |
+| `angle` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Degrees `along` runs at: `0` = across; `90` = down. |
+| `center_x` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Centre of `zoom` and `spin` across the canvas: `0` = left; `1` = right. |
+| `center_y` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Centre of `zoom` and `spin` down the canvas: `0` = top; `1` = bottom. |
+| `fade` | `FLOAT` | Yes | 0.0 |  | `0` = even both ways, like a moving camera; `1` = trails off one way, like light. |
+| `quality` | `INT` | Yes | 48 |  | Places read along each line: `48` = usual; `128` = smooth for long streaks. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `field` | `WAS_FIELD` | The look, drawn out. |
+
+</details>
+
+<a id="node-wasproceduraltime"></a>
+<details>
+<summary><b>Procedural Time</b></summary>
+
+The time of the frame being drawn, to animate any control. `progress` plays once from 0 to 1, and `wave` rises and falls so the clip loops without a jump.
+
+| | |
+|---|---|
+| Node id | `WASProceduralTime` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `cycles` | `FLOAT` | Yes | 1.0 |  | Times `wave` rises and falls over the clip. Whole numbers loop cleanly. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `progress` | `WAS_FIELD` | 0 on the first frame, 1 on the last. |
+| `wave` | `WAS_FIELD` | 0 to 1 and back, `cycles` times. |
+| `seconds` | `WAS_FIELD` | Seconds since the clip began. |
+| `frame` | `WAS_FIELD` | The frame number, from 0. |
+| `loop` | `WAS_FIELD` | 0 up to just short of 1, for turns and flights: a full turn times this ends where it began. |
+
+</details>
+
+<a id="node-wasproceduraltransform"></a>
+<details>
+<summary><b>Procedural Transform</b></summary>
+
+Move, turn and scale anything through 3D space: noise, a pattern, a picture, a solid or a whole look. Wire time into move_z to travel through noise, or a beat into scale to make a look pulse.
+
+| | |
+|---|---|
+| Node id | `WASProceduralTransform` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `field` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | What is moved: any field, picture or solid. |
+| `move_x` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Canvas heights moved right: `0.5` = half a canvas; below 0 = left. Takes a field. |
+| `move_y` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Canvas heights moved down: `0.5` = half a canvas; below 0 = up. Takes a field. |
+| `move_z` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Canvas heights moved into the picture. On noise, wire time here and the canvas slices through it: `-1` = one canvas height deeper. |
+| `turn` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Degrees turned clockwise: `45` = an eighth of a turn. Takes a field. |
+| `tilt` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Degrees the top leans away: `45` = leaning back; `90` = lying flat. |
+| `pan` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Degrees the right side turns away: `45` = seen from an angle; `180` = from behind. |
+| `scale` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | Size against what it was: `0.5` = half; `2` = double. Takes a field. |
+| `center_x` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Point it turns and grows about, across the canvas: `0` = left; `1` = right. |
+| `center_y` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Point it turns and grows about, down the canvas: `0` = top; `1` = bottom. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `field` | `WAS_FIELD` | The moved field, still a value, direction, colour or solid. |
+
+</details>
+
+<a id="node-wasproceduralwarp"></a>
+<details>
+<summary><b>Procedural Warp</b></summary>
+
+Bend a picture, a matte, noise or everything built so far along a direction. Ripples, glass, heat haze and melting all come from what is wired into `direction`.
+
+| | |
+|---|---|
+| Node id | `WASProceduralWarp` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `field` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | What is bent. |
+| `direction` | `WAS_FIELD` | Yes |  |  | The way each position is moved, such as Procedural Noise's `flow` or Slope. |
+| `amount` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.05 |  | How far, in canvas heights: `0` = none; `0.05` = a ripple; `0.5` = melted. Takes a field. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `field` | `WAS_FIELD` | The bent field, still a value, direction or colour. |
+
+</details>
+
+### WAS Suite/Procedural/Flow
+
+<a id="node-wasproceduralcontrols"></a>
+<details>
+<summary><b>Procedural Controls</b></summary>
+
+Named knobs for a whole graph, such as Energy, Travel and Glow. Wire one into as many blocks as it should drive, or into any other node's number, and turn everything from one place.
+
+| | |
+|---|---|
+| Node id | `WASProceduralControls` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `names` | `STRING` | Yes | Energy Speed Glow |  | One name to a line, eight at most, as `Energy`. Each line is a knob and an output. |
+| `knob_1` | `FLOAT` | Yes | 1.0 |  | The first knob's value, as `0.5`, shown under the name on line 1 of `names`. |
+| `knob_2` | `FLOAT` | Yes | 1.0 |  | The second knob's value, as `0.5`, shown under the name on line 2 of `names`. |
+| `knob_3` | `FLOAT` | Yes | 1.0 |  | The third knob's value, as `0.5`, shown under the name on line 3 of `names`. |
+| `knob_4` | `FLOAT` | Yes | 1.0 |  | The fourth knob's value, as `0.5`, shown under the name on line 4 of `names`. |
+| `knob_5` | `FLOAT` | Yes | 1.0 |  | The fifth knob's value, as `0.5`, shown under the name on line 5 of `names`. |
+| `knob_6` | `FLOAT` | Yes | 1.0 |  | The sixth knob's value, as `0.5`, shown under the name on line 6 of `names`. |
+| `knob_7` | `FLOAT` | Yes | 1.0 |  | The seventh knob's value, as `0.5`, shown under the name on line 7 of `names`. |
+| `knob_8` | `FLOAT` | Yes | 1.0 |  | The eighth knob's value, as `0.5`, shown under the name on line 8 of `names`. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `knob_1` | `FLOAT` | The first knob, for any number on any node. |
+| `knob_2` | `FLOAT` | The second knob, for any number on any node. |
+| `knob_3` | `FLOAT` | The third knob, for any number on any node. |
+| `knob_4` | `FLOAT` | The fourth knob, for any number on any node. |
+| `knob_5` | `FLOAT` | The fifth knob, for any number on any node. |
+| `knob_6` | `FLOAT` | The sixth knob, for any number on any node. |
+| `knob_7` | `FLOAT` | The seventh knob, for any number on any node. |
+| `knob_8` | `FLOAT` | The eighth knob, for any number on any node. |
+
+</details>
+
+<a id="node-wasproceduraldirector"></a>
+<details>
+<summary><b>Procedural Director</b></summary>
+
+Play up to eight looks over a picture or video, each while its clips on Procedural Timeline run, faded and blended as they say. A look is worked out only while it shows.
+
+| | |
+|---|---|
+| Node id | `WASProceduralDirector` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `timeline` | `WAS_TIMELINE` | Yes |  |  | When each look plays, from Procedural Timeline: lane 1 plays `look_1`. |
+| `softness` | `FLOAT` | Yes | 0.2 |  | Edge of a fade that goes through `wipe`: `0` = hard; `0.2` = soft. |
+| `under` | `WAS_FIELD,IMAGE` | No |  |  | What plays beneath every look, such as the video itself. |
+| `look_1` | `WAS_FIELD,IMAGE` | No |  |  | The look on lane 1, laid over the picture under it while its clips play. |
+| `look_2` | `WAS_FIELD,IMAGE` | No |  |  | The look on lane 2, laid over lane 1 while its clips play. |
+| `look_3` | `WAS_FIELD,IMAGE` | No |  |  | The look on lane 3, laid over lane 2 while its clips play. |
+| `look_4` | `WAS_FIELD,IMAGE` | No |  |  | The look on lane 4, laid over lane 3 while its clips play. |
+| `look_5` | `WAS_FIELD,IMAGE` | No |  |  | The look on lane 5, laid over lane 4 while its clips play. |
+| `look_6` | `WAS_FIELD,IMAGE` | No |  |  | The look on lane 6, laid over lane 5 while its clips play. |
+| `look_7` | `WAS_FIELD,IMAGE` | No |  |  | The look on lane 7, laid over lane 6 while its clips play. |
+| `look_8` | `WAS_FIELD,IMAGE` | No |  |  | The look on lane 8, laid over lane 7 while its clips play. |
+| `wipe` | `WAS_FIELD,MASK,IMAGE` | No |  |  | Fades spread in where this is brightest first, instead of evenly: noise, depth or a drawn mask. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `color` | `WAS_FIELD` | The looks as the timeline plays them, over `under`. |
+
+</details>
+
+<a id="node-wasproceduralfluid"></a>
+<details>
+<summary><b>Procedural Fluid</b></summary>
+
+A fluid that swirls, folds and flows round obstacles. Push it with motion from a clip, noise or wind, pour colour in, and hand its ink or its movement to any other block.
+
+| | |
+|---|---|
+| Node id | `WASProceduralFluid` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `push` | `WAS_FIELD` | Yes |  |  | The way it is dragged, in canvas heights a second, such as Procedural Motion. Still parts leave it be. |
+| `ink` | `WAS_FIELD,IMAGE` | Yes |  |  | Colour poured in on every frame. Clear parts pour nothing. |
+| `strength` | `FLOAT` | Yes | 1.0 |  | How firmly the push takes hold: `0.2` = a breeze; `1` = dragged along. |
+| `swirl` | `FLOAT` | Yes | 0.3 |  | Keeps small eddies turning: `0` = syrup; `0.3` = ink; `2` = turbulent. |
+| `calm` | `FLOAT` | Yes | 0.2 |  | How fast it settles: `0` = never; `0.2` = slowly; `3` = in a moment. |
+| `fade` | `FLOAT` | Yes | 0.2 |  | How fast the ink fades: `0` = never; `0.2` = over seconds; `3` = short trails. |
+| `detail` | `INT` | Yes | 512 |  | Rows it is worked out on: `256` = quick and soft; `720` = fine threads, slower. |
+| `substeps` | `INT` | Yes | 3 |  | Steps for each frame: `3` = most clips; `8` = where fast movement tears. |
+| `block` | `WAS_FIELD,MASK` | No |  |  | A matte nothing flows through, such as a subject. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `ink` | `WAS_FIELD` | The colour in the fluid, clear where there is none. |
+| `velocity` | `WAS_FIELD` | How the fluid moves, to carry points or bend a picture. |
+
+</details>
+
+<a id="node-wasproceduralloopend"></a>
+<details>
+<summary><b>Procedural Loop End</b></summary>
+
+Close a loop from Procedural Loop Start. With `over_time` on it is a simulation, one step for each frame; otherwise the blocks repeat a set number of times on every frame.
+
+| | |
+|---|---|
+| Node id | `WASProceduralLoopEnd` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `loop` | `WAS_PROCEDURAL_LOOP` | Yes |  |  | From Procedural Loop Start. |
+| `next` | `COMFY_MATCHTYPE_V3` | Yes |  |  | The next value, built from `state`. The same kind the loop started from. |
+| `passes` | `INT` | Yes | 1 |  | Times the blocks run on each frame: `1` = one step; `16` = faster growth. |
+| `over_time` | `BOOLEAN` | Yes | True |  | `true` = each frame carries on from the last, a simulation; `false` = starts again on every frame. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `result` | `COMFY_MATCHTYPE_V3` | What the loop has built at each frame. |
+
+</details>
+
+<a id="node-wasproceduralloopstart"></a>
+<details>
+<summary><b>Procedural Loop Start</b></summary>
+
+Begin a loop that remembers a field or points. Build the next value from `state` with any blocks, then close it with Procedural Loop End: feedback, growth, particles and simulations.
+
+| | |
+|---|---|
+| Node id | `WASProceduralLoopStart` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `initial` | `COMFY_MATCHTYPE_V3` | Yes |  |  | What the loop starts from: a field, or points. |
+| `detail` | `INT` | Yes | 0 |  | Rows a field is remembered at: `0` = the canvas's own; `512` = the same growth at every size, and quicker. Points ignore it. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `state` | `COMFY_MATCHTYPE_V3` | The value as the last pass left it. |
+| `loop` | `WAS_PROCEDURAL_LOOP` | Wire to Procedural Loop End. |
+
+</details>
+
+<a id="node-wasproceduralmixer"></a>
+<details>
+<summary><b>Procedural Mixer</b></summary>
+
+Turn look A into look B with one control: dissolve, wipe through any picture or noise, or switch. Drive it from a curve, a cue or a beat; the side that does not show is not worked out.
+
+| | |
+|---|---|
+| Node id | `WASProceduralMixer` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `a` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | Shown while `amount` is 0. |
+| `b` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | Shown while `amount` is 1. |
+| `amount` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Where between them it stands: `0` = A; `0.5` = halfway; `1` = B. Takes a field, such as Procedural Cue or a Timeline knob. |
+| `way` | `COMBO` | Yes | dissolve | `dissolve`, `wipe`, `cut` | `dissolve` = one fades into the other; `wipe` = B spreads in where `mask` is brightest first, or from the left; `cut` = a switch at 0.5. |
+| `softness` | `FLOAT` | Yes | 0.2 |  | Edge of a wipe: `0` = hard; `0.2` = soft; `1` = almost a dissolve. |
+| `mask` | `WAS_FIELD,MASK,IMAGE` | No |  |  | Where B may show. For a wipe, the order it arrives in: noise dissolves in patches, depth sweeps near to far; unwired = left to right. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `field` | `WAS_FIELD` | The mix, of the same kind as what was wired. |
+
+</details>
+
+<a id="node-wasproceduraltimeline"></a>
+<details>
+<summary><b>Procedural Timeline</b></summary>
+
+Say when each look plays, how it fades and how it meets the others, on lanes with a song's bars and a video's cuts marked. Its curves drive any control of any block; Procedural Director plays the looks.
+
+| | |
+|---|---|
+| Node id | `WASProceduralTimeline` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `timeline` | `STRING` | Yes | look 1 = Look 1 look 1: 0-2 |  | What the timeline draws, one clip to a line, as `look 1: 8.5-16.4 in 0.1 blend add`, or a curve, as `knob 1: 0=0, 2=1 smooth`. |
+| `beats` | `WAS_BEATS` | No |  |  | Marks the bars and beats of a song on the timeline, for clips to snap to. |
+| `video` | `IMAGE` | No |  |  | Marks this clip's own cuts on the timeline, for clips to snap to. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `timeline` | `WAS_TIMELINE` | The clips and curves, for Procedural Director and Procedural Cue. |
+| `knob_1` | `WAS_FIELD` | Curve 1 of the timeline, for any control of any block. |
+| `knob_2` | `WAS_FIELD` | Curve 2 of the timeline, for any control of any block. |
+| `knob_3` | `WAS_FIELD` | Curve 3 of the timeline, for any control of any block. |
+| `knob_4` | `WAS_FIELD` | Curve 4 of the timeline, for any control of any block. |
+
+</details>
+
+### WAS Suite/Procedural/Materials
+
+<a id="node-wasproceduralmaterial"></a>
+<details>
+<summary><b>Procedural Material</b></summary>
+
+Turn any height into a full material for Blender, Unreal, Unity or Three.js: normal, roughness, metal, occlusion and curvature, with a lit preview. Where the height tiles, so does every map.
+
+| | |
+|---|---|
+| Node id | `WASProceduralMaterial` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `height` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | What stands out, 0 to 1: Procedural Noise, a pattern's `edge`, a matte's distance, or a depth map. |
+| `depth` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.04 |  | Canvas heights a height of 1 stands out: `0.005` = cloth; `0.04` = brick; `0.2` = rock. |
+| `roughness` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.6 |  | How it shines: `0.1` = polished; `0.6` = satin; `1` = chalk. Takes a field. |
+| `metal` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | What it is: `0` = stone, wood, cloth or skin; `1` = bare metal. Takes a field. |
+| `shading` | `FLOAT` | Yes | 0.03 |  | Canvas heights around each place that `occlusion` and `curvature` look at: `0.01` = pores; `0.03` = joints; `0.1` = folds. |
+| `normal_format` | `COMBO` | Yes | OpenGL | `OpenGL`, `DirectX` | Which way green points in `normal`: `OpenGL` = up, for Blender, Unity and Three.js; `DirectX` = down, for Unreal. |
+| `color` | `WAS_FIELD,IMAGE` | No |  |  | Its own colour, without light or shadow. Unwired = pale grey. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `preview` | `WAS_FIELD` | The material lit by a lamp from the upper left, to look at. |
+| `color` | `WAS_FIELD` | Its own colour, for the base colour or albedo. |
+| `normal` | `WAS_FIELD` | The normal map, in `normal_format`. |
+| `roughness` | `WAS_FIELD` | The roughness map: black is polished. |
+| `metal` | `WAS_FIELD` | The metallic map: white is bare metal. |
+| `occlusion` | `WAS_FIELD` | Ambient occlusion: dark where the surface is shut in. |
+| `height` | `WAS_FIELD` | The height, for displacement. |
+| `curvature` | `WAS_FIELD` | Grey where flat, lighter on edges and darker in hollows, to wear paint off corners and gather dirt. |
+| `packed` | `WAS_FIELD` | Occlusion in red, roughness in green and metal in blue: one picture for glTF and Unreal. |
+| `facing` | `WAS_FIELD` | The way it points as a direction, for Procedural Relight. |
+
+</details>
+
+<a id="node-wasproceduralrelight"></a>
+<details>
+<summary><b>Procedural Relight</b></summary>
+
+Light any picture or material with a lamp held over it. Wire a normal map from Procedural Material or an estimated one, and move the lamp with time, a beat or a tracked subject.
+
+| | |
+|---|---|
+| Node id | `WASProceduralRelight` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `color` | `WAS_FIELD,IMAGE` | Yes |  |  | What is lit. A base colour map gives the cleanest light; a photo keeps the light it has. |
+| `lamp_x` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.3 |  | The lamp's place across the canvas: `0` = left; `1` = right. Takes a field. |
+| `lamp_y` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.2 |  | The lamp's place down the canvas: `0` = top; `1` = bottom. Takes a field. |
+| `lamp_height` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Canvas heights the lamp is held above it: `0.1` = raking light; `0.5` = near; `5` = like the sun. |
+| `lamp_color` | `STRING,WAS_FIELD,IMAGE` | Yes | #fff4e6 |  | The lamp's colour, as `#ffb070` for a sunset. |
+| `brightness` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.4 |  | How bright the lamp is: `1` = as it was; `3` = strong. Takes a field. |
+| `shade` | `FLOAT` | Yes | 0.8 |  | Share of the light that comes from the lamp: `0.3` = a hint; `0.8` = clear; `1` = black where it does not reach. |
+| `falloff` | `FLOAT` | Yes | 0.0 |  | How quickly it dies away across the canvas: `0` = never; `1` = a pool of light; `5` = a candle. |
+| `roughness` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.6 |  | How it shines: `0.1` = wet; `0.6` = satin; `1` = chalk. Takes a field or a roughness map. |
+| `metal` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | What it is: `0` = stone, wood, cloth or skin; `1` = bare metal. Takes a field. |
+| `reflections` | `FLOAT` | Yes | 0.5 |  | How much of a studio stands mirrored in it: `0` = the lamp alone; `0.5` = usual; `1` = for metal. |
+| `normal_format` | `COMBO` | Yes | OpenGL | `OpenGL`, `DirectX` | Which way green points in a normal map: `OpenGL` = up; `DirectX` = down. Lumps that look like dents need the other. |
+| `normal` | `WAS_FIELD,IMAGE` | No |  |  | The way each place points: a normal map, or the `facing` of Procedural Material. Unwired = flat. |
+| `occlusion` | `WAS_FIELD,IMAGE,MASK` | No |  |  | Where light is shut out, dark, from Procedural Material or an estimated map. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `color` | `WAS_FIELD` | The look, lit. |
+
+</details>
+
+### WAS Suite/Procedural/Output
+
+<a id="node-wasproceduralexport"></a>
+<details>
+<summary><b>Procedural Export</b></summary>
+
+Take procedural work out of ComfyUI. Save it as one GLSL shader for Shadertoy, a game or a site, or as a single web page that plays it in a browser with its own shaders, pictures included.
+
+| | |
+|---|---|
+| Node id | `WASProceduralExport` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `field` | `WAS_FIELD,IMAGE` | Yes |  |  | What is exported: the look as it would go into Procedural Render. |
+| `how` | `COMBO` | Yes | web page | `web page`, `shadertoy`, `glsl` | `web page` = one .html file that plays in a browser; `shadertoy` = text for its Image tab; `glsl` = a fragment shader with `u_resolution` and `u_time`. The last two hold no pictures, blurs, marks, words, loops or sound. |
+| `width` | `INT` | Yes | 1280 |  | Pixels across: `1280` = quick on a phone; `1920` = full HD. |
+| `height` | `INT` | Yes | 720 |  | Pixels down: `720` = quick on a phone; `1080` = full HD. |
+| `frames` | `INT` | Yes | 240 |  | Frames before it starts again: `240` = ten seconds at 24; `1` = a still page, or a shader that runs on without end. |
+| `fps` | `FLOAT` | Yes | 24.0 |  | Frames a second: `24` = film; `60` = smooth, and a larger page. |
+| `background` | `STRING` | Yes | #000000 |  | Colour behind whatever is clear, as `#000000` or `navy`. |
+| `filename_prefix` | `STRING` | Yes | procedural/export |  | Folder and start of the name under ComfyUI/output, as `procedural/export`. A number is added, and nothing is replaced. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `text` | `STRING` | The shader, or where the page was saved. |
+
+</details>
+
+<a id="node-wasproceduralglsl"></a>
+<details>
+<summary><b>Procedural GLSL</b></summary>
+
+Run a GLSL shader from Shadertoy, ComfyUI or the web as one more look to warp, mask, mix and wrap round solids. Pictures, looks and sliders wire into it. It reads nothing but what is wired in, and a loop without an end is stopped.
+
+| | |
+|---|---|
+| Node id | `WASProceduralGLSL` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `shader` | `STRING` | Yes | void mainImage(out vec4 color, in vec2 at) {   vec2 p = (at * 2.0 - iResolution.xy) / iResolution.y;   float wave = 0.5 + 0.5 * sin(length(p) * 9.0 - iTime * 2.0);   color = vec4(mix(vec3(0.07, 0.10, 0.30), vec3(1.0, 0.55, 0.30), wave), 1.0); } |  | The whole shader, with a `mainImage` or a `main` function. Shadertoy sets its own licence for each one: without a note it is CC BY-NC-SA, so no selling. |
+| `control_1` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Read as `u_float0`, or the first number the shader asks for by a name of its own: `0.5` = halfway for most. Takes a field. |
+| `control_2` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Read as `u_float1`, or the second number the shader asks for: `0.5` = halfway for most. |
+| `control_3` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Read as `u_float2`, or the third number the shader asks for: `0.5` = halfway for most. |
+| `control_4` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Read as `u_float3`, or the fourth number the shader asks for: `0.5` = halfway for most. |
+| `edge` | `COMBO` | Yes | mirror | `mirror`, `repeat`, `clamp`, `empty` | What lies past the borders once it is warped or moved: `mirror` = turned round; `repeat` = side by side; `clamp` = the last pixel; `empty` = clear. |
+| `opaque` | `BOOLEAN` | Yes | True |  | Whether the alpha it answers is ignored: `true` = solid, as most shaders expect; `false` = clear where it says so. |
+| `picture_1` | `WAS_FIELD,IMAGE,MASK` | No |  |  | Read as `iChannel0`, `u_image0` or the first picture named: any look, picture or video. |
+| `picture_2` | `WAS_FIELD,IMAGE,MASK` | No |  |  | Read as `iChannel1`, `u_image1` or the second picture named. |
+| `picture_3` | `WAS_FIELD,IMAGE,MASK` | No |  |  | Read as `iChannel2`, `u_image2` or the third picture named. |
+| `picture_4` | `WAS_FIELD,IMAGE,MASK` | No |  |  | Read as `iChannel3`, `u_image3` or the fourth picture named. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `color` | `WAS_FIELD` | What the shader draws, as a look for any other block. |
+
+</details>
+
+<a id="node-wasproceduralscript"></a>
+<details>
+<summary><b>Procedural Script</b></summary>
+
+Write a whole procedural graph as a few lines of text, or have a language model write it with the built-in Procedural Director skill. Nothing in it can run code or read files. One button lays it out as nodes.
+
+| | |
+|---|---|
+| Node id | `WASProceduralScript` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `script` | `STRING` | Yes | # Every line gives a name to a block. The last one, out, is the picture. sky = color_ramp(y + noise("warped", scale=2, speed=0.1) * 0.4, "#0b1030, #5a2a7a, #ff7a50") title = text("PROCEDURAL", size=0.3, fit="shrink", width=0.8) glow = draw_shapes(title, width=0.008, color="#ffd040") look = mix(sky, blur(glow, 0.03) * 2, blend="add") out = mix(look, draw_shapes(title, width=0.004, color="#fff4d0")) |  | Lines such as `sky = noise(scale=4)`, ending with `out = ...`. Every procedural block is there by name. A language model's whole answer can be wired in: the script is found in it. |
+| `knob_1` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | What the script calls `knob_1`, to turn without rewriting it: `0` = least; `1` = most. Takes a field. |
+| `knob_2` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | What the script calls `knob_2`: `0` = least; `1` = most. Takes a field. |
+| `knob_3` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | What the script calls `knob_3`: `0` = least; `1` = most. Takes a field. |
+| `knob_4` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | What the script calls `knob_4`: `0` = least; `1` = most. Takes a field. |
+| `on_trouble` | `COMBO` | Yes | stop | `stop`, `tell` | What a mistake in the script does: `stop` = ends the run with its line; `tell` = goes on with a clear picture and says it in `trouble`, for a model to try again. |
+| `image` | `WAS_FIELD,IMAGE,MASK` | No |  |  | What the script calls `image`: a picture, clip or look. Unwired = a drawn landscape. |
+| `image_2` | `WAS_FIELD,IMAGE,MASK` | No |  |  | What the script calls `image_2`, such as the picture a wipe goes to. |
+| `image_3` | `WAS_FIELD,IMAGE,MASK` | No |  |  | What the script calls `image_3`, such as a depth map or a logo. |
+| `mask` | `WAS_FIELD,MASK,IMAGE` | No |  |  | What the script calls `mask`: white where the subject is. Unwired = white all over. |
+| `beats` | `WAS_BEATS,WAS_BEAT_KEYS` | No |  |  | What the script calls `beats`: a song from Audio Beat Map, for beat(beats, "kick"). |
+| `audio` | `AUDIO` | No |  |  | What the script calls `audio`: the sound itself, for spectrum(audio). |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `color` | `WAS_FIELD` | What the script draws, for Procedural Render or any other block. |
+| `trouble` | `STRING` | What is wrong and on which line, for a language model to put right. Empty when all is well. |
+
+</details>
+
+### WAS Suite/Procedural/Points
+
+<a id="node-wasproceduralattribute"></a>
+<details>
+<summary><b>Procedural Attribute</b></summary>
+
+Read what each point carries, to drive a control point by point: a random size for every mark, or colour from speed. Reads `default` on the canvas, where there are no points.
+
+| | |
+|---|---|
+| Node id | `WASProceduralAttribute` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `name` | `STRING` | Yes | random |  | `random` = a number of its own, 0 to 1; `id` = its number; `spacing`; `depth` and `near` in 3D; `line`, `word` and `share` of letters; `strength` of joined points; `along` a path; or a name set by Procedural Set Attribute. |
+| `default` | `FLOAT` | Yes | 0.0 |  | Answered where nothing carries the name: `0` = nothing; `1` = full size. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `value` | `WAS_FIELD` | The attribute as one number; a direction as its length. |
+| `direction` | `WAS_FIELD` | The attribute as a direction. |
+| `color` | `WAS_FIELD` | The attribute as a colour. |
+
+</details>
+
+<a id="node-wasproceduralconnectpoints"></a>
+<details>
+<summary><b>Procedural Connect Points</b></summary>
+
+Draw lines between points that stand near one another: networks, constellations and webs that reach out and let go as the points drift. Each line knows how close its ends are, to fade by.
+
+| | |
+|---|---|
+| Node id | `WASProceduralConnectPoints` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `points` | `WAS_POINTS` | Yes |  |  | The points joined, still or moving, on the canvas or in 3D. |
+| `reach` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.12 |  | Canvas heights apart at which two points let go: `0.05` = close pairs; `0.2` = a dense web. |
+| `most` | `INT` | Yes | 4 |  | Neighbours each point reaches for: `1` = pairs; `4` = a web; `12` = a mesh. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `shapes` | `WAS_SHAPES` | The lines, for Procedural Draw Shapes. Procedural Attribute reads `strength` along them, 0 at the reach to 1 where points touch. |
+
+</details>
+
+<a id="node-wasproceduralmovepoints"></a>
+<details>
+<summary><b>Procedural Move Points</b></summary>
+
+Move every point along a direction read where it stands. Once bends a layout; inside a loop the points travel, swarm and fall.
+
+| | |
+|---|---|
+| Node id | `WASProceduralMovePoints` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `points` | `WAS_POINTS` | Yes |  |  | The points to move, from Scatter Points or a loop's `state`. |
+| `direction` | `WAS_FIELD` | Yes |  |  | Which way each goes, such as noise `flow`, a velocity or `toward` another point. |
+| `amount` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.02 |  | How far, in canvas heights for a direction of length 1. `1` = exactly the direction. Takes a field. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `points` | `WAS_POINTS` | The moved points, still carrying everything. |
+
+</details>
+
+<a id="node-wasproceduralneighbours"></a>
+<details>
+<summary><b>Procedural Neighbours</b></summary>
+
+Look from every position to a point: how far, which way, and what it carries. Over the canvas it draws cells round the points; for moving points it gives each one a goal.
+
+| | |
+|---|---|
+| Node id | `WASProceduralNeighbours` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `points` | `WAS_POINTS` | Yes |  |  | The points looked for. |
+| `find` | `COMBO` | Yes | nearest | `nearest`, `same number` | `nearest` = the closest; `same number` = point 7 finds point 7, so a crowd shares out its goals. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `toward` | `WAS_FIELD` | The way to that point, as long as the gap to it. |
+| `distance` | `WAS_FIELD` | How far it is, in canvas heights. |
+| `color` | `WAS_FIELD` | The `color` it carries, clear where it carries none. |
+| `random` | `WAS_FIELD` | Its own random number, to tint each cell. |
+
+</details>
+
+<a id="node-wasproceduralpointsonshapes"></a>
+<details>
+<summary><b>Procedural Points on Shapes</b></summary>
+
+Lay points along the lines of shapes, or fill them: beads on an outline, or a word a swarm can form.
+
+| | |
+|---|---|
+| Node id | `WASProceduralPointsOnShapes` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `shapes` | `WAS_SHAPES` | Yes |  |  | What the points follow or fill, such as Procedural Text. |
+| `place` | `COMBO` | Yes | along the lines | `along the lines`, `filling the inside` | `along the lines` = points carry the line's `angle`; `filling the inside` = needs closed shapes. |
+| `spacing` | `FLOAT` | Yes | 0.01 |  | Distance between points in canvas heights: `0.01` = beads; `0.003` = a fine line. |
+| `jitter` | `FLOAT` | Yes | 0.0 |  | Random movement against the spacing: `0` = none; `0.5` = loose. |
+| `seed` | `INT` | Yes | 0 |  | The random movement drawn: `0` and `1` place the points differently. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `points` | `WAS_POINTS` | The points, carrying `id`, `random` and `spacing`. |
+
+</details>
+
+<a id="node-wasproceduralscatterpoints"></a>
+<details>
+<summary><b>Procedural Scatter Points</b></summary>
+
+Lay points over the canvas for marks to be drawn at: halftone screens, mosaics, stitches, crowds and particles.
+
+| | |
+|---|---|
+| Node id | `WASProceduralScatterPoints` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `layout` | `COMBO` | Yes | grid | `grid`, `brick`, `hex`, `spiral`, `even`, `random` | `brick` = every other row shifted; `spiral` = a sunflower; `even` = loose with no gaps; `random` = clumps and gaps. |
+| `spacing` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.02 |  | Distance between points in canvas heights: `0.02` = 50 rows; `0.005` = 200 rows. |
+| `turn` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Degrees the layout is turned, as `15` or `45` for a print screen. |
+| `jitter` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Random movement against the spacing: `0` = none; `0.5` = hand placed. |
+| `density` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | The chance each point is kept: `1` = all; `0.3` = a third. Wire a picture or matte to gather points where it is bright. |
+| `seed` | `INT` | Yes | 0 |  | The random movement and thinning drawn: `0` and `1` differ, each repeats. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `points` | `WAS_POINTS` | The points, carrying `id`, `random` and `spacing`. |
+
+</details>
+
+<a id="node-wasproceduralsetattribute"></a>
+<details>
+<summary><b>Procedural Set Attribute</b></summary>
+
+Read a field at every point and have the point carry it under a name, such as a velocity, a heat or the colour it started on. Procedural Attribute reads it back.
+
+| | |
+|---|---|
+| Node id | `WASProceduralSetAttribute` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `points` | `WAS_POINTS` | Yes |  |  | The points given the value; everything they already carry is kept. |
+| `name` | `STRING` | Yes | velocity |  | Any name, as `velocity` or `heat`. Setting it again replaces it. |
+| `field` | `WAS_FIELD,IMAGE,MASK,FLOAT` | Yes |  |  | What is read at each point, such as a picture's colour there. |
+| `keep_as` | `COMBO` | Yes | as wired | `as wired`, `value`, `direction`, `color` | What the points carry: `as wired` = the field's own kind; `direction` = for velocities started from a number. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `points` | `WAS_POINTS` | The same points, carrying the value. |
+
+</details>
+
+### WAS Suite/Procedural/Shapes
+
+<a id="node-wasproceduralcontours"></a>
+<details>
+<summary><b>Procedural Contours</b></summary>
+
+Trace lines through places of equal value, like height lines on a map. Add depth to a position first and the lines wrap round the form, as in an engraving.
+
+| | |
+|---|---|
+| Node id | `WASProceduralContours` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `field` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | The value the lines follow. |
+| `lines` | `INT,WAS_FIELD,IMAGE,MASK` | Yes | 40 |  | Lines drawn, spread evenly from `low` to `high`. |
+| `low` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | The lowest value given a line, as `0` for black. |
+| `high` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | The highest value given a line, as `1` for white. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `shapes` | `WAS_SHAPES` | The lines, for Procedural Draw Shapes or points along them. |
+
+</details>
+
+<a id="node-wasproceduralpath"></a>
+<details>
+<summary><b>Procedural Path</b></summary>
+
+Draw a curve through places you choose, or through points in their order: routes on a map, arrows, swooshes and signatures. The line knows how far along it is, so it can draw itself.
+
+| | |
+|---|---|
+| Node id | `WASProceduralPath` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `path` | `STRING` | Yes | 0.1, 0.7; 0.35, 0.3; 0.6, 0.65; 0.9, 0.25 |  | Places it passes, across and down the canvas from 0 to 1, as `0.1, 0.7; 0.5, 0.3; 0.9, 0.6`. |
+| `smooth` | `BOOLEAN` | Yes | True |  | `true` = curves through the places; `false` = straight from one to the next. |
+| `closed` | `BOOLEAN` | Yes | False |  | `true` = comes back to its start and can be filled; `false` = an open line. |
+| `points` | `WAS_POINTS` | No |  |  | Points joined in the order of their numbers, in place of `path`, still or moving. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `shapes` | `WAS_SHAPES` | The line. Procedural Attribute reads `along` on it, 0 at its start to 1 at its end: give Draw Shapes no width past a moving number and it draws itself. |
+
+</details>
+
+<a id="node-wasproceduralshape"></a>
+<details>
+<summary><b>Procedural Shape</b></summary>
+
+Draw one circle, rectangle, polygon or star, to outline, fill, cover with points or use as a matte.
+
+| | |
+|---|---|
+| Node id | `WASProceduralShape` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `shape` | `COMBO` | Yes | circle | `circle`, `rectangle`, `polygon`, `star` | The outline drawn: `polygon` and `star` take their corners from `sides`; `rectangle` takes `rounding`. |
+| `size` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.6 |  | Height against the canvas: `0.6` = just over half; `1` = edge to edge. |
+| `stretch` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | Width against height: `1` = even; `2` = twice as wide. |
+| `sides` | `INT` | Yes | 6 |  | Sides of a polygon or points of a star: `3` = triangle; `6` = hexagon. |
+| `rounding` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Rounds a rectangle's corners: `0` = sharp; `1` = a pill. |
+| `turn` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Degrees turned clockwise, as `45` for a diamond. |
+| `center_x` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Centre across the canvas, 0 to 1. |
+| `center_y` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Centre down the canvas, 0 to 1. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `shapes` | `WAS_SHAPES` | Its outline and inside, for drawing, filling with points or a matte. |
+
+</details>
+
+<a id="node-wasproceduralshapefield"></a>
+<details>
+<summary><b>Procedural Shape Field</b></summary>
+
+Turn shapes, or any matte, into the distance from their edge, for outlines, bevels, glows and solid 3D letters.
+
+| | |
+|---|---|
+| Node id | `WASProceduralShapeField` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `shapes` | `WAS_SHAPES,WAS_FIELD,MASK,IMAGE` | Yes |  |  | What is measured: Procedural Text, Procedural Shape, or any matte, mask or picture, whose edge is where it passes `0.5`. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `inside` | `WAS_FIELD` | 1 inside closed shapes, 0 outside. |
+| `distance` | `WAS_FIELD` | Canvas heights from the line: above 0 outside, below 0 inside. |
+
+</details>
+
+<a id="node-wasproceduraltext"></a>
+<details>
+<summary><b>Procedural Text</b></summary>
+
+Words as shapes: fill them with a pattern, trace them, or give a swarm of points something to become. The second output is a point for each letter, to move, turn and colour them one by one.
+
+| | |
+|---|---|
+| Node id | `WASProceduralText` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `text` | `STRING` | Yes | PROCEDURAL |  | The words, as `OPEN LATE`. `{value}` writes the number wired to `value`; `{value:.1f}` = one decimal; `{value:%}` = percent; `{value:clock}` = 1:05. |
+| `font` | `COMBO` | Yes | DejaVu Sans |  | The typeface. Fonts placed in ComfyUI/user/was-node-suite/fonts are listed by name. |
+| `size` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.3 |  | Height of one line against the canvas: `0.3` = a title; `0.05` = a caption. |
+| `line_spacing` | `FLOAT` | Yes | 1.0 |  | Distance between lines against their height: `0.8` = tight; `1.2` = open. |
+| `center_x` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Centre across the canvas, 0 to 1. |
+| `center_y` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Centre down the canvas, 0 to 1. |
+| `align` | `COMBO` | Yes | center | `center`, `left`, `right` | Where lines meet `center_x`: `center` = their middles; `left` = where they start; `right` = where they end. |
+| `fit` | `COMBO` | Yes | off | `off`, `shrink`, `fill` | `off` = `size` as set; `shrink` = made smaller when wider than `width`; `fill` = every line sized to `width`, like a poster. |
+| `width` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.9 |  | Share of the canvas `fit` keeps the words to: `0.9` = nearly all; `0.5` = half. |
+| `value` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | The number `{value}` writes, as `1250`. Wire Procedural Time or Remap for a counter. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `shapes` | `WAS_SHAPES` | The letters' outlines. |
+| `letters` | `WAS_POINTS` | A point for each letter, for Procedural Draw Points set to `letters` at size `1`. They carry `line`, `word`, and `share` from 0 for the first to 1 for the last. |
+
+</details>
+
+### WAS Suite/Procedural/Sound
+
+<a id="node-wasproceduralbeat"></a>
+<details>
+<summary><b>Procedural Beat</b></summary>
+
+Drive any control from a song's beats or drum hits. Wire a distance into `delay` and every hit spreads across the picture as a ripple.
+
+| | |
+|---|---|
+| Node id | `WASProceduralBeat` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `beats` | `WAS_BEATS,WAS_BEAT_KEYS` | Yes |  |  | A song from Audio Beat Map, or the moments chosen by Beat Keys. |
+| `listen` | `COMBO` | Yes | kick | `beats`, `downbeats`, `kick`, `snare`, `hi-hat`, `percussion`, `notes` | What sets it off: `beats` = the steady count; `downbeats` = the first of each bar; `kick`, `snare`, `hi-hat` = the drums. Beat Keys ignore it. |
+| `amount` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | How far `pulse` jumps on a hit: `0` = off; `1` = as heard; `2` = doubled. Wire one knob or Float into several blocks to turn them up together, or a mask to limit where. |
+| `rest` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | What `pulse` answers between hits: `0` = nothing; `0.3` = never fully gone. Takes a field. |
+| `fall` | `FLOAT` | Yes | 0.35 |  | Seconds `pulse` takes to die away: `0.1` = a flash; `0.35` = a punch; `2` = a swell. |
+| `delay` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Seconds each place hears it late: `0` = together. Wire Position's `distance` for ripples, or Attribute's `random` for a loose crowd. |
+| `sensitivity` | `FLOAT` | Yes | 0.0 |  | Softest hit heard: `0` = all; `0.5` = only the hard ones. |
+| `start` | `FLOAT` | Yes | 0.0 |  | Where in the song the clip begins, in seconds: `0` = the start of the beat map. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `pulse` | `WAS_FIELD` | Jumps by `amount` on a hit, less for a soft one, then falls back to `rest`. |
+| `since` | `WAS_FIELD` | Seconds since the last hit, for rings that grow from it. |
+| `phase` | `WAS_FIELD` | 0 at each hit, rising to 1 at the next, for moves that land on time. |
+| `count` | `WAS_FIELD` | Hits so far, to turn, step or change colour on each. |
+| `strength` | `WAS_FIELD` | How hard the last hit was, 0 to 1. |
+
+</details>
+
+<a id="node-wasproceduralloudness"></a>
+<details>
+<summary><b>Procedural Loudness</b></summary>
+
+Drive any control from how loud a song is, whole or by bass, middle and treble, and from where it stands in its bar and its sections.
+
+| | |
+|---|---|
+| Node id | `WASProceduralLoudness` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `beats` | `WAS_BEATS` | Yes |  |  | A song from Audio Beat Map. |
+| `amount` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | How far every level rises: `0` = off; `1` = as heard; `2` = doubled. Wire one knob or Float into several blocks to turn them up together, or a mask to limit where. |
+| `rest` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | What silence answers, as `0`, for every level. Takes a field. |
+| `smooth` | `FLOAT` | Yes | 0.15 |  | Seconds a level takes to fall: `0` = twitchy; `0.15` = lively; `1` = gentle. |
+| `delay` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Seconds each place hears it late: `0` = together. Wire Position's `x` to draw the last moments along the canvas. |
+| `start` | `FLOAT` | Yes | 0.0 |  | Where in the song the clip begins, in seconds: `0` = the start of the beat map. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `loudness` | `WAS_FIELD` | The whole song's level, 0 to 1. |
+| `low` | `WAS_FIELD` | Bass, 0 to 1. |
+| `mid` | `WAS_FIELD` | Voices and most instruments, 0 to 1. |
+| `high` | `WAS_FIELD` | Cymbals and breath, 0 to 1. |
+| `bar` | `WAS_FIELD` | 0 at the start of each bar, rising to 1 at its end. |
+| `section` | `WAS_FIELD` | A steady value for each part of the song, the same when a chorus returns. |
+
+</details>
+
+<a id="node-wasproceduralspectrum"></a>
+<details>
+<summary><b>Procedural Spectrum</b></summary>
+
+Spread the pitches of a sound along any field, low to high: across the canvas for bars, round a centre for a ring, or over a crowd of points so each answers its own note.
+
+| | |
+|---|---|
+| Node id | `WASProceduralSpectrum` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `audio` | `AUDIO` | Yes |  |  | The sound. |
+| `across` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | Which pitch each place reads: 0 the lowest, 1 the highest, such as Position's `angle` or Attribute's `random`. |
+| `amount` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | How far the level rises: `0` = off; `1` = as heard; `2` = doubled. Wire one knob or Float into several blocks to turn them up together, or a mask to limit where. |
+| `rest` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | What a silent pitch answers, as `0`. Takes a field. |
+| `bands` | `INT` | Yes | 64 |  | Pitches told apart: `16` = broad; `64` = bars; `256` = a fine curve. |
+| `low` | `FLOAT` | Yes | 40.0 |  | The lowest pitch in hertz, as `40` for deep bass. |
+| `high` | `FLOAT` | Yes | 12000.0 |  | The highest pitch in hertz, as `12000`. |
+| `smooth` | `FLOAT` | Yes | 0.2 |  | Seconds a pitch takes to fall: `0` = twitchy; `0.2` = lively; `1` = trails. |
+| `delay` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Seconds each place hears it late: `0` = together. Wire a distance and the sound travels outward. |
+| `start` | `FLOAT` | Yes | 0.0 |  | Where in the sound the clip begins, in seconds, as `0`. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `level` | `WAS_FIELD` | How loud that pitch is there, 0 to 1. |
+
+</details>
+
+### WAS Suite/Procedural/Space
+
+<a id="node-wasprocedural3dpoints"></a>
+<details>
+<summary><b>Procedural 3D Points</b></summary>
+
+Hang points in space, so stars, scraps, letters or a whole swarm come towards the camera and pass it. Each is drawn larger as it nears, and can stay hidden behind what stands in front of it.
+
+| | |
+|---|---|
+| Node id | `WASProcedural3DPoints` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `camera` | `WAS_PROCEDURAL_CAMERA` | Yes |  |  | Where they are seen from, from Procedural Camera. |
+| `points` | `WAS_POINTS` | Yes |  |  | The points. Where each stands on the canvas is where it hangs across the way. |
+| `reach` | `FLOAT` | Yes | 12.0 |  | Canvas heights ahead that are filled with them: `4` = close by; `12` = far ahead. |
+| `spread` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | How far apart they hang against their places on the canvas: `0.5` = down the middle; `3` = all around. Takes a field. |
+| `again` | `BOOLEAN` | Yes | True |  | Bring each back ahead once it is passed: `true` = without end; `false` = passed once. |
+| `shuffle` | `BOOLEAN` | Yes | True |  | Bring each back somewhere else: `true` = never the same twice; `false` = keeps its place, for words and grids. |
+| `depth` | `WAS_FIELD,IMAGE,MASK` | No |  |  | How far along the way each one hangs, a field read at each point. Unwired = scattered over `reach`. |
+| `behind` | `WAS_FIELD,IMAGE,MASK` | No |  |  | The `depth` of a 3D view or volume: points beyond it are hidden. Unwired = all are seen. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `points` | `WAS_POINTS` | The points as the camera sees them. They carry `depth`, and `near` from 0 far away to 1 at the camera. |
+
+</details>
+
+<a id="node-wasprocedural3dview"></a>
+<details>
+<summary><b>Procedural 3D View</b></summary>
+
+See any solid through a camera, painted by any look, and lit by a lamp with shadows, shine and reflections. What is far fades to clear, or to a sky. The other outputs let any block light, fog or texture it.
+
+| | |
+|---|---|
+| Node id | `WASProcedural3DView` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `camera` | `WAS_PROCEDURAL_CAMERA` | Yes |  |  | Where it is seen from, from Procedural Camera. |
+| `solid` | `WAS_FIELD` | Yes |  |  | What is seen: Procedural Solid, joined solids, or any maths where below 0 is inside. |
+| `fade` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 8.0 |  | Canvas heights away at which it is half gone: `2` = a dark cave; `8` = a long view. |
+| `shade` | `FLOAT` | Yes | 0.6 |  | Darkens sides seen edge on: `0` = flat colour; `0.6` = solid; `1` = harsh. |
+| `crevices` | `FLOAT` | Yes | 0.3 |  | Darkens corners and hollows: `0` = none; `0.5` = deep. |
+| `samples` | `INT` | Yes | 1 |  | Looks taken per pixel each way: `1` = fast; `2` = smooth edges, four times slower. |
+| `shadow` | `FLOAT` | Yes | 0.0 |  | How dark the shadows a `lamp` throws are: `0` = none, fast; `0.8` = strong. |
+| `roughness` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | How it shines: `1` = no shine at all; `0.5` = satin; `0.1` = polished. Takes a field. |
+| `metal` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | What it is: `0` = plastic, stone or skin; `1` = bare metal, coloured by `surface`. Takes a field. |
+| `surface` | `WAS_FIELD,IMAGE` | No |  |  | What it is made of: 3D noise, a pattern, a colour, or a flat look through Procedural Wrap. Unwired = white. |
+| `lamp` | `WAS_FIELD` | No |  |  | The way to a lamp, a direction from Procedural Combine: x right, y down, z into the picture, so `-1` in z = from the front. Unwired = lit from the camera. |
+| `sky` | `WAS_FIELD,IMAGE` | No |  |  | What stands all around, seen behind the solid and mirrored in it. Unwired = clear behind, and a plain studio in the reflections. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `color` | `WAS_FIELD` | What the camera sees, clear where there is nothing or it has faded away. |
+| `depth` | `WAS_FIELD` | Canvas heights to the surface, for fog, blur or hiding points behind it. |
+| `light` | `WAS_FIELD` | Shading and fade alone, 0 to 1. |
+| `position` | `WAS_FIELD` | Where on the surface each pixel lands, measured from the middle of the canvas. |
+| `facing` | `WAS_FIELD` | The way the surface points. Procedural Math `dot` with a direction makes a lamp. |
+
+</details>
+
+<a id="node-wasproceduralcamera"></a>
+<details>
+<summary><b>Procedural Camera</b></summary>
+
+A camera placed and turned by any wire: time, a beat, a curve or a formula. It starts where the canvas fills the view, travels along z, and can follow a path that bends the whole space with it.
+
+| | |
+|---|---|
+| Node id | `WASProceduralCamera` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `x` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Canvas heights right of the way: `0` = on it; below 0 = left. Read at the middle of the canvas. |
+| `y` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Canvas heights below the way: `0` = on it; `-1` = one above, for a view from the air. |
+| `z` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | -1.0 |  | Distance travelled: `-1` = the canvas fills the view. Wire seconds times a speed, or a beat count for a push on each beat. |
+| `pan` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Degrees turned right: `30` = looking to the side; `180` = looking back. |
+| `tilt` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Degrees turned upwards: `-20` = looking down at the ground. |
+| `roll` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Degrees rolled clockwise: `90` = on its side. Takes a field. |
+| `lens` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | How wide it sees: `0.5` = a long lens; `1` = natural; `2.5` = very wide and fast. |
+| `path` | `WAS_FIELD` | No |  |  | How the way bends: a direction read at each `z`, such as the formula `way(sin(z * 0.3), 0)`. Everything seen bends along with it. Unwired = straight. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `camera` | `WAS_PROCEDURAL_CAMERA` | The camera, for Procedural 3D View, Volume and 3D Points. One camera can serve several. |
+| `looking` | `WAS_FIELD` | The way each pixel looks through space. Wire it into the position of Noise or Pattern for a sky. |
+
+</details>
+
+<a id="node-wasproceduralcombinesolids"></a>
+<details>
+<summary><b>Procedural Combine Solids</b></summary>
+
+Join two solids, cut one out of the other or keep where they meet, with an edge that can melt from sharp to liquid. The distance from Procedural Shape Field, overlapped with a slab, makes solid 3D letters.
+
+| | |
+|---|---|
+| Node id | `WASProceduralCombineSolids` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `a` | `WAS_FIELD` | Yes |  |  | The first solid: Procedural Solid, Shape Field `distance`, noise or a formula. |
+| `b` | `WAS_FIELD` | Yes |  |  | The second solid. |
+| `how` | `COMBO` | Yes | join | `join`, `cut`, `overlap` | `join` = both; `cut` = the first with the second taken out; `overlap` = only where both are. |
+| `softness` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Canvas heights they melt together over: `0` = a hard crease; `0.2` = liquid. Takes a field. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `solid` | `WAS_FIELD` | The two as one solid. |
+| `share` | `WAS_FIELD` | 0 on the first and 1 on the second, melting between, to paint each differently. |
+
+</details>
+
+<a id="node-wasproceduralsolid"></a>
+<details>
+<summary><b>Procedural Solid</b></summary>
+
+A 3D solid, given as the distance to its surface, so any maths can bend, melt or roughen it. Take noise or a spectrum away from it with Procedural Math to raise relief, then look at it with Procedural 3D View.
+
+| | |
+|---|---|
+| Node id | `WASProceduralSolid` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `shape` | `COMBO` | Yes | ball | `ball`, `box`, `tube`, `square tube`, `pillar`, `ring`, `ground`, `slab` | `tube` = runs into the picture, a tunnel when `hollow`; `pillar` = runs up and down; `ground` = everything below `y`; `slab` = a sheet facing the viewer, for thick letters. |
+| `size` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.6 |  | Height or width, in canvas heights: `0.6` = just over half; `2` = a tunnel with walls one away. Takes a field. |
+| `stretch` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | Width against height of a box and a square tube: `1` = even; `2` = twice as wide. |
+| `thickness` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.2 |  | Depth of a box and a slab, and how thick a ring is: `0.2` = a fifth of the canvas height. |
+| `rounding` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Canvas heights the edges of a box and a square tube are rounded by: `0` = sharp; `0.05` = soft. |
+| `x` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Canvas heights right of the middle of the canvas: `0` = the middle; below 0 = left. |
+| `y` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Canvas heights below the middle of the canvas, or how low the ground lies: `0.5` = the bottom edge. |
+| `z` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | Canvas heights into the picture: `0` = on the canvas; `3` = three behind it. |
+| `hollow` | `BOOLEAN` | Yes | False |  | Swap inside and outside: `true` = a room to fly through; `false` = a solid seen from outside. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `solid` | `WAS_FIELD` | Distance to the surface in canvas heights, below 0 inside. |
+
+</details>
+
+<a id="node-wasproceduralvolume"></a>
+<details>
+<summary><b>Procedural Volume</b></summary>
+
+Look or fly through any coloured field, thick where it is solid and clear where it is not. Makes clouds, nebulae and fog from 3D noise, or hangs flat sheets of paper or glass one behind another.
+
+| | |
+|---|---|
+| Node id | `WASProceduralVolume` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `camera` | `WAS_PROCEDURAL_CAMERA` | Yes |  |  | Where it is seen from, from Procedural Camera. |
+| `field` | `WAS_FIELD,IMAGE` | Yes |  |  | The colour filling the space. Its transparency is how thick it is: multiply a colour by noise for cloud. |
+| `how` | `COMBO` | Yes | cloud | `cloud`, `sheets` | `cloud` = thickness adds up; `sheets` = flat slices across the way, each with its own `random` in a Procedural Formula or Attribute. |
+| `gap` | `FLOAT` | Yes | 0.15 |  | Canvas heights between slices: `0.05` = fine and slow; `0.2` = quick; for sheets, `0.7` = one every 0.7. |
+| `density` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | How thick a cloud is: `0.3` = haze; `1` = cloud; `5` = nearly solid. Takes a field, read at the middle of the canvas. |
+| `fade` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 4.0 |  | Canvas heights away at which it is half gone: `2` = close; `8` = far and slower. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `color` | `WAS_FIELD` | What the camera sees, clear where nothing is in the way. |
+| `depth` | `WAS_FIELD` | Canvas heights to where it turns solid, for hiding points behind it. |
+
+</details>
+
+<a id="node-wasproceduralwrap"></a>
+<details>
+<summary><b>Procedural Wrap</b></summary>
+
+Lay a flat look, picture, video or spectrum over 3D space, as paper round a tube or tiles on the ground. Use it as the surface of a 3D view, or take it off a solid to raise it as relief.
+
+| | |
+|---|---|
+| Node id | `WASProceduralWrap` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `field` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | The flat look laid over space: a picture, a video or anything drawn on the canvas. |
+| `onto` | `COMBO` | Yes | tube | `tube`, `square tube`, `ball`, `ground`, `position` | `tube` = round a tunnel; `square tube` = on four walls; `ball` = round a globe; `ground` = lying flat; `position` = wherever the `position` wire says. |
+| `tile` | `COMBO` | Yes | mirror | `mirror`, `repeat`, `endless` | `mirror` = canvases side by side with no seams; `repeat` = side by side; `endless` = keeps going, for noise, formulas and sound. |
+| `around` | `INT` | Yes | 4 |  | Canvases round a tube or a ball: `4` = four. An even number meets itself. |
+| `length` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 1.0 |  | Canvas heights one canvas covers along the way: `1` = one; `3` = stretched to three. |
+| `position` | `WAS_FIELD` | No |  |  | Positions to lay it by instead of the space's own, measured from the middle of the canvas. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `field` | `WAS_FIELD` | The look laid over space, still a value, direction or colour. |
 
 </details>
 
@@ -17995,51 +19812,51 @@ Build a DICT from up to 24 key/value pairs. A value can be a STRING, or a LIST o
 | `key_1` | `STRING` | Yes |  |  | Key name for value_1; STRING. Text Find and Replace by Dictionary swaps __key__ in a prompt for the value. Eg: animal |
 | `value_1` | `STRING,ARRAY,DICT` | Yes |  |  | Value for key_1; STRING, LIST or DICT literal, or LIST or DICT by connection. A connection ignores list_values. Eg: a tabby cat |
 | `key_2` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_2` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_2` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_3` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_3` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_3` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_4` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_4` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_4` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_5` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_5` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_5` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_6` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_6` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_6` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_7` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_7` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_7` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_8` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_8` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_8` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_9` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_9` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_9` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_10` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_10` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_10` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_11` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_11` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_11` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_12` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_12` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_12` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_13` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_13` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_13` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_14` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_14` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_14` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_15` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_15` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_15` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_16` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_16` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_16` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_17` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_17` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_17` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_18` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_18` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_18` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_19` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_19` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_19` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_20` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_20` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_20` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_21` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_21` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_21` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_22` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_22` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_22` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_23` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_23` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_23` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `key_24` | `STRING` | No |  |  | Key name, such as `subject` or `style`; STRING. Empty keys are skipped. |
-| `value_24` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it; STRING, LIST or DICT literal, or LIST or DICT by connection. |
+| `value_24` | `STRING,ARRAY,DICT` | No |  |  | Value for the key beside it, as `a tabby cat`; STRING, LIST or DICT literal, or LIST or DICT by connection. |
 | `list_values` | `COMBO` | No | list literal | `list literal`, `one per line`, `off` | How a typed value becomes a LIST. `list literal`: reads ['a cat', 'a wolf'], anything else stays STRING. `one per line`: each line is an item, one line stays STRING. `off`: always STRING. Connections ignore this. |
 
 **Outputs**
@@ -19061,20 +20878,20 @@ Replace every regular-expression match in the text and report how many replaceme
 | `text` | `STRING` | Yes |  |  | Text to search; STRING, as `a tabby cat`. Every filled find box is applied in one pass over it. |
 | `find` | `STRING,ARRAY` | Yes |  |  | A regular expression, so 'cat\|dog' matches either word and '\s+' matches whitespace. A backslash makes a special character literal. Left empty, nothing is replaced. A search past 1 second stops with an error. Patterns run in the regex package's re-compatible mode. |
 | `replace` | `STRING,ARRAY` | Yes |  |  | What each match becomes. Leave it empty to delete the matches. \1 and \2 stand for the first and second parenthesised group of the pattern, and a literal backslash has to be doubled. The result may grow by at most 16,777,216 characters. |
-| `find_2` | `STRING,ARRAY` | No |  |  | Another pattern, searched in the same pass as the first. Every pattern reads the text as it arrived, so a replacement is never matched again and two patterns can swap; where two match at one place, the earlier box wins. |
-| `replace_2` | `STRING,ARRAY` | No |  |  | What the pattern in the box above becomes. Leave it empty to delete what that pattern matched, the same as the first pair. |
-| `find_3` | `STRING,ARRAY` | No |  |  | Another pattern, searched in the same pass as the first. Every pattern reads the text as it arrived, so a replacement is never matched again and two patterns can swap; where two match at one place, the earlier box wins. |
-| `replace_3` | `STRING,ARRAY` | No |  |  | What the pattern in the box above becomes. Leave it empty to delete what that pattern matched, the same as the first pair. |
-| `find_4` | `STRING,ARRAY` | No |  |  | Another pattern, searched in the same pass as the first. Every pattern reads the text as it arrived, so a replacement is never matched again and two patterns can swap; where two match at one place, the earlier box wins. |
-| `replace_4` | `STRING,ARRAY` | No |  |  | What the pattern in the box above becomes. Leave it empty to delete what that pattern matched, the same as the first pair. |
-| `find_5` | `STRING,ARRAY` | No |  |  | Another pattern, searched in the same pass as the first. Every pattern reads the text as it arrived, so a replacement is never matched again and two patterns can swap; where two match at one place, the earlier box wins. |
-| `replace_5` | `STRING,ARRAY` | No |  |  | What the pattern in the box above becomes. Leave it empty to delete what that pattern matched, the same as the first pair. |
-| `find_6` | `STRING,ARRAY` | No |  |  | Another pattern, searched in the same pass as the first. Every pattern reads the text as it arrived, so a replacement is never matched again and two patterns can swap; where two match at one place, the earlier box wins. |
-| `replace_6` | `STRING,ARRAY` | No |  |  | What the pattern in the box above becomes. Leave it empty to delete what that pattern matched, the same as the first pair. |
-| `find_7` | `STRING,ARRAY` | No |  |  | Another pattern, searched in the same pass as the first. Every pattern reads the text as it arrived, so a replacement is never matched again and two patterns can swap; where two match at one place, the earlier box wins. |
-| `replace_7` | `STRING,ARRAY` | No |  |  | What the pattern in the box above becomes. Leave it empty to delete what that pattern matched, the same as the first pair. |
-| `find_8` | `STRING,ARRAY` | No |  |  | Another pattern, searched in the same pass as the first. Every pattern reads the text as it arrived, so a replacement is never matched again and two patterns can swap; where two match at one place, the earlier box wins. |
-| `replace_8` | `STRING,ARRAY` | No |  |  | What the pattern in the box above becomes. Leave it empty to delete what that pattern matched, the same as the first pair. |
+| `find_2` | `STRING,ARRAY` | No |  |  | Another pattern, as `cat`, searched in the same pass as the first. Every pattern reads the text as it arrived, so a replacement is never matched again and two patterns can swap; where two match at one place, the earlier box wins. |
+| `replace_2` | `STRING,ARRAY` | No |  |  | What the pattern in the box above becomes, as `dog`. Leave it empty to delete what that pattern matched, the same as the first pair. |
+| `find_3` | `STRING,ARRAY` | No |  |  | Another pattern, as `cat`, searched in the same pass as the first. Every pattern reads the text as it arrived, so a replacement is never matched again and two patterns can swap; where two match at one place, the earlier box wins. |
+| `replace_3` | `STRING,ARRAY` | No |  |  | What the pattern in the box above becomes, as `dog`. Leave it empty to delete what that pattern matched, the same as the first pair. |
+| `find_4` | `STRING,ARRAY` | No |  |  | Another pattern, as `cat`, searched in the same pass as the first. Every pattern reads the text as it arrived, so a replacement is never matched again and two patterns can swap; where two match at one place, the earlier box wins. |
+| `replace_4` | `STRING,ARRAY` | No |  |  | What the pattern in the box above becomes, as `dog`. Leave it empty to delete what that pattern matched, the same as the first pair. |
+| `find_5` | `STRING,ARRAY` | No |  |  | Another pattern, as `cat`, searched in the same pass as the first. Every pattern reads the text as it arrived, so a replacement is never matched again and two patterns can swap; where two match at one place, the earlier box wins. |
+| `replace_5` | `STRING,ARRAY` | No |  |  | What the pattern in the box above becomes, as `dog`. Leave it empty to delete what that pattern matched, the same as the first pair. |
+| `find_6` | `STRING,ARRAY` | No |  |  | Another pattern, as `cat`, searched in the same pass as the first. Every pattern reads the text as it arrived, so a replacement is never matched again and two patterns can swap; where two match at one place, the earlier box wins. |
+| `replace_6` | `STRING,ARRAY` | No |  |  | What the pattern in the box above becomes, as `dog`. Leave it empty to delete what that pattern matched, the same as the first pair. |
+| `find_7` | `STRING,ARRAY` | No |  |  | Another pattern, as `cat`, searched in the same pass as the first. Every pattern reads the text as it arrived, so a replacement is never matched again and two patterns can swap; where two match at one place, the earlier box wins. |
+| `replace_7` | `STRING,ARRAY` | No |  |  | What the pattern in the box above becomes, as `dog`. Leave it empty to delete what that pattern matched, the same as the first pair. |
+| `find_8` | `STRING,ARRAY` | No |  |  | Another pattern, as `cat`, searched in the same pass as the first. Every pattern reads the text as it arrived, so a replacement is never matched again and two patterns can swap; where two match at one place, the earlier box wins. |
+| `replace_8` | `STRING,ARRAY` | No |  |  | What the pattern in the box above becomes, as `dog`. Leave it empty to delete what that pattern matched, the same as the first pair. |
 
 **Outputs**
 
@@ -25879,7 +27696,7 @@ Mask the bare skin of every person in a picture, leaving out clothes, hair, back
 <details>
 <summary><b>Power Preprocessor</b></summary>
 
-Turn an image into a ControlNet hint or a map for relighting, defocus and masking: depth, normals, pose, segmentation, edges, line art, material and shading, or a denoised or brightened frame. The node shows only the inputs the chosen preprocessor reads. Most models download on first use; `Marigold v2` reads files placed by hand.
+Turn an image into a ControlNet hint, a map for relighting, defocus and masking, or a texture's PBR maps: depth, height, normals, material, pose, segments, edges, line art, or a denoised or brightened frame. The node shows only the inputs its preprocessor reads. Most models download on first use; `Marigold v2` and `Comfy Tatami` read files placed by hand.
 
 | | |
 |---|---|
@@ -25892,21 +27709,22 @@ Turn an image into a ControlNet hint or a map for relighting, defocus and maskin
 |---|---|---|---|---|---|
 | `image` | `IMAGE` | Yes |  |  | The images to measure. A whole batch is processed. |
 | `preprocessor` | `COMBO` | Yes | canny_pyramid |  | What to work out. `canny_pyramid`, `lineart_simple`, `scribble_xdog`, `binary` and `shuffle` need no model; the rest run the model chosen below. |
-| `model_name` | `COMBO` | Yes | Depth Anything V2 Small |  | Which model answers. In a family the smaller is quicker, the larger more accurate: `Depth Anything V2 Small` 99 MB, `Large` 1.3 GB. `Marigold v2` is the sharpest; choosing it wires a Load Diffusion Model into `model` and names any file still to download. |
-| `resolution` | `INT` | Yes | 512 |  | Longest edge the work is done at, never above the image's own, then scaled back to its size. 512 = a sensible start; 1024 = finer detail, slower. Ignored by `openpose`, `animal_pose`, `line_segments`, `denoise` and `low_light`. |
+| `model_name` | `COMBO` | Yes | Depth Anything V2 Small |  | Which model. `Depth Anything V2 Small` 99 MB = quick; `Large` 1.3 GB = more accurate; `Marigold v2` = the sharpest; `Comfy Tatami` = PBR maps of a flat texture. Choosing either of those two wires a Load Diffusion Model and names missing files. |
+| `resolution` | `INT` | Yes | 512 |  | Longest edge the work is done at, never above the image's own, then scaled back. 512 = a sensible start; 1024 = finer, slower, and what `Comfy Tatami` was trained at. Ignored by `openpose`, `animal_pose`, `line_segments`, `denoise` and `low_light`. |
 | `threshold_low` | `FLOAT` | Yes | 100.0 |  | The lower cut-off, or the only one. Each preprocessor reads its own range: `canny_pyramid` 1 to 255, `lineart_simple` 0 to 64, `openpose` 0.05 to 0.95, `line_segments` 0.01 to 0.40, `anyline` 1 to 256. Switching preprocessor resets it to that one's default. |
 | `threshold_high` | `FLOAT` | Yes | 200.0 |  | The upper cut-off, for a question that takes a pair. `canny_pyramid` reads 0 to 255 as the strength an edge must reach to start at all; `line_segments` reads 1 to 60 as the shortest run it keeps. |
 | `radius` | `FLOAT` | Yes | 6.0 |  | A distance in pixels. `lineart_simple`, 0.5 to 32.0, the comparison blur: 2.0 = fine lines; 6.0 = normal; 16.0 = heavy. `normal_map`, 0 to 8, the span slope is measured over: 0 = sharpest; 3 = suits a depth model; 6 = flattens fine grain. |
 | `strength` | `FLOAT` | Yes | 16.0 |  | How hard the answer is shaped. `normal_map` reads 0.5 to 64.0 as relief: 16.0 shows the folds in a coat, 2.0 is nearly flat and 48.0 exaggerates every slope. |
-| `seed` | `INT` | Yes | 0 |  | Chooses between equally good random answers. `shuffle`: `0` and `1` give two different scrambles, and one seed always gives the same one. `albedo`, `roughness`, `metallicity`, `material`, `shading` and `residual`: the starting noise, shared by every frame of a batch. |
+| `seed` | `INT` | Yes | 0 |  | Chooses between equally good random answers. `shuffle`: `0` and `1` give two different scrambles, and one seed always gives the same one. The `Marigold IID` models: the starting noise, shared by every frame of a batch. |
 | `tile` | `INT` | Yes | 0 |  | Work a square at a time to hold VRAM down. 0 = whole frame; 512 = 512 pixel squares, overlapped a quarter and blended so no join shows. A larger square is closer to the whole frame. Read only by `denoise` and `low_light`. |
-| `steps` | `INT` | Yes | 4 |  | How many passes a question that denoises takes. `albedo`, `roughness`, `metallicity`, `material`, `shading` and `residual` read 1 to 20: 4 is what Marigold was tuned for, 1 is roughly twice as quick and coarser, and above 8 the answer stops changing much. |
-| `model` | `MODEL` | No |  |  | The transformer `Marigold v2` runs on: Load Diffusion Model on `qwen_image_edit_2509_int8_convrot` or another `qwen_image_edit_2509` build. Choosing `Marigold v2` wires one in, reusing one already in the graph. One transformer answers every map. |
+| `steps` | `INT` | Yes | 4 |  | How many passes a `Marigold IID` model takes, 1 to 20: 1 = about twice as quick and coarser; 4 = what it was tuned for; above 8 = little more change. `Marigold v2` and `Comfy Tatami` always take one. |
+| `model` | `MODEL` | No |  |  | The transformer `Marigold v2` and `Comfy Tatami` run on: Load Diffusion Model on `qwen_image_edit_2509_int8_convrot` or another `qwen_image_edit_2509` build. Choosing either wires one in, reusing one already in the graph. One transformer answers every map. |
 | `vae` | `VAE` | No |  |  | A decoder to read the map through, in place of `vae_name`. Wire Load VAE, or anything answering a VAE, to use one this node cannot find by name. |
 | `adapter_name` | `COMBO,STRING` | No | auto |  | `auto` = this map's adapter, found by name in the loras folder; `already on the model` = none, for a LoRA already applied; `marigold_v2_normals.safetensors` = that file. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
 | `vae_name` | `COMBO,STRING` | No | auto |  | `auto` = this map's decoder, found by name in the vae folder; `marigold_v2_normals_vae.safetensors` = that file. The `vae` socket beats this when wired. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
 | `conditioning_name` | `COMBO,STRING` | No | auto |  | `auto` = this map's prompt embedding, found by name in the embeddings folder; `marigold_v2_depth_conditioning.safetensors` = that file. The `conditioning` socket beats this when wired. A wired name, or a full path inside that model's folders such as `E:\models\loras\style.safetensors`, works too. |
 | `conditioning` | `CONDITIONING` | No |  |  | A prompt embedding to read the map against, from a text encoder or a loaded conditioning. Used in place of `conditioning_name`. Keep it full length: a short prompt flattens the map, while the wording barely moves it. |
+| `seamless` | `BOOLEAN` | No | False |  | `on` = the borders wrap round, so maps of a texture that tiles tile too, at 7 to 35 percent more time at 1024; `off` = the picture as it is. Leave it off for a picture that does not tile, whose edges would blend. |
 
 **Outputs**
 
@@ -26607,7 +28425,7 @@ Light the scene from all around, which gives metal and glass something to reflec
 | `background_blur` | `FLOAT` | Yes | 0.0 |  | How far the background is blurred, without changing the lighting or reflections: 0.0 = sharp; 0.05 = slightly out of focus; 0.15 and above = colour only, its shapes gone. |
 | `rotation` | `FLOAT` | Yes | 0.0 |  | Turns the surroundings around the scene, in degrees, which moves where the highlights fall. 0.0 leaves it as the image was shot. |
 | `image` | `IMAGE` | No |  |  | An equirectangular picture, twice as wide as it is tall, used when source is `image`. A batch is read on its first frame alone. |
-| `file` | `COMBO,STRING` | No | none |  | How far the background is blurred, without changing the lighting or reflections: 0.0 = sharp; 0.05 = slightly out of focus; 0.15 and above = colour only, its shapes gone. |
+| `file` | `COMBO,STRING` | No | none |  | Which `.hdr` or `.exr` to light from, used when source is `file`. The menu lists what is in ComfyUI's input, output and temp folders, under `none`. A wired path, such as `E:\images\cat.png`, works too. |
 | `path` | `STRING` | No |  |  | An environment somewhere else, as a full path such as `D:/hdri/studio_4k.hdr`. Filled in, it is used instead of the menu. |
 
 **Outputs**

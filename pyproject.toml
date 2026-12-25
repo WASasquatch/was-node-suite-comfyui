@@ -1,7 +1,7 @@
 [project]
 name = "was-node-suite-comfyui"
-description = "WAS-NS reborn; Tools for image processing, filters, masking, text, logic, numbers, latents, files, 3D scenes, animation, and Llama-Index in ComfyUI: language models, documents, retrieval, chat, memory and agents as nodes."
-version = "3.19.18"
+description = "Create images and finish them like a pro, with prompt edits, masking, retouching and film-grade color. Direct AI films, turn photos into Gaussian splat worlds, and build AI agents into modular, repeatable workflows you control. 900+ nodes for ComfyUI, 190+ example workflows, local or hosted LLMs with RAG and MCP, and no extra installs to start."
+version = "3.20.0"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 
@@ -94,7 +94,7 @@ branch = "main"
 docs = "https://github.com/WASasquatch/was-node-suite-comfyui/blob/main/NODES.md"
 funding = "https://paypal.me/ThompsonJordan?country.x=US&locale.x=en_US"
 release_note = """
-New Beat Map audio reactive nodes and features for H3, new conditioning stem features and scheduling.
+New Procedural Math Functions: 59 nodes that build effects, animations, 3D worlds, PBR materials and music visuals from maths, with 192 blueprints and a skill that has a language model write them.
 """
 themes = ["themes/was-node-suite-dark/was-node-suite.json", "themes/was-node-suite-light/was-node-suite.json"]
 example_workflows = [

@@ -1,6 +1,7 @@
 /**
  * Drawing only the settings and models the chosen preprocessor reads, on Power Preprocessor,
- * and wiring the transformer and naming the files `Marigold v2` reads when it is chosen.
+ * and wiring the transformer and naming the files `Marigold v2` and `Comfy Tatami` read when one
+ * is chosen.
  */
 // Every setting is saved and sent whether it is drawn or not.
 
@@ -32,13 +33,17 @@ const TILE = {
 const INTRINSIC_STEPS = {
   steps: { label: "steps", min: 1, max: 20, start: 4, step: 1, precision: 0 },
 };
-// The model read from the node's own inputs.
-const WIRED_MODEL = "Marigold v2";
+// The models read from the node's own inputs.
+const MARIGOLD = "Marigold v2";
+const TATAMI = "Comfy Tatami";
+const WIRED_MODELS = [MARIGOLD, TATAMI];
 const DEPTH = [
   "Depth Anything V2 Small", "Depth Anything V2 Base", "Depth Anything V2 Large",
-  "DPT SwinV2 Tiny", "DPT Large", WIRED_MODEL,
+  "DPT SwinV2 Tiny", "DPT Large", MARIGOLD,
 ];
 const model = (values) => ({ model_name: { label: "model", values } });
+// Read by every map of a surface.
+const SEAMLESS = { seamless: { label: "seamless" } };
 
 /** Preprocessor -> the shared widgets it reads, each under its label, bounds and models. */
 // A widget no preprocessor lists is left alone, `resolution` among them.
@@ -56,9 +61,10 @@ const MODES = {
   },
   binary: { threshold_low: CUT("split_level", 100) },
   shuffle: SEED_PAIR,
-  depth_map: model(DEPTH),
+  depth_map: { ...model(DEPTH), ...SEAMLESS },
   normal_map: {
-    ...model(DEPTH),
+    ...model([...DEPTH, TATAMI]),
+    ...SEAMLESS,
     strength: { label: "relief", min: 0.5, max: 64.0, start: 16.0, step: 0.5, precision: 1 },
     radius: { label: "smoothing", min: 0, max: 8, start: 3, step: 1, precision: 0 },
   },
@@ -86,15 +92,24 @@ const MODES = {
     "HVI-CIDNet Extreme Dark",
   ]), ...TILE },
   albedo: {
-    ...model(["Marigold IID Appearance", "Marigold IID Lighting", WIRED_MODEL]),
+    ...model(["Marigold IID Appearance", "Marigold IID Lighting", MARIGOLD, TATAMI]),
     ...INTRINSIC_STEPS,
     ...SEED_PAIR,
+    ...SEAMLESS,
   },
-  roughness: { ...model(["Marigold IID Appearance"]), ...INTRINSIC_STEPS, ...SEED_PAIR },
-  metallicity: { ...model(["Marigold IID Appearance"]), ...INTRINSIC_STEPS, ...SEED_PAIR },
-  material: { ...model(["Marigold IID Appearance"]), ...INTRINSIC_STEPS, ...SEED_PAIR },
-  shading: { ...model(["Marigold IID Lighting"]), ...INTRINSIC_STEPS, ...SEED_PAIR },
-  residual: { ...model(["Marigold IID Lighting"]), ...INTRINSIC_STEPS, ...SEED_PAIR },
+  roughness: {
+    ...model(["Marigold IID Appearance", TATAMI]), ...INTRINSIC_STEPS, ...SEED_PAIR, ...SEAMLESS,
+  },
+  metallicity: {
+    ...model(["Marigold IID Appearance"]), ...INTRINSIC_STEPS, ...SEED_PAIR, ...SEAMLESS,
+  },
+  material: {
+    ...model(["Marigold IID Appearance"]), ...INTRINSIC_STEPS, ...SEED_PAIR, ...SEAMLESS,
+  },
+  shading: { ...model(["Marigold IID Lighting"]), ...INTRINSIC_STEPS, ...SEED_PAIR, ...SEAMLESS },
+  residual: { ...model(["Marigold IID Lighting"]), ...INTRINSIC_STEPS, ...SEED_PAIR, ...SEAMLESS },
+  height_map: { ...model([TATAMI]), ...SEAMLESS },
+  ambient_occlusion: { ...model([TATAMI]), ...SEAMLESS },
   anyline: {
     ...model(["AnyLine"]),
     threshold_low: { label: "speck_size", min: 1, max: 256, start: 36, step: 1, precision: 0 },
@@ -130,6 +145,8 @@ function hidingEnabled() {
 // What the wired model reads.
 const WIRED_INPUTS = ["model", "vae", "conditioning"];
 const WIRED_WIDGETS = ["adapter_name", "vae_name", "conditioning_name"];
+// What a wired model leaves unread.
+const UNREAD_WIDGETS = ["steps", "seed", SEED_CONTROL, "strength", "radius"];
 const MODEL_WIDGET = "model_name";
 
 /**
@@ -146,7 +163,7 @@ function wiredModelChosen(node) {
   const question = widgets.find(widget => widget.name === CONTROL_WIDGET)?.value;
   // The question is read as well as the model.
   const offered = MODES[question]?.model_name?.values || [];
-  return chosen === WIRED_MODEL && offered.includes(WIRED_MODEL);
+  return WIRED_MODELS.includes(chosen) && offered.includes(chosen);
 }
 
 /**
@@ -162,12 +179,13 @@ function foldedWhenPlaced(definition) {
   const named = startingInput(definition, MODEL_WIDGET);
   // A model the question does not offer is moved to the first it does.
   const chosen = offered.includes(named) ? named : offered[0];
-  if (chosen === WIRED_MODEL) return { inputs: [], widgets };
+  if (WIRED_MODELS.includes(chosen)) return { inputs: [], widgets: [...widgets, ...UNREAD_WIDGETS] };
   return { inputs: WIRED_INPUTS, widgets: [...widgets, ...WIRED_WIDGETS] };
 }
 
 /**
- * Draw the wired model's own widget only while that model is chosen.
+ * Draw the wired model's own widgets only while that model is chosen, and the settings it leaves
+ * unread only while it is not.
  *
  * @param {object} node - The node to lay out.
  * @returns {void}
@@ -178,6 +196,12 @@ function presentWiredWidget(node) {
   for (const name of WIRED_WIDGETS) {
     const widget = (node.widgets || []).find(entry => entry.name === name);
     moved = setWidgetHidden(widget, !wanted) || moved;
+  }
+  const question = widgetOf(node, CONTROL_WIDGET)?.value;
+  for (const name of UNREAD_WIDGETS) {
+    if (!MODES[question]?.[name]) continue;
+    const widget = widgetOf(node, name);
+    if (widget) moved = setWidgetHidden(widget, wanted) || moved;
   }
   if (moved) {
     node.setSize?.(node.computeSize());
@@ -221,11 +245,13 @@ const LOADER_WIDGET = "unet_name";
 const LOADER_FOLDER = "diffusion_models";
 // The socket the transformer arrives on.
 const TRANSFORMER_INPUT = "model";
-// The transformer `Marigold v2` is published on, and the stem every build of it starts with.
+// The transformer both wired models run on, and the stem every build of it starts with.
 const TRANSFORMER = "qwen_image_edit_2509_int8_convrot.safetensors";
 const TRANSFORMER_FAMILY = "qwen_image_edit_2509";
-// Where every `Marigold v2` file is published, under the name of its models folder.
+// Where the files are published, under the name of their models folder: the transformer and every
+// `Marigold v2` file, and the `Comfy Tatami` adapters.
 const PUBLISHED_AT = "https://huggingface.co/Comfy-Org/marigold-v2-0/resolve/main";
+const TATAMI_AT = "https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main";
 // Space between a new loader and the node it feeds, in graph units.
 const LOADER_GAP = 40;
 // The file widgets' automatic entry.
@@ -233,39 +259,83 @@ const AUTOMATIC = "auto";
 // Node modes that never run: muted and bypassed.
 const IDLE_MODES = new Set([2, 4]);
 
-/** Preprocessor -> the map `Marigold v2` reads for it. */
-const MARIGOLD_MAPS = { depth_map: "depth", normal_map: "normals", albedo: "albedo" };
-
-/** File widget -> its models folder, how a file there is recognised, and each map's own file. */
-const MARIGOLD_FILES = {
-  adapter_name: {
-    folder: "loras",
-    matches: (stem, map) => stem === `marigold_v2_${map}` || stem.startsWith(`marigold_v2_${map}_`),
-    published: {
-      depth: "marigold_v2_depth_log_stage2.safetensors",
-      normals: "marigold_v2_normals.safetensors",
-      albedo: "marigold_v2_albedo.safetensors",
+/**
+ * Wired model -> preprocessor -> its adapter's file stem and published file, and the task naming
+ * its decoder and prompt embedding.
+ */
+const WIRED_MAPS = {
+  [MARIGOLD]: {
+    depth_map: {
+      task: "depth", stem: "marigold_v2_depth", file: "marigold_v2_depth_log_stage2.safetensors",
     },
-  },
-  vae_name: {
-    folder: "vae",
-    matches: (stem, map) => stem.startsWith(`marigold_v2_${map}`),
-    published: {
-      depth: "marigold_v2_depth_log_stage2_vae.safetensors",
-      normals: "marigold_v2_normals_vae.safetensors",
-      albedo: "marigold_v2_albedo_vae.safetensors",
+    normal_map: {
+      task: "normals", stem: "marigold_v2_normals", file: "marigold_v2_normals.safetensors",
     },
+    albedo: { task: "albedo", stem: "marigold_v2_albedo", file: "marigold_v2_albedo.safetensors" },
   },
-  conditioning_name: {
-    folder: "embeddings",
-    matches: (stem, map) => stem === `marigold_v2_${map}_conditioning`,
-    published: {
-      depth: "marigold_v2_depth_conditioning.safetensors",
-      normals: "marigold_v2_normals_conditioning.safetensors",
-      albedo: "marigold_v2_albedo_conditioning.safetensors",
+  [TATAMI]: {
+    normal_map: {
+      task: "normals", stem: "comfy_tatami_normal", file: "comfy_tatami_normal.safetensors",
+    },
+    albedo: {
+      task: "albedo", stem: "comfy_tatami_basecolor", file: "comfy_tatami_basecolor.safetensors",
+    },
+    roughness: {
+      task: "albedo", stem: "comfy_tatami_roughness", file: "comfy_tatami_roughness.safetensors",
+    },
+    height_map: {
+      task: "depth", stem: "comfy_tatami_height", file: "comfy_tatami_height.safetensors",
+    },
+    ambient_occlusion: {
+      task: "depth", stem: "comfy_tatami_ao", file: "comfy_tatami_ao.safetensors",
     },
   },
 };
+
+/** Task -> the decoder it is read through and the prompt embedding it is conditioned on. */
+const DECODERS = {
+  depth: "marigold_v2_depth_log_stage2_vae.safetensors",
+  normals: "marigold_v2_normals_vae.safetensors",
+  albedo: "marigold_v2_albedo_vae.safetensors",
+};
+const EMBEDDINGS = {
+  depth: "marigold_v2_depth_conditioning.safetensors",
+  normals: "marigold_v2_normals_conditioning.safetensors",
+  albedo: "marigold_v2_albedo_conditioning.safetensors",
+};
+
+/**
+ * File widget -> its models folder, every published file it can name, a map's own file, and how
+ * that file is recognised in the folder.
+ */
+const WIRED_FILES = {
+  adapter_name: {
+    folder: "loras",
+    published: Object.values(WIRED_MAPS).flatMap((maps) => Object.values(maps).map((map) => map.file)),
+    own: (map) => map.file,
+    matches: (stem, map) => stem === map.stem || stem.startsWith(`${map.stem}_`),
+  },
+  vae_name: {
+    folder: "vae",
+    published: Object.values(DECODERS),
+    own: (map) => DECODERS[map.task],
+    matches: (stem, map) => stem.startsWith(`marigold_v2_${map.task}`),
+  },
+  conditioning_name: {
+    folder: "embeddings",
+    published: Object.values(EMBEDDINGS),
+    own: (map) => EMBEDDINGS[map.task],
+    matches: (stem, map) => stem === `marigold_v2_${map.task}_conditioning`,
+  },
+};
+
+// The working size `Comfy Tatami` was trained at, and the node's own starting size.
+const RESOLUTION_WIDGET = "resolution";
+const TATAMI_RESOLUTION = 1024;
+const STARTING_RESOLUTION = 512;
+
+/** Node -> the model its files and resolution were last set for. */
+const FOLLOWED = new WeakMap();
 
 /**
  * A file name without its folders.
@@ -313,18 +383,18 @@ function optionsOf(widget) {
 }
 
 /**
- * The map `Marigold v2` is reading, when it is the chosen model.
+ * The map a wired model is reading, when one is chosen.
  *
  * @param {object} node - A Power Preprocessor.
- * @returns {string|null} `depth`, `normals` or `albedo`, or null.
+ * @returns {object|null} An entry of `WIRED_MAPS`, or null.
  */
-function marigoldMap(node) {
-  if (widgetOf(node, MODEL_WIDGET)?.value !== WIRED_MODEL) return null;
-  return MARIGOLD_MAPS[widgetOf(node, CONTROL_WIDGET)?.value] ?? null;
+function wiredMap(node) {
+  const maps = WIRED_MAPS[widgetOf(node, MODEL_WIDGET)?.value];
+  return maps?.[widgetOf(node, CONTROL_WIDGET)?.value] ?? null;
 }
 
 /**
- * Whether a file name is a build of the transformer `Marigold v2` runs on.
+ * Whether a file name is a build of the transformer the wired models run on.
  *
  * @param {*} name - A menu entry.
  * @returns {boolean} True for any `qwen_image_edit_2509` file.
@@ -396,7 +466,7 @@ function addLoader(node) {
 /**
  * Wire a transformer into the node, reusing a loader already in the graph.
  *
- * @param {object} node - A Power Preprocessor with `Marigold v2` chosen.
+ * @param {object} node - A Power Preprocessor with a wired model chosen.
  * @returns {boolean} True where a loader was added naming a file the folder lacks.
  */
 function wireTransformer(node) {
@@ -410,7 +480,7 @@ function wireTransformer(node) {
 }
 
 /**
- * Take a transformer loader's link off the node once `Marigold v2` is no longer chosen.
+ * Take a transformer loader's link off the node once no wired model is chosen.
  *
  * @param {object} node - A Power Preprocessor.
  * @returns {boolean} True where a link was removed. Anything other than a Load Diffusion Model
@@ -432,26 +502,25 @@ function unwireTransformer(node) {
  * Point each file widget on `auto` or a published file at the map's own, or name the absent file.
  *
  * @param {object} node - A Power Preprocessor.
- * @param {string|null} map - The map read, from `marigoldMap`.
+ * @param {object|null} map - The map read, from `wiredMap`.
  * @returns {{changed: boolean, named: boolean}} Whether any value moved, and whether a missing
  *   file was newly named.
  */
 function followFiles(node, map) {
   let changed = false;
   let named = false;
-  for (const [name, spec] of Object.entries(MARIGOLD_FILES)) {
+  for (const [name, spec] of Object.entries(WIRED_FILES)) {
     const widget = widgetOf(node, name);
     if (!widget) continue;
     const offered = optionsOf(widget);
     const current = widget.value;
-    const published = Object.values(spec.published);
-    if (current !== AUTOMATIC && !published.includes(baseOf(current))) continue;
+    if (current !== AUTOMATIC && !spec.published.includes(baseOf(current))) continue;
 
     let wanted = current;
     if (map) {
       const held = offered.some((option) => option !== AUTOMATIC && spec.matches(stemOf(option), map));
       const kept = offered.includes(current) && spec.matches(stemOf(current), map);
-      if (!held) wanted = spec.published[map];
+      if (!held) wanted = spec.own(map);
       else if (!kept) wanted = AUTOMATIC;
     } else if (current !== AUTOMATIC && !offered.includes(current)) {
       wanted = AUTOMATIC;
@@ -472,29 +541,49 @@ function followFiles(node, map) {
  */
 function recordMissing(node) {
   const listed = [];
-  for (const [name, spec] of Object.entries(MARIGOLD_FILES)) {
+  for (const [name, spec] of Object.entries(WIRED_FILES)) {
     const widget = widgetOf(node, name);
     const value = widget?.value;
-    if (!Object.values(spec.published).includes(value) || optionsOf(widget).includes(value)) continue;
-    listed.push({ name: value, url: `${PUBLISHED_AT}/${spec.folder}/${value}`, directory: spec.folder });
+    if (!spec.published.includes(value) || optionsOf(widget).includes(value)) continue;
+    const base = value.startsWith("comfy_tatami_") ? TATAMI_AT : PUBLISHED_AT;
+    listed.push({ name: value, url: `${base}/${spec.folder}/${value}`, directory: spec.folder });
   }
   const properties = node.properties ?? (node.properties = {});
-  const kept = (properties.models ?? []).filter((entry) => !String(entry?.url ?? "").startsWith(PUBLISHED_AT));
+  const kept = (properties.models ?? []).filter((entry) =>
+    ![PUBLISHED_AT, TATAMI_AT].some((base) => String(entry?.url ?? "").startsWith(base)));
   if (kept.length || listed.length) properties.models = [...kept, ...listed];
   else delete properties.models;
 }
 
 /**
- * Bring the transformer link and the file widgets in line with the chosen model and map.
+ * Move a working size still on the node's own start to the one `Comfy Tatami` was trained at,
+ * where that model has just been chosen.
  *
  * @param {object} node - A Power Preprocessor.
  * @returns {void}
  */
-function followMarigold(node) {
-  const map = marigoldMap(node);
+function followResolution(node) {
+  const chosen = widgetOf(node, MODEL_WIDGET)?.value;
+  const widget = widgetOf(node, RESOLUTION_WIDGET);
+  if (chosen === TATAMI && FOLLOWED.get(node) !== TATAMI && widget?.value === STARTING_RESOLUTION) {
+    widget.value = TATAMI_RESOLUTION;
+  }
+  FOLLOWED.set(node, chosen);
+}
+
+/**
+ * Bring the transformer link, the file widgets and the working size in line with the chosen model
+ * and map.
+ *
+ * @param {object} node - A Power Preprocessor.
+ * @returns {void}
+ */
+function followWiredModel(node) {
+  const map = wiredMap(node);
   let changed = false;
   let named = false;
   withGraphChange(() => {
+    followResolution(node);
     if (map) named = wireTransformer(node);
     else changed = unwireTransformer(node);
     const files = followFiles(node, map);
@@ -512,12 +601,12 @@ function followMarigold(node) {
 }
 
 /**
- * Follow `Marigold v2` whenever the model or the preprocessor is changed by hand.
+ * Follow the wired models whenever the model or the preprocessor is changed by hand.
  *
  * @param {object} node - The node to govern.
  * @returns {void}
  */
-function watchMarigold(node) {
+function watchWiredModel(node) {
   for (const name of [MODEL_WIDGET, CONTROL_WIDGET]) {
     const widget = widgetOf(node, name);
     if (!widget) continue;
@@ -525,9 +614,9 @@ function watchMarigold(node) {
     widget.callback = function callback(...args) {
       const answer = previous?.apply(this, args);
       try {
-        followMarigold(node);
+        followWiredModel(node);
       } catch (error) {
-        console.error(`[${EXT_NAME}] Failed to wire Marigold v2:`, error);
+        console.error(`[${EXT_NAME}] Failed to wire the chosen model:`, error);
       }
       return answer;
     };
@@ -557,13 +646,15 @@ registerExtension({
         console.error(`[${EXT_NAME}] Failed to lay the node out:`, error);
       }
       // Wrapped after the layout callbacks above, which draw the socket it wires.
-      watchMarigold(this);
+      watchWiredModel(this);
       return result;
     };
 
     const originalOnConfigure = proto.onConfigure;
     proto.onConfigure = function onConfigure() {
       const result = originalOnConfigure?.apply(this, arguments);
+      // A loaded workflow keeps the working size it was saved with.
+      FOLLOWED.set(this, widgetOf(this, MODEL_WIDGET)?.value);
       if (!hidingEnabled()) return result;
       try {
         refreshRelevantWidgets(this, CONTROL_WIDGET, MODES);

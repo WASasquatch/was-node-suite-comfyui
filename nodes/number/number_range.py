@@ -44,13 +44,13 @@ class NumberRange(io.ComfyNode):
                 io.MultiType.Input(
                     io.Float.Input("start", default=0.0, min=-1e9, max=1e9, step=0.01),
                     [io.Float, NUMBER, io.Int],
-                    tooltip="The first value of the series.",
+                    tooltip="The first value of the series, as `0`.",
                 ),
                 io.MultiType.Input(
                     io.Float.Input("stop", default=1.0, min=-1e9, max=1e9, step=0.01),
                     [io.Float, NUMBER, io.Int],
                     tooltip=(
-                        "The value the series runs to. Lower than start counts downwards, "
+                        "The value the series runs to, as `1`. Lower than start counts downwards, "
                         "which is how a fade-out is written."
                     ),
                 ),
