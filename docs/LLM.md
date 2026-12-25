@@ -52,6 +52,8 @@ workflow carries none. Set the variable, then restart ComfyUI.
 | LLM Tool: web search (Monid) | `MONID_API_KEY` | `https://api.monid.ai/v1/run`, and `https://api.monid.ai/v1/runs/<id>` for a search still going |
 | A server in `llm.endpoints` | the variable its `key_env` names | its `url` |
 
+Requests to Perplexity (`api.perplexity.ai`) carry an `X-Pplx-Integration` header naming this pack, and nothing about the user.
+
 ## Servers on this machine
 
 **LLM Provider** and **LLM Embedding Model** reach these with `features.network` off.
