@@ -288,6 +288,7 @@ PyTorch where it does not, slower and with the same picture.
 | A jump where the clip repeats | Render `loop` is `0`. Set it to `0.5` |
 | A seam where a texture repeats | One Noise or Pattern still has `tile` at `0` |
 | "Buffering" on the player | Frames are being drawn. **Draft** gets there sooner |
+| Part of a **Procedural GLSL** picture is unfinished, and the log says a loop was ended | The shader reached its limit of work for one pixel. Lower the steps written in it |
 
 ## Example graphs
 

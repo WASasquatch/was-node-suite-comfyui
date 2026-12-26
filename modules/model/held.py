@@ -31,7 +31,7 @@ class HeldModel:
         self.size = 0
         self.alive = False
         self._release = release
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._before = None
         self.device = device
         self.patcher = None

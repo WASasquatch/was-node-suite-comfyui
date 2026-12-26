@@ -1,7 +1,7 @@
 [project]
 name = "was-node-suite-comfyui"
 description = "Create images and finish them like a pro, with prompt edits, masking, retouching and film-grade color. Direct AI films, turn photos into Gaussian splat worlds, and build AI agents into modular, repeatable workflows you control. 900+ nodes for ComfyUI, 190+ example workflows, local or hosted LLMs with RAG and MCP, and no extra installs to start."
-version = "3.20.0"
+version = "3.20.1"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 

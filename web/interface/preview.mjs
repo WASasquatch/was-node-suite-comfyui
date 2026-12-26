@@ -13,6 +13,9 @@ const LOG_PREFIX = "[WASNodeSuite.Preview]";
 const ROUTE = "/was/interface/api/preview";
 const SUBSCRIBE_ROUTE = "/was/interface/api/preview/subscribe";
 
+// Node ids sent in one request, which keeps its address within what the server reads.
+const IDS_TOGETHER = 100;
+
 const SOURCE_WIDTH_HEADER = "X-WAS-Source-Width";
 const SOURCE_HEIGHT_HEADER = "X-WAS-Source-Height";
 const FRAME_COUNT_HEADER = "X-WAS-Frame-Count";
@@ -208,14 +211,16 @@ export function placed(id) {
 function postSubscription(ids, keep) {
   const wanted = ids.filter((id) => placed(id));
   if (!wanted.length) return;
-  const query = new URLSearchParams();
-  for (const id of wanted) query.append("node_id", id);
-  query.set("watch", keep ? "1" : "0");
-  Promise.resolve()
-    .then(() => fetchWithin(`${SUBSCRIBE_ROUTE}?${query}`, { method: "POST" }))
-    .catch((error) => {
-      console.error(`${LOG_PREFIX} Failed to register interest in a node's pictures:`, error);
-    });
+  for (let start = 0; start < wanted.length; start += IDS_TOGETHER) {
+    const query = new URLSearchParams();
+    for (const id of wanted.slice(start, start + IDS_TOGETHER)) query.append("node_id", id);
+    query.set("watch", keep ? "1" : "0");
+    Promise.resolve()
+      .then(() => fetchWithin(`${SUBSCRIBE_ROUTE}?${query}`, { method: "POST" }))
+      .catch((error) => {
+        console.error(`${LOG_PREFIX} Failed to register interest in a node's pictures:`, error);
+      });
+  }
 }
 
 /**

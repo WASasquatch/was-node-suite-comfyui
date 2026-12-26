@@ -48,11 +48,14 @@ MAX_BODY, MAX_BLOCKS, MAX_DEPTH = 4 * 1024 * 1024, 2000, 400
 #: Rows a held picture is kept at, and the most frames of a held clip.
 HELD_ROWS, HELD_FRAMES = 540, 960
 
-#: Rows a view is drawn at, at most, and the seconds one view may take.
-MAX_ROWS, MAX_SECONDS = 720, 20.0
+#: Rows a view is drawn at, at most.
+MAX_ROWS = 720
+
+#: Seconds one view may take.
+MAX_SECONDS = 20
 
 #: The longest text taken for one widget.
-MAX_TEXT = 20_000
+MAX_TEXT = 60_000
 
 KIND_HEADER = "X-WAS-Kind"
 RANGE_HEADER = "X-WAS-Range"
@@ -90,8 +93,15 @@ class _Session:
         self.lock = threading.Lock()
 
     def held(self) -> int:
-        """Bytes of the pictures and masks held."""
-        return sum(getattr(value, "nbytes", 0) for value in list(self.wires.values()))
+        """Bytes of the pictures, masks and sounds held."""
+        return sum(_bytes(value) for value in list(self.wires.values()))
+
+
+def _bytes(value) -> int:
+    """What a value takes in memory, counting the tensors in a dictionary such as a sound."""
+    if isinstance(value, dict):
+        return sum(_bytes(each) for each in value.values())
+    return int(getattr(value, "nbytes", 0) or 0)
 
 
 def _session(client, workflow) -> _Session:
@@ -99,10 +109,23 @@ def _session(client, workflow) -> _Session:
     with _lock:
         held = _sessions.pop(key, None) or _Session()
         _sessions[key] = held
-        while len(_sessions) > 1 and (len(_sessions) > MAX_SESSIONS
-                                      or sum(each.held() for each in _sessions.values()) > MAX_HELD):
+        while len(_sessions) > MAX_SESSIONS:
             _sessions.popitem(last=False)
     return held
+
+
+def _hold(session, wire, value) -> None:
+    """Hold one outside wire, letting the oldest workflows and then this one's oldest wires go to stay within bounds."""
+    with _lock:
+        with session.lock:
+            session.wires.pop(wire, None)
+            if _bytes(value) <= MAX_HELD:
+                session.wires[wire] = value
+            while len(session.wires) > MAX_WIRES or session.held() > MAX_HELD:
+                session.wires.popitem(last=False)
+        while len(_sessions) > 1 and sum(each.held() for each in _sessions.values()) > MAX_HELD:
+            oldest = next(key for key, each in _sessions.items() if each is not session)
+            _sessions.pop(oldest)
 
 
 def stamp() -> str:
@@ -123,10 +146,11 @@ def _small(value):
     from ..procedural.core import mask_frames
 
     whole = value.ndim == 4 and value.shape[-1] in (3, 4)
-    planes = (value if whole else mask_frames(value)[..., None])[:HELD_FRAMES]
+    planes = value if whole else mask_frames(value)[..., None]
     height, width = int(planes.shape[1]), int(planes.shape[2])
     rows = min(height, HELD_ROWS)
     columns = max(1, round(width * rows / height))
+    planes = planes[:max(1, min(HELD_FRAMES, MAX_HELD // (rows * columns * planes.shape[-1])))]
     made = torch.empty((len(planes), rows, columns, planes.shape[-1]), dtype=torch.uint8)
     for start in range(0, len(planes), 16):
         part = planes[start:start + 16].float()
@@ -160,12 +184,7 @@ def keep(cls, **given) -> None:
                 continue
             session = _session(executing_client_id(), executing_workflow_id())
             key = (str(link[0]), int(link[1]))
-            small = _small(value)
-            with session.lock:
-                session.wires.pop(key, None)
-                session.wires[key] = small
-                while len(session.wires) > MAX_WIRES:
-                    session.wires.popitem(last=False)
+            _hold(session, key, _small(value))
     except Exception as error:
         logger.debug("a wire into a procedural node was not kept for its view (%s)", type(error).__name__)
 
@@ -202,7 +221,9 @@ def _literal(socket, value):
             raise Refused(f"`{label}` holds a choice this block does not offer")
         return value
     if kind == "STRING":
-        return str(value)[:MAX_TEXT]
+        if len(str(value)) > MAX_TEXT:
+            raise Refused(f"`{label}` runs to {len(str(value)):,} letters, and {MAX_TEXT:,} is the most drawn here")
+        return str(value)
     raise Refused(f"Wire something into `{label}`")
 
 

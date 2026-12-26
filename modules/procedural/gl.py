@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import ctypes
 import logging
+import queue
 import threading
 import weakref
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future
 
 import numpy as np
 import torch
@@ -201,8 +202,37 @@ void main() {
 }
 """
 
-#: Seconds one square of a foreign shader may take, and one whole frame.
-SQUARE_SECONDS, FRAME_SECONDS = 1.0, 60.0
+#: Whether anything in a picture was stopped.
+STOPPED = """#version 300 es
+precision highp float; precision highp sampler2D;
+uniform sampler2D T4; layout(location = 0) out vec4 made;
+void main() { if (texelFetch(T4, ivec2(gl_FragCoord.xy), 0).r < 0.5) discard; made = vec4(1.0); }
+"""
+
+#: A shader without an end, timed once to learn how much work a card does in a second.
+TRIAL = """void mainImage(out vec4 c, in vec2 p) {
+  vec4 s = vec4(p, 0.3, 0.7);
+  while (true) { s = fract(sin(s * 9.1 + p.xyxy) * 4.7) + 0.1 * cos(s.wzyx); }
+  c = s;
+}"""
+
+#: Pixels across the trial, and the words of work it does over all of them.
+TRIAL_SIDE, TRIAL_WORK = 256, 1_000_000_000
+
+#: Words of a foreign shader one draw may work through over all its pixels, least and most.
+LEAST_WORK, MOST_WORK = 1_000_000_000, 100_000_000_000
+
+#: Seconds the largest draw of a foreign shader is sized for.
+AIMED = 0.1
+
+#: Draws sent before the card is waited for, and the seconds they take before later ones are made smaller.
+TOGETHER, DRAW_SECONDS = 8, 1.0
+
+#: Seconds one frame of a foreign shader may take.
+FRAME_SECONDS = 60
+
+#: Pixels across the smallest part of a canvas drawn by itself.
+SMALLEST = 8
 
 #: Internal formats, transfer formats and types of a drawn field.
 _FORMS = {VALUE: ("GL_R32F", "GL_RED", 1), VECTOR: ("GL_RGBA32F", "GL_RGBA", 4), COLOR: ("GL_RGBA16F", "GL_RGBA", 4)}
@@ -225,7 +255,10 @@ def _form(field):
     """The texture a field's numbers are kept in: 16 bits for colour, 32 for everything else."""
     return _FINE if field.kind == COLOR and _colourless(field) else _FORMS[field.kind]
 
-_thread = ThreadPoolExecutor(1, thread_name_prefix="was-procedural-gl")
+#: Work for the drawing thread, ``(work, its arguments, the Future that waits for it or None)``. Putting takes no lock.
+_jobs: queue.SimpleQueue = queue.SimpleQueue()
+_starting = threading.Lock()
+_started: list[threading.Thread] = []
 _state = threading.local()
 _failed: list[str] = []
 
@@ -274,6 +307,7 @@ class _Card:
         if not self.smooth:
             raise RuntimeError("the card cannot blend float textures")
         self.programs: dict[str, int] = {}
+        self.able: int | None = None
         self.frame = gl.glGenFramebuffers(1)
         gl.glDisable(gl.GL_BLEND)
         gl.glPixelStorei(gl.GL_UNPACK_ALIGNMENT, 1)
@@ -395,6 +429,29 @@ class _Card:
             gl.glFramebufferTexture2D(gl.GL_FRAMEBUFFER, gl.GL_COLOR_ATTACHMENT0 + index, gl.GL_TEXTURE_2D, 0, 0)
         gl.glDrawBuffers(1, [gl.GL_COLOR_ATTACHMENT0])
 
+    def room(self) -> int:
+        """Words of a foreign shader one draw may work through on this card."""
+        import time
+
+        from .foreign import prepared
+
+        if self.able is None:
+            gl, program = self.gl, self.program(prepared(TRIAL).text)
+            target = self.texture(TRIAL_SIDE, TRIAL_SIDE, _FORMS[VECTOR], False)
+            self.into(target, TRIAL_SIDE, TRIAL_SIDE)
+            gl.glUseProgram(program)
+            took = []
+            # The first draw is the driver's own work on the program.
+            for work in (1, TRIAL_WORK // TRIAL_SIDE ** 2, TRIAL_WORK // TRIAL_SIDE ** 2):
+                gl.glUniform1i(gl.glGetUniformLocation(program, "was_most"), work)
+                start = time.perf_counter()
+                self.go()
+                gl.glFinish()
+                took.append(time.perf_counter() - start)
+            self.drop([target])
+            self.able = int(max(LEAST_WORK, min(MOST_WORK, TRIAL_WORK * AIMED / max(1e-6, min(took[1:])))))
+        return self.able
+
     def drop(self, textures) -> None:
         """Let textures go."""
         textures = [int(each) for each in textures]
@@ -409,17 +466,42 @@ def _card() -> _Card:
     return _state.card
 
 
+def _works() -> None:
+    """The drawing thread: one job after another."""
+    _state.drawing = True
+    while True:
+        work, given, answer = _jobs.get()
+        try:
+            with torch.inference_mode():
+                made = work(*given)
+        except BaseException as error:
+            if answer is None:
+                log.debug("a texture was not let go (%s)", type(error).__name__)
+            else:
+                answer.set_exception(error)
+        else:
+            if answer is not None:
+                answer.set_result(made)
+        # Nothing drawn is held while the thread waits.
+        work = given = answer = made = None
+
+
 def on_thread(work, *given):
     """Run something on the drawing thread and answer what it does."""
     if getattr(_state, "drawing", False):
         return work(*given)
-
-    def run():
-        _state.drawing = True
-        with torch.inference_mode():
-            return work(*given)
-
-    return _thread.submit(run).result()
+    if not _started:
+        with _starting:
+            if not _started:
+                thread = threading.Thread(target=_works, name="was-procedural-gl", daemon=True)
+                thread.start()
+                _started.append(thread)
+    answer = Future()
+    _jobs.put((work, given, answer))
+    try:
+        return answer.result()
+    finally:
+        answer = None
 
 
 def available() -> bool:
@@ -454,9 +536,11 @@ class Drawer:
         self.steep: dict = {}
         self.steeps: dict = {}
         self.heavy: dict = {}
-        self.pace: dict = {}
         self.greys: dict = {}
         self.crowds: dict = {}
+        self.splits: dict = {}
+        self.stopped: set = set()
+        self.room = 0
         weakref.finalize(self, _forget, self.held)
 
     # What each frame keeps ---------------------------------------------------------------------------------------
@@ -718,9 +802,7 @@ class Drawer:
         return self.sheets[key]
 
     def _foreign(self, item, rows, repeat):
-        """What a shader written elsewhere draws, a square at a time until it is known to be quick."""
-        import time
-
+        """What a shader written elsewhere draws."""
         card, gl, parts = _card(), _card().gl, item.op[1]
         made, height = parts["ready"], rows
         width = self.run.size_at(rows)[1]
@@ -728,6 +810,7 @@ class Drawer:
             program = card.program(made.text)
         except NoShader as error:
             raise ValueError(f"the shader does not compile: {tidied(error)}") from None
+        self.room = self.room or card.room()
         handed, spare = {}, []
         for index in sorted({index for _, index in made.pictures}):
             field = parts["pictures"][index] if index < len(parts["pictures"]) else None
@@ -747,6 +830,8 @@ class Drawer:
             spare.append(handed[index])
         # Made first, as making a texture takes the place of the one bound.
         target = card.texture(width, height, _FORMS[VECTOR], False)
+        stopped, spot = (card.texture(width, height, ("GL_R8", "GL_RED", 1), False) for _ in range(2))
+        spare += [stopped, spot]
         gl.glUseProgram(program)
         for unit, (name, index) in enumerate(made.pictures):
             gl.glActiveTexture(gl.GL_TEXTURE0 + unit)
@@ -775,49 +860,13 @@ class Drawer:
                 if count is None:
                     raise ValueError(f"the shader asks for `{name[:30]}`, a {sort}, which cannot be handed to it")
                 getattr(gl, f"glUniform{count}f")(place, *read[:count])
-        card.into(target, width, height)
-        quick = self.pace.get(made.text, 0.0)
-        began = time.perf_counter()
-        gl.glEnable(gl.GL_SCISSOR_TEST)
-        gl.glScissor(0, 0, 1, 1)
         try:
-            card.go()
-        except card.refusal:
-            raise ValueError("the graphics driver refused the shader. Dividing by zero and loops that cannot be "
-                             "followed are the usual causes") from None
+            self._in_parts(card, program, made.text, target, stopped, spot, width, height)
         finally:
+            card.into(target, width, height)
+            gl.glFramebufferTexture2D(gl.GL_FRAMEBUFFER, gl.GL_COLOR_ATTACHMENT0 + 1, gl.GL_TEXTURE_2D, 0, 0)
+            gl.glDrawBuffers(1, [gl.GL_COLOR_ATTACHMENT0])
             gl.glDisable(gl.GL_SCISSOR_TEST)
-        if quick and quick * width * height < 0.05:
-            card.go()
-        else:
-            gl.glEnable(gl.GL_SCISSOR_TEST)
-            try:
-                side, y = 32, 0
-                while y < height:
-                    x, tall = 0, side
-                    while x < width:
-                        whole = self.whole()
-                        if whole is not None and whole.halt is not None:
-                            whole.halt()
-                        gl.glScissor(x, y, side, tall)
-                        start = time.perf_counter()
-                        card.go()
-                        gl.glFinish()
-                        took = time.perf_counter() - start
-                        if gl.glGetError():
-                            raise RuntimeError("the graphics card stopped while drawing a shader")
-                        if took > SQUARE_SECONDS and side <= 32 or time.perf_counter() - began > FRAME_SECONDS:
-                            raise ValueError("the shader is too slow to draw. Lower the size, or the steps written in it")
-                        x += side
-                        if tall == side and took < 0.02 and y == 0 and x == side:
-                            # A quick first square lets the rest be drawn in larger ones.
-                            self.pace[made.text] = took / (side * tall)
-                    y += tall
-                    side = min(1024, side * 2) if (time.perf_counter() - began) / max(1, y) * side < 0.2 else side
-            finally:
-                gl.glDisable(gl.GL_SCISSOR_TEST)
-            gl.glFinish()
-        self.pace[made.text] = max(1e-9, (time.perf_counter() - began) / (width * height))
         step = card.program(TAKE)
         out = card.texture(width, height, _FORMS[COLOR], True, repeat)
         gl.glUseProgram(step)
@@ -827,6 +876,106 @@ class Drawer:
         card.go()
         card.drop([*spare, target])
         return out, width, height
+
+    def _in_parts(self, card, program, text, target, stopped, spot, width, height):
+        """Draw a foreign shader whole, and again in smaller parts wherever its pixels need more work than that allows.
+
+        Args:
+            card: The graphics context.
+            program: The shader, with its pictures and numbers handed over.
+            text: What it is remembered by.
+            target: The texture drawn into.
+            stopped: A texture that marks the pixels that were stopped.
+            spot: A texture to draw the marks into.
+            width: Pixels across.
+            height: Pixels down.
+        """
+        import time
+
+        from .foreign import MAX_WORK
+
+        gl, began = card.gl, time.perf_counter()
+        most, check = gl.glGetUniformLocation(program, "was_most"), card.program(STOPPED)
+
+        def part(place, split):
+            left, top = (size * at // split for size, at in zip((width, height), place))
+            right, bottom = (size * (at + 1) // split for size, at in zip((width, height), place))
+            gl.glScissor(left, top, max(0, right - left), max(0, bottom - top))
+
+        def any_stopped(places, split):
+            """Whether a pixel of these parts was stopped."""
+            number = gl.glGenQueries(1)
+            gl.glBeginQuery(gl.GL_ANY_SAMPLES_PASSED, number)
+            for place in places:
+                part(place, split)
+                card.go()
+            gl.glEndQuery(gl.GL_ANY_SAMPLES_PASSED)
+            said = ctypes.c_uint32(0)
+            gl.glGetQueryObjectuiv(number, gl.GL_QUERY_RESULT, ctypes.byref(said))
+            gl.glDeleteQueries(1, [number])
+            return bool(said.value)
+
+        def aim():
+            card.into(target, width, height)
+            gl.glFramebufferTexture2D(gl.GL_FRAMEBUFFER, gl.GL_COLOR_ATTACHMENT0 + 1, gl.GL_TEXTURE_2D, stopped, 0)
+            gl.glDrawBuffers(2, [gl.GL_COLOR_ATTACHMENT0, gl.GL_COLOR_ATTACHMENT0 + 1])
+            gl.glUseProgram(program)
+
+        aim()
+        gl.glClearColor(0, 0, 0, 0)
+        gl.glClear(gl.GL_COLOR_BUFFER_BIT)
+        gl.glEnable(gl.GL_SCISSOR_TEST)
+        gl.glScissor(0, 0, 1, 1)
+        gl.glUniform1i(most, 1000)
+        try:
+            card.go()
+        except card.refusal:
+            raise ValueError("the graphics driver refused the shader. Dividing by zero and loops that cannot be "
+                             "followed are the usual causes") from None
+        split = first = self.splits.get(text, 1)
+        places = [(across, down) for down in range(split) for across in range(split)]
+        while places:
+            size = -(-width // split) * -(-height // split)
+            last = size * MAX_WORK <= self.room or min(width, height) // split <= SMALLEST
+            aim()
+            gl.glUniform1i(most, MAX_WORK if last else max(1, min(MAX_WORK, self.room // size)))
+            for step in range(0, len(places), TOGETHER):
+                whole = self.whole()
+                if whole is not None and whole.halt is not None:
+                    whole.halt()
+                start = time.perf_counter()
+                for place in places[step:step + TOGETHER]:
+                    part(place, split)
+                    card.go()
+                    gl.glFlush()
+                gl.glFinish()
+                if gl.glGetError():
+                    raise RuntimeError("the graphics card stopped while drawing a shader")
+                now = time.perf_counter()
+                if now - start > DRAW_SECONDS:
+                    self.room = max(LEAST_WORK // 64, self.room // 4)
+                if now - began > FRAME_SECONDS:
+                    raise ValueError("the shader is too slow to draw. Lower the size, or the steps written in it")
+            card.into(spot, width, height)
+            gl.glFramebufferTexture2D(gl.GL_FRAMEBUFFER, gl.GL_COLOR_ATTACHMENT0 + 1, gl.GL_TEXTURE_2D, 0, 0)
+            gl.glDrawBuffers(1, [gl.GL_COLOR_ATTACHMENT0])
+            gl.glUseProgram(check)
+            card.bind(check, 4, stopped)
+            if not any_stopped(places, split):
+                break
+            if last:
+                if text not in self.stopped:
+                    self.stopped.add(text)
+                    log.warning("Procedural GLSL ended a loop at its limit of %s words of work a pixel, so part of the "
+                                "picture may be unfinished", f"{MAX_WORK:,}")
+                break
+            again = [place for place in places if any_stopped([place], split)] if len(places) > 1 else places
+            split *= 2
+            if len(again) * 4 > len(places):
+                first = split
+            places = [(across * 2 + right, down * 2 + below) for across, down in again
+                      for below in range(2) for right in range(2)]
+        self.splits[text] = first
 
     def _as_color(self, field):
         """A value or direction as grey or colour, the same one each time."""
@@ -961,14 +1110,17 @@ def compiles(text: str) -> str:
     return ""
 
 
+def _let_go(names: list) -> None:
+    """Delete textures, on the drawing thread."""
+    if hasattr(_state, "card"):
+        _state.card.drop(names)
+
+
 def _forget(held: dict) -> None:
+    """Have a drawer's textures deleted. It takes no lock, as Python may call it in the middle of anything."""
     names = [made[0] for _, made in held.values()]
     if names and not _failed:
-        try:
-            _thread.submit(lambda: _state.card.drop(names) if hasattr(_state, "card") else None)
-        except RuntimeError:
-            # Python is closing down, and the card with it.
-            return
+        _jobs.put((_let_go, (names,), None))
 
 
 def draw(run: Run, field: Field, rows: int):

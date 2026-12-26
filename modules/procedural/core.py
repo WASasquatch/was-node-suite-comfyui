@@ -6,6 +6,7 @@ canvas. Colour is linear, premultiplied RGBA.
 
 from __future__ import annotations
 
+import functools
 import itertools
 import math
 
@@ -241,6 +242,19 @@ class Place:
         return torch.zeros_like(self.xy[..., 0]) if self.z is None else self.z
 
 
+def _within_reach(work):
+    """The function given, saying plainly when more blocks follow each other than can be drawn."""
+    @functools.wraps(work)
+    def tried(*given, **named):
+        try:
+            return work(*given, **named)
+        except RecursionError:
+            raise ValueError("too many procedural blocks follow each other to draw in one go. Render the first part to a "
+                             "picture, and wire that picture into the rest") from None
+
+    return tried
+
+
 class Run:
     """One drawing of a graph: its canvas, its clock and what it remembers.
 
@@ -351,6 +365,7 @@ class Run:
         y, x = torch.meshgrid(ys, xs, indexing="ij")
         return torch.stack((x, y), -1)
 
+    @_within_reach
     def drawn(self, field: Field, rows: int = 0, kind: str | None = None):
         """A field drawn over the canvas.
 
@@ -372,6 +387,7 @@ class Run:
             self._memo_plain.add(field)
         return convert(self.drawn_plainly(field, height), field.kind, kind or field.kind)
 
+    @_within_reach
     def shown(self, field: "Field"):
         """A field drawn over the canvas once, where it was drawn."""
         if self.shaders and field not in self._memo_plain:

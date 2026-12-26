@@ -13,7 +13,7 @@ input that reaches it is fixed fastest.
 |---|---|
 | Start a process | No `subprocess`, `multiprocessing` or `pty`, and no `os.system`, `os.popen`, `os.exec*`, `os.spawn*`, `os.posix_spawn`, `os.startfile`, `os.fork` or `asyncio.create_subprocess_*`, in any import form |
 | Install a package | Nothing runs `pip`. A feature group that needs a library names it in the log with the command to run |
-| Execute supplied code on the server | No `eval`, no `exec`, no `compile` of runtime input. Supplied JavaScript runs in the browser in three places, all below: Three.js scenes while `threejs.allow_scripts` and `features.network` are both on, the page Three Compile writes under the same settings, and the Content Viewer's sandboxed frame while `viewer.allow_scripts` is on, which it is not by default |
+| Execute supplied code on the server | No `eval`, no `exec`, no `compile` of runtime input. Supplied JavaScript runs in the browser in three places, all below: Three.js scenes while `threejs.allow_scripts` and `features.network` are both on, the page Three Compile writes under the same settings, and the Content Viewer's sandboxed frame while `viewer.allow_scripts` is on, which it is not by default. Shader text runs on the graphics card, under the limits in [Shaders](#shaders) |
 | Load arbitrary pickles | Every `torch.load` passes `weights_only=True`, and Load Cache, which reads a file a person picks, refuses torch older than 2.6. Every `comfy.utils.load_torch_file` passes `safe_load=True`. Diffusers Hub Model Down-Loader fetches and loads `.safetensors` weights only, and BLIP and CLIPSeg load `model.safetensors` only. The checkpoint and Diffusers model loaders hand a model-folder file to ComfyUI's own loading code, as ComfyUI's loader nodes do |
 | Require any package | The default node set installs nothing, and `requirements.txt` names no package. `requirements-optional.txt` points at `requirements/document_export.txt`, which names three packages for the `document_export` group, and at `requirements/llm.txt`, which names the packages of the `llm` group. Nothing installs them: each group prints the command for a person to run |
 
@@ -194,13 +194,23 @@ ComfyUI's.
 - The text is typed or wired in. No shader is fetched.
 - It is checked and compiled by ANGLE, the library Chrome and Firefox use for shaders on web pages, in a graphics
   context of its own that asks for robust access.
-- 60,000 letters are accepted at most. `#include` and any other line that is not GLSL is refused.
-- A loop that counts to a fixed number is left alone. Any other loop is given a limit of 20,000 turns a pixel.
-- It is drawn in small squares until it is known to be quick, and is stopped where a square takes over a second or a
-  frame over a minute.
+- 60,000 letters are accepted at most. Every `#` line is carried out by the pack, in Python, and ANGLE is handed the
+  text that comes out, so a `#define` cannot hide a loop from the limits below. `#include` and any other `#` line that is
+  not GLSL is refused.
+- Every `for`, `while` and `do` loop counts its work, whatever it counts to. A pixel ends all of them once it has worked
+  through 20,000,000 words of the shader, and a warning in the log says so.
+- A shader may come to 200,000 words once its functions are written in where they are called, with loops, branches and
+  picture reads counting for more. A statement may go 128 brackets deep, counting those of the functions it calls. A
+  shader past either is refused before it reaches the compiler, which would stall on the first and run out of stack on
+  the second.
+- Each draw is sized to finish in about a tenth of a second if every pixel in it used all its work, from one timing of
+  the card. A part of the picture that needs more is drawn again in smaller parts. A frame that takes over a minute is
+  stopped.
 
-A shader made to be slow can still hold the graphics card for that long. Read one from a stranger before queueing it, as
-with anything else in a workflow.
+Compiling is not timed: a shader at these limits can take half a minute or more to compile, and then keep the graphics
+card busy until its frame is stopped. The live view on the block draws a shader as soon as a workflow that holds it is
+opened, with nothing queued, and gives up on a drawing after 20 seconds. Read a shader from a stranger in a text editor
+before opening its workflow, as with anything else in one.
 
 **Procedural Export** writes one `.html` or `.frag` file under ComfyUI's output folder and never replaces one. The page
 holds the graph's pictures and shaders, loads nothing from any address, and names no path.
@@ -356,7 +366,7 @@ folder that is refused if it would leave it. None takes a path to open.
 | `POST /was/interface/api/preview/discard` | a list of mask editor upload names | deletes those files: names matching `clipspace-…-<digits>.png`, directly in `input/clipspace/`, written in the last ten minutes, at most eight a call |
 | `GET /was/interface/api/run_result`, `/run_result_page` | node id, workflow, client id | an in-memory store, served only to the client id that queued the run, or to any client for a run queued without one |
 | `GET /was/interface/api/edit_regions` | node id, workflow, client id, node class | an in-memory store of what Image Edit Regions found on its last run, 16 nodes at most, served only to the client id that queued the run, or to any client for a run queued without one |
-| `POST /was/interface/api/procedural_view` | a procedural graph as JSON, 4 MB at most, with a node id, workflow and client id | a JPEG of one procedural block, worked out in memory. Only the pack's procedural blocks are built, with every value held to its input's range or menu. Pictures and sounds wired in come from an in-memory store of the last run, held for 24 workflows and 2 GB at most and served only to the client id and workflow that queued it. No file is read or written. It answers nothing while ComfyUI is running a prompt |
+| `POST /was/interface/api/procedural_view` | a procedural graph as JSON, 4 MB at most, with a node id, workflow and client id | a JPEG of one procedural block, worked out in memory. Only the pack's procedural blocks are built, with every value held to its input's range or menu. Pictures and sounds wired in come from an in-memory store of the last run, held for 24 workflows and 2 GB at most and served only to the client id and workflow that queued it. Text in a block is 60,000 letters at most. No file is written, and none is read but a typeface from the font catalog. A shader in a **Procedural GLSL** block is drawn under the limits in [Shaders](#shaders). It answers nothing while ComfyUI is running a prompt |
 | `POST /was/interface/api/procedural_script` | a procedural graph as JSON, 4 MB at most, with the id of a Procedural Script in it, a workflow and client id | the blocks that script stands for, as JSON, for the page to add. The text is parsed and walked, never run, and names nothing but the pack's procedural blocks, numbers, words and arithmetic: 40,000 characters and 400 blocks at most |
 | `POST /was/interface/api/procedural_marks` | which held song and clip, by node id, with a workflow and client id, 64 KB at most | the times of a song's beats and a clip's cuts, as JSON, from the same in-memory store as the route above and served only to the client id and workflow that queued it |
 | `GET /was/interface/api/text_lines` | menu label | the file listing, then the allowlist |
@@ -544,6 +554,11 @@ whole tree.
 | Dynamic import | `modules/deps.py` | Resolving an optional dependency by name, so a missing one reports itself instead of raising on import |
 | Dynamic import | `prestartup_script.py` | Loading this pack's own `modules/viewer/install.py` before ComfyUI starts |
 | Dynamic import | `modules/viewer/parsers`, `modules/viewer/extension_nodes` | Loading the pack's own built-in parsers, and view extension modules placed there by hand or, with `viewer.install_extensions` on, installed from `viewer-extensions/*.zip` or a `custom_nodes/ComfyUI_Viewer_*` checkout |
+| Dynamic import | `modules/procedural/script.py` | Importing this pack's own `nodes/procedural` modules, to learn which blocks a script may name |
+| Dynamic import | `modules/model/steppe_models.py` | Importing this pack's own `modules/vendor/steppe` when a Steppe node runs |
+| Dynamic import | `modules/model/encoder_bridge/tokens.py` | Importing the ComfyUI tokenizer module an encoder bridge names. Only a name under `comfy.text_encoders` is accepted |
+| Code parsing | `modules/procedural/script.py`, `modules/procedural/formula.py`, `modules/number/expression.py`, `modules/llm/tools.py` | `ast.parse`, which turns text into a tree and runs none of it. The pack walks the tree itself and refuses any part it does not know |
+| Code parsing | `nodes/text/dictionary/dictionary_new.py`, `nodes/text/dictionary/dictionary_convert.py` | `ast.literal_eval`, which reads lists, dictionaries, numbers and words, and runs nothing |
 | Dynamic import | `modules/model/pssr.py` | With `features.pssr` on, which is off by default, importing the PS-SR checkout the user places in `models/PS-SR` or names with `PSSR_ROOT`. That code and the `diffsynth` package it uses run as published, outside this pack's checks |
 | Environment access | `modules/config/paths.py`, `prestartup_script.py` | Reading eight variables and writing none: `WAS_CONFIG` and `WAS_CONFIG_DIR` relocate the config file, `LOCALAPPDATA` and `XDG_DATA_HOME` locate user data, `HF_HOME`, `HF_HUB_CACHE` and `HUGGINGFACE_HUB_CACHE` find weights already on disk, and `PSSR_ROOT` finds one model. Every read in `modules/` goes through one function, `paths.env_value`. Python's `Path.home()` and `expanduser()` read the user's home directory, and `tempfile.gettempdir()` reads `TMPDIR`, `TEMP` and `TMP` to find the scratch folder |
 | Sensitive file access | `modules/image/exr.py`, `modules/image/psd.py` | Reading the image file chosen in the node, resolved through the allowlist above whatever value arrives. See the section above for what bounds the parse |
