@@ -1,4 +1,4 @@
-"""Write a 3D model to ComfyUI's output or input folder as GLB, VRM, FBX, OBJ or glTF."""
+"""Write a 3D model to ComfyUI's output or input folder as GLB, VRM, FBX, OBJ, glTF or USD."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from ...modules.util import sandbox
 logger = get_logger("nodes.model3d")
 
 #: Formats offered, in menu order.
-FORMATS = ("glb", "vrm", "fbx", "obj", "gltf")
+FORMATS = ("glb", "vrm", "fbx", "obj", "gltf", "usdz", "usda")
 
 #: Texture encodings offered.
 TEXTURE_FORMATS = ("keep", "png", "jpeg")
@@ -22,6 +22,9 @@ DEFAULT_PREFIX = "3d/WAS"
 
 #: Folders a model may be saved in.
 FOLDERS = ("output", "input")
+
+#: Bones one corner of a rigged model may be moved by.
+BONES = ("4", "8")
 
 
 class Model3DSave(io.ComfyNode):
@@ -34,11 +37,11 @@ class Model3DSave(io.ComfyNode):
             display_name="3D Model Save",
             search_aliases=[
                 "WASModel3DSave", "3D Model Save", "save 3d model", "export glb", "export vrm",
-                "export fbx", "export obj", "save vrm", "gltf",
+                "export fbx", "export obj", "save vrm", "gltf", "export usd", "usdz", "omniverse", "ar quick look",
             ],
             category="WAS Suite/3D/Model",
             description=(
-                "Write a 3D model to ComfyUI's output or input folder as GLB, VRM avatar, FBX, OBJ or glTF, "
+                "Write a 3D model to ComfyUI's output or input folder as GLB, VRM avatar, FBX, OBJ, glTF or USD, "
                 "keeping its skeleton, skin, shape keys and animations where the format holds them. "
                 "A VRM is turned to face forward and its humanoid bones are mapped first."
             ),
@@ -49,10 +52,9 @@ class Model3DSave(io.ComfyNode):
                     options=list(FORMATS),
                     default="glb",
                     tooltip=(
-                        "`glb` = one file with everything inside; `vrm` = a VRM 1.0 avatar, which needs "
-                        "a humanoid rig and holds no animation clips; `fbx` = for Blender, Unity and "
-                        "Unreal, without animation clips; `obj` = mesh and materials only; `gltf` = "
-                        "text glTF."
+                        "`glb` = one file, everything; `vrm` = a rigged avatar; `fbx` = Blender, Unity, Unreal, "
+                        "no motion; `obj` = mesh and materials; `gltf` = glTF as text; `usdz` = USD in one file, for Houdini, Omniverse "
+                        "and iPhone AR; `usda` = USD as text."
                     ),
                 ),
                 io.String.Input(
@@ -68,7 +70,7 @@ class Model3DSave(io.ComfyNode):
                     default=True,
                     tooltip=(
                         "`true` = textures inside the gltf or fbx file; `false` = beside it as image "
-                        "files. glb and vrm always hold their textures; obj always writes them "
+                        "files. glb, vrm and usdz always hold their textures; obj and usda always write them "
                         "beside."
                     ),
                 ),
@@ -91,6 +93,17 @@ class Model3DSave(io.ComfyNode):
                         "directly in input, so give a prefix with no folder, such as `hero`."
                     ),
                 ),
+                io.Combo.Input(
+                    "bones_per_corner",
+                    options=list(BONES),
+                    default="4",
+                    optional=True,
+                    advanced=True,
+                    tooltip=(
+                        "Bones that may move one corner of a rigged glb or gltf: `4` = every program reads it; `8` = "
+                        "smoother chests and hips, for Blender, Unreal and Three Load Model."
+                    ),
+                ),
             ],
             outputs=[
                 FILE_3D.Output(
@@ -111,7 +124,7 @@ class Model3DSave(io.ComfyNode):
 
     @classmethod
     def execute(cls, model_3d, format="glb", filename_prefix=DEFAULT_PREFIX, embed_textures=True,
-                texture_format="keep", folder="output") -> io.NodeOutput:
+                texture_format="keep", folder="output", bones_per_corner="4") -> io.NodeOutput:
         """Write the model and hand on the main file.
 
         Raises:
@@ -123,7 +136,7 @@ class Model3DSave(io.ComfyNode):
 
         if format not in FORMATS:
             raise ValueError(f"format '{format}' is not one of {', '.join(FORMATS)}")
-        model = inputs.to_model(model_3d)
+        model = inputs.to_model(model_3d, copies=format in ("glb", "gltf", "usdz", "usda"))
         if not model.parts or model.triangle_count == 0:
             raise ValueError("the model has no triangles to save; check the nodes before 3D Model Save "
                              "kept at least one part")
@@ -158,7 +171,7 @@ class Model3DSave(io.ComfyNode):
             target, name, counter, subfolder, _ = sandbox.save_image_path(prefix, folder_paths.get_output_directory())
         stem = f"{name}_{counter:05}_"
         written = files.save(model, format, target, stem, embed_textures=bool(embed_textures),
-                             input_folder=into_input)
+                             input_folder=into_input, influences=8 if str(bones_per_corner) == "8" else 4)
         main = written[0]
         shown = f"{subfolder}/{main.name}" if subfolder else main.name
         size = sum(path.stat().st_size for path in written)

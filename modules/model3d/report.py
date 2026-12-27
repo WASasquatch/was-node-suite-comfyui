@@ -48,7 +48,7 @@ BEFORE_FIGURES = ("vertices", "triangles", "polygons", "quads")
 
 def publish(model: Model3D, summary: str, before: Model3D | dict | None = None,
             counts: dict | None = None, facts: dict | None = None,
-            status: str = run_result.OK) -> bool:
+            status: str = run_result.OK, bodies=None) -> bool:
     """Publish a run's figures for the node's interface.
 
     Args:
@@ -58,6 +58,7 @@ def publish(model: Model3D, summary: str, before: Model3D | dict | None = None,
         counts: The node's own named numbers, drawn first among the tallies.
         facts: Named strings.
         status: One of the run result statuses.
+        bodies: Texts for the node's own interface, as `run_result.body` builds them.
 
     Returns:
         True when a result was stored.
@@ -69,5 +70,5 @@ def publish(model: Model3D, summary: str, before: Model3D | dict | None = None,
                     if name in earlier]
     return run_result.publish(
         status=status, summary=summary, counts=figures(model), tallies=tallies,
-        facts=dict(facts or {}),
+        facts=dict(facts or {}), bodies=bodies,
     )

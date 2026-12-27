@@ -147,6 +147,7 @@ export function formatLevel(db) {
  * @param {() => void} [options.onPlay] - Called whenever playback starts.
  * @param {boolean} [options.select] - A drag on the waveform makes a selection rather than seeking.
  * @param {number} [options.height] - Height the panel opens at.
+ * @param {number} [options.openWidth] - Width its node opens at, for a panel that needs more than the least.
  * @returns {object} The element, its height, its minimum width, `dispose`, `refresh` and `panel`.
  */
 export function createAudioPanel(node, options = {}) {
@@ -970,6 +971,7 @@ export function createAudioPanel(node, options = {}) {
     height: options.height ?? PANEL_HEIGHT,
     maxHeight: Number.MAX_SAFE_INTEGER,
     minWidth: PANEL_MIN_WIDTH,
+    openWidth: options.openWidth,
     dispose,
     refresh,
     panel,

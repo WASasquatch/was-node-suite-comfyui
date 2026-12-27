@@ -1,0 +1,2453 @@
+{
+  "id": "62e323e9-c024-4486-bd9a-7700ba9eba9b",
+  "revision": 0,
+  "last_node_id": 15,
+  "last_link_id": 15,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadAudio",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        270,
+        136
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "LoadAudio"
+      },
+      "inputs": [
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "COMBO",
+          "widget": {
+            "name": "audio"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "audioUI",
+          "name": "audioUI",
+          "type": "AUDIO_UI",
+          "widget": {
+            "name": "audioUI"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "AUDIO",
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            2,
+            14
+          ]
+        }
+      ],
+      "widgets_values": [
+        "lip-sync-voice.mp3",
+        ""
+      ],
+      "widgets_values_named": {
+        "audio": "lip-sync-voice.mp3",
+        "upload": ""
+      }
+    },
+    {
+      "id": 2,
+      "type": "WASCharacterMannequin",
+      "pos": [
+        0,
+        226
+      ],
+      "size": [
+        270,
+        670
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASCharacterMannequin",
+        "was_show_advanced": false
+      },
+      "inputs": [
+        {
+          "localized_name": "sex",
+          "name": "sex",
+          "type": "FLOAT",
+          "widget": {
+            "name": "sex"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "age",
+          "name": "age",
+          "type": "FLOAT",
+          "widget": {
+            "name": "age"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "muscle",
+          "name": "muscle",
+          "type": "FLOAT",
+          "widget": {
+            "name": "muscle"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "weight",
+          "name": "weight",
+          "type": "FLOAT",
+          "widget": {
+            "name": "weight"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "FLOAT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "pose",
+          "name": "pose",
+          "type": "COMBO",
+          "widget": {
+            "name": "pose"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "hands",
+          "name": "hands",
+          "type": "COMBO",
+          "widget": {
+            "name": "hands"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "detail",
+          "name": "detail",
+          "type": "INT",
+          "widget": {
+            "name": "detail"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "color",
+          "name": "color",
+          "type": "STRING",
+          "widget": {
+            "name": "color"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "roughness",
+          "name": "roughness",
+          "type": "FLOAT",
+          "widget": {
+            "name": "roughness"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "face",
+          "name": "face",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "face"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "name",
+          "name": "name",
+          "type": "STRING",
+          "widget": {
+            "name": "name"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "model_3d",
+          "name": "model_3d",
+          "type": "WAS_MODEL_3D",
+          "links": [
+            1
+          ]
+        },
+        {
+          "localized_name": "mesh",
+          "name": "mesh",
+          "type": "MESH",
+          "links": null
+        },
+        {
+          "localized_name": "report",
+          "name": "report",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        0.35,
+        34,
+        0.5,
+        0.45,
+        1.72,
+        "arms down",
+        "relaxed",
+        2,
+        "#c9bba8",
+        0.42,
+        true,
+        ""
+      ],
+      "widgets_values_named": {
+        "sex": 0.35,
+        "age": 34,
+        "muscle": 0.5,
+        "weight": 0.45,
+        "height": 1.72,
+        "pose": "arms down",
+        "hands": "relaxed",
+        "detail": 2,
+        "color": "#c9bba8",
+        "roughness": 0.42,
+        "face": true,
+        "name": ""
+      }
+    },
+    {
+      "id": 3,
+      "type": "WASCharacterLipSync",
+      "pos": [
+        350,
+        0
+      ],
+      "size": [
+        270,
+        794
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASCharacterLipSync",
+        "was_show_advanced": false
+      },
+      "inputs": [
+        {
+          "localized_name": "model_3d",
+          "name": "model_3d",
+          "type": "WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ",
+          "link": 1
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 2
+        },
+        {
+          "localized_name": "speech_model",
+          "name": "speech_model",
+          "type": "COMBO",
+          "widget": {
+            "name": "speech_model"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength",
+          "name": "strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "smooth",
+          "name": "smooth",
+          "type": "FLOAT",
+          "widget": {
+            "name": "smooth"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "head",
+          "name": "head",
+          "type": "FLOAT",
+          "widget": {
+            "name": "head"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "blink",
+          "name": "blink",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "blink"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lead",
+          "name": "lead",
+          "type": "FLOAT",
+          "widget": {
+            "name": "lead"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "clip",
+          "name": "clip",
+          "type": "STRING",
+          "widget": {
+            "name": "clip"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sounds",
+          "name": "sounds",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "model_3d",
+          "name": "model_3d",
+          "type": "WAS_MODEL_3D",
+          "links": [
+            3
+          ]
+        },
+        {
+          "localized_name": "mesh",
+          "name": "mesh",
+          "type": "MESH",
+          "links": null
+        },
+        {
+          "localized_name": "picture",
+          "name": "picture",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "localized_name": "sounds",
+          "name": "sounds",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "seconds",
+          "name": "seconds",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "localized_name": "report",
+          "name": "report",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "wav2vec2-lv-60-espeak-cv-ft.safetensors",
+        1,
+        1,
+        1,
+        true,
+        4,
+        "fixed",
+        0,
+        30,
+        ""
+      ],
+      "widgets_values_named": {
+        "speech_model": "wav2vec2-lv-60-espeak-cv-ft.safetensors",
+        "strength": 1,
+        "smooth": 1,
+        "head": 1,
+        "blink": true,
+        "seed": 4,
+        "control_after_generate": "fixed",
+        "lead": 0,
+        "fps": 30,
+        "clip": ""
+      }
+    },
+    {
+      "id": 4,
+      "type": "WASThreeLoadModel",
+      "pos": [
+        0,
+        1258
+      ],
+      "size": [
+        270,
+        450
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASThreeLoadModel"
+      },
+      "inputs": [
+        {
+          "localized_name": "file",
+          "name": "file",
+          "type": "COMBO,STRING",
+          "widget": {
+            "name": "file"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "scale",
+          "name": "scale",
+          "type": "FLOAT",
+          "widget": {
+            "name": "scale"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "origin",
+          "name": "origin",
+          "type": "COMBO",
+          "widget": {
+            "name": "origin"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "cast_shadow",
+          "name": "cast_shadow",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "cast_shadow"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "path",
+          "name": "path",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "path"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fit_size",
+          "name": "fit_size",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "fit_size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_3d",
+          "name": "model_3d",
+          "shape": 7,
+          "type": "WAS_MODEL_3D,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ,FILE_3D_STL,FILE_3D_PLY",
+          "link": 3
+        },
+        {
+          "localized_name": "keep_as",
+          "name": "keep_as",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "keep_as"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "metalness",
+          "name": "metalness",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "metalness"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "min_roughness",
+          "name": "min_roughness",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "min_roughness"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "object",
+          "name": "object",
+          "type": "THREE_OBJECT",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "widgets_values": [
+        "no model files found",
+        1,
+        "as saved",
+        true,
+        "",
+        0,
+        "",
+        1,
+        0
+      ],
+      "widgets_values_named": {
+        "file": "3d/avatar_00001_.glb [output]",
+        "scale": 1,
+        "origin": "as saved",
+        "cast_shadow": true,
+        "path": "",
+        "fit_size": 0,
+        "keep_as": "",
+        "metalness": 1,
+        "min_roughness": 0
+      }
+    },
+    {
+      "id": 5,
+      "type": "WASThreePlayAnimation",
+      "pos": [
+        350,
+        1258
+      ],
+      "size": [
+        270,
+        202
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASThreePlayAnimation"
+      },
+      "inputs": [
+        {
+          "localized_name": "object",
+          "name": "object",
+          "type": "THREE_OBJECT",
+          "link": 4
+        },
+        {
+          "localized_name": "clip",
+          "name": "clip",
+          "type": "STRING",
+          "widget": {
+            "name": "clip"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "units",
+          "name": "units",
+          "type": "COMBO",
+          "widget": {
+            "name": "units"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "speed",
+          "name": "speed",
+          "type": "FLOAT",
+          "widget": {
+            "name": "speed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "offset",
+          "name": "offset",
+          "type": "FLOAT",
+          "widget": {
+            "name": "offset"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "loop",
+          "name": "loop",
+          "type": "COMBO",
+          "widget": {
+            "name": "loop"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "root_motion",
+          "name": "root_motion",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "root_motion"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "feet",
+          "name": "feet",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "feet"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "animated",
+          "name": "animated",
+          "type": "THREE_OBJECT",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "widgets_values": [
+        "",
+        "per second",
+        1,
+        0,
+        "once",
+        "as authored",
+        "as authored"
+      ],
+      "widgets_values_named": {
+        "clip": "",
+        "units": "per second",
+        "speed": 1,
+        "offset": 0,
+        "loop": "once",
+        "root_motion": "as authored",
+        "feet": "as authored"
+      }
+    },
+    {
+      "id": 6,
+      "type": "WASThreeLight",
+      "pos": [
+        350,
+        1586
+      ],
+      "size": [
+        270,
+        322
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASThreeLight"
+      },
+      "inputs": [
+        {
+          "localized_name": "light_type",
+          "name": "light_type",
+          "type": "COMBO",
+          "widget": {
+            "name": "light_type"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "color",
+          "name": "color",
+          "type": "STRING",
+          "widget": {
+            "name": "color"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "ground_color",
+          "name": "ground_color",
+          "type": "STRING",
+          "widget": {
+            "name": "ground_color"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "intensity",
+          "name": "intensity",
+          "type": "FLOAT",
+          "widget": {
+            "name": "intensity"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "position_x",
+          "name": "position_x",
+          "type": "FLOAT",
+          "widget": {
+            "name": "position_x"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "position_y",
+          "name": "position_y",
+          "type": "FLOAT",
+          "widget": {
+            "name": "position_y"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "position_z",
+          "name": "position_z",
+          "type": "FLOAT",
+          "widget": {
+            "name": "position_z"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "distance",
+          "name": "distance",
+          "type": "FLOAT",
+          "widget": {
+            "name": "distance"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "decay",
+          "name": "decay",
+          "type": "FLOAT",
+          "widget": {
+            "name": "decay"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "angle",
+          "name": "angle",
+          "type": "FLOAT",
+          "widget": {
+            "name": "angle"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "penumbra",
+          "name": "penumbra",
+          "type": "FLOAT",
+          "widget": {
+            "name": "penumbra"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "cast_shadow",
+          "name": "cast_shadow",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "cast_shadow"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "light",
+          "name": "light",
+          "type": "THREE_OBJECT",
+          "links": [
+            6
+          ]
+        }
+      ],
+      "widgets_values": [
+        "directional",
+        "#ffdcb8",
+        "#404040",
+        3,
+        -1.9,
+        2.6,
+        1.1,
+        0,
+        2,
+        45,
+        0,
+        true
+      ],
+      "widgets_values_named": {
+        "light_type": "directional",
+        "color": "#ffdcb8",
+        "ground_color": "#404040",
+        "intensity": 3,
+        "position_x": -1.9,
+        "position_y": 2.6,
+        "position_z": 1.1,
+        "distance": 0,
+        "decay": 2,
+        "angle": 45,
+        "penumbra": 0,
+        "cast_shadow": true
+      }
+    },
+    {
+      "id": 7,
+      "type": "WASThreeLight",
+      "pos": [
+        350,
+        2062
+      ],
+      "size": [
+        270,
+        322
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASThreeLight"
+      },
+      "inputs": [
+        {
+          "localized_name": "light_type",
+          "name": "light_type",
+          "type": "COMBO",
+          "widget": {
+            "name": "light_type"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "color",
+          "name": "color",
+          "type": "STRING",
+          "widget": {
+            "name": "color"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "ground_color",
+          "name": "ground_color",
+          "type": "STRING",
+          "widget": {
+            "name": "ground_color"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "intensity",
+          "name": "intensity",
+          "type": "FLOAT",
+          "widget": {
+            "name": "intensity"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "position_x",
+          "name": "position_x",
+          "type": "FLOAT",
+          "widget": {
+            "name": "position_x"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "position_y",
+          "name": "position_y",
+          "type": "FLOAT",
+          "widget": {
+            "name": "position_y"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "position_z",
+          "name": "position_z",
+          "type": "FLOAT",
+          "widget": {
+            "name": "position_z"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "distance",
+          "name": "distance",
+          "type": "FLOAT",
+          "widget": {
+            "name": "distance"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "decay",
+          "name": "decay",
+          "type": "FLOAT",
+          "widget": {
+            "name": "decay"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "angle",
+          "name": "angle",
+          "type": "FLOAT",
+          "widget": {
+            "name": "angle"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "penumbra",
+          "name": "penumbra",
+          "type": "FLOAT",
+          "widget": {
+            "name": "penumbra"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "cast_shadow",
+          "name": "cast_shadow",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "cast_shadow"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "light",
+          "name": "light",
+          "type": "THREE_OBJECT",
+          "links": [
+            7
+          ]
+        }
+      ],
+      "widgets_values": [
+        "directional",
+        "#8fb4ff",
+        "#404040",
+        3.2,
+        2,
+        2.2,
+        -1.6,
+        0,
+        2,
+        45,
+        0,
+        true
+      ],
+      "widgets_values_named": {
+        "light_type": "directional",
+        "color": "#8fb4ff",
+        "ground_color": "#404040",
+        "intensity": 3.2,
+        "position_x": 2,
+        "position_y": 2.2,
+        "position_z": -1.6,
+        "distance": 0,
+        "decay": 2,
+        "angle": 45,
+        "penumbra": 0,
+        "cast_shadow": true
+      }
+    },
+    {
+      "id": 8,
+      "type": "WASThreeGroup",
+      "pos": [
+        700,
+        1258
+      ],
+      "size": [
+        270,
+        222
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASThreeGroup"
+      },
+      "inputs": [
+        {
+          "localized_name": "name",
+          "name": "name",
+          "type": "STRING",
+          "widget": {
+            "name": "name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "visible",
+          "name": "visible",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "visible"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "object_1",
+          "name": "object_1",
+          "shape": 7,
+          "type": "THREE_OBJECT",
+          "link": 5
+        },
+        {
+          "localized_name": "object_2",
+          "name": "object_2",
+          "shape": 7,
+          "type": "THREE_OBJECT",
+          "link": 6
+        },
+        {
+          "localized_name": "object_3",
+          "name": "object_3",
+          "shape": 7,
+          "type": "THREE_OBJECT",
+          "link": 7
+        },
+        {
+          "localized_name": "object_4",
+          "name": "object_4",
+          "shape": 7,
+          "type": "THREE_OBJECT",
+          "link": null
+        },
+        {
+          "localized_name": "object_5",
+          "name": "object_5",
+          "shape": 7,
+          "type": "THREE_OBJECT",
+          "link": null
+        },
+        {
+          "localized_name": "object_6",
+          "name": "object_6",
+          "shape": 7,
+          "type": "THREE_OBJECT",
+          "link": null
+        },
+        {
+          "localized_name": "object_7",
+          "name": "object_7",
+          "shape": 7,
+          "type": "THREE_OBJECT",
+          "link": null
+        },
+        {
+          "localized_name": "object_8",
+          "name": "object_8",
+          "shape": 7,
+          "type": "THREE_OBJECT",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "group",
+          "name": "group",
+          "type": "THREE_OBJECT",
+          "links": [
+            8
+          ]
+        }
+      ],
+      "widgets_values": [
+        "Group",
+        true
+      ],
+      "widgets_values_named": {
+        "name": "Group",
+        "visible": true
+      }
+    },
+    {
+      "id": 9,
+      "type": "WASThreeEnvironment",
+      "pos": [
+        700,
+        1586
+      ],
+      "size": [
+        270,
+        202
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASThreeEnvironment"
+      },
+      "inputs": [
+        {
+          "localized_name": "source",
+          "name": "source",
+          "type": "COMBO",
+          "widget": {
+            "name": "source"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "intensity",
+          "name": "intensity",
+          "type": "FLOAT",
+          "widget": {
+            "name": "intensity"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "as_background",
+          "name": "as_background",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "as_background"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "background_blur",
+          "name": "background_blur",
+          "type": "FLOAT",
+          "widget": {
+            "name": "background_blur"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "rotation",
+          "name": "rotation",
+          "type": "FLOAT",
+          "widget": {
+            "name": "rotation"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "image",
+          "name": "image",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "file",
+          "name": "file",
+          "shape": 7,
+          "type": "COMBO,STRING",
+          "widget": {
+            "name": "file"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "path",
+          "name": "path",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "path"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "environment",
+          "name": "environment",
+          "type": "THREE_ENVIRONMENT",
+          "links": [
+            9
+          ]
+        }
+      ],
+      "widgets_values": [
+        "studio room",
+        0.16,
+        false,
+        0,
+        0,
+        "none",
+        ""
+      ],
+      "widgets_values_named": {
+        "source": "studio room",
+        "intensity": 0.16,
+        "as_background": false,
+        "background_blur": 0,
+        "rotation": 0,
+        "file": "none",
+        "path": ""
+      }
+    },
+    {
+      "id": 10,
+      "type": "WASThreeScene",
+      "pos": [
+        1050,
+        1258
+      ],
+      "size": [
+        270,
+        198
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASThreeScene"
+      },
+      "inputs": [
+        {
+          "localized_name": "background",
+          "name": "background",
+          "type": "STRING",
+          "widget": {
+            "name": "background"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "background_mode",
+          "name": "background_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "background_mode"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fog_enabled",
+          "name": "fog_enabled",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "fog_enabled"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fog_color",
+          "name": "fog_color",
+          "type": "STRING",
+          "widget": {
+            "name": "fog_color"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fog_near",
+          "name": "fog_near",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fog_near"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fog_far",
+          "name": "fog_far",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fog_far"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "root",
+          "name": "root",
+          "shape": 7,
+          "type": "THREE_OBJECT",
+          "link": 8
+        },
+        {
+          "localized_name": "environment",
+          "name": "environment",
+          "shape": 7,
+          "type": "THREE_ENVIRONMENT",
+          "link": 9
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "scene",
+          "name": "scene",
+          "type": "THREE_SCENE",
+          "links": [
+            10
+          ]
+        }
+      ],
+      "widgets_values": [
+        "#20262e",
+        "color",
+        false,
+        "#111111",
+        10,
+        100
+      ],
+      "widgets_values_named": {
+        "background": "#20262e",
+        "background_mode": "color",
+        "fog_enabled": false,
+        "fog_color": "#111111",
+        "fog_near": 10,
+        "fog_far": 100
+      }
+    },
+    {
+      "id": 11,
+      "type": "WASThreePerspectiveCamera",
+      "pos": [
+        1050,
+        1586
+      ],
+      "size": [
+        276.2466796875,
+        250
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASThreePerspectiveCamera"
+      },
+      "inputs": [
+        {
+          "localized_name": "fov",
+          "name": "fov",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fov"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "near",
+          "name": "near",
+          "type": "FLOAT",
+          "widget": {
+            "name": "near"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "far",
+          "name": "far",
+          "type": "FLOAT",
+          "widget": {
+            "name": "far"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "position_x",
+          "name": "position_x",
+          "type": "FLOAT",
+          "widget": {
+            "name": "position_x"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "position_y",
+          "name": "position_y",
+          "type": "FLOAT",
+          "widget": {
+            "name": "position_y"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "position_z",
+          "name": "position_z",
+          "type": "FLOAT",
+          "widget": {
+            "name": "position_z"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "target_x",
+          "name": "target_x",
+          "type": "FLOAT",
+          "widget": {
+            "name": "target_x"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "target_y",
+          "name": "target_y",
+          "type": "FLOAT",
+          "widget": {
+            "name": "target_y"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "target_z",
+          "name": "target_z",
+          "type": "FLOAT",
+          "widget": {
+            "name": "target_z"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "track",
+          "name": "track",
+          "shape": 7,
+          "type": "THREE_TRACK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "camera",
+          "name": "camera",
+          "type": "THREE_CAMERA",
+          "links": [
+            11
+          ]
+        }
+      ],
+      "widgets_values": [
+        22,
+        0.1,
+        1000,
+        0.2,
+        1.6,
+        0.98,
+        0,
+        1.585,
+        -0.03
+      ],
+      "widgets_values_named": {
+        "fov": 22,
+        "near": 0.1,
+        "far": 1000,
+        "position_x": 0.2,
+        "position_y": 1.6,
+        "position_z": 0.98,
+        "target_x": 0,
+        "target_y": 1.585,
+        "target_z": -0.03
+      }
+    },
+    {
+      "id": 12,
+      "type": "WASThreeApp",
+      "pos": [
+        1407,
+        1258
+      ],
+      "size": [
+        270,
+        314
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASThreeApp"
+      },
+      "inputs": [
+        {
+          "localized_name": "scene",
+          "name": "scene",
+          "type": "THREE_SCENE",
+          "link": 10
+        },
+        {
+          "localized_name": "camera",
+          "name": "camera",
+          "type": "THREE_CAMERA",
+          "link": 11
+        },
+        {
+          "localized_name": "antialias",
+          "name": "antialias",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "antialias"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shadows",
+          "name": "shadows",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "shadows"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "orbit_controls",
+          "name": "orbit_controls",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "orbit_controls"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "auto_rotate",
+          "name": "auto_rotate",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "auto_rotate"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "auto_rotate_speed",
+          "name": "auto_rotate_speed",
+          "type": "FLOAT",
+          "widget": {
+            "name": "auto_rotate_speed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tone_mapping",
+          "name": "tone_mapping",
+          "type": "COMBO",
+          "widget": {
+            "name": "tone_mapping"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "exposure",
+          "name": "exposure",
+          "type": "FLOAT",
+          "widget": {
+            "name": "exposure"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "loop_seconds",
+          "name": "loop_seconds",
+          "type": "FLOAT",
+          "widget": {
+            "name": "loop_seconds"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "pixel_ratio_limit",
+          "name": "pixel_ratio_limit",
+          "type": "FLOAT",
+          "widget": {
+            "name": "pixel_ratio_limit"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shadow_quality",
+          "name": "shadow_quality",
+          "type": "COMBO",
+          "widget": {
+            "name": "shadow_quality"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "effects",
+          "name": "effects",
+          "shape": 7,
+          "type": "THREE_EFFECT",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "app",
+          "name": "app",
+          "type": "THREE_APP",
+          "links": [
+            12
+          ]
+        }
+      ],
+      "widgets_values": [
+        true,
+        true,
+        true,
+        false,
+        1,
+        "aces",
+        1,
+        8,
+        2,
+        "2048"
+      ],
+      "widgets_values_named": {
+        "antialias": true,
+        "shadows": true,
+        "orbit_controls": true,
+        "auto_rotate": false,
+        "auto_rotate_speed": 1,
+        "tone_mapping": "aces",
+        "exposure": 1,
+        "loop_seconds": 8,
+        "pixel_ratio_limit": 2,
+        "shadow_quality": "2048"
+      }
+    },
+    {
+      "id": 13,
+      "type": "WASThreeRender",
+      "pos": [
+        1757,
+        1258
+      ],
+      "size": [
+        270,
+        446
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASThreeRender"
+      },
+      "inputs": [
+        {
+          "localized_name": "app",
+          "name": "app",
+          "type": "THREE_APP",
+          "link": 12
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "transparent",
+          "name": "transparent",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "transparent"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "num_frames",
+          "name": "num_frames",
+          "type": "INT",
+          "widget": {
+            "name": "num_frames"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "start",
+          "name": "start",
+          "type": "FLOAT",
+          "widget": {
+            "name": "start"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "timeout",
+          "name": "timeout",
+          "type": "FLOAT",
+          "widget": {
+            "name": "timeout"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "supersample",
+          "name": "supersample",
+          "type": "INT",
+          "widget": {
+            "name": "supersample"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "depth_near",
+          "name": "depth_near",
+          "type": "FLOAT",
+          "widget": {
+            "name": "depth_near"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "depth_far",
+          "name": "depth_far",
+          "type": "FLOAT",
+          "widget": {
+            "name": "depth_far"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "links": [
+            13
+          ]
+        },
+        {
+          "localized_name": "depth",
+          "name": "depth",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "localized_name": "normal",
+          "name": "normal",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "localized_name": "frame_count",
+          "name": "frame_count",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        960,
+        960,
+        false,
+        220,
+        0,
+        30,
+        600,
+        2,
+        0,
+        0
+      ],
+      "widgets_values_named": {
+        "width": 960,
+        "height": 960,
+        "transparent": false,
+        "num_frames": 220,
+        "start": 0,
+        "fps": 30,
+        "timeout": 600,
+        "supersample": 2,
+        "depth_near": 0,
+        "depth_far": 0
+      }
+    },
+    {
+      "id": 14,
+      "type": "CreateVideo",
+      "pos": [
+        2107,
+        1258
+      ],
+      "size": [
+        284.158203125,
+        174
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "CreateVideo"
+      },
+      "inputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 13
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": 14
+        },
+        {
+          "localized_name": "bit_depth",
+          "name": "bit_depth",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "bit_depth"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "color_space",
+          "name": "color_space",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "color_space"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "chroma_subsampling",
+          "name": "chroma_subsampling",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "chroma_subsampling"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "codec",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "codec"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "VIDEO",
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            15
+          ]
+        }
+      ],
+      "widgets_values": [
+        30,
+        "auto",
+        "sRGB",
+        "auto",
+        "none"
+      ],
+      "widgets_values_named": {
+        "fps": 30,
+        "bit_depth": "auto",
+        "color_space": "sRGB",
+        "chroma_subsampling": "auto",
+        "codec": "none"
+      }
+    },
+    {
+      "id": 15,
+      "type": "SaveVideo",
+      "pos": [
+        2472,
+        1258
+      ],
+      "size": [
+        270,
+        106
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "SaveVideo"
+      },
+      "inputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 15
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "format.codec",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format.codec"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "codec",
+          "shape": 7,
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "codec"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "3d/lip_sync",
+        "auto",
+        "auto",
+        "auto"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "3d/lip_sync",
+        "format": "auto",
+        "format.codec": "auto",
+        "codec": "auto"
+      }
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      3,
+      0,
+      "WAS_MODEL_3D"
+    ],
+    [
+      2,
+      1,
+      0,
+      3,
+      1,
+      "AUDIO"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      6,
+      "WAS_MODEL_3D"
+    ],
+    [
+      4,
+      4,
+      0,
+      5,
+      0,
+      "THREE_OBJECT"
+    ],
+    [
+      5,
+      5,
+      0,
+      8,
+      2,
+      "THREE_OBJECT"
+    ],
+    [
+      6,
+      6,
+      0,
+      8,
+      3,
+      "THREE_OBJECT"
+    ],
+    [
+      7,
+      7,
+      0,
+      8,
+      4,
+      "THREE_OBJECT"
+    ],
+    [
+      8,
+      8,
+      0,
+      10,
+      6,
+      "THREE_OBJECT"
+    ],
+    [
+      9,
+      9,
+      0,
+      10,
+      7,
+      "THREE_ENVIRONMENT"
+    ],
+    [
+      10,
+      10,
+      0,
+      12,
+      0,
+      "THREE_SCENE"
+    ],
+    [
+      11,
+      11,
+      0,
+      12,
+      1,
+      "THREE_CAMERA"
+    ],
+    [
+      12,
+      12,
+      0,
+      13,
+      0,
+      "THREE_APP"
+    ],
+    [
+      13,
+      13,
+      0,
+      14,
+      0,
+      "IMAGE"
+    ],
+    [
+      14,
+      1,
+      0,
+      14,
+      2,
+      "AUDIO"
+    ],
+    [
+      15,
+      14,
+      0,
+      15,
+      0,
+      "VIDEO"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "A recorded voice, a figure, and lips shaped for every sound in it",
+      "bounding": [
+        -40,
+        -120,
+        700,
+        1086
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "Lit, framed and rendered into a video with the voice",
+      "bounding": [
+        -40,
+        1138,
+        2822,
+        1316
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ue_links": [],
+    "links_added_by_ue": [],
+    "ds": {
+      "scale": 0.2,
+      "offset": [
+        200,
+        300
+      ]
+    }
+  },
+  "version": 0.4
+}

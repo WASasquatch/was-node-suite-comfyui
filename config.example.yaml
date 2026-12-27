@@ -45,6 +45,11 @@ viewer:
   install_extensions: false  # unpack .zip view extensions; what they need is named in the log
   allow_scripts: false       # let content in the Content Viewer run its own scripts and forms
 
+plugins:
+  folders: []                # more folders to look for VST3 and CLAP plugins in, e.g. ['D:/Audio/VST3']
+  separate_process: false    # true = each plugin runs in a process of its own, so one that crashes
+                             #        leaves ComfyUI running. false = inside ComfyUI, no process started
+
 llm:
   endpoints: {}          # extra servers for LLM Provider, by name, e.g.
                          # {lan-ollama: {url: "http://192.168.1.20:11434", api: ollama},
@@ -71,7 +76,8 @@ features:                # optional node groups
   photoshop:   true      #  2 nodes: Layers Save and Layers Load, which write and read a
                          #           layered .psd and .tif. Both formats are laid out here,
                          #           so nothing is installed for them
-  audio:       true      # editing, mixing, metering and effect nodes for AUDIO, on torch
+  plugins:     false     # 3 nodes: play installed VST3 and CLAP plugins. See docs/AUDIO_PLUGINS.md
+  audio:       true      # editing, mixing, metering, synthesizing and effect nodes for AUDIO, on torch
                          #           and scipy, so nothing is installed for them
   threejs:     true      # 47 nodes: build a Three.js scene on the canvas and render it in
                          #           the browser. Three.js ships with the pack, and the browser

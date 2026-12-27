@@ -65,7 +65,9 @@ __all__ = [
     "MOTION",
     "MOTION_MODEL",
     "VIDEO_TRACK",
+    "NOTES",
     "NUMBER",
+    "PLUGIN_MOTIONS",
     "POINTS",
     "PROCEDURAL_CAMERA",
     "PROCEDURAL_LOOP",
@@ -154,6 +156,14 @@ H3_RAMP = io.Custom("RAMP_REFERENCES")
 #: each with its fader, pan, mute, solo and start, as a tuple of `modules.audio.mixer.Track` in
 #: chain order.
 AUDIO_TRACKS = io.Custom("WAS_AUDIO_TRACKS")
+
+#: `Synth Notes`, `Synth Drum Pattern`, `Synth Notes from Beats` and `MIDI Load` -> the synthesizers and
+#: `MIDI Save`. Notes with their times, pitches and strengths, as a `modules.audio.synth.notes.Score`.
+NOTES = io.Custom("WAS_NOTES")
+
+#: `Plugin Knob Motion` -> the next `Plugin Knob Motion`, `Synth Plugin` and `Audio Plugin`. Knobs that
+#: move by themselves, as a tuple of ``(knob name, seconds, values)``.
+PLUGIN_MOTIONS = io.Custom("WAS_PLUGIN_MOTIONS")
 
 #: `Audio Beat Map` output. A track's beats, downbeats, meter, tempo map, drum hits, sections and
 #: per-frame curves, as a `modules.media.beats.Beats`.

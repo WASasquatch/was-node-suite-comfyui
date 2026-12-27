@@ -1,12 +1,12 @@
 # Workflow index
 
-All 195 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
+All 205 example graphs in [`docs/workflows`](workflows), by area. A file opens when it is dragged onto the ComfyUI canvas, or from the Workflows sidebar once it is in `ComfyUI/user/default/workflows`, and ComfyUI offers each model it lacks for download.
 
 | Section | Workflows |
 |---|--:|
 | [Image generation and sampling](#image-generation-and-sampling) | 22 |
 | [Image editing](#image-editing) | 11 |
-| [Procedural Math Functions](#procedural-math-functions) | 9 |
+| [Procedural Math Functions](#procedural-math-functions) | 12 |
 | [Photo and film looks](#photo-and-film-looks) | 4 |
 | [Colour, HDR and scopes](#colour-hdr-and-scopes) | 6 |
 | [Masks, regions and subjects](#masks-regions-and-subjects) | 7 |
@@ -14,7 +14,8 @@ All 195 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 | [MiniMax H3 video](#minimax-h3-video) | 46 |
 | [Kandinsky 6 video](#kandinsky-6-video) | 3 |
 | [Video editing and restoration](#video-editing-and-restoration) | 14 |
-| [3D and Three.js](#3d-and-threejs) | 25 |
+| [3D and Three.js](#3d-and-threejs) | 30 |
+| [Music and sound](#music-and-sound) | 2 |
 | [Prompts and text](#prompts-and-text) | 9 |
 | [Language models and Llama-Index](#language-models-and-llama-index) | 11 |
 | [Files, datasets and documents](#files-datasets-and-documents) | 8 |
@@ -82,6 +83,9 @@ All 195 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 | <a href="workflows/images/procedural-script.webp"><img src="workflows/images/procedural-script.webp" width="240" alt="A graph written as text"></a> | **A graph written as text** | Procedural Script holds a black hole as 18 lines, with a button that lays them out as 44 nodes. | [open](workflows/procedural-script.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-script.json) |
 | <a href="workflows/images/procedural-director.webp"><img src="workflows/images/procedural-director.webp" width="240" alt="A language model writes the graph"></a> | **A language model writes the graph** | A request in plain words, the built-in Procedural Director skill, and a loop that sends mistakes back until the script draws. | [open](workflows/procedural-director.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-director.json) |
 | <a href="workflows/images/procedural-shaders.webp"><img src="workflows/images/procedural-shaders.webp" width="240" alt="Shaders in and out"></a> | **Shaders in and out** | A Shadertoy style shader wrapped round a tunnel, and a cave flight saved as a shader and as a web page that plays in a browser. | [open](workflows/procedural-shaders.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-shaders.json) |
+| <a href="workflows/images/procedural-space-bumper.webp"><img src="workflows/images/procedural-space-bumper.webp" width="240" alt="A space station bumper"></a> | **A space station bumper** | Four scenes drawn by shaders and finished with bloom, grain and a camera feed: stars, a ship, four screens that join into one picture, and a corridor to a title. | [open](workflows/procedural-space-bumper.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-space-bumper.json) |
+| <a href="workflows/images/procedural-night-swim.webp"><img src="workflows/images/procedural-night-swim.webp" width="240" alt="A late night bumper in a pool"></a> | **A late night bumper in a pool** | Two cards, three looks of pool footage, words painted on the pool floor, a name lying under the water behind a swimmer, and the same name in neon in a pool made of shaders. | [open](workflows/procedural-night-swim.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-night-swim.json) |
+| <a href="workflows/images/procedural-was-productions.webp"><img src="workflows/images/procedural-was-productions.webp" width="240" alt="A film studio logo over Mount Rainier"></a> | **A film studio logo over Mount Rainier** | A film studio logo: a still, dark shape in a foggy forest, then Mount Rainier, built from public survey data, under a tower of lens clouds as a gold name rises through the sea of cloud. | [open](workflows/procedural-was-productions.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-was-productions.json) |
 
 ---
 
@@ -253,6 +257,20 @@ All 195 example graphs in [`docs/workflows`](workflows), by area. A file opens w
 |  | **Drow in the cave camp** | The drow rigged and walking a circle around the fire in the dressed cave camp, lit by firelight and crystals, filmed by a wide camera and a chase camera. | [open](workflows/tripo-drow-scene.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/tripo-drow-scene.json) |
 |  | **Tripo character to a VRM avatar** | A head drawn by Z-Image and a body made by Tripo, assembled, rigged with the VRM skeleton by Tripo and locally, given hair springs, and saved as VRM and GLB. | [open](workflows/tripo-character-vrm.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/tripo-character-vrm.json) |
 |  | **Upscale a model's textures** | A model's six projections redrawn by MiniMax H3 Image at 67 megapixels, delit, read for roughness and surface direction, and recompiled into 4096 base colour, roughness and normal maps. | [open](workflows/3d-upscale-textures.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/3d-upscale-textures.json) |
+| <a href="workflows/images/mesh-pot-of-grass.webp"><img src="workflows/images/mesh-pot-of-grass.webp" width="240" alt="A pot of grass built from nothing"></a> | **A pot of grass built from nothing** | A clay pot turned from a line and worn at its edges, brass studs, soil with scattered pebbles, grass and a label of raised letters, saved as USD and path traced. | [open](workflows/mesh-pot-of-grass.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/mesh-pot-of-grass.json) |
+| <a href="workflows/images/mesh-shattering-jar.webp"><img src="workflows/images/mesh-shattering-jar.webp" width="240" alt="A jar that falls and breaks"></a> | **A jar that falls and breaks** | A Greek jar turned from a line, its handles joined on, painted by a shader, dropped and shattered by its own fall, and path traced into a video. | [open](workflows/mesh-shattering-jar.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/mesh-shattering-jar.json) |
+| <a href="workflows/images/character-lip-sync.webp"><img src="workflows/images/character-lip-sync.webp" width="240" alt="A mannequin that speaks"></a> | **A mannequin that speaks** | Character Lip Sync shapes a mannequin's lips, teeth and tongue for every sound in a recorded line, with blinks and nods, rendered with the voice. Reads lip-sync-voice.mp3 from ComfyUI/input. | [open](workflows/character-lip-sync.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/character-lip-sync.json) |
+| <a href="workflows/images/character-mannequin-cape.webp"><img src="workflows/images/character-mannequin-cape.webp" width="240" alt="A mannequin walking in a cape"></a> | **A mannequin walking in a cape** | A figure made by Character Mannequin walks to a motion capture clip while a wool cape swings with it. Reads cmu_07_01_walk.bvh from ComfyUI/input. | [open](workflows/character-mannequin-cape.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/character-mannequin-cape.json) |
+| <a href="workflows/images/procedural-feature-presentation.webp"><img src="workflows/images/procedural-feature-presentation.webp" width="240" alt="A videotape feature presentation"></a> | **A videotape feature presentation** | Metal letters fall apart and play backwards into place through a worn videotape, over a score, drums and effects written as text. | [open](workflows/procedural-feature-presentation.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/procedural-feature-presentation.json) |
+
+---
+
+## Music and sound
+
+| Preview | Workflow | What it does | Get it |
+|---|---|---|---|
+|  | **Trap into a half-time drop** | A whole track written as text: 808, bells, choir and drums, then a wobble bass played on the Surge XT plugin with its filter moving in time. | [open](workflows/synth-half-time-drop.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/synth-half-time-drop.json) |
+|  | **A late night track from text** | Electric piano, bass, a lead and drums written as text, with record crackle and a whoosh, mixed, given a room and saved as sound and MIDI. | [open](workflows/synth-late-night-pool.json)<br>[download](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/synth-late-night-pool.json) |
 
 ---
 

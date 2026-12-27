@@ -189,6 +189,13 @@ class ThreeLoadModel(io.ComfyNode):
         )
 
     @classmethod
+    def fingerprint_inputs(cls, **inputs) -> str:
+        """Run again once what was handed to the page is no longer held."""
+        from ...modules.interface.three_asset import stamp
+
+        return stamp()
+
+    @classmethod
     def execute(
         cls, file, scale, origin, cast_shadow, path="", fit_size=0.0, model_3d=None,
         keep_as="", metalness=1.0, min_roughness=0.0,
@@ -291,7 +298,7 @@ class ThreeLoadModel(io.ComfyNode):
         Raises:
             GltfError: The model holds data a glTF file cannot hold.
         """
-        out = gltf.build(model, embed_images=True)
+        out = gltf.build(model, embed_images=True, influences=8)
         if model.springs is not None and model.springs.chains and model.skeleton is not None:
             extension = vrm._write_springs(out, model, model.skeleton, model.skeleton)
             if extension is not None:

@@ -25,7 +25,7 @@ For seeing whether a node did what was wanted without wiring a preview to find o
 
 ## Procedural Math Functions
 
-59 blocks that build pictures, animations, 3D scenes and textures out of maths, with no model. **Procedural Noise**,
+61 blocks that build pictures, animations, 3D scenes and textures out of maths, with no model. **Procedural Noise**,
 **Pattern**, **Position** and **Formula** make values; **Color Ramp**, **Mix**, **Warp**, **Blur** and **Streaks** shape
 them; **Scatter Points**, **Shape**, **Text** and **Path** place marks and lines; **Solid**, **Camera**, **3D View** and
 **Volume** fly through what they make. Most settings take a wire, so a photo, a mask, a depth map, a beat or a song's
@@ -61,7 +61,10 @@ Suite/Procedural**. Graphs: [`procedural-flight.json`](docs/workflows/procedural
 [`procedural-music.json`](docs/workflows/procedural-music.json),
 [`procedural-script.json`](docs/workflows/procedural-script.json),
 [`procedural-director.json`](docs/workflows/procedural-director.json),
-[`procedural-shaders.json`](docs/workflows/procedural-shaders.json).
+[`procedural-shaders.json`](docs/workflows/procedural-shaders.json),
+[`procedural-space-bumper.json`](docs/workflows/procedural-space-bumper.json),
+[`procedural-night-swim.json`](docs/workflows/procedural-night-swim.json),
+[`procedural-was-productions.json`](docs/workflows/procedural-was-productions.json).
 
 ---
 
@@ -952,6 +955,34 @@ For cutting and titling a clip without leaving ComfyUI.
 [`NODES.md`](NODES.md) under **WAS Suite/Animation**. Graphs:
 [`edit-and-titles.json`](docs/workflows/edit-and-titles.json),
 [`lower-third-styles.json`](docs/workflows/lower-third-styles.json).
+
+---
+
+## Music, drums and effects made from nothing
+
+**Synth Notes** reads melodies and chord progressions written as text, **Synth Drum Pattern** a line of steps for each drum,
+**MIDI Load** a file from any music program, and **Synth Notes from Beats** follows the kicks, beats or chosen moments of a real
+song. They share one wire, so any of them plays anything: **Synth Instrument** has 19 instruments, **Synth Voice** builds a sound
+from waves, a filter and envelopes, **Synth Drums** has six kits, and **Synth Noise** makes weather, backgrounds, risers, whooshes
+and impacts. **MIDI Save** writes the notes for another program. No samples and no model.
+
+For scores, stings and sound effects that carry nobody else's licence.
+
+[`NODES.md`](NODES.md) under **WAS Suite/Audio/Synth**.
+
+---
+
+## VST3 and CLAP plugins on the canvas
+
+**Synth Plugin** plays notes on an instrument plugin installed on the machine, and **Audio Plugin** puts a clip through an effect,
+each with the plugin's knobs laid out on the node as dials, menus and switches, and its presets listed. **Plugin Knob Motion** moves a knob in time with the music,
+from a dubstep wobble that changes speed on every beat to a filter that opens on each note. Plugins run inside
+ComfyUI, or each in a process of its own where `plugins.separate_process` is set. Nothing is installed for it.
+
+**Off until `features.plugins: true` is set in `config.yaml`.** [`docs/AUDIO_PLUGINS.md`](docs/AUDIO_PLUGINS.md) has the folders,
+the formats and what a plugin is allowed.
+
+[`NODES.md`](NODES.md) under **WAS Suite/Audio/Plugin**.
 
 ---
 
@@ -1906,7 +1937,7 @@ exist: [Image Search](https://github.com/WASasquatch/ComfyUI_Viewer_Image_Search
 
 ## Three.js scenes
 
-47 nodes for geometry, materials, lights, cameras, model loading, rendering and path tracing,
+48 nodes for geometry, materials, lights, cameras, model loading, rendering and path tracing,
 with the scene drawn on the canvas. For building and rendering a 3D scene inside a graph.
 
 **Three Viewer** is a viewport: orbit and frame a shot inside a gate the size of the Three Render
@@ -1920,7 +1951,7 @@ orbited or touched. **Three Track** with `offset_space` on `object` rides with i
 it turns, which is a chase camera. **Three Follow Ground** keeps a walking character on uneven
 ground, a terrain or a cave floor, so it neither floats over dips nor sinks into rocks.
 
-The group starts on. Set `features.threejs` to false in `config.yaml` to leave the 47 nodes
+The group starts on. Set `features.threejs` to false in `config.yaml` to leave the 48 nodes
 out.
 
 [`NODES.md`](NODES.md) under **WAS Suite/Three**. Five graphs in
@@ -2027,11 +2058,84 @@ Tripo API key, set up as [`docs/3D.md`](docs/3D.md#setup-for-the-tripo-graphs) l
 
 ---
 
+## Models built from nothing
+
+15 nodes. **Mesh Shape** gives boxes, balls, rings and pipes. **Mesh Extrude** raises letters, masks and
+drawn shapes into solids with rounded, slanted, hollowed or chiselled edges. **Mesh Lathe** turns a drawn
+line into a pot, a bottle or a cape, and **Mesh Sweep** draws a tube or a profile along a path, for handles,
+horns, ropes and springs. **Mesh Boolean** cuts one closed model out of another, joins them into one skin,
+or keeps what they share. **Mesh Displace** presses any procedural look, height map or picture into a
+surface, with small triangles only where the relief bends, and **Mesh Paint** colours a model everywhere, in
+its hollows or on its worn edges. For props, lettering and product shapes with no scan and no generator.
+
+**Mesh Array** repeats a model in rings, rows, grids and along paths, seated on another surface where one is
+wired. **Mesh Scatter** spreads thousands of copies over a surface by slope, distance and mask, kept as one
+shape in the file. **Mesh Anchor** names a place on a model, set by a click on its picture, and **Mesh Attach** stands
+something there, where it follows a rigged figure's bone. **Mesh Hair** grows hair, fur or grass that is
+combed, clumped and curled, and rests on what is under it. **3D Model Merge** puts two models in one.
+
+**Procedural GLSL Solid** sculpts a solid in a few lines of GLSL, and **Procedural Mesh** turns that, or any
+procedural solid, into a real model with its colour, shine and metal. For shapes no outline can draw.
+
+**3D Model Save** also writes USD, as `usdz` or `usda`, with materials, skeletons, motion, cloth and copies.
+**Three Path Trace Render** and **Three Path Trace Viewer** have a lens: `aperture` softens what lies in front
+of and behind `focus`.
+
+| Graph | Makes |
+|---|---|
+| [`mesh-pot-of-grass.json`](docs/workflows/mesh-pot-of-grass.json) | A worn clay pot studded with brass, with soil, scattered pebbles, grass and a lettered label, saved as USD and path traced |
+
+[`NODES.md`](NODES.md) under **WAS Suite/3D/Build**. Files, limits and troubleshooting:
+[`docs/3D.md`](docs/3D.md#building-dressing-and-moving-models).
+
+---
+
+## Things that fall, break and blow
+
+**Mesh Rigid Bodies** drops parts, pieces and copies, which hit each other, stack and settle by their true
+shapes, hollows included, on a floor, on another model or on a character that moves. **Mesh Shatter** breaks a
+closed model into solid pieces that fit each other exactly, evenly, from the point it was hit, as glass or as
+splinters, and the pieces can hold together until a hit is hard enough. **Mesh Cloth** hangs, drapes and
+blows a sheet as silk, cotton, wool, canvas, leather or rubber, over a table or a walking figure. Each answers
+with a settled shape or an animation. For heaps, breakage, flags, capes and tablecloths, on the graphics card.
+
+| Graph | Makes |
+|---|---|
+| [`mesh-shattering-jar.json`](docs/workflows/mesh-shattering-jar.json) | A painted Greek jar with two handles that drops, topples and breaks, path traced into a video |
+| [`procedural-feature-presentation.json`](docs/workflows/procedural-feature-presentation.json) | A videotape era title: metal letters fall apart, the frames play backwards so they assemble, with a score written as text |
+
+[`NODES.md`](NODES.md) under **WAS Suite/3D/Build**. Settings and troubleshooting:
+[`docs/3D.md`](docs/3D.md#building-dressing-and-moving-models).
+
+---
+
+## A figure to dress, pose and walk
+
+**Character Mannequin** makes an adult figure of any build, with a skeleton, fingers, eyes and a mouth that can
+speak. **Character Pose** poses it, or any rigged character, by dragging a stick figure on the node, the feet
+staying planted. **Character Motion** moves it with a motion capture clip made for any other skeleton, from a BVH, FBX,
+GLB or VRMA file, with sliding feet held to the ground, a limb kept still to carry something, and an end
+eased into its beginning for a loop. **Character Lip Sync** makes it speak a recording in any language: every
+sound is heard, and lips, teeth and tongue take its shape and run into the next with the timing measured on
+real speakers, meeting on each m, b and p, with a blink now and then, on the mannequin or on a VRM, VRChat,
+Ready Player Me or ARKit avatar. For a stand-in, a reference for video, a
+presenter, or a character wearing what the mesh nodes made.
+
+| Graph | Makes |
+|---|---|
+| [`character-lip-sync.json`](docs/workflows/character-lip-sync.json) | A mannequin speaks a recorded line to the camera, rendered into a video with its voice |
+| [`character-mannequin-cape.json`](docs/workflows/character-mannequin-cape.json) | A mannequin walking to a motion capture clip in a wool cape that swings with it, path traced into a video |
+
+[`NODES.md`](NODES.md) under **WAS Suite/3D/Character**. Motion files and troubleshooting:
+[`docs/3D.md`](docs/3D.md#building-dressing-and-moving-models).
+
+---
+
 ## 3D models, meshes and characters
 
 23 nodes. **3D Model Load** reads GLB, glTF, VRM, FBX and OBJ into one model with its materials,
 skeleton, skin, shape keys and clips, and **3D Model Save** writes it as GLB, VRM 1.0 avatar, FBX,
-OBJ or glTF, to the output folder or to the input folder, where a generator's import menu lists
+OBJ, glTF or USD, to the output folder or to the input folder, where a generator's import menu lists
 it. **3D Model Meta** sets an avatar's name, authors and licence terms. **3D Model Parts** keeps,
 drops, merges, splits, renames and labels parts and adds another model. **3D Model Transform**
 moves, turns and sizes a model and faces a rigged one forward, skeleton included. **3D Model

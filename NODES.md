@@ -1,8 +1,8 @@
 # Node reference
 
-Every node in WAS Node Suite: **920** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
+Every node in WAS Node Suite: **954** of them, grouped by the `config.yaml` switch that gates them and then, inside each group, by the category they appear under in the Add Node menu. Click a node to see what it takes and what it gives back.
 
-832 of them load in a fresh install. The other 88 wait behind a switch that starts off.
+863 of them load in a fresh install. The other 91 wait behind a switch that starts off.
 
 This page is generated from the nodes themselves, so it cannot drift from what is installed.
 
@@ -12,15 +12,16 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 | Section | In a fresh install | Nodes |
 |---|---|---:|
-| [Always loaded](#always-loaded) | always on | 670 |
+| [Always loaded](#always-loaded) | always on | 692 |
 | [`features.llm`](#featuresllm) | off | 80 |
+| [`features.plugins`](#featuresplugins) | off | 3 |
 | [`features.pssr`](#featurespssr) | off | 1 |
 | [`features.triton`](#featurestriton) | off | 1 |
 | [`legacy.cache`](#legacycache) | off | 2 |
 | [`legacy.debug`](#legacydebug) | off | 2 |
 | [`legacy.dupes`](#legacydupes) | off | 1 |
 | [`legacy.superseded`](#legacysuperseded) | off | 1 |
-| [`features.audio`](#featuresaudio) | on | 40 |
+| [`features.audio`](#featuresaudio) | on | 49 |
 | [`features.blip`](#featuresblip) | on | 2 |
 | [`features.clipseg`](#featuresclipseg) | on | 3 |
 | [`features.diffusers`](#featuresdiffusers) | on | 2 |
@@ -42,11 +43,12 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 
 ## Always loaded
 
-670 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
+692 nodes that answer to no key in `config.yaml`. They are here whatever else is turned off.
 
-- [WAS Suite/3D/Character](#was-suite3dcharacter) (4)
+- [WAS Suite/3D/Build](#was-suite3dbuild) (15)
+- [WAS Suite/3D/Character](#was-suite3dcharacter) (8)
 - [WAS Suite/3D/Mesh](#was-suite3dmesh) (13)
-- [WAS Suite/3D/Model](#was-suite3dmodel) (6)
+- [WAS Suite/3D/Model](#was-suite3dmodel) (7)
 - [WAS Suite/3D/Point Cloud](#was-suite3dpoint-cloud) (6)
 - [WAS Suite/Animation](#was-suiteanimation) (42)
 - [WAS Suite/Archive](#was-suitearchive) (9)
@@ -94,7 +96,7 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Procedural/Points](#was-suiteproceduralpoints) (7)
 - [WAS Suite/Procedural/Shapes](#was-suiteproceduralshapes) (5)
 - [WAS Suite/Procedural/Sound](#was-suiteproceduralsound) (3)
-- [WAS Suite/Procedural/Space](#was-suiteproceduralspace) (7)
+- [WAS Suite/Procedural/Space](#was-suiteproceduralspace) (9)
 - [WAS Suite/Sampling](#was-suitesampling) (63)
 - [WAS Suite/Text](#was-suitetext) (14)
 - [WAS Suite/Text/Dictionary](#was-suitetextdictionary) (7)
@@ -110,6 +112,634 @@ A gate is one key in `config.yaml`. While it is off, its nodes stay out of the A
 - [WAS Suite/Utilities](#was-suiteutilities) (11)
 - [WAS Suite/Utilities/GPU](#was-suiteutilitiesgpu) (3)
 - [WAS Suite/Workflow](#was-suiteworkflow) (1)
+
+### WAS Suite/3D/Build
+
+<a id="node-wasmeshanchor"></a>
+<details>
+<summary><b>Mesh Anchor</b></summary>
+
+Name a place on a model where something else belongs: a pauldron on a shoulder, a crest on a helmet, a sword in a hand. Click the picture to choose it. On a rigged model it follows the bone under it.
+
+| | |
+|---|---|
+| Node id | `WASMeshAnchor` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | The model something will be stood on. |
+| `name` | `STRING` | Yes | anchor |  | What the place is called, for Mesh Attach to find: `left shoulder`, `crest`. The same name again moves it. |
+| `side` | `COMBO` | Yes | front | `front`, `back`, `left`, `right`, `top`, `bottom` | The side it is looked at from in the picture, and faces: `front`, `back`, the model's own `left` and `right`, `top`, `bottom`. |
+| `across` | `FLOAT` | Yes | 0.5 |  | How far across the picture it is: `0` = the left edge of the model; `0.5` = the middle; `1` = the right edge. A click on the picture sets it. |
+| `up` | `FLOAT` | Yes | 0.5 |  | How far up the picture it is: `0` = the bottom of the model; `1` = the top. A click on the picture sets it. |
+| `bone` | `STRING` | Yes |  |  | A bone to hold it to, in place of the picture: `leftUpperArm`, `head`, or part of a joint's own name. The place is on the skin beside the bone, on the chosen `side`. Empty = the clicked place. |
+| `along` | `FLOAT` | Yes | 0.5 |  | How far down the `bone` it is: `0` = the joint it turns on; `0.5` = half way; `1` = the next joint. |
+| `lift` | `FLOAT` | Yes | 0.0 |  | Metres it stands off the surface: `0.02` = room for a strap; below `0` = sunk in. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The whole model: parts with their materials, and the skeleton, skin, springs, expressions and animations it carries. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+| `picture` | `IMAGE` | The model from the chosen side with the place marked. |
+| `report` | `STRING` | Where the place is, the bone it follows and every anchor the model holds. |
+
+</details>
+
+<a id="node-wasmesharray"></a>
+<details>
+<summary><b>Mesh Array</b></summary>
+
+Set out copies of a model in a ring, a row, a grid or along a drawn line: rivets, teeth, columns, fences, stairs. Wire a surface and every copy sits down on it, facing out.
+
+| | |
+|---|---|
+| Node id | `WASMeshArray` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | The model that is copied, such as one rivet. |
+| `layout` | `COMBO` | Yes | ring | `ring`, `row`, `grid`, `along a path` | `ring` = round a middle, facing out; `row` = one step after another; `grid` = rows, columns and layers; `along a path` = evenly down a drawn line. |
+| `count` | `INT` | Yes | 12 |  | Copies in a ring, a row or along a path: `12` = the hours of a clock. A grid takes its own numbers. |
+| `radius` | `FLOAT` | Yes | 0.5 |  | How far the copies of a ring stand from its middle, in metres: `0.5` = a ring one metre across. |
+| `sweep` | `FLOAT` | Yes | 360.0 |  | Degrees the ring goes round: `360` = all the way; `180` = half; `720` with a `rise` = a spiral stair of two turns. |
+| `axis` | `COMBO` | Yes | upright | `upright`, `towards the viewer`, `sideways` | How the ring stands: `upright` = flat on the ground; `towards the viewer` = like a clock face; `sideways` = like a wheel. |
+| `rise` | `FLOAT` | Yes | 0.0 |  | Metres the ring climbs along its axis from its first copy to its last: `0` = level; `3` = a stair to the next floor. |
+| `step_x` | `FLOAT` | Yes | 0.5 |  | Metres from one copy to the next across, in a row or a grid: `0.5`. |
+| `step_y` | `FLOAT` | Yes | 0.0 |  | Metres from one copy to the next upwards, in a row or a grid: `0.2` = steps. |
+| `step_z` | `FLOAT` | Yes | 0.0 |  | Metres from one copy to the next towards the viewer, in a row or a grid: `0.5`. |
+| `across` | `INT` | Yes | 4 |  | Copies across in a grid, `step_x` apart: `4`. |
+| `up` | `INT` | Yes | 1 |  | Layers in a grid, `step_y` apart: `1` = flat. |
+| `deep` | `INT` | Yes | 4 |  | Rows towards the viewer in a grid, `step_z` apart: `4`. |
+| `turn` | `FLOAT` | Yes | 0.0 |  | Degrees each copy is turned about its own upright: `90` = side on. |
+| `turn_step` | `FLOAT` | Yes | 0.0 |  | Degrees each copy is turned further than the one before: `15` = a twisting row. |
+| `end_size` | `FLOAT` | Yes | 1.0 |  | How large the last copy is against the first, those between in step: `1` = all alike; `0.3` = a tail of spikes. |
+| `stand` | `COMBO` | Yes | base | `base`, `centre`, `as is` | What of a copy stands on its place: `base` = the middle of its underside; `centre` = its middle; `as is` = the origin it was made around. |
+| `path` | `WAS_SHAPES` | No |  |  | The line `along a path` follows, such as Procedural Path. Its canvas stands upright, one metre tall, about the middle. |
+| `onto` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | No |  |  | A model every copy sits down on: each moves to the nearest place on it and faces out. Rivets round a curved plate need this. It is not part of what comes out. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The whole model: parts with their materials, and the skeleton, skin, springs, expressions and animations it carries. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+| `report` | `STRING` | Copies, triangles and the time taken. |
+
+</details>
+
+<a id="node-wasmeshattach"></a>
+<details>
+<summary><b>Mesh Attach</b></summary>
+
+Stand one model on another at a named anchor or bone: armour, hats, swords, handles. On a rigged character it follows that bone through every pose and animation.
+
+| | |
+|---|---|
+| Node id | `WASMeshAttach` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | The model it is put on, from Mesh Anchor, or a rigged character. |
+| `thing` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | What is put on it, made upright and facing the front, as the pack's own shapes are. |
+| `anchor` | `STRING` | Yes | anchor |  | The name given in Mesh Anchor; `right grip` or `left grip` = inside a hand's closed fingers, upright past the thumb; or a bone such as `head`, facing down the bone. |
+| `stand` | `COMBO` | Yes | base | `base`, `centre`, `as is` | What of the thing meets the anchor: `base` = the middle of its underside; `centre` = its middle; `as is` = the origin it was made around, such as a sword's grip. |
+| `way` | `COMBO` | Yes | standing on it | `standing on it`, `facing out`, `as made` | `standing on it` = its top points away from the surface, as a horn or a hat; `facing out` = its front does and its top stays up, as a badge or a mask; `as made` = not turned at all. |
+| `size` | `FLOAT` | Yes | 1.0 |  | How large it is against how it was made: `1` = unchanged; `0.5` = half. |
+| `turn` | `FLOAT` | Yes | 0.0 |  | Degrees it is turned about its own upright first: `90` = a quarter round. |
+| `tip` | `FLOAT` | Yes | 0.0 |  | Degrees its top tips forward, after the turn: `20` leans it over; `90` lays it flat. |
+| `roll` | `FLOAT` | Yes | 0.0 |  | Degrees it leans sideways, after the tip: `-15` = back a little. |
+| `lift` | `FLOAT` | Yes | 0.0 |  | Metres it stands off the anchor: `0.01` = a gap for cloth; below `0` = sunk in. |
+| `shift_x` | `FLOAT` | Yes | 0.0 |  | Metres it slides sideways over the surface: `0.02`. |
+| `shift_z` | `FLOAT` | Yes | 0.0 |  | Metres it slides up the surface, or forwards on a level one: `0.02`. |
+| `follow` | `BOOLEAN` | Yes | True |  | `true` = on a rigged model it moves with the anchor's bone; `false` = it stays where it is put. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The whole model: parts with their materials, and the skeleton, skin, springs, expressions and animations it carries. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+| `report` | `STRING` | Where it stands, the bone it follows and the parts added. |
+
+</details>
+
+<a id="node-wasmeshboolean"></a>
+<details>
+<summary><b>Mesh Boolean</b></summary>
+
+Cut one closed model out of another, join them into a single skin, or keep only what they share. It works on the models' own triangles: untouched ones stay exactly as they were, and the answer is always closed.
+
+| | |
+|---|---|
+| Node id | `WASMeshBoolean` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | The model worked on. It has to be closed: 3D models made by the pack's build nodes are, scans often are not. |
+| `operation` | `COMBO` | Yes | cut | `cut`, `join`, `overlap` | `cut` = the model with the tool taken out of it; `join` = both as one skin, nothing left inside; `overlap` = only what lies in both. |
+| `cut_surface` | `COMBO` | Yes | as the tool | `as the tool`, `as the model` | What the new surfaces are made of: `as the tool` = the tool's materials, a red core in a stone; `as the model` = the material of the first part worked on. |
+| `parts` | `STRING` | Yes |  |  | Parts of the model to work on: comma-separated names or labels, wildcards allowed, such as `body, armor*`. The rest is left alone. Empty works on every part. |
+| `tool_parts` | `STRING` | Yes |  |  | Parts of the tool to use, written the same way, such as `blade`. Empty uses every part. |
+| `tool` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | No |  |  | The model cut out of it, joined to it or overlapped with it, already in its place: move it with 3D Model Transform. Unwired = the model's own overlapping pieces are joined into one skin. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The whole model: parts with their materials, and the skeleton, skin, springs, expressions and animations it carries. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+| `report` | `STRING` | Triangles before and after, part by part, and the time taken. |
+
+</details>
+
+<a id="node-wasmeshcloth"></a>
+<details>
+<summary><b>Mesh Cloth</b></summary>
+
+Let a sheet hang, drape and blow as real cloth: capes, flags, curtains, tablecloths, skirts. It lies on whatever is under it, follows a moving character, and comes out settled into a still shape or as an animation.
+
+| | |
+|---|---|
+| Node id | `WASMeshCloth` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | What becomes cloth, such as a `plane` from Mesh Shape. The model can hold more, such as a character with a cape: name the cloth in `parts` and it falls on the rest. |
+| `fabric` | `COMBO` | Yes | cotton | `silk`, `cotton`, `wool`, `canvas`, `leather`, `rubber` | What it is made of: `silk` = light, many small folds; `cotton`; `wool`; `canvas`; `leather` = heavy, few wide folds; `rubber` = stretches. |
+| `stiffness` | `FLOAT` | Yes | 1.0 |  | How stiffly it folds, on top of the fabric: `0` = limp; `1` = as the fabric is; `1.5` = starched. |
+| `held` | `COMBO` | Yes | its top edge | `its top edge`, `its top corners`, `every corner`, `nothing` | What keeps it up: `its top edge` = a curtain or cape; `its top corners` = a banner; `every corner` = a canopy; `nothing` = it falls. Where that touches a moving body, it goes along. |
+| `wind` | `FLOAT` | Yes | 0.0 |  | Metres a second: `0` = still air; `2` = a breeze; `6` = a flag flies; `15` = a storm. |
+| `wind_angle` | `FLOAT` | Yes | 0.0 |  | Where it blows from: `0` = the front; `90` = the model's right; `180` = behind. |
+| `gusts` | `FLOAT` | Yes | 0.5 |  | How the wind swells and dies: `0` = steady; `0.5`; `1` = in gusts. |
+| `result` | `COMBO` | Yes | settled | `settled`, `moving` | `settled` = the still shape it comes to; `moving` = an animation, along with the one the model has. |
+| `settle` | `FLOAT` | Yes | 2.0 |  | Seconds it hangs before the answer is taken or the motion begins: `2`; `4` = fully at rest; `0` with `moving` = the fall itself. |
+| `seconds` | `FLOAT` | Yes | 0.0 |  | How long the motion is: `4`; `0` = as long as the model's own, or 4 seconds where it has none. |
+| `loop` | `BOOLEAN` | Yes | False |  | `true` = the end runs into the beginning, for a motion that repeats, such as a flag or a walk; `false` = as it falls out. |
+| `floor` | `BOOLEAN` | Yes | False |  | `true` = there is a ground at `floor_height`; `false` = it falls past anything not wired. |
+| `detail` | `INT` | Yes | 100 |  | Threads along its longest side: `60` = a quick look; `100`; `200` = fine folds, about five times as slow. A sheet that is finer already stays as it is. |
+| `parts` | `STRING` | Yes |  |  | Which parts are cloth: comma-separated names or labels, wildcards allowed, such as `cape*`. The others are what it falls on. Empty = every part is cloth. |
+| `fullness` | `FLOAT` | Yes | 1.0 |  | Its size against the shape it was made in: `0.95` = pulled tight; `1`; `1.2` = more cloth, more folds. |
+| `gravity` | `FLOAT` | Yes | 9.81 |  | Metres a second squared: `9.81` = Earth; `1.6` = the Moon; `0` = adrift. |
+| `damping` | `FLOAT` | Yes | 0.1 |  | How quickly it comes to rest: `0` = keeps swinging; `0.1` = air; `0.8` = under water. |
+| `touches_itself` | `BOOLEAN` | Yes | True |  | `true` = folds rest on each other; `false` = they pass through, a little faster. |
+| `floor_height` | `FLOAT` | Yes | 0.0 |  | Where the ground is, in metres up: `0`. |
+| `mapping` | `COMBO` | Yes | front | `front`, `box`, `around`, `solid`, `texture coordinates` | How the pin mask is laid on: `front` = from the viewer; `box` = from six sides; `around` = wrapped round; `solid` = as if carved from it; `texture coordinates` = the sheet's own. |
+| `fps` | `FLOAT` | Yes | 30.0 |  | Shapes a second kept in the motion: `30`; `15` = a smaller file; `60` = fast flutter. |
+| `clip` | `STRING` | Yes |  |  | Which of the model's own motions it goes along with, by name or number, such as `walk` or `0`. Empty = the first. |
+| `over` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | No |  |  | Something else it falls on and does not go through, such as a table or a character. It is not part of what comes out. |
+| `pin_mask` | `WAS_FIELD,IMAGE,MASK` | No |  |  | More places that are held: white is held, black is free. Any procedural look, picture or mask. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The whole model with the cloth in its new shape, or moving. Save the motion as GLB with 3D Model Save, or render it with Three Load Model. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model, in its first moment. Parts are merged and their textures packed into one atlas. |
+| `seconds` | `FLOAT` | How long the motion runs, for the frame count of a render. `0` where it is settled. |
+| `report` | `STRING` | The size of the sheet, how far its threads gave, and the time taken. |
+
+</details>
+
+<a id="node-wasmeshdisplace"></a>
+<details>
+<summary><b>Mesh Displace</b></summary>
+
+Press real relief into any model from a procedural look, a height map or a mask: hammered metal, bark, engraving, scales. The model gets as many triangles as the detail needs, round shapes stay round, and no seam opens.
+
+| | |
+|---|---|
+| Node id | `WASMeshDisplace` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | The model to work on: a 3D model from another 3D node, a mesh from core's mesh nodes, or a GLB, glTF, VRM, FBX or OBJ file from Load 3D or a 3D generator such as Tripo. |
+| `height` | `WAS_FIELD,IMAGE,MASK` | Yes |  |  | How high the surface stands at each place: any procedural value, a height map, a depth map or a mask. White rises by `strength`. |
+| `strength` | `FLOAT` | Yes | 0.02 |  | How far white moves the surface, as a share of the model's longest side: `0.005` = hammer marks; `0.02` = bark; below `0` = pressed in. |
+| `middle` | `FLOAT` | Yes | 0.0 |  | The value that leaves the surface where it was: `0` = everything rises; `0.5` = dark sinks and light rises. |
+| `mapping` | `COMBO` | Yes | solid | `solid`, `box`, `front`, `around`, `texture coordinates` | `solid` = carved out of the look as from a block, best for noise; `box` = laid on from six sides, best for pictures; `front` = from the viewer; `around` = wrapped round the upright axis; `texture coordinates` = the model's own. |
+| `repeat` | `FLOAT` | Yes | 1.0 |  | Times it goes across the model: `1` = once along its longest side; `4` = four times as fine. `around` takes whole numbers. |
+| `detail` | `INT` | Yes | 256 |  | Edges along its longest side: `128` = a quick look; `256` = most relief; `768` = fine engraving. Double can make four times the triangles. |
+| `even` | `BOOLEAN` | Yes | False |  | `false` = small triangles only where the relief bends, several times fewer in all; `true` = the whole surface as fine, for sculpting on. |
+| `crease_angle` | `FLOAT` | Yes | 60.0 |  | Folds sharper than this many degrees stay sharp edges: `60` = soft relief and crisp cuts; `180` = smooth everywhere. |
+| `max_faces` | `INT` | Yes | 6000000 |  | Most triangles the chosen parts may end up with, such as 6000000. The node stops with a message before building more. |
+| `parts` | `STRING` | Yes |  |  | Parts to work on: comma-separated names or labels, wildcards allowed, such as `armor, shield*`. Empty works on every part. |
+| `mask` | `WAS_FIELD,IMAGE,MASK` | No |  |  | Where it works, laid on the same way: `1` = in full; `0` = the surface is left alone. Unwired = everywhere. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The whole model: parts with their materials, and the skeleton, skin, springs, expressions and animations it carries. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+| `report` | `STRING` | Triangles before and after, how far the surface moved in millimetres, and the time taken. |
+
+</details>
+
+<a id="node-wasmeshextrude"></a>
+<details>
+<summary><b>Mesh Extrude</b></summary>
+
+Turn letters, a drawn shape, a logo or any mask into a solid 3D model with bevelled edges. The face, bevel, sides and back are parts of their own, so each can take its own material.
+
+| | |
+|---|---|
+| Node id | `WASMeshExtrude` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `shape` | `WAS_SHAPES,MASK` | Yes |  |  | What to raise: Procedural Text, Procedural Shape, a closed Procedural Path, or a mask such as the one Load SVG gives. |
+| `depth` | `FLOAT` | Yes | 0.1 |  | How thick it is, as a share of the canvas height: `0.05` = a badge; `0.1` = a sign; `0.5` = a block. |
+| `bevel` | `FLOAT` | Yes | 0.01 |  | How far in from its outline the edge is shaped, as a share of the canvas height: `0` = square edges; `0.01` = a fine bevel on large letters. |
+| `bevel_shape` | `COMBO` | Yes | round | `round`, `flat`, `cove`, `chisel` | `round` = rolled over; `flat` = cut at a slant; `cove` = hollowed; `chisel` = carved letters, climbing to a ridge along the middle, with `bevel` as the height of the ridge. |
+| `bevel_steps` | `INT` | Yes | 6 |  | Pieces a rounded or hollowed edge is made of: `1` = a slant; `6` = smooth; `16` = smooth up close. |
+| `both_sides` | `BOOLEAN` | Yes | False |  | `true` = the back edge is shaped too, as on a coin; `false` = a flat back. |
+| `height` | `FLOAT` | Yes | 0.0 |  | How tall the model is, in metres: `2` = a sign on a wall; `0` = one metre for each canvas height. |
+| `color` | `STRING` | Yes | #c8c8c8 |  | Its colour, as `#c0a060` or `orange`. |
+| `roughness` | `FLOAT` | Yes | 0.6 |  | How it shines: `0.1` = polished; `0.6` = satin; `1` = chalk. |
+| `metal` | `FLOAT` | Yes | 0.0 |  | What it is: `0` = stone, wood, plastic or skin; `1` = bare metal. |
+| `separate_pieces` | `BOOLEAN` | Yes | False |  | `true` = every separate piece is a part of its own, left to right, as `letters 1`, `letters 2`; `false` = parts for the face, back, bevel and sides. |
+| `bevel_height` | `FLOAT` | Yes | 0.0 |  | How far down the edge is shaped, as a share of the canvas height: `0` = the same as `bevel`; `0.002` with a wide bevel = a shallow dish. |
+| `soften` | `FLOAT` | Yes | 0.0 |  | Rounds the outline off first, in pixels: `0` = as drawn; `1.5` = takes the steps out of a hard-edged mask. |
+| `detail` | `INT` | Yes | 1536 |  | Steps along its longest side the outline is followed at: `512` = a quick look; `1536` = crisp letters; `4096` = tiny print in a large shape. |
+| `reach` | `FLOAT` | Yes | 4.0 |  | Canvas heights from the middle searched each way: `4` = a line of text eight times as wide as the canvas is tall. What lies beyond is cut off. |
+| `crease_angle` | `FLOAT` | Yes | 40.0 |  | Turns of the outline sharper than this many degrees stay sharp edges: `40` = smooth curves and crisp corners. |
+| `name` | `STRING` | Yes | letters |  | What its parts are called in the model, such as `logo`, which gives `logo face` and `logo sides`. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The model, for the mesh nodes, 3D Model Save and Three Load Model. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. |
+| `report` | `STRING` | Its pieces, size, triangles and the time taken. |
+
+</details>
+
+<a id="node-wasmeshhair"></a>
+<details>
+<summary><b>Mesh Hair</b></summary>
+
+Grow real strands on a model: beards, manes, fur collars, stubble, wool, grass. They are combed, hang by their own weight, rest on what is under them, curl and clump, and follow a rigged character.
+
+| | |
+|---|---|
+| Node id | `WASMeshHair` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | What it grows on. The hair also rests on this and never goes through it. |
+| `strands` | `INT` | Yes | 20000 |  | How many: `500` = whiskers; `20000` = a beard; `100000` = a thick pelt. |
+| `length` | `FLOAT` | Yes | 0.1 |  | How long they are, in metres: `0.005` = stubble; `0.04` = fur; `0.3` = a long beard. |
+| `length_vary` | `FLOAT` | Yes | 0.3 |  | How uneven they are: `0` = cut straight; `0.3`; `1` = some hardly there. |
+| `thickness` | `FLOAT` | Yes | 0.0006 |  | How thick a strand is at its root, in metres. Real hair is `0.0001`; `0.0006` reads as hair with far fewer strands; `0.004` = grass. |
+| `combed` | `COMBO` | Yes | down | `down`, `up`, `forward`, `back`, `to its left`, `to its right` | The way it is combed: `down`, `up`, `forward`, `back`, or to the model's own left or right. |
+| `lay` | `FLOAT` | Yes | 0.4 |  | How flat it lies: `0` = straight out, as a hedgehog; `0.4` = fur; `0.9` = slicked down. |
+| `droop` | `FLOAT` | Yes | 0.5 |  | How strongly it hangs: `0` = weightless; `0.5` = fur; `1.5` = long, heavy hair. |
+| `stiffness` | `FLOAT` | Yes | 0.4 |  | How long it keeps the way it grew before it falls: `0` = limp; `0.4`; `1` = bristle. |
+| `clump` | `FLOAT` | Yes | 0.35 |  | How far tips draw together: `0` = every strand alone; `0.35` = natural; `0.9` = wet. |
+| `clumps` | `INT` | Yes | 400 |  | How many clumps it falls into: `60` = thick locks; `400`; `4000` = fine fur. |
+| `curl` | `FLOAT` | Yes | 0.0 |  | How wide its curls are, in metres: `0` = straight; `0.01` = waves on a beard. |
+| `coils` | `FLOAT` | Yes | 3.0 |  | Curls along each strand: `1` = one slow wave; `3`; `12` = tight ringlets. |
+| `frizz` | `FLOAT` | Yes | 0.004 |  | How far single strands stray, in metres: `0` = groomed; `0.004`; `0.02` = wild. |
+| `color` | `STRING` | Yes | #8a7a68 |  | Its colour at the root, as `#8a7a68`. |
+| `tip_color` | `STRING` | Yes | #d8cbb8 |  | Its colour at the tip, as `#d8cbb8`. The same as `color` = one colour. |
+| `color_vary` | `FLOAT` | Yes | 0.15 |  | How much strands differ in brightness: `0` = all alike; `0.15` = natural; `0.5` = salt and pepper. |
+| `mapping` | `COMBO` | Yes | solid | `solid`, `box`, `front`, `around`, `texture coordinates` | How the mask is laid on: `solid` = as if the model were carved from it; `box` = from six sides; `front`; `around` = wrapped round; `texture coordinates` = the model's own. |
+| `repeat` | `FLOAT` | Yes | 1.0 |  | Times the mask goes across the model: `1` = once along its longest side. |
+| `keep_model` | `BOOLEAN` | Yes | True |  | `true` = the model comes out with its hair; `false` = the hair alone. |
+| `seed` | `INT` | Yes | 0 |  | Which hair of the many it could have: `0`, `1` and so on. |
+| `pieces` | `INT` | Yes | 8 |  | Straight pieces a strand is made of: `4` = short fur; `8`; `32` = long curls. |
+| `shape` | `COMBO` | Yes | strands | `strands`, `ribbons` | `strands` = three sided, right from every angle; `ribbons` = flat, a third of the triangles, for fine fur and grass. |
+| `taper` | `FLOAT` | Yes | 0.8 |  | How much thinner the tip is: `0` = cut off square; `0.8`; `1` = to a point. |
+| `roughness` | `FLOAT` | Yes | 0.5 |  | How it shines: `0.3` = oiled; `0.5` = clean; `0.9` = dry wool. |
+| `parts` | `STRING` | Yes |  |  | Parts it grows on: comma-separated names or labels, wildcards allowed, such as `head, collar*`. It rests on all of them. Empty = every part. |
+| `name` | `STRING` | Yes | hair |  | What the hair is called in the model, such as `beard`. |
+| `mask` | `WAS_FIELD,IMAGE,MASK` | No |  |  | Where it grows, and how long: `1` = in full; `0` = bare; between = thinner and shorter. Any procedural look, picture or mask. |
+| `rests_on` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | No |  |  | Something else the hair rests on and does not go through, such as the chest under a beard. It is not part of what comes out. |
+| `guides` | `STRING` | No |  |  | Lines the hair follows, one lock a row, as `x, y, z` places in metres from root to tip: `0, 1.7, 0.1; 0.05, 1.6, 0.15; 0.1, 1.4, 0.15`. Each strand follows the nearest three. Empty = combed and hanging only. |
+| `hold` | `FLOAT` | No | 0.9 |  | How closely the guides are followed: `1` = exactly; `0.9` = with some life; `0.5` = half way to hanging free. Without guides it does nothing. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The whole model: parts with their materials, and the skeleton, skin, springs, expressions and animations it carries. The hair is labelled `hair` for the character nodes. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+| `report` | `STRING` | How many strands grew, triangles and the time taken. |
+
+</details>
+
+<a id="node-wasmeshlathe"></a>
+<details>
+<summary><b>Mesh Lathe</b></summary>
+
+Turn a drawn profile round an upright axis into a vase, goblet, bottle, bowl, column or wheel. Draw the right half of its outline: the middle of the canvas is the axis.
+
+| | |
+|---|---|
+| Node id | `WASMeshLathe` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `profile` | `WAS_SHAPES,MASK` | Yes |  |  | Half of its outline, right of the canvas middle, from Procedural Path. A line that starts and ends on the middle is solid; a closed shape beside it makes a ring. |
+| `thickness` | `FLOAT` | Yes | 0.0 |  | Gives an open line a wall this thick, as a share of the canvas height: `0` = the line is the surface; `0.01` = a bowl from a single curve. |
+| `segments` | `INT` | Yes | 96 |  | Pieces round a full turn: `6` = six flat sides, as on a bolt; `96` = round; `512` = round up close. |
+| `angle` | `FLOAT` | Yes | 360.0 |  | Degrees it is turned: `360` = whole; `180` = a half. |
+| `height` | `FLOAT` | Yes | 0.0 |  | How tall the model is, in metres: `0.2` = a goblet; `0` = one metre for each canvas height. |
+| `color` | `STRING` | Yes | #c8c8c8 |  | Its colour, as `#c0a060` or `orange`. |
+| `roughness` | `FLOAT` | Yes | 0.6 |  | How it shines: `0.1` = polished; `0.6` = satin; `1` = chalk. |
+| `metal` | `FLOAT` | Yes | 0.0 |  | What it is: `0` = stone, wood, plastic or skin; `1` = bare metal. |
+| `crease_angle` | `FLOAT` | Yes | 40.0 |  | Turns of the profile sharper than this many degrees stay sharp edges: `40` = smooth curves and crisp rims; `0` = every face flat. |
+| `detail` | `INT` | Yes | 1024 |  | Steps a filled shape or mask is followed at along its longest side: `1024` = smooth. A drawn line is followed as closely. |
+| `reach` | `FLOAT` | Yes | 4.0 |  | Canvas heights from the middle searched for a filled shape: `4` = far beyond the canvas. |
+| `name` | `STRING` | Yes | vessel |  | What the part is called in the model, such as `goblet`. |
+| `cut_faces` | `BOOLEAN` | Yes | True |  | For a part turn: `true` = closed where it was cut, a solid; `false` = left open, a curved sheet such as a cape for Mesh Cloth. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The model, for the mesh nodes, 3D Model Save and Three Load Model. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. |
+| `report` | `STRING` | Its size, triangles, whether it is closed, and the time taken. |
+
+</details>
+
+<a id="node-wasmeshpaint"></a>
+<details>
+<summary><b>Mesh Paint</b></summary>
+
+Paint a model with any colour, picture or procedural look, with its own shine and metal: all over, down in the hollows as grime, on worn edges, or on top as snow and dust. Chain several for layers.
+
+| | |
+|---|---|
+| Node id | `WASMeshPaint` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | The model to work on: a 3D model from another 3D node, a mesh from core's mesh nodes, or a GLB, glTF, VRM, FBX or OBJ file from Load 3D or a 3D generator such as Tripo. |
+| `color` | `STRING,WAS_FIELD,IMAGE` | Yes | #8a5a2b |  | The paint, as `#d9a441` for gold, or any procedural colour or picture. Empty = the colour stays and only its shine changes. |
+| `roughness` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.6 |  | How the paint shines: `0.1` = polished; `0.6` = satin; `1` = chalk; `-1` = as it was underneath. Takes a field. |
+| `metal` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | What it is: `0` = paint, dirt or stone; `1` = bare metal; `-1` = as it was underneath. Takes a field. |
+| `where` | `COMBO` | Yes | everywhere | `everywhere`, `hollows`, `edges`, `upwards`, `downwards` | `everywhere`; `hollows` = grime and patina; `edges` = worn metal; `upwards` = snow, dust and moss; `downwards` = soot and damp. |
+| `cover` | `FLOAT` | Yes | 0.3 |  | The share of the surface it lies on, deepest or highest places first: `0.1` = the tightest creases; `0.3`; `1` = all of it. Not used for `everywhere`. |
+| `soft` | `FLOAT` | Yes | 0.3 |  | How gradually it ends: `0.02` = a hard rim; `0.3` = fades out. |
+| `size` | `FLOAT` | Yes | 0.02 |  | How wide the hollows and edges looked for are, as a share of the model's longest side: `0.005` = fine engraving; `0.02`; `0.1` = broad dips. |
+| `amount` | `FLOAT` | Yes | 1.0 |  | How much of what is underneath it hides: `1` = all of it; `0.5` = a thin wash. |
+| `mapping` | `COMBO` | Yes | solid | `solid`, `box`, `front`, `around`, `texture coordinates` | How a picture, look or mask is laid on: `solid` = as if carved from a block of it; `box` = from six sides; `front` = from the viewer; `around` = wrapped round; `texture coordinates` = the model's own. |
+| `repeat` | `FLOAT` | Yes | 1.0 |  | Times the look goes across the model: `1` = once along its longest side; `4` = four times as fine. |
+| `onto` | `COMBO` | Yes | corners | `corners`, `texture` | `corners` = on the triangles themselves, as fine as they are, any model; `texture` = on a picture over its texture coordinates, for models already drawn with one. |
+| `detail` | `INT` | Yes | 0 |  | For `corners`: splits triangles until this many edges fit along its longest side. `0` = leaves them; `256` = fine enough for most paint. |
+| `texture_size` | `INT` | Yes | 2048 |  | For `texture`: pixels along each side of the pictures made, such as `2048`. |
+| `materials` | `INT` | Yes | 6 |  | For `corners`: most materials its shine is split into, each a part of the model. `1` = one shine all over; `6` = worn metal. |
+| `parts` | `STRING` | Yes |  |  | Parts to work on: comma-separated names or labels, wildcards allowed, such as `armor, shield*`. Empty works on every part. |
+| `mask` | `WAS_FIELD,IMAGE,MASK` | No |  |  | Breaks the paint up: `1` = in full; `0` = bare. A noise here makes rust and moss patchy. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The whole model: parts with their materials, and the skeleton, skin, springs, expressions and animations it carries. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+| `report` | `STRING` | The share of the surface painted, the parts it became and the time taken. |
+
+</details>
+
+<a id="node-wasmeshrigidbodies"></a>
+<details>
+<summary><b>Mesh Rigid Bodies</b></summary>
+
+Let parts, pieces or copies fall, hit each other, stack and come to rest by their true shapes, hollows included. What was broken with Mesh Shatter can hold together until a hit is hard enough. The answer is a settled heap or an animation.
+
+| | |
+|---|---|
+| Node id | `WASMeshRigidBodies` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | What falls. Every part is one body, as is every piece from Mesh Shatter and every copy from Mesh Scatter or Mesh Array. |
+| `result` | `COMBO` | Yes | settled | `settled`, `moving` | `settled` = where everything comes to rest, a heap or a full bowl; `moving` = an animation of the fall. |
+| `seconds` | `FLOAT` | Yes | 4.0 |  | How long it goes on: `4`; with `settled` the most it is given to come to rest, such as `10`. |
+| `strength` | `FLOAT` | Yes | 0.0 |  | How hard a hit breaks what touches at the start, in metres a second: `0` = nothing holds together; `1` = an egg; `3` = a pot; `10` = stone. |
+| `lift` | `FLOAT` | Yes | 0.0 |  | Metres it is raised before it is let go: `0` = from where it stands; `1` = dropped from a table. |
+| `push` | `FLOAT` | Yes | 0.0 |  | Metres a second everything starts with: `0` = let go; `2` = tipped; `8` = thrown. |
+| `push_angle` | `FLOAT` | Yes | 0.0 |  | Where `push` sends it: `0` = towards the viewer; `90` = to the model's left; `180` = away. |
+| `push_up` | `FLOAT` | Yes | 0.0 |  | Metres a second upwards it starts with: `0`; `3` = tossed into the air. |
+| `burst` | `FLOAT` | Yes | 0.0 |  | Metres a second everything flies from the middle: `0`; `1` = falls apart; `6` = an explosion. |
+| `spin` | `FLOAT` | Yes | 0.0 |  | Turns a second, each about an axis of its own: `0`; `0.5` = tumbling. |
+| `friction` | `FLOAT` | Yes | 0.6 |  | How things grip: `0.05` = ice; `0.3` = polished; `0.6` = stone and wood; `1` = rubber. |
+| `bounce` | `FLOAT` | Yes | 0.15 |  | How much of a hit comes back: `0` = clay; `0.15` = stone; `0.8` = a rubber ball. |
+| `floor` | `COMBO` | Yes | under everything | `under everything`, `at floor_height`, `none` | Where the ground is: `under everything` = at the lowest point of what is wired, before `lift`; `at floor_height`; `none` = it falls past anything else. |
+| `parts` | `STRING` | Yes |  |  | Which parts fall: comma-separated names or labels, wildcards allowed, such as `urn*`. The others stay, or go on with their own motion, and are fallen on. Empty = every part. |
+| `floor_height` | `FLOAT` | Yes | 0.0 |  | Where the ground is with `at floor_height`, in metres up: `0`. |
+| `gravity` | `FLOAT` | Yes | 9.81 |  | Metres a second squared: `9.81` = Earth; `1.6` = the Moon; `0` = adrift. |
+| `damping` | `FLOAT` | Yes | 0.05 |  | How quickly rolling and spinning die away: `0` = never; `0.05`; `0.5` = in mud. |
+| `loose_pieces` | `BOOLEAN` | Yes | False |  | `true` = pieces of one part that do not touch are bodies of their own, such as the letters of a word; `false` = a part is one body. |
+| `fps` | `FLOAT` | Yes | 30.0 |  | Places a second kept in the motion: `30`; `60` for quick hits. |
+| `clip` | `STRING` | Yes |  |  | Which motion of what is fallen on plays meanwhile, by name or number, such as `walk` or `0`. Empty = the first. |
+| `seed` | `INT` | Yes | 0 |  | Which axes `spin` turns things about: `0`, `1` and so on. |
+| `wait` | `FLOAT` | Yes | 0.0 |  | Seconds everything stands as it is before it is let go: `0`; `2` = a pause to look at it first. Part of `seconds`. |
+| `over` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | No |  |  | What it falls on that does not fall itself: a table, a bowl, stairs, or a character that moves. It is not part of what comes out. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The whole model, settled or with its motion, one bone for each body. Save the motion as GLB with 3D Model Save, or render it with Three Load Model. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+| `seconds` | `FLOAT` | How long the motion runs, for the frame count of a render. `0` where it is settled. |
+| `report` | `STRING` | How many bodies there were, whether all came to rest, and the time taken. |
+
+</details>
+
+<a id="node-wasmeshscatter"></a>
+<details>
+<summary><b>Mesh Scatter</b></summary>
+
+Spread copies of a model over another: grass on a hill, stones on a path, barnacles on a hull. Set how many, how far apart, on which slopes and by any mask. Copies are light to draw, so tens of thousands are fine.
+
+| | |
+|---|---|
+| Node id | `WASMeshScatter` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | The surface they are spread over. |
+| `thing` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | What is spread, standing upright as it is made. Several kinds go in one model, a part each, with `pick` set to `one part each`. |
+| `count` | `INT` | Yes | 500 |  | Copies wanted: `500`. Fewer are placed where `apart`, the slopes or the mask leave no room. |
+| `apart` | `FLOAT` | Yes | 0.0 |  | The least distance between two, in metres: `0` = anywhere, some on top of others; `0.05` = stones that do not touch. |
+| `size` | `FLOAT` | Yes | 1.0 |  | How large copies are against the model wired: `1` = as made. |
+| `size_vary` | `FLOAT` | Yes | 0.3 |  | How much they differ in size: `0` = all alike; `0.3` = up to a third larger or smaller. |
+| `turn_vary` | `FLOAT` | Yes | 1.0 |  | How differently they are turned: `1` = every way; `0` = all alike, as scales. |
+| `lean_vary` | `FLOAT` | Yes | 5.0 |  | Degrees they may lean over, any way: `0` = straight; `15` = wind blown. |
+| `align` | `FLOAT` | Yes | 1.0 |  | Which way they stand: `1` = out of the surface, as barnacles; `0` = straight up, as trees on a hill; `0.3` = between. |
+| `sink` | `FLOAT` | Yes | 0.0 |  | Metres they are pushed into the surface: `0.01` = settled; below `0` = floating. |
+| `steepest` | `FLOAT` | Yes | 180.0 |  | The steepest slope they stand on, in degrees from level: `35` = no trees on cliffs; `90` = none underneath; `180` = everywhere. |
+| `flattest` | `FLOAT` | Yes | 0.0 |  | The flattest slope they stand on, in degrees from level: `60` = ivy on walls only; `0` = everywhere. |
+| `mapping` | `COMBO` | Yes | solid | `solid`, `box`, `front`, `around`, `texture coordinates` | How the mask is laid on: `solid` = as if the surface were carved from it; `box` = from six sides; `front`; `around` = wrapped round; `texture coordinates` = the model's own. |
+| `repeat` | `FLOAT` | Yes | 1.0 |  | Times the mask goes across the model: `1` = once along its longest side; `4` = patches four times as small. |
+| `pick` | `COMBO` | Yes | the whole model | `the whole model`, `one part each` | `the whole model` = every copy is all of `thing`; `one part each` = each copy is one of its parts, picked at random. |
+| `stand` | `COMBO` | Yes | base | `base`, `centre`, `as is` | What of a copy stands on the surface: `base` = the middle of its underside; `centre` = its middle; `as is` = the origin it was made around. |
+| `keep_surface` | `BOOLEAN` | Yes | True |  | `true` = the surface comes out with the copies on it; `false` = the copies alone. |
+| `seed` | `INT` | Yes | 0 |  | Which spread of the many there are: `0`, `1` and so on. |
+| `parts` | `STRING` | Yes |  |  | Parts of the surface they are spread over: comma-separated names or labels, wildcards allowed, such as `ground, hill*`. Empty uses every part. |
+| `mask` | `WAS_FIELD,IMAGE,MASK` | No |  |  | Where they grow: `1` = thickly; `0` = not at all; between = thinner. Any procedural look, picture or mask. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The whole model: parts with their materials, and the skeleton, skin, springs, expressions and animations it carries. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+| `report` | `STRING` | How many were placed, triangles and the time taken. |
+
+</details>
+
+<a id="node-wasmeshshape"></a>
+<details>
+<summary><b>Mesh Shape</b></summary>
+
+Make a box, ball, cylinder, cone, capsule, ring, pipe or flat sheet as a 3D model, sized in metres, with rounded edges and texture coordinates. Join, cut and scatter it with the other mesh nodes.
+
+| | |
+|---|---|
+| Node id | `WASMeshShape` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `shape` | `COMBO` | Yes | box | `box`, `sphere`, `cylinder`, `cone`, `capsule`, `torus`, `pipe`, `plane` | `box`, `sphere`, `cylinder`, `cone`, `capsule` = a cylinder with round ends, `torus` = a ring, `pipe` = a cylinder with a hole, `plane` = a flat sheet facing the viewer. |
+| `width` | `FLOAT` | Yes | 1.0 |  | Metres across. It sets how wide round shapes are: `1` = a ball one metre wide. |
+| `height` | `FLOAT` | Yes | 1.0 |  | Metres upwards: `2` with a width of `1` = a tall cylinder. A ring's is how thick it stands. |
+| `depth` | `FLOAT` | Yes | 1.0 |  | Metres towards the viewer. Another number than `width` makes round shapes oval. |
+| `bevel` | `FLOAT` | Yes | 0.0 |  | Metres its edges are rounded over, on a box, cylinder and pipe: `0` = sharp; `0.02` = the edge of a table. |
+| `inner` | `FLOAT` | Yes | 0.5 |  | The hole of a pipe, or how thick a ring is, as a share of its width: `0.9` = a thin pipe; `0.2` = a thin ring. |
+| `detail` | `INT` | Yes | 64 |  | Pieces round a full turn: `6` = a hexagon; `64` = round; `256` = round up close. |
+| `color` | `STRING` | Yes | #c8c8c8 |  | Its colour, as `#c0a060` or `orange`. |
+| `roughness` | `FLOAT` | Yes | 0.6 |  | How it shines: `0.1` = polished; `0.6` = satin; `1` = chalk. |
+| `metal` | `FLOAT` | Yes | 0.0 |  | What it is: `0` = stone, wood, plastic or skin; `1` = bare metal. |
+| `crease_angle` | `FLOAT` | Yes | 40.0 |  | Folds sharper than this many degrees stay sharp edges: `40` = smooth sides and crisp rims; `0` = every face flat. |
+| `name` | `STRING` | Yes |  |  | What the part is called in the model, such as `table`. Empty = the shape's own name. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The model, for the mesh nodes, 3D Model Save and Three Load Model. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. |
+| `report` | `STRING` | Its size, triangles and the time taken. |
+
+</details>
+
+<a id="node-wasmeshshatter"></a>
+<details>
+<summary><b>Mesh Shatter</b></summary>
+
+Break a closed model into solid pieces that fit each other exactly, with rough faces of their own colour where they broke. Each piece is a part of its own, ready for Mesh Rigid Bodies to drop.
+
+| | |
+|---|---|
+| Node id | `WASMeshShatter` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | What breaks. It has to be closed, as everything from the pack's build nodes is. Close scans with Mesh Clean. |
+| `pieces` | `INT` | Yes | 40 |  | About how many: `8` = a cracked pot; `40`; `300` = rubble. A hollow or branching model gives a few more. |
+| `pattern` | `COMBO` | Yes | even | `even`, `from the hit`, `glass`, `splinters` | `even` = pieces alike in size; `from the hit` = small where it was struck, large farther off; `glass` = rings and spokes round the hit, for panes; `splinters` = long and thin, as wood. |
+| `hit_x` | `FLOAT` | Yes | 0.5 |  | Where it was struck, across: `0` = its left edge as seen from the front; `0.5` = the middle; `1` = the right edge. |
+| `hit_y` | `FLOAT` | Yes | 0.5 |  | Where it was struck, upwards: `0` = the bottom; `1` = the top. |
+| `hit_z` | `FLOAT` | Yes | 1.0 |  | Where it was struck, front to back: `0` = the back; `1` = the front. |
+| `rough` | `FLOAT` | Yes | 0.35 |  | How uneven the broken faces are: `0` = flat, as cut glass; `0.35` = pottery; `0.8` = torn rock. |
+| `inside_color` | `STRING` | Yes | #a4978a |  | The colour of the broken faces, as `#a4978a`. |
+| `inside_roughness` | `FLOAT` | Yes | 0.9 |  | How the broken faces shine: `0.05` = glass; `0.9` = clay and stone. |
+| `inside_metal` | `FLOAT` | Yes | 0.0 |  | What the broken faces are: `0` = stone, clay, glass or wood; `1` = bare metal. |
+| `spread` | `FLOAT` | Yes | 0.0 |  | How far the pieces are moved apart, away from the hit: `0` = still in place; `0.3` = an exploded view. |
+| `seed` | `INT` | Yes | 0 |  | Which break of the many it could have: `0`, `1` and so on. |
+| `grain` | `COMBO` | Yes | upwards | `upwards`, `sideways`, `front to back` | The way `splinters` run: `upwards`, `sideways` or `front to back`. |
+| `smallest` | `FLOAT` | Yes | 0.001 |  | Crumbs under this share of a middling piece are left out: `0.001`; `0` = every last one is kept. |
+| `parts` | `STRING` | Yes |  |  | Parts that break: comma-separated names or labels, wildcards allowed, such as `urn, lid*`. The rest is left alone. Empty = every part. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The model with a part for every piece, named and numbered. Broken faces are parts of their own whose names end in `inside`, for Mesh Paint or Mesh Displace. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+| `pieces` | `INT` | How many pieces there are. |
+| `report` | `STRING` | How many pieces came out, the crumbs left out, and the time taken. |
+
+</details>
+
+<a id="node-wasmeshsweep"></a>
+<details>
+<summary><b>Mesh Sweep</b></summary>
+
+Draw a round or shaped profile along any line to make handles, horns, cables, ropes, springs, mouldings and frames. It can taper, twist and leave the canvas towards the viewer along the way.
+
+| | |
+|---|---|
+| Node id | `WASMeshSweep` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `path` | `WAS_SHAPES` | Yes |  |  | The line it follows: Procedural Path, the outline of a shape or text, joined points or contour lines. Every line gets a tube of its own. |
+| `thickness` | `FLOAT,WAS_FIELD` | Yes | 0.03 |  | How far the profile reaches from the path, as a share of the canvas height: `0.03` = a tube 0.06 across. Takes a field: Procedural Attribute `along` runs 0 to 1 down the path. |
+| `taper` | `FLOAT` | Yes | 1.0 |  | Its thickness at the end, against the start: `1` = even; `0` = a point, as a horn; `2` = a trumpet. |
+| `twist` | `FLOAT,WAS_FIELD` | Yes | 0.0 |  | Turns the profile makes along the way: `0` = none; `3` = a twisted bar; `20` with a profile off the middle = a spring. Takes a field, in turns at each place. |
+| `lift` | `FLOAT,WAS_FIELD` | Yes | 0.0 |  | How far the path stands off the canvas towards the viewer, as a share of its height. A field bends it in depth: `along` times `0.5` = leans out towards its end. |
+| `ends` | `COMBO` | Yes | round | `round`, `flat`, `open` | `round` = domes; `flat` = cut square; `open` = a pipe you can see into, which Mesh Boolean cannot use. A closed path has none. |
+| `height` | `FLOAT` | Yes | 0.0 |  | How tall the model is, in metres; `0` = one metre for each canvas height. |
+| `color` | `STRING` | Yes | #c8c8c8 |  | Its colour, as `#c0a060` or `orange`. |
+| `roughness` | `FLOAT` | Yes | 0.6 |  | How it shines: `0.1` = polished; `0.6` = satin; `1` = chalk. |
+| `metal` | `FLOAT` | Yes | 0.0 |  | What it is: `0` = stone, wood, plastic or skin; `1` = bare metal. |
+| `sides` | `INT` | Yes | 24 |  | Pieces round the tube when no profile is wired: `4` = a square bar; `24` = round. |
+| `steps` | `INT` | Yes | 128 |  | Pieces along each path at least: `128` = smooth; `1024` = many twists. The places of a drawn path are kept as well. |
+| `crease_angle` | `FLOAT` | Yes | 40.0 |  | Turns of the profile sharper than this many degrees stay sharp edges: `40` = smooth rounds and crisp corners. |
+| `detail` | `INT` | Yes | 512 |  | Steps a filled shape or mask is followed at along its longest side: `512` = smooth curves; `2048` = fine lettering. |
+| `reach` | `FLOAT` | Yes | 4.0 |  | Canvas heights from the middle searched for filled shapes: `4` = far beyond the canvas. |
+| `name` | `STRING` | Yes | sweep |  | What the part is called in the model, such as `handle`. |
+| `profile` | `WAS_SHAPES,MASK` | No |  |  | What is drawn along it, around the middle of the canvas, as a star or a closed path. Away from the middle it circles the path when twisted, as a spring. Unwired = round. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The model, for the mesh nodes, 3D Model Save and Three Load Model. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. |
+| `report` | `STRING` | Its paths, size, triangles, whether it is closed, and the time taken. |
+
+</details>
 
 ### WAS Suite/3D/Character
 
@@ -154,6 +784,123 @@ Put a head made separately on a body, with optional hair and one extra piece, as
 
 </details>
 
+<a id="node-wascharacterlipsync"></a>
+<details>
+<summary><b>Character Lip Sync</b></summary>
+
+Make a figure speak a recording in any language. Lips, teeth and tongue take the shape of each sound and run from one into the next as measured on people, closing on every m, b and p. It blinks, nods on what is stressed and goes along with the figure's own motion.
+
+| | |
+|---|---|
+| Node id | `WASCharacterLipSync` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | The figure, with mouth shapes: from Character Mannequin, or a VRM, Ready Player Me, VRChat or ARKit avatar. |
+| `audio` | `AUDIO` | Yes |  |  | Speech without music under it: a recording from Load Audio, or a voice from a speech model. |
+| `speech_model` | `COMBO` | Yes |  |  | What hears the sounds, from ComfyUI/models/audio_encoders. The 1.3 GB file is fetched on first use where `features.network` is on, and docs/3D.md says where to get it. |
+| `strength` | `FLOAT` | Yes | 1.0 |  | How far the mouth opens: `0.6` = mumbled; `1` = as people talk; `1.4` = on a stage, or a figure seen small. |
+| `smooth` | `FLOAT` | Yes | 1.0 |  | How far one shape runs into the next: `0.5` = crisp, for slow and clear speech; `1` = talk; `2` = drawled. |
+| `head` | `FLOAT` | Yes | 1.0 |  | How much the head moves as it speaks, dipping on the words said loudest: `0` = held still; `1` = as people do; `2` = lively. |
+| `blink` | `BOOLEAN` | Yes | True |  | `true` = the eyes blink every few seconds; `false` = they stay as the figure's own motion has them. |
+| `seed` | `INT` | Yes | 0 |  | When the blinks come and how the head sways: `0`, `1` and so on. |
+| `lead` | `FLOAT` | Yes | 0.0 |  | Seconds to move the lips against the sound: `0` = as people have them, a little ahead; `0.04` = one film frame earlier; `-0.1` = late. |
+| `fps` | `FLOAT` | Yes | 30.0 |  | Shapes a second written to the figure: `30`; `60` for quick talk. |
+| `clip` | `STRING` | Yes |  |  | Which of its own motions it speaks along with, by name or number, such as `walk` or `0`. Empty = the first. |
+| `sounds` | `STRING` | No |  |  | Sounds used in place of listening, one a line as `0.46 w`: the second and the sound. Wire this node's `sounds` through a text node to put one right. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The figure speaking, for Three Load Model and Three Play Animation, and 3D Model Save as glb or usdz. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+| `picture` | `IMAGE` | The recording, its sounds, and over time how far the mouth is open, how round it is, when the lips are shut and the blinks. |
+| `sounds` | `STRING` | Every sound heard, one a line: the second and the sound in the International Phonetic Alphabet. |
+| `seconds` | `FLOAT` | How long the recording is, for the frame count of a render. |
+| `report` | `STRING` | How many sounds were heard, which kind of face the figure has and the motion it goes with. |
+
+</details>
+
+<a id="node-wascharactermannequin"></a>
+<details>
+<summary><b>Character Mannequin</b></summary>
+
+Make an adult human figure of any build, with a skeleton, fingers, eyes and a mouth that can speak. Dress it with Mesh Attach and Mesh Cloth, stand it with Character Pose and move it with Character Motion.
+
+| | |
+|---|---|
+| Node id | `WASCharacterMannequin` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `sex` | `FLOAT` | Yes | 1.0 |  | The build: `0` = a woman's; `1` = a man's; `0.5` = between them. |
+| `age` | `FLOAT` | Yes | 25.0 |  | Years: `25` = young; `60` = lined and heavier in the face; `80` = old. |
+| `muscle` | `FLOAT` | Yes | 0.6 |  | How strong it is: `0` = slight; `0.5` = average; `1` = an athlete. |
+| `weight` | `FLOAT` | Yes | 0.5 |  | How heavy it is: `0` = thin; `0.5` = average; `1` = stout. |
+| `height` | `FLOAT` | Yes | 1.8 |  | Metres from sole to crown: `1.8`; `0.3` = an artist's lay figure. |
+| `pose` | `COMBO` | Yes | A-pose | `A-pose`, `T-pose`, `arms down` | How it stands at rest: `A-pose` = arms half lowered, which bends best; `T-pose` = arms level, as VRM files want it; `arms down` = at its sides. |
+| `hands` | `COMBO` | Yes | relaxed | `relaxed`, `open`, `gripping`, `fist`, `right holds`, `left holds` | `relaxed` = fingers a little bent, as they hang; `open` = straight and spread; `gripping` = round a handle or a cup; `fist` = closed; `right holds`, `left holds` = one gripping, the other relaxed. |
+| `detail` | `INT` | Yes | 1 |  | How smooth its surface is: `0` = 27 thousand triangles; `1` = 110 thousand; `2` = 440 thousand, for close views; `3` = 1.7 million. |
+| `color` | `STRING` | Yes | #9a9189 |  | Its colour, as `#c0a060` or `orange`. |
+| `roughness` | `FLOAT` | Yes | 0.55 |  | How it shines: `0.2` = lacquered; `0.55` = satin; `1` = chalk. |
+| `face` | `BOOLEAN` | Yes | True |  | `true` = teeth, a tongue and expressions: blinking, moods and the five mouth shapes of speech; `false` = a still face. |
+| `name` | `STRING` | Yes |  |  | What its body is called in the model. Empty = `figure`. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The rigged figure, facing the viewer with its feet at 0, for the character and mesh nodes, Three Load Model and 3D Model Save. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. The skeleton is left out. |
+| `report` | `STRING` | Its size, bones, expressions and the time taken. |
+
+</details>
+
+<a id="node-wascharactermotion"></a>
+<details>
+<summary><b>Character Motion</b></summary>
+
+Move a rigged figure with a motion capture clip made for any other: BVH, FBX, GLB or VRMA. The two skeletons are matched bone by bone whatever their names, sizes and rest poses, and feet that slide are held to the ground.
+
+| | |
+|---|---|
+| Node id | `WASCharacterMotion` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | The figure to move, with a skeleton: from Character Rig, or a VRM, Tripo or Mixamo file. Things put on it with Mesh Attach go along. |
+| `motion` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | Where the motion comes from: 3D Model Load with a .bvh, .fbx, .glb or .vrma file that holds one. |
+| `clip` | `STRING` | Yes |  |  | Which motion in the file, by name or number, such as `walk` or `0`. Empty = the first. |
+| `plant_feet` | `BOOLEAN` | Yes | True |  | `true` = feet that slide where they should stand are held in place and set on the ground, the knees bending to reach; `false` = as the clip has it. |
+| `in_place` | `BOOLEAN` | Yes | False |  | `true` = it moves on the spot, as games and loops want it; `false` = it travels as the clip does. |
+| `speed` | `FLOAT` | Yes | 1.0 |  | How fast it plays: `1` = as made; `0.5` = half speed. |
+| `mirror` | `BOOLEAN` | Yes | False |  | `true` = left and right swapped, a second clip out of one; `false` = as made. |
+| `start` | `FLOAT` | Yes | 0.0 |  | Seconds left off the beginning of the clip: `0`. |
+| `end` | `FLOAT` | Yes | 0.0 |  | The second of the clip it stops at: `3.5`; `0` = its end. |
+| `loop` | `FLOAT` | Yes | 0.0 |  | Seconds over which its end is eased into its beginning, so it repeats without a jump: `0.3` for a walk; `0` = left alone. |
+| `fps` | `FLOAT` | Yes | 30.0 |  | Poses a second written to the figure: `30`; `60` for quick moves. |
+| `still` | `COMBO` | Yes | nothing | `nothing`, `right arm`, `left arm`, `both arms`, `head` | A limb that keeps the pose it stands in while the body moves: `right arm` = carries a cup or a lantern set with Character Pose; `nothing` = all of it moves. |
+| `level_head` | `BOOLEAN` | Yes | True |  | `true` = a lean the head keeps all the way through, as many captures have, is taken out and it looks ahead, its movement kept; `false` = as the clip has it. |
+| `name` | `STRING` | Yes |  |  | What the motion is called on the figure, such as `walk`. Empty = the name it had. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The figure with the motion added to those it had, for Three Load Model, Character Pose and 3D Model Save as glb. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+| `seconds` | `FLOAT` | How long the motion runs, for the frame count of a render. |
+| `report` | `STRING` | The clip, its length, the bones matched and the times a foot was planted. |
+
+</details>
+
 <a id="node-wascharacterneckjoin"></a>
 <details>
 <summary><b>Character Neck Join</b></summary>
@@ -180,6 +927,40 @@ Join a head that Character Assemble set on a body into one continuous surface at
 |---|---|---|
 | `model_3d` | `WAS_MODEL_3D` | The whole model: parts with their materials, and the skeleton, skin, springs, expressions and animations it carries. |
 | `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+
+</details>
+
+<a id="node-wascharacterpose"></a>
+<details>
+<summary><b>Character Pose</b></summary>
+
+Pose a rigged figure by dragging a stick figure on the node, from the front or the side. The feet stay planted and the knees bend as the hips move. Things put on with Mesh Attach go along.
+
+| | |
+|---|---|
+| Node id | `WASCharacterPose` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | A rigged figure, from Character Rig or a VRM, Tripo or Mixamo file. |
+| `turns` | `STRING` | Yes |  |  | How each bone is turned, written by the panel as `leftUpperArm: 0, 0, -60`: degrees about the figure's left, up and front, on top of its parent bone's. Empty = the pose it came in. |
+| `hips_x` | `FLOAT` | Yes | 0.0 |  | Metres the hips move to the figure's left: `0.05` = weight on one leg. |
+| `hips_y` | `FLOAT` | Yes | 0.0 |  | Metres the hips move up: `-0.2` = a crouch, the knees bending; `0` = as it stands. |
+| `hips_z` | `FLOAT` | Yes | 0.0 |  | Metres the hips move forward: `-0.1` = sitting back. |
+| `plant_feet` | `BOOLEAN` | Yes | True |  | `true` = the feet stay where they stand and the legs bend to reach; a leg turned by hand is left alone. `false` = the whole figure moves with the hips. |
+| `mirror` | `BOOLEAN` | Yes | False |  | `true` = left and right swapped in the turns; `false` = as written. |
+| `clip_time` | `FLOAT` | Yes | -1.0 |  | Seconds into the figure's own motion the pose starts from, such as `0.4`, to stop a walk mid stride. `-1` = its rest pose. |
+| `clip` | `STRING` | Yes |  |  | Which of its motions `clip_time` reads, by name or number, such as `walk` or `0`. Empty = the first. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The figure standing in the pose, still rigged. Motion it held is left out, as it belonged to the old pose. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+| `report` | `STRING` | The bones turned and the time taken. |
 
 </details>
 
@@ -727,7 +1508,7 @@ Give a model new texture coordinates: its surface is cut into flat charts along 
 <details>
 <summary><b>3D Model Load</b></summary>
 
-Read a GLB, glTF, VRM, FBX or OBJ file with its materials, skeleton, skin, shape keys and animations, ready for the mesh and character nodes. It can stand the model on the floor, scale it to a height and turn a rigged character to face forward.
+Read a GLB, glTF, VRM, FBX or OBJ file with its materials, skeleton, skin, shape keys and animations, or a BVH or VRMA motion for Character Motion. It can stand the model on the floor, scale it to a height and turn a rigged character forward.
 
 | | |
 |---|---|
@@ -737,7 +1518,7 @@ Read a GLB, glTF, VRM, FBX or OBJ file with its materials, skeleton, skin, shape
 
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
-| `file` | `COMBO,STRING` | Yes |  |  | Which model to read. The menu lists the newest .glb, .gltf, .vrm, .fbx and .obj files in ComfyUI's input, output and temp folders and in any folder under paths.allow_read. A wired path, such as `E:\images\cat.png`, works too. |
+| `file` | `COMBO,STRING` | Yes |  |  | Which file to read. The menu lists the newest .glb, .gltf, .vrm, .fbx, .obj, .bvh and .vrma files in ComfyUI's input, output and temp folders and in any folder under paths.allow_read. A wired path, such as `E:\images\cat.png`, works too. |
 | `origin` | `COMBO` | Yes | as saved | `as saved`, `base`, `centre` | Where the model sits. `as saved` = the file's own coordinates; `base` = centred and standing on the floor at height 0; `centre` = the middle of its box at the origin. |
 | `scale_to_height` | `FLOAT` | Yes | 0.0 |  | 0 = keep the file's size; 1.7 = scaled evenly, about its feet, until it stands 1.7 metres tall. Generators deliver models at any size. |
 | `face_forward` | `BOOLEAN` | Yes | False |  | `true` = turn a rigged humanoid about its hips until it faces +Z, as VRM and the character nodes expect; `false` = keep the file's facing. A model without a skeleton is never turned. |
@@ -779,6 +1560,37 @@ Correct how a model's parts take light: scale metalness down, clear it from dark
 |---|---|---|
 | `model_3d` | `WAS_MODEL_3D` | The whole model: parts with their materials, and the skeleton, skin, springs, expressions and animations it carries. |
 | `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+
+</details>
+
+<a id="node-wasmodel3dmerge"></a>
+<details>
+<summary><b>3D Model Merge</b></summary>
+
+Put two models into one, each part left as it is and where it is, with skeletons, motions and shape keys. Chain several to add more. Mesh Boolean melts models into one skin instead.
+
+| | |
+|---|---|
+| Node id | `WASModel3DMerge` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | The first model. Its skeleton and settings lead where both have one. |
+| `added` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | What is put into it, such as a hat, a table or another figure. |
+| `name` | `STRING` | Yes |  |  | Put before the names of the added parts so other nodes can pick them, such as `hat` for `hat/brim`. Empty = the names they have. |
+| `move_x` | `FLOAT` | Yes | 0.0 |  | Metres the added model is moved to its own left: `0`; `0.5`. |
+| `move_y` | `FLOAT` | Yes | 0.0 |  | Metres it is moved up: `0`; `1` = onto a table. |
+| `move_z` | `FLOAT` | Yes | 0.0 |  | Metres it is moved towards the viewer: `0`; `0.5`. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | Both models as one, for the mesh nodes, 3D Model Save and Three Load Model. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. Parts are merged, their textures packed into one atlas, and the skeleton left out. |
+| `report` | `STRING` | What each model brought: parts, triangles, joints and motions. |
 
 </details>
 
@@ -863,7 +1675,7 @@ Edit which parts a model is made of: keep or drop parts by name, merge parts tha
 <details>
 <summary><b>3D Model Save</b></summary>
 
-Write a 3D model to ComfyUI's output or input folder as GLB, VRM avatar, FBX, OBJ or glTF, keeping its skeleton, skin, shape keys and animations where the format holds them. A VRM is turned to face forward and its humanoid bones are mapped first.
+Write a 3D model to ComfyUI's output or input folder as GLB, VRM avatar, FBX, OBJ, glTF or USD, keeping its skeleton, skin, shape keys and animations where the format holds them. A VRM is turned to face forward and its humanoid bones are mapped first.
 
 | | |
 |---|---|
@@ -875,11 +1687,12 @@ Write a 3D model to ComfyUI's output or input folder as GLB, VRM avatar, FBX, OB
 | Name | Type | Required | Default | Choices | What it does |
 |---|---|---|---|---|---|
 | `model_3d` | `WAS_MODEL_3D,MESH,FILE_3D,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ` | Yes |  |  | The model to work on: a 3D model from another 3D node, a mesh from core's mesh nodes, or a GLB, glTF, VRM, FBX or OBJ file from Load 3D or a 3D generator such as Tripo. |
-| `format` | `COMBO` | Yes | glb | `glb`, `vrm`, `fbx`, `obj`, `gltf` | `glb` = one file with everything inside; `vrm` = a VRM 1.0 avatar, which needs a humanoid rig and holds no animation clips; `fbx` = for Blender, Unity and Unreal, without animation clips; `obj` = mesh and materials only; `gltf` = text glTF. |
+| `format` | `COMBO` | Yes | glb | `glb`, `vrm`, `fbx`, `obj`, `gltf`, `usdz`, `usda` | `glb` = one file, everything; `vrm` = a rigged avatar; `fbx` = Blender, Unity, Unreal, no motion; `obj` = mesh and materials; `gltf` = glTF as text; `usdz` = USD in one file, for Houdini, Omniverse and iPhone AR; `usda` = USD as text. |
 | `filename_prefix` | `STRING` | Yes | 3d/WAS |  | The file's name before its number, below the output folder, such as `3d/WAS` or `characters/hero`. Every file of one save shares it. |
-| `embed_textures` | `BOOLEAN` | Yes | True |  | `true` = textures inside the gltf or fbx file; `false` = beside it as image files. glb and vrm always hold their textures; obj always writes them beside. |
+| `embed_textures` | `BOOLEAN` | Yes | True |  | `true` = textures inside the gltf or fbx file; `false` = beside it as image files. glb, vrm and usdz always hold their textures; obj and usda always write them beside. |
 | `texture_format` | `COMBO` | Yes | keep | `keep`, `png`, `jpeg` | `keep` = each texture as it came; `png` = lossless and larger; `jpeg` = smaller files. A texture with transparency stays png. |
 | `folder` | `COMBO` | Yes | output | `output`, `input` | `output` = ComfyUI's output folder; `input` = its input folder, where file menus such as Tripo's Import model list it. Those menus show only files directly in input, so give a prefix with no folder, such as `hero`. |
+| `bones_per_corner` | `COMBO` | No | 4 | `4`, `8` | Bones that may move one corner of a rigged glb or gltf: `4` = every program reads it; `8` = smoother chests and hips, for Blender, Unreal and Three Load Model. |
 
 **Outputs**
 
@@ -17022,6 +17835,71 @@ Join two solids, cut one out of the other or keep where they meet, with an edge 
 
 </details>
 
+<a id="node-wasproceduralglslsolid"></a>
+<details>
+<summary><b>Procedural GLSL Solid</b></summary>
+
+Sculpt a 3D solid in a few lines of GLSL: one function gives the distance to its surface, another its colour, roughness and metal. Turn it into a real model with Procedural Mesh, or join it with other solids.
+
+| | |
+|---|---|
+| Node id | `WASProceduralGLSLSolid` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `shader` | `STRING` | Yes | // x runs right, y up and z towards the viewer. The canvas is 1 tall, with 0 in its middle. uniform float u_float0; // control_1  float solid(vec3 p) {   float ball = length(p) - 0.35;   float waves = sin(p.x * 30.0) * sin(p.y * 30.0) * sin(p.z * 30.0);   return ball - 0.03 * u_float0 * waves; }  void surface(vec3 p, vec3 n, inout vec3 color, inout float roughness, inout float metal) {   float raised = smoothstep(0.34, 0.37, length(p));   color = mix(vec3(0.05, 0.03, 0.02), vec3(0.95, 0.60, 0.28), raised);   roughness = mix(0.7, 0.25, raised);   metal = 1.0; } |  | GLSL with `float solid(vec3 p)`, below 0 inside, and, for its look, `void surface(vec3 p, vec3 n, inout vec3 color, inout float roughness, inout float metal)`. |
+| `control_1` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Read as `u_float0`, once the shader declares `uniform float u_float0;`: `0.5` = halfway for most. Takes a field. |
+| `control_2` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Read as `u_float1`, once the shader declares `uniform float u_float1;`: `0.5` = halfway for most. |
+| `control_3` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Read as `u_float2`, once the shader declares `uniform float u_float2;`: `0.5` = halfway for most. |
+| `control_4` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.5 |  | Read as `u_float3`, once the shader declares `uniform float u_float3;`: `0.5` = halfway for most. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `solid` | `WAS_FIELD` | Distance to the surface in canvas heights, below 0 inside. |
+| `color` | `WAS_FIELD` | The colour `surface` gives it, white where there is none. |
+| `roughness` | `WAS_FIELD` | The roughness `surface` gives it: 0 polished, 1 dull. |
+| `metal` | `WAS_FIELD` | The metal `surface` gives it: 1 for bare metal. |
+
+</details>
+
+<a id="node-wasproceduralmesh"></a>
+<details>
+<summary><b>Procedural Mesh</b></summary>
+
+Turn any procedural solid into a real 3D model, with its colour, shine and metal, for the mesh nodes, a Three scene with path tracing, or a GLB file. The surface is closed wherever the solid is.
+
+| | |
+|---|---|
+| Node id | `WASProceduralMesh` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `solid` | `WAS_FIELD` | Yes |  |  | What to build: Procedural GLSL Solid, Procedural Solid, joined solids, or any maths where below 0 is inside. |
+| `roughness` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.6 |  | How it shines: `0.1` = polished; `0.6` = satin; `1` = chalk. Takes a field. |
+| `metal` | `FLOAT,WAS_FIELD,IMAGE,MASK` | Yes | 0.0 |  | What it is: `0` = stone, bone, wood or skin; `1` = bare metal. Takes a field. |
+| `detail` | `INT` | Yes | 256 |  | Steps along its longest side: `128` = a quick look; `384` = fine relief; `768` = millions of triangles. Double makes four times the triangles. |
+| `reach` | `FLOAT` | Yes | 1.0 |  | Canvas heights from the middle searched each way: `1` = a solid that fits the canvas; `4` = a large one. What lies beyond is cut off open. |
+| `height` | `FLOAT` | Yes | 0.0 |  | How tall the model is, in metres: `1.8` = a person; `0` = one metre for each canvas height. |
+| `materials` | `INT` | Yes | 6 |  | Most materials its roughness and metal are split into, each a part of the model: `1` = one shine all over; `6` = worn metal; `16` = smooth changes. |
+| `name` | `STRING` | Yes | solid |  | What its parts are called in the model, such as `helmet`. |
+| `color` | `WAS_FIELD,IMAGE` | No |  |  | Its own colour, kept on the vertices. Unwired = white. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `model_3d` | `WAS_MODEL_3D` | The model, for the mesh nodes, 3D Model Save and Three Load Model. |
+| `mesh` | `MESH` | The same model as one mesh for core's mesh nodes and Save 3D Model. |
+| `report` | `STRING` | Its size, triangles and materials, and the time taken. |
+
+</details>
+
 <a id="node-wasproceduralsolid"></a>
 <details>
 <summary><b>Procedural Solid</b></summary>
@@ -24378,6 +25256,119 @@ Rewrite each question before another retriever searches with it: HyDE has the mo
 
 ---
 
+## `features.plugins`
+
+3 nodes. Off in a fresh install: set `features.plugins: true` in `config.yaml` and restart ComfyUI to load these.
+
+### WAS Suite/Audio/Plugin
+
+<a id="node-wasaudioplugin"></a>
+<details>
+<summary><b>Audio Plugin</b></summary>
+
+Put a clip through a VST3 or CLAP effect installed on this machine, with its own knobs on the node and the clip before and after.
+
+| | |
+|---|---|
+| Node id | `WASAudioPlugin` |
+| Enable with | `features.plugins: true` in `config.yaml` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `audio` | `AUDIO` | Yes |  |  | The clip to change. |
+| `plugin` | `COMBO` | Yes |  |  | An effect installed on this machine, as `Surge XT Effects (VST3)`. docs/AUDIO_PLUGINS.md lists the folders that are looked in. |
+| `preset` | `STRING` | Yes |  |  | One of the plugin's own sounds by name, as `Basses/Sub 1`, picked from the list on the node. Empty = the sound it starts with. A .vstpreset or .fxp file in ComfyUI's input folder works too. |
+| `knobs` | `STRING` | Yes |  |  | The knobs turned on the node, as `{"12": 0.5}`: each knob's number and its place from 0 to 1. The panel writes this. Empty = every knob as the preset has it. |
+| `bpm` | `FLOAT` | Yes | 120.0 |  | Beats a minute the plugin's own rhythms follow, such as an echo in time: `120` = two beats a second. |
+| `tail` | `FLOAT` | Yes | 0.0 |  | Seconds added for it to ring on: `0` = as long as the clip; `3` = room for a reverb to die away. |
+| `mix` | `FLOAT` | Yes | 1.0 |  | How much of the plugin is heard: `0` = the clip unchanged; `0.5` = half and half; `1` = the plugin alone. |
+| `output_db` | `FLOAT` | Yes | 0.0 |  | Decibels added to the result: `0` = as the plugin answers; `-6` = half as loud. |
+| `motions` | `WAS_PLUGIN_MOTIONS` | No |  |  | Knobs that move by themselves, from Plugin Knob Motion. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `audio` | `AUDIO` | The changed clip, in stereo. |
+
+</details>
+
+<a id="node-waspluginknobmotion"></a>
+<details>
+<summary><b>Plugin Knob Motion</b></summary>
+
+Move one knob of a plugin in time with the music: a wobble whose speed changes from beat to beat, steps, a slow ramp, or a rise and fall on every note. Chain several to move several knobs.
+
+| | |
+|---|---|
+| Node id | `WASPluginKnobMotion` |
+| Enable with | `features.plugins: true` in `config.yaml` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `knob` | `STRING` | Yes | Cutoff |  | The knob by its name on the plugin, as `A Filter 1 Cutoff`. Part of a name is enough where only one knob holds it. |
+| `mode` | `COMBO` | Yes | wobble | `wobble`, `steps`, `ramp`, `on every note` | `wobble` = back and forth at the speeds in `pattern`; `steps` = jumps between the places in it; `ramp` = once from `low` to `high`; `on every note` = up and down on each note. |
+| `pattern` | `STRING` | Yes | 1/4 1/8 1/8t 1/16 |  | For a `wobble`, its speed at each step: `1/4 1/8 1/8t 1/16`, `t` a triplet, `d` dotted, `.` a rest, `-` carry on. For `steps`, places such as `0.2 0.9 0.5`. It goes round until the end. |
+| `step` | `COMBO` | Yes | 1/2 | `1/1`, `1/2`, `1/4`, `1/8`, `1/16`, `1/32`, `1/4 triplet`, `1/8 triplet`, `1/16 triplet` | How long each word of the pattern lasts: `1/2` = two beats; `1/4` = one; `1/16` = a quarter of one. |
+| `shape` | `COMBO` | Yes | sine | `sine`, `triangle`, `saw up`, `saw down`, `square` | How a `wobble` moves: `sine` = round; `saw down` = opens at once and closes, for plucks; `square` = open and shut. |
+| `low` | `FLOAT` | Yes | 0.15 |  | Where the knob rests: `0` = all the way down; `0.15` = nearly closed. |
+| `high` | `FLOAT` | Yes | 0.6 |  | Where it goes: `0.6` = well open; `1` = all the way up. Below `low` it moves the other way. |
+| `bpm` | `FLOAT` | Yes | 140.0 |  | Beats a minute: `140` = dubstep and trap; `174` = drum and bass. The tempo of the notes is used where they are wired. |
+| `duration` | `FLOAT` | Yes | 16.0 |  | Seconds it moves for, after which the knob stays: `16` = nine bars at 140. The length of the notes is used where they are wired. |
+| `attack` | `FLOAT` | Yes | 0.01 |  | Seconds each note takes to rise, `on every note`: `0.01` = at once; `0.3` = a swell. |
+| `release` | `FLOAT` | Yes | 0.3 |  | Seconds each note takes to fall, `on every note`: `0.1` = a blip; `0.3` = a pump; `2` = slow. |
+| `notes` | `WAS_NOTES` | No |  |  | Notes whose tempo and length it takes, and which set it off `on every note`, such as a kick from Synth Drum Pattern. |
+| `motions` | `WAS_PLUGIN_MOTIONS` | No |  |  | Knobs already moving, from another Plugin Knob Motion. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `motions` | `WAS_PLUGIN_MOTIONS` | Every knob moving so far, for Synth Plugin, Audio Plugin or the next Plugin Knob Motion. |
+
+</details>
+
+<a id="node-wassynthplugin"></a>
+<details>
+<summary><b>Synth Plugin</b></summary>
+
+Play notes on a VST3 or CLAP instrument installed on this machine, with its own sounds and knobs on the node.
+
+| | |
+|---|---|
+| Node id | `WASSynthPlugin` |
+| Enable with | `features.plugins: true` in `config.yaml` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `notes` | `WAS_NOTES` | Yes |  |  | What is played, from Synth Notes, MIDI Load or Synth Notes from Beats. Their tempo drives the plugin's own rhythms. |
+| `plugin` | `COMBO` | Yes |  |  | An instrument installed on this machine, as `Surge XT (VST3)`. docs/AUDIO_PLUGINS.md lists the folders that are looked in. |
+| `preset` | `STRING` | Yes |  |  | One of the plugin's own sounds by name, as `Basses/Sub 1`, picked from the list on the node. Empty = the sound it starts with. A .vstpreset or .fxp file in ComfyUI's input folder works too. |
+| `knobs` | `STRING` | Yes |  |  | The knobs turned on the node, as `{"12": 0.5}`: each knob's number and its place from 0 to 1. The panel writes this. Empty = every knob as the preset has it. |
+| `tail` | `FLOAT` | Yes | 2.0 |  | Seconds it is left to ring on after the last beat: `0` = stops on the beat; `2` = natural; `10` = a long echo. |
+| `volume_db` | `FLOAT` | Yes | 0.0 |  | Decibels added: `0` = as the plugin plays it; `-6` = half as loud. The whole is turned down where it would pass full level. |
+| `sample_rate` | `COMBO` | Yes | 48000 | `48000`, `44100`, `96000` | Samples a second: `48000` = video; `44100` = music. |
+| `motions` | `WAS_PLUGIN_MOTIONS` | No |  |  | Knobs that move by themselves, from Plugin Knob Motion. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `audio` | `AUDIO` | What the plugin played, in stereo. |
+| `duration` | `FLOAT` | Seconds the sound lasts. |
+
+</details>
+
+---
+
 ## `features.pssr`
 
 1 nodes. Off in a fresh install: set `features.pssr: true` in `config.yaml` and restart ComfyUI to load these.
@@ -24680,7 +25671,7 @@ Deprecated: use Image Remove Background, CLIPSeg Masking or SAM Image Mask for c
 
 ## `features.audio`
 
-40 nodes. On in a fresh install: set `features.audio: false` in `config.yaml` and restart ComfyUI to leave these out.
+49 nodes. On in a fresh install: set `features.audio: false` in `config.yaml` and restart ComfyUI to leave these out.
 
 ### WAS Suite/Audio
 
@@ -26035,6 +27026,331 @@ Put a dry voice, instrument or effect in a room, hall, plate, chamber or spring 
 | Name | Type | What it is |
 |---|---|---|
 | `audio` | `AUDIO` | The reverberated clip, longer by the tail. |
+
+</details>
+
+### WAS Suite/Audio/Synth
+
+<a id="node-wasmidiload"></a>
+<details>
+<summary><b>MIDI Load</b></summary>
+
+Read a MIDI file made in any music program as notes, with its drums apart from its melody. Changes of tempo and the sustain pedal are kept. Play the notes with Synth Instrument and the drums with Synth Drums.
+
+| | |
+|---|---|
+| Node id | `WASMIDILoad` |
+| Turn off with | `features.audio: false` in `config.yaml` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `file` | `COMBO,STRING` | Yes |  |  | Which file to read. The menu lists the newest .mid and .midi files in ComfyUI's input, output and temp folders and in any folder under paths.allow_read. A wired path, such as `E:\images\cat.png`, works too. |
+| `track` | `INT` | Yes | 0 |  | Which of its tracks: `0` = all of them together; `1` = the first that holds notes. The report lists them. |
+| `transpose` | `INT` | Yes | 0 |  | Semitones the melody is moved by: `12` = an octave up; `0` = as written. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `notes` | `WAS_NOTES` | Everything but the drums, for Synth Instrument and Synth Voice. |
+| `drums` | `WAS_NOTES` | The drums alone, from channel 10, for Synth Drums. |
+| `bpm` | `FLOAT` | The tempo it begins at, in beats a minute. |
+| `duration` | `FLOAT` | Seconds the music lasts. |
+| `report` | `STRING` | Its tracks by number, and what the notes and drums hold. |
+
+</details>
+
+<a id="node-wasmidisave"></a>
+<details>
+<summary><b>MIDI Save</b></summary>
+
+Write notes and drums to a numbered MIDI file, each part on a track of its own, to carry on with in any music program. The first notes wired set the tempo.
+
+| | |
+|---|---|
+| Node id | `WASMIDISave` |
+| Turn off with | `features.audio: false` in `config.yaml` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `notes` | `WAS_NOTES` | Yes |  |  | The notes to write, from Synth Notes, Synth Drum Pattern or Synth Notes from Beats. |
+| `root` | `COMBO` | Yes |  |  | Which folder the files land in: ComfyUI's own 'output' or 'temp', or any folder added under paths.allow_write in config.yaml. |
+| `filename_prefix` | `STRING` | Yes | midi/ComfyUI |  | Folders and name below root: `midi/song` writes midi/song_00001_.mid. Tokens are expanded, as `[time(%Y-%m-%d)]/song`. |
+| `drums` | `WAS_NOTES` | No |  |  | A second set for the same file, such as a drum pattern beside a melody. |
+
+</details>
+
+<a id="node-wassynthdrumpattern"></a>
+<details>
+<summary><b>Synth Drum Pattern</b></summary>
+
+Write a beat as a line of steps for each drum, as on a drum machine, and see it drawn. Lines of different lengths run round each other. Play it with Synth Drums.
+
+| | |
+|---|---|
+| Node id | `WASSynthDrumPattern` |
+| Turn off with | `features.audio: false` in `config.yaml` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `pattern` | `STRING` | Yes | kick:     X--- ---x --x- ---- snare:    ---- X--- ---- X--o hat:      x-o- x-o- x-o- x-o- open hat: ---- ---- ---- --x- |  | A line for each drum: its name, a colon and its steps. `X` = loud, `x` = plain, `o` = soft, `-` = a rest. Drums: kick, snare, clap, rim, hat, open hat, low tom, mid tom, high tom, crash, ride, cowbell, shaker. |
+| `bpm` | `FLOAT` | Yes | 120.0 |  | Beats a minute: `85` = hip hop; `124` = house; `174` = drum and bass. |
+| `step` | `COMBO` | Yes | 1/16 | `1/1`, `1/2`, `1/4`, `1/8`, `1/16`, `1/32`, `1/4 triplet`, `1/8 triplet`, `1/16 triplet` | How long one step lasts: `1/16` = sixteen to a bar, as drum machines count; `1/8 triplet` = a shuffle of twelve. |
+| `repeat` | `INT` | Yes | 4 |  | Times it is played through: `1` = once; `4` = four bars of a one bar pattern. |
+| `swing` | `FLOAT` | Yes | 0.0 |  | How far every second step is held back: `0` = straight; `0.25` = a groove; `0.66` = a shuffle. |
+| `humanize` | `FLOAT` | Yes | 0.15 |  | How far time and strength stray: `0` = a machine; `0.15` = tight; `0.6` = loose. |
+| `seed` | `INT` | Yes | 0 |  | Which way the straying goes: `0` is as good as any. Unused where `humanize` is 0. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `notes` | `WAS_NOTES` | The strokes, for Synth Drums, Synth Noise and MIDI Save. |
+| `duration` | `FLOAT` | Seconds they last, rests at the end included. |
+| `report` | `STRING` | How many strokes there are, on which drums, and how long they last. |
+
+</details>
+
+<a id="node-wassynthdrums"></a>
+<details>
+<summary><b>Synth Drums</b></summary>
+
+Play a drum pattern on a kit made from tones and noise, from a tight studio set to an 808 style boom or film trailer drums. No samples and no model, so the sound carries nobody else's licence.
+
+| | |
+|---|---|
+| Node id | `WASSynthDrums` |
+| Turn off with | `features.audio: false` in `config.yaml` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `notes` | `WAS_NOTES` | Yes |  |  | What is played, from Synth Drum Pattern, the `drums` of MIDI Load or Synth Notes from Beats. |
+| `kit` | `COMBO` | Yes | studio |  | `studio` = a real set in a room; `house` = punchy; `boom` = long low kicks; `dusty` = an old record; `cinematic` = huge and slow; `chip` = a game console. |
+| `tune` | `FLOAT` | Yes | 0.0 |  | Semitones the drums are tuned by: `0` = as made; `-5` = deep; `7` = small and tight. |
+| `length` | `FLOAT` | Yes | 1.0 |  | How long each drum rings: `0.5` = damped; `1` = as made; `2` = open. |
+| `room` | `FLOAT` | Yes | 0.0 |  | Room added round the kit: `0` = only the kit's own; `0.3` = a live room; `1` = a hall. |
+| `width` | `FLOAT` | Yes | 0.6 |  | How far the drums stand apart: `0` = mono; `0.6` = natural; `1` = all the way. |
+| `volume_db` | `FLOAT` | Yes | 0.0 |  | Decibels added: `0` = as made; `-6` = half as loud. The whole is turned down where it would pass full level. |
+| `ending` | `COMBO` | Yes | ring out | `ring out`, `cut at the end`, `wrap round` | What rings on past the last beat: `ring out` = kept, so the clip runs longer; `cut at the end` = stops on the beat; `wrap round` = laid over the start, for a loop without a seam. |
+| `seed` | `INT` | Yes | 0 |  | The small differences between one stroke and the next: `0` is as good as any. |
+| `sample_rate` | `COMBO` | Yes | 48000 | `48000`, `44100`, `32000`, `24000` | Samples a second: `48000` = video; `44100` = music. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `audio` | `AUDIO` | The drums, in stereo. |
+| `duration` | `FLOAT` | Seconds the sound lasts. |
+
+</details>
+
+<a id="node-wassynthinstrument"></a>
+<details>
+<summary><b>Synth Instrument</b></summary>
+
+Play notes on a piano, strings, a choir, a bass, a pad and more, all made on the spot with no samples and no model, so the sound carries nobody else's licence. A few controls shape any of them.
+
+| | |
+|---|---|
+| Node id | `WASSynthInstrument` |
+| Turn off with | `features.audio: false` in `config.yaml` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `notes` | `WAS_NOTES` | Yes |  |  | What is played, from Synth Notes, MIDI Load or Synth Notes from Beats. |
+| `instrument` | `COMBO` | Yes | electric piano | `piano`, `electric piano`, `organ`, `guitar`, `harp`, `music box`, `bell`, `strings`, `brass`, `flute`, `choir`, `warm pad` and 7 more | What plays them. `piano`, `guitar`, `harp`, `music box` and `bell` die away; `strings`, `organ` and `warm pad` last as long as the note is held. |
+| `brightness` | `FLOAT` | Yes | 0.5 |  | `0` = dark and muffled; `0.5` = as made; `1` = bright and biting. |
+| `attack` | `FLOAT` | Yes | 0.0 |  | Seconds to full strength: `0` = the instrument's own; `0.5` = a swell. |
+| `release` | `FLOAT` | Yes | 0.0 |  | Seconds to silence once a note is let go: `0` = the instrument's own; `0.05` = dry; `3` = it hangs in the air. |
+| `vibrato` | `FLOAT` | Yes | 0.0 |  | Cents of sway added to held instruments: `0` = their own; `20` = singing; `60` = seasick. |
+| `width` | `FLOAT` | Yes | 0.6 |  | How far it spreads between the speakers: `0` = mono; `0.6` = natural; `1` = all the way. |
+| `volume_db` | `FLOAT` | Yes | 0.0 |  | Decibels added: `0` = as made; `-6` = half as loud. The whole is turned down where it would pass full level. |
+| `ending` | `COMBO` | Yes | ring out | `ring out`, `cut at the end`, `wrap round` | What rings on past the last beat: `ring out` = kept, so the clip runs longer; `cut at the end` = stops on the beat; `wrap round` = laid over the start, for a loop without a seam. |
+| `seed` | `INT` | Yes | 0 |  | The small differences between one stroke and the next: `0` is as good as any. |
+| `sample_rate` | `COMBO` | Yes | 48000 | `48000`, `44100`, `32000`, `24000` | Samples a second: `48000` = video; `44100` = music. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `audio` | `AUDIO` | The sound, in stereo. |
+| `duration` | `FLOAT` | Seconds the sound lasts. |
+
+</details>
+
+<a id="node-wassynthnoise"></a>
+<details>
+<summary><b>Synth Noise</b></summary>
+
+Make wind, rain, sea, fire and other backgrounds of any length, or film effects such as risers, whooshes and impacts. Wire notes in to set one off on each, so effects land on cuts and beats.
+
+| | |
+|---|---|
+| Node id | `WASSynthNoise` |
+| Turn off with | `features.audio: false` in `config.yaml` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `sound` | `COMBO` | Yes | wind | `white noise`, `pink noise`, `brown noise`, `wind`, `rain`, `sea`, `fire`, `stream`, `vinyl crackle`, `room tone`, `engine`, `riser` and 6 more | Backgrounds such as `wind`, `rain`, `sea` and `vinyl crackle` go on; `riser`, `whoosh`, `impact`, `thunder` and `bubbles` happen once over the duration. |
+| `duration` | `FLOAT` | Yes | 8.0 |  | Seconds it lasts, each time where notes are wired: `1` = a whoosh; `4` = a riser; `60` = a background. |
+| `amount` | `FLOAT` | Yes | 0.5 |  | How much there is: `0` = a breeze, a drizzle, a tap; `0.5` = plain; `1` = a gale, a downpour, a blow. |
+| `brightness` | `FLOAT` | Yes | 0.5 |  | `0` = dark, heard through a wall; `0.5` = as made; `1` = bright and close. |
+| `motion` | `FLOAT` | Yes | 0.5 |  | How much it changes as it goes: `0` = steady; `0.5` = natural; `1` = restless. A `whoosh` crosses from left to right. |
+| `seamless` | `BOOLEAN` | Yes | False |  | `true` = its end runs into its start, for a loop without a seam; `false` = as it falls. Unused with notes. |
+| `width` | `FLOAT` | Yes | 1.0 |  | How far it spreads between the speakers: `0` = mono; `1` = all around. |
+| `volume_db` | `FLOAT` | Yes | 0.0 |  | Decibels added: `0` = as made; `-6` = half as loud. The whole is turned down where it would pass full level. |
+| `seed` | `INT` | Yes | 0 |  | Which gusts, drops and crackles fall: `0` is as good as any. Another seed gives another take. |
+| `sample_rate` | `COMBO` | Yes | 48000 | `48000`, `44100`, `32000`, `24000` | Samples a second: `48000` = video; `44100` = music. |
+| `notes` | `WAS_NOTES` | No |  |  | Set one off on each of these notes, as loud as it is struck, such as whooshes from Synth Notes from Beats. Unwired = once, from the start. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `audio` | `AUDIO` | The sound, in stereo. |
+| `duration` | `FLOAT` | Seconds the sound lasts. |
+
+</details>
+
+<a id="node-wassynthnotes"></a>
+<details>
+<summary><b>Synth Notes</b></summary>
+
+Write a melody, a bass line or a chord progression as plain text and see it drawn as a piano roll. Play the notes with Synth Instrument or Synth Voice, or keep them with MIDI Save.
+
+| | |
+|---|---|
+| Node id | `WASSynthNotes` |
+| Turn off with | `features.audio: false` in `config.yaml` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `notes` | `STRING` | Yes | C5 - G4 E4 \| A4 - G4 - \| F4 A4 C5 - \| B4 - - . C3 - - - \| A2 - - - \| F2 - - - \| G2 - - - |  | One word a step: `C4` a note, `C4+E4` two at once, `.` a rest, `-` a hold, `C4:2` two steps long, `C4!` loud, `C4?` soft. Each line plays at once. `//` begins a remark. |
+| `read_as` | `COMBO` | Yes | notes | `notes`, `chords` | `notes` = names such as `C4 F#3 Bb2`; `chords` = names such as `Am7 F G/B Csus4`, whose lines follow each other. |
+| `bpm` | `FLOAT` | Yes | 120.0 |  | Beats a minute: `70` = slow; `120` = a march; `174` = drum and bass. |
+| `step` | `COMBO` | Yes | 1/4 | `1/1`, `1/2`, `1/4`, `1/8`, `1/16`, `1/32`, `1/4 triplet`, `1/8 triplet`, `1/16 triplet` | How long one word lasts: `1/4` = a beat; `1/8` = half of one; `1/1` = a whole bar, usual for chords. |
+| `octave` | `INT` | Yes | 4 |  | The octave of names without one, and of chords: `4` = around middle C; `2` = bass. |
+| `transpose` | `INT` | Yes | 0 |  | Semitones everything is moved by: `12` = an octave up; `-2` = a whole tone down. |
+| `style` | `COMBO` | Yes | together | `together`, `strum`, `pulse`, `up`, `down`, `up and down`, `bass then chord` | How chords are played: `strum` = one string after another; `up`, `down` = broken into an arpeggio; `pulse` = struck again and again. Unused for `notes`. |
+| `arpeggio` | `COMBO` | Yes | 1/8 | `1/1`, `1/2`, `1/4`, `1/8`, `1/16`, `1/32`, `1/4 triplet`, `1/8 triplet`, `1/16 triplet` | How long each note of a broken or pulsed chord lasts: `1/8` = two a beat; `1/16` = four. |
+| `smooth` | `BOOLEAN` | Yes | True |  | Turn chords over so their notes move least: `true` = as a pianist plays them; `false` = every chord from its root. |
+| `repeat` | `INT` | Yes | 1 |  | Times it is played through: `1` = once; `4` = four times. |
+| `swing` | `FLOAT` | Yes | 0.0 |  | How far every second step is held back: `0` = straight; `0.3` = laid back; `0.66` = a shuffle. |
+| `gate` | `FLOAT` | Yes | 0.95 |  | Share of its length each note is held: `0.3` = short and dry; `0.95` = joined; `1.5` = running into the next. |
+| `humanize` | `FLOAT` | Yes | 0.0 |  | How far time and strength stray: `0` = a machine; `0.4` = a player; `1` = a careless one. |
+| `seed` | `INT` | Yes | 0 |  | Which way the straying goes: `0` is as good as any. Unused where `humanize` is 0. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `notes` | `WAS_NOTES` | The notes, for Synth Instrument, Synth Voice, Synth Noise and MIDI Save. |
+| `duration` | `FLOAT` | Seconds they last, rests at the end included. |
+| `report` | `STRING` | How many notes there are, how high they reach and how long they last. |
+
+</details>
+
+<a id="node-wassynthnotesfrombeats"></a>
+<details>
+<summary><b>Synth Notes from Beats</b></summary>
+
+Put a drum or a note on every beat, kick or chosen moment of a real song, so synthesized drums, basses and whooshes land exactly with it. Mix the result with the song in Audio Mixer.
+
+| | |
+|---|---|
+| Node id | `WASSynthNotesFromBeats` |
+| Turn off with | `features.audio: false` in `config.yaml` |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `beats` | `WAS_BEATS,WAS_BEAT_KEYS` | Yes |  |  | The song's beats from Audio Beat Map, or moments chosen with Beat Keys. |
+| `listen` | `COMBO` | Yes | kick | `beats`, `downbeats`, `kick`, `snare`, `hi-hat`, `percussion`, `notes` | What each note lands on: `beats` = the steady count; `downbeats` = the first of each bar; `kick`, `snare`, `hi-hat` = the drums. Unused for Beat Keys. |
+| `play` | `STRING` | Yes | kick |  | What is played, one after another: a drum such as `kick`, drums as `kick, snare`, notes as `C2 G2 A2`, or two at once as `C4+E4`. |
+| `length` | `FLOAT` | Yes | 1.0 |  | Beats each note is held: `0.5` = short; `1` = a beat; `4` = a bar. Drums ignore it. |
+| `sensitivity` | `FLOAT` | Yes | 0.0 |  | Softest hit followed: `0` = all; `0.5` = only the hard ones. |
+| `offset` | `FLOAT` | Yes | 0.0 |  | Seconds every note is moved by: `0` = on the hit; `-0.3` = early, for a whoosh that peaks on it. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `notes` | `WAS_NOTES` | The notes, as long as the song, for Synth Drums, Synth Instrument, Synth Noise and MIDI Save. |
+| `duration` | `FLOAT` | Seconds they last, the same as the song. |
+| `report` | `STRING` | How many hits were followed, and at what tempo. |
+
+</details>
+
+<a id="node-wassynthvoice"></a>
+<details>
+<summary><b>Synth Voice</b></summary>
+
+Build a sound of its own from two waves, layered copies, a ringing filter and envelopes, as on an analogue synthesizer, and play notes with it. Synth Instrument has sounds ready made.
+
+| | |
+|---|---|
+| Node id | `WASSynthVoice` |
+| Turn off with | `features.audio: false` in `config.yaml` |
+| Output node | Yes, it runs even with nothing wired after it |
+
+**Inputs**
+
+| Name | Type | Required | Default | Choices | What it does |
+|---|---|---|---|---|---|
+| `notes` | `WAS_NOTES` | Yes |  |  | What is played, from Synth Notes, MIDI Load or Synth Notes from Beats. |
+| `wave` | `COMBO` | Yes | saw | `sine`, `triangle`, `saw`, `square`, `pulse` | The first wave: `saw` = rich and buzzing; `square` = hollow; `pulse` = thin and nasal; `triangle` = soft; `sine` = pure. |
+| `second_wave` | `COMBO` | Yes | square | `sine`, `triangle`, `saw`, `square`, `pulse` | The wave blended in: `saw`, `square` and the rest as for `wave`. |
+| `blend` | `FLOAT` | Yes | 0.3 |  | How much of the second wave there is: `0` = none; `0.5` = as much as the first; `1` = nothing else. |
+| `interval` | `FLOAT` | Yes | 0.0 |  | Semitones the second wave stands above the first: `0` = together; `7` = a fifth; `12` = an octave. |
+| `voices` | `INT` | Yes | 3 |  | Copies played at once: `1` = lean; `3` = warm; `7` = a wall of sound. |
+| `detune` | `FLOAT` | Yes | 14.0 |  | Cents the copies are spread over: `0` = none; `14` = a chorus; `40` = rough. |
+| `sub` | `FLOAT` | Yes | 0.2 |  | Level of a sine an octave below: `0` = none; `0.4` = weight for a bass. |
+| `noise` | `FLOAT` | Yes | 0.0 |  | Level of breath: `0` = none; `0.1` = air; `0.6` = mostly wind. |
+| `cutoff` | `FLOAT` | Yes | 1200.0 |  | Hertz above which the filter takes sound away, for middle C: `300` = dull; `1200` = warm; `20000` = open. |
+| `resonance` | `FLOAT` | Yes | 0.2 |  | How much the filter rings at its cutoff: `0` = smooth; `0.4` = vocal; `0.9` = squelching. |
+| `sweep` | `FLOAT` | Yes | 1.5 |  | Octaves the filter opens on each note before it falls back: `0` = still; `1.5` = lively; `4` = a pluck. Below 0 it closes. |
+| `sweep_time` | `FLOAT` | Yes | 0.35 |  | Seconds the filter takes to fall back: `0.1` = a snap; `0.35` = round; `3` = a slow close. |
+| `attack` | `FLOAT` | Yes | 0.01 |  | Seconds to full strength: `0.005` = struck; `0.2` = bowed; `2` = a swell. |
+| `decay` | `FLOAT` | Yes | 0.4 |  | Seconds from full strength to `sustain`: `0.1` = short; `1` = slow. |
+| `sustain` | `FLOAT` | Yes | 0.7 |  | Strength while a note is held: `0` = it dies away; `0.7` = it stays; `1` = no fall at all. |
+| `release` | `FLOAT` | Yes | 0.2 |  | Seconds to silence once a note is let go: `0.05` = dry; `0.2` = natural; `3` = it hangs in the air. |
+| `vibrato` | `FLOAT` | Yes | 0.0 |  | Cents the pitch sways by once it has settled: `0` = none; `15` = singing. |
+| `glide` | `FLOAT` | Yes | 0.0 |  | Seconds each note slides from the one before: `0` = none; `0.06` = a slur; `0.4` = a long slide. |
+| `drive` | `FLOAT` | Yes | 0.0 |  | How hard it is pushed: `0` = clean; `0.3` = warm; `1` = fuzz. |
+| `modulation` | `FLOAT` | Yes | 0.0 |  | Turns a sine pushes the first wave by, as on an FM synthesizer: `0` = none; `0.3` = glassy; `2` = metal. Best with `sine`. |
+| `ratio` | `FLOAT` | Yes | 2.0 |  | Pitch of that sine against the note's: `1` or `2` = musical; `3.5` = a bell; `1.41` = a gong. |
+| `pulse_width` | `FLOAT` | Yes | 0.3 |  | Share of a `pulse` wave that is up: `0.5` = a square; `0.25` = reedy; `0.1` = thin. |
+| `width` | `FLOAT` | Yes | 0.6 |  | How far the copies spread between the speakers: `0` = mono; `0.6` = natural; `1` = all the way. |
+| `volume_db` | `FLOAT` | Yes | 0.0 |  | Decibels added: `0` = as made; `-6` = half as loud. The whole is turned down where it would pass full level. |
+| `ending` | `COMBO` | Yes | ring out | `ring out`, `cut at the end`, `wrap round` | What rings on past the last beat: `ring out` = kept, so the clip runs longer; `cut at the end` = stops on the beat; `wrap round` = laid over the start, for a loop without a seam. |
+| `seed` | `INT` | Yes | 0 |  | Where the copies stand against each other: `0` is as good as any. |
+| `sample_rate` | `COMBO` | Yes | 48000 | `48000`, `44100`, `32000`, `24000` | Samples a second: `48000` = video; `44100` = music. |
+
+**Outputs**
+
+| Name | Type | What it is |
+|---|---|---|
+| `audio` | `AUDIO` | The sound, in stereo. |
+| `duration` | `FLOAT` | Seconds the sound lasts. |
 
 </details>
 
@@ -28798,6 +30114,8 @@ Render the scene by following light as it bounces, so soft shadows, colour bleed
 | `depth_near` | `FLOAT` | Yes | 0.0 |  | Distance the depth pass calls white. 0.0 fits it to what is in shot. |
 | `depth_far` | `FLOAT` | Yes | 0.0 |  | Distance the depth pass calls black. 0.0 fits it to what is in shot. |
 | `denoise` | `FLOAT` | No | 0.0 |  | 0.0 = the frame as traced; 2.0 = light smoothing; 5.0 = strong. Edges are kept. Lets a few dozen samples stand in for hundreds, at the cost of the finest texture. |
+| `aperture` | `FLOAT` | No | 0.0 |  | How wide the lens opens, in scene units. `0` = everything sharp; `0.03` = a soft background behind a person; `0.1` = a thin slice sharp. Perspective cameras only. |
+| `focus` | `FLOAT` | No | 0.0 |  | Distance from the camera that is sharp, in scene units. `0` = the point the camera looks at. |
 
 **Outputs**
 
@@ -28834,6 +30152,8 @@ Trace the scene on this node, adding samples so the picture cleans up in place, 
 | `filter_glossy` | `FLOAT` | Yes | 0.05 |  | Roughens sharp reflections to settle the bright speckle they leave. 0.0 is exact, 0.05 clears most speckle, 0.5 visibly blurs highlights. |
 | `tiles` | `INT` | Yes | 3 |  | Splits each pass into this many tiles across and down, so the node stays draggable while it traces. 3 gives nine tiles. |
 | `texture_size` | `INT` | Yes | 1024 |  | Size every texture in the scene is fitted to for tracing. 1024 suits most work; 2048 keeps fine detail in a close-up, at more memory. |
+| `aperture` | `FLOAT` | No | 0.0 |  | How wide the lens opens, in scene units. `0` = everything sharp; `0.03` = a soft background behind a person; `0.1` = a thin slice sharp. Perspective cameras only. |
+| `focus` | `FLOAT` | No | 0.0 |  | Distance from the camera that is sharp, in scene units. `0` = the point the camera looks at. |
 
 </details>
 

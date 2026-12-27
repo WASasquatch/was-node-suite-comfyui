@@ -16,6 +16,7 @@ import math
 import torch
 
 from ..log import get_logger
+from . import anchors
 from .scene import Model3D
 
 logger = get_logger("model3d.orient")
@@ -132,10 +133,13 @@ def transform(model: Model3D, matrix: torch.Tensor) -> Model3D:
         if part.tangents is not None:
             turned = part.tangents[:, :3].float() @ turn32.T
             part.tangents = torch.cat([turned, part.tangents[:, 3:]], dim=1)
+        if part.instances is not None:
+            part.instances = (matrix.double() @ part.instances.double() @ torch.linalg.inv(matrix.double())).float()
         for morph in part.morphs.values():
             morph.positions = (morph.positions.double() @ rotation.T * scale).float()
             if morph.normals is not None:
                 morph.normals = morph.normals.float() @ turn32.T
+    anchors.moved(model, matrix)
     skeleton = model.skeleton
     if skeleton is not None and skeleton.count:
         full = matrix.double()

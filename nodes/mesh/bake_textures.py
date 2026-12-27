@@ -10,7 +10,6 @@ from ...modules.interface.progress import progress_bar
 from ...modules.mesh import bake as mesh_bake
 from ...modules.mesh import tangents
 from ...modules.model3d import edit, inputs, report, selection
-from ...modules.model3d.scene import Model3D
 
 #: Steps the progress bar is divided into.
 PROGRESS_STEPS = 100
@@ -146,7 +145,7 @@ class MeshBakeTextures(io.ComfyNode):
                              "or occlusion")
         donor = None
         if source is not None:
-            donor = source if isinstance(source, Model3D) else inputs.to_model(source)
+            donor = inputs.to_model(source)
         settings = mesh_bake.BakeSettings(
             resolution=int(resolution), maps=maps, cage=float(cage), samples=int(samples), padding=int(padding),
             ao_rays=int(ao_rays), ao_distance=float(ao_distance))

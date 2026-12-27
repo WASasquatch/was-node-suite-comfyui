@@ -501,10 +501,10 @@ class TriangleBVH:
             depth.index_add_(0, at, pushes)
             active = active[depth[active] > 0]
 
-    def _closest_pass(self, points: torch.Tensor, bound_sq: float):
+    def _closest_pass(self, points: torch.Tensor, bound_sq: float | torch.Tensor):
         """Closest point traversal for one chunk of points in the tree's unit frame."""
         count = points.shape[0]
-        start = torch.tensor(bound_sq, dtype=torch.float32, device=self.device)
+        start = torch.as_tensor(bound_sq, dtype=torch.float32, device=self.device)
         best = torch.nextafter(start, start.new_tensor(math.inf)).expand(count).clone()
         best_slot = torch.full((count,), -1, dtype=torch.int64, device=self.device)
         best_bary = torch.zeros(count, 3, dtype=torch.float32, device=self.device)
@@ -533,13 +533,13 @@ class TriangleBVH:
         return best, best_slot, best_bary
 
     def closest_point(
-        self, points: torch.Tensor, max_distance: float = math.inf, chunk: int | None = None
+        self, points: torch.Tensor, max_distance: float | torch.Tensor = math.inf, chunk: int | None = None
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """Closest point on the mesh to each query point.
 
         Args:
             points: ``(Q, 3)`` query points.
-            max_distance: Points farther than this from the mesh report no face.
+            max_distance: Points farther than this from the mesh report no face. One number, or ``(Q,)`` of them.
             chunk: Queries per traversal pass; chosen from free memory when None.
 
         Returns:
@@ -555,24 +555,28 @@ class TriangleBVH:
         face = torch.full((count,), -1, dtype=torch.int64, device=self.device)
         bary = torch.zeros(count, 3, dtype=torch.float32, device=self.device)
         closest = query.clone()
-        limit = float(max_distance)
-        if self.face_count == 0 or count == 0 or not limit >= 0:
+        each = isinstance(max_distance, torch.Tensor)
+        limit = max_distance.to(self.device, torch.float32).reshape(-1) if each else float(max_distance)
+        if self.face_count == 0 or count == 0 or (not each and not limit >= 0):
             return distance.to(home), face.to(home), bary.to(home), closest.to(home)
         reach = limit / self.scale
-        bound_sq = reach * reach * (1.0 + 4.0 * BOX_PAD) if reach < 1e18 else math.inf
+        if each:
+            bound_sq = reach * reach * (1.0 + 4.0 * BOX_PAD)
+        else:
+            bound_sq = reach * reach * (1.0 + 4.0 * BOX_PAD) if reach < 1e18 else math.inf
         local = self._local_points(query)
         order = self._coherent_order(local)
         step = self._chunk(chunk, (self.depth + 2) * 12 + self.leaf_size * 200)
         for begin in range(0, count, step):
             index = order[begin:begin + step]
-            _best, slot, weights = self._closest_pass(local[index], bound_sq)
+            _best, slot, weights = self._closest_pass(local[index], bound_sq[index] if each else bound_sq)
             found = slot >= 0
             hit, slot, weights = index[found], slot[found], weights[found]
             hit_face = self.slot_face[slot]
             corners = self._vertices[self._faces[hit_face]].double()
             point = (corners * weights.double()[:, :, None]).sum(1)
             gap = (query[hit].double() - point).norm(dim=1)
-            keep = gap <= limit
+            keep = gap <= (limit[hit] if each else limit)
             hit, hit_face, weights, point, gap = hit[keep], hit_face[keep], weights[keep], point[keep], gap[keep]
             face[hit] = hit_face
             bary[hit] = weights

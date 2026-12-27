@@ -212,6 +212,7 @@ FEATURE_GROUPS = (
     "threejs",
     "photoshop",
     "audio",
+    "plugins",
     "llm",
     "vector_stores",
     "chroma",
@@ -232,7 +233,8 @@ FEATURE_GROUPS = (
 #: costs nothing either: it runs on torch and scipy, which ComfyUI already requires.
 #:
 #: Off, deliberately: network is a consent decision rather than a dependency one, since it
-#: permits outbound requests. ``document_export``, ``llm``, ``vector_stores``, ``chroma`` and ``triton`` are
+#: permits outbound requests, and so is ``plugins``, which starts VST3 and CLAP plug-ins
+#: installed on the machine. ``document_export``, ``llm``, ``vector_stores``, ``chroma`` and ``triton`` are
 #: the groups whose packages are not ComfyUI requirements, so they start off and a fresh install
 #: brings in nothing. ``document_export`` gates no node at all: off refuses the three Save DOC
 #: formats written through a library, and the other seven still write. ``llm`` gates every LLM
@@ -342,6 +344,13 @@ DEFAULTS = {
     "viewer": {
         "install_extensions": False,
         "allow_scripts": False,
+    },
+    #: ``folders`` names further folders VST3 and CLAP plug-ins are looked for in, beside the
+    #: standard ones of the system. ``separate_process`` starts a process for each plug-in in
+    #: use, where off runs them inside ComfyUI and starts none.
+    "plugins": {
+        "folders": [],
+        "separate_process": False,
     },
     #: ``endpoints`` names OpenAI-compatible or Ollama servers the LLM Provider node offers
     #: beside its built-in list, each as ``{url, api, key_env}``: ``api`` is ``openai`` or

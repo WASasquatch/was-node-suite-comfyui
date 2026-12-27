@@ -71,6 +71,14 @@ def left_out(model: Model3D, fmt: str) -> list[str]:
     clips = len(model.animations) + len(model.extras.get("morph_animations", []) or [])
     if fmt in ("fbx", "vrm", "obj") and clips:
         missing.append(f"{clips} animation clip(s)")
+    if fmt in ("usdz", "usda"):
+        from .usd import NOT_HELD
+
+        if any(part.colors is not None and part.uvs is not None and part.material.base_color_texture is not None
+               and bool((part.colors[:, :3] < 0.999).any()) for part in model.parts):
+            missing.append(NOT_HELD)
+        if model.springs is not None and model.springs.chains:
+            missing.append(f"{len(model.springs.chains)} spring chain(s)")
     if fmt == "obj":
         if model.skeleton is not None and model.skeleton.count:
             missing.append(f"a skeleton of {model.skeleton.count} joints")

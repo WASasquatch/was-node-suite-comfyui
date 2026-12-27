@@ -17,7 +17,8 @@ import torch
 
 from ..log import get_logger
 from ..mesh import topology
-from .scene import Animation, Model3D, MorphTarget, Part, Polygons, Skeleton, Springs
+from . import anchors
+from .scene import Animation, Model3D, MorphTarget, Part, Polygons, Skeleton, Springs, Texture
 
 logger = get_logger("model3d.merge")
 
@@ -262,6 +263,11 @@ def reindex_parts(model: Model3D, parts: list[Part], source: list[list[int]]) ->
         model.extras["morph_animations"] = kept_tracks
 
 
+def _drawn(material) -> tuple:
+    """Everything a material draws with, whatever it is called."""
+    return tuple(id(value) if isinstance(value, Texture) else repr(value) for name, value in sorted(vars(material).items()) if name != "name")
+
+
 def merge_by_material(model: Model3D, chosen: list[int]) -> int:
     """Join the chosen parts that share one material and are all skinned or all static.
 
@@ -272,12 +278,12 @@ def merge_by_material(model: Model3D, chosen: list[int]) -> int:
     Returns:
         How many parts the model lost.
     """
-    groups: dict[tuple[int, bool], list[int]] = {}
+    groups: dict[tuple[tuple, bool], list[int]] = {}
     chosen_set = set(chosen)
     for index, part in enumerate(model.parts):
         if index in chosen_set:
             skinned = part.weights is not None and part.joints is not None
-            groups.setdefault((id(part.material), skinned), []).append(index)
+            groups.setdefault((_drawn(part.material), skinned), []).append(index)
     leader = {members[0]: members for members in groups.values() if len(members) > 1}
     absorbed = {index for members in leader.values() for index in members[1:]}
     if not absorbed:
@@ -546,6 +552,7 @@ def add_model(model: Model3D, other: Model3D) -> dict[str, int]:
     else:
         for part in other.parts:
             part.joints = part.weights = None
+    anchors.merged(model, other, remap)
     for part in other.parts:
         model.parts.append(part)
     for name, expression in other.expressions.items():

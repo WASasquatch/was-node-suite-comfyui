@@ -174,6 +174,12 @@ def register_interface_routes() -> None:
     else:
         register_procedural_views()
     try:
+        from .modules.interface.audio_plugins import register_routes as register_audio_plugins
+    except Exception as error:
+        logger.debug("the interface audio plugin channel is unavailable (%s)", error)
+    else:
+        register_audio_plugins()
+    try:
         from .modules.interface.lines import register_routes as register_lines
     except Exception as error:
         logger.debug("the interface text line channel is unavailable (%s)", error)

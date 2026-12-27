@@ -54,6 +54,7 @@ const NODES = [
   "WASProceduralFluid",
   "WASProceduralFormula",
   "WASProceduralGLSL",
+  "WASProceduralGLSLSolid",
   "WASProceduralLoopEnd",
   "WASProceduralLoopStart",
   "WASProceduralLoudness",

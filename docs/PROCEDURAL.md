@@ -240,6 +240,115 @@ written by a 9B model on the same computer.
 A shader reads only what is wired into it, and a loop without an end is stopped. Shaders on
 Shadertoy belong to their authors: the site's default licence forbids commercial use.
 
+### A space station bumper
+
+<img src="images/procedural/space-bumper.jpg" alt="Four frames: a ship on an exterior camera feed, four screens showing one cat, a corridor, and a glowing title on a metal plate" width="1000">
+
+[`procedural-space-bumper.json`](workflows/procedural-space-bumper.json) is a fifteen second TV ident for any clip and title. Each
+shot is one **Procedural GLSL**, and a second one after it is the lens, the film and the camera feed. The clip's own sound
+plays in the room while its picture is up, and the station's music dips under it. It needs no model.
+
+| File | Goes in |
+|---|---|
+| [`space-bumper-clip.mp4`](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/space-bumper-clip.mp4), or any clip, of which 7.8 seconds play | `ComfyUI/input` |
+| [`space-bumper-sound.mp3`](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/space-bumper-sound.mp3) | `ComfyUI/input` |
+
+| Setting on the finish block | Does |
+|---|---|
+| `control_1` | The camera feed: scanlines, a label, a clock and a frame that closes on its target. `0` = off; `1` = on |
+| `control_2` | Bloom. `0.5` = a soft glow |
+| `control_3` | Vignette. `0.65` = dark corners |
+| `control_4` | Grain and colour fringes. `0.5` = a film camera |
+
+| For longer or shorter screens | Set to |
+|---|---|
+| `num_frames` on the clip's loader, and `frames` on the third **Procedural Render** | The same number, 60 for each second. `468` = 7.8 seconds |
+| The soundtrack | One of the new length, as the one supplied is timed to 7.8 seconds |
+
+| Sound | Comes from | Switched off with |
+|---|---|---|
+| The show | The clip itself | `mute` on the track named `Show` |
+| The station | `space-bumper-sound.mp3`, in **Load Audio** | `mute` on the track named `Station` |
+
+| Setting for the sound | Does |
+|---|---|
+| `gain_db` on the track named `Show` | How loud the clip is |
+| `gain_db` on the track named `Station` | How loud the music is |
+| `mix` on **Audio Reverb** | How large the room sounds. `0` = none |
+| `threshold_db` on **Audio Compressor** | How far the music dips. Higher = less |
+
+At 960 x 720, as saved, it takes between one and a half and three minutes on an RTX 4090.
+
+| Sees | Fix |
+|---|---|
+| A loader outlined in red | Its file is not in `ComfyUI/input`. Add it, then press `R` |
+| A stretched picture | The scenes are framed for 4:3. Keep the width and height in that shape |
+| The screens start over partway | The clip is shorter than 7.8 seconds |
+
+### A late night bumper
+
+<img src="images/procedural/night-swim.jpg" alt="Four frames: words painted on a pool floor, a swimmer in black and white, a red name under splashing water, and the name in neon on the floor of a pool at night" width="1000">
+
+[`procedural-night-swim.json`](workflows/procedural-night-swim.json) is a twenty second station bumper cut from footage. One
+**Procedural GLSL** develops each clip and puts words in it, and a second one is the film it is printed on. The last pool has
+no footage in it. It needs no model.
+
+| File | Goes in |
+|---|---|
+| [`night-swim-clips.mp4`](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/night-swim-clips.mp4), five moments one after another made with MiniMax H3, or a clip of your choice in each loader | `ComfyUI/input` |
+| [`night-swim-sound.mp3`](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/night-swim-sound.mp3), 90 beats a minute with a cut on the beat | `ComfyUI/input` |
+
+| Setting on the first block | Does |
+|---|---|
+| `control_1` | The look. `0` = pink slide film; `1` = gold; `2` = black and white; `3` = deep teal |
+| `control_2` | The words. `0` = none; `1` = painted on the floor; `2` = red, under the surface |
+| `control_3` | The white flash a shot opens on. `0` = a plain cut |
+| `control_4` | How fast the picture creeps closer |
+
+| Setting on the second block | Does |
+|---|---|
+| `control_1` | The red glow film leaves round bright things |
+| `control_2` | Grain |
+| `control_3` | Dust, hairs and weave. `0` = a clean copy |
+| `control_4` | Vignette |
+
+| Size | On an RTX 4090 |
+|---|---|
+| 1280 x 720, as saved | about 40 seconds |
+| 1920 x 1080 | about 65 seconds |
+
+| Sees | Fix |
+|---|---|
+| Floor words that do not lie flat in another clip | They are set in the perspective of the sample. Use `2`, which suits any water seen from above |
+| Red words in front of the swimmer | The swimmer is told from the water by colour. Use a clip where the water is blue or green |
+
+### A film studio logo
+
+<img src="images/procedural/was-productions.jpg" alt="Four frames: a large dark figure standing in a foggy forest at dawn, Mount Rainier under a stack of coral lens clouds, gold letters rising out of the cloud, and the finished name" width="1000">
+
+[`procedural-was-productions.json`](workflows/procedural-was-productions.json) is a seventeen second studio logo in wide film
+format. Each shot is one **Procedural GLSL**, and another is the finish of the film. The words are three **Procedural Text** blocks,
+and the mountain takes them as one picture, so the letters stand in the same light and cloud as the summit. It needs no model.
+
+| File | Holds |
+|---|---|
+| [`rainier-height.png`](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/rainier-height.png), [`rainier-normal.jpg`](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/rainier-normal.jpg), [`rainier-photo.jpg`](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/rainier-photo.jpg) | 29 by 16 km round the summit: its height, the way the ground faces, and its photograph |
+| [`forest-firs.png`](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/forest-firs.png), [`forest-floor.png`](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/forest-floor.png) | Three firs, two banks of fern and the boughs at the edge of the frame |
+| [`was-productions-sound.mp3`](https://raw.githubusercontent.com/WASasquatch/was-node-suite-comfyui/main/docs/workflows/was-productions-sound.mp3) | The score |
+
+All six go in `ComfyUI/input`. The height and the photograph are from the U.S. Geological Survey's National Map and are in the
+public domain.
+
+| Setting | Block | Does |
+|---|---|---|
+| `control_1`, `control_2` | The forest | How thick the fog is, and how far along the figure stands |
+| `control_1` | The mountain | Seconds before the name starts to rise |
+| `control_2` | The mountain | The clouds over the summit. `0` = a clear sky; `1` = a full stack |
+| `control_3` | The finish | The shape of the frame. `2.39` = wide film; `0` = the whole canvas |
+
+At 1920 x 1080, as saved, it takes about three and a half minutes on an RTX 4090. Keep the canvas at 16:9, as the survey is laid
+out in that shape.
+
 ## Blueprints
 
 A blueprint is a finished look in one node, with its main settings on the outside. Open it and every
@@ -303,3 +412,6 @@ PyTorch where it does not, slower and with the same picture.
 | [`procedural-script.json`](workflows/procedural-script.json) | Procedural Script holds a black hole as 18 lines, with a button that lays them out as 44 nodes. |
 | [`procedural-director.json`](workflows/procedural-director.json) | A request in plain words, the built-in Procedural Director skill, and a loop that sends mistakes back until the script draws. |
 | [`procedural-shaders.json`](workflows/procedural-shaders.json) | A Shadertoy style shader wrapped round a tunnel, and a cave flight saved as a shader and as a web page that plays in a browser. |
+| [`procedural-space-bumper.json`](workflows/procedural-space-bumper.json) | Four scenes drawn by shaders and finished with bloom, grain and a camera feed: stars, a ship, four screens that join into one picture, and a corridor to a title. |
+| [`procedural-night-swim.json`](workflows/procedural-night-swim.json) | Two cards, three looks of pool footage, words painted on the pool floor, a name lying under the water behind a swimmer, and the same name in neon in a pool made of shaders. |
+| [`procedural-was-productions.json`](workflows/procedural-was-productions.json) | A film studio logo: a still, dark shape in a foggy forest, then Mount Rainier, built from public survey data, under a tower of lens clouds as a gold name rises through the sea of cloud. |

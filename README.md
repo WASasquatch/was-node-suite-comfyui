@@ -4,12 +4,12 @@
 
 # WAS Node Suite v3
 
-**920 nodes for ComfyUI. Image, video, 3D, language models and the plumbing between them.**<br>
+**954 nodes for ComfyUI. Image, video, 3D, language models and the plumbing between them.**<br>
 MIT since 2023 · over a million downloads · nothing installed, nothing fetched unless you ask
 
 ![ComfyUI](https://img.shields.io/badge/ComfyUI-Custom_Node-blue) [![Open Manager](https://img.shields.io/badge/Open_Manager-Compatible-yellow)](https://github.com/WASasquatch/open-manager-comfyui) ![License](https://img.shields.io/badge/License-MIT-green) [![Discord](https://img.shields.io/badge/Discord-Open_Nodes-5865F2?logo=discord&logoColor=white)](https://discord.gg/y7FRDaNNun) [![Donate](https://img.shields.io/badge/Donate-PayPal-blue.svg)](https://paypal.me/ThompsonJordan?country.x=US&locale.x=en_US)
 
-**[Install](#install)** · **[What's inside](#highlights-of-what-youll-find)** · **[Hosted services](#hosted-services)** · **[Node reference](NODES.md)** · **[Features](FEATURES.md)** · **[195 example workflows](docs/WORKFLOWS.md)** · **[Models](docs/MODELS.md)** · **[Configuration](docs/CONFIG.md)** · **[Upgrading from v2](#upgrading-from-v2)**
+**[Install](#install)** · **[What's inside](#highlights-of-what-youll-find)** · **[Hosted services](#hosted-services)** · **[Node reference](NODES.md)** · **[Features](FEATURES.md)** · **[205 example workflows](docs/WORKFLOWS.md)** · **[Models](docs/MODELS.md)** · **[Configuration](docs/CONFIG.md)** · **[Upgrading from v2](#upgrading-from-v2)**
 
 </div>
 
@@ -45,7 +45,18 @@ MIT since 2023 · over a million downloads · nothing installed, nothing fetched
 
 **[Procedural Math Functions](docs/PROCEDURAL.md)**<br>
 Effects, animations, 3D worlds and PBR materials built from blocks: noise, patterns, formulas, points, solids, sound. Live views, a timeline, seamless loops and tiles, shaders in and out, a language model that writes the graph, and [192 blueprints](docs/PROCEDURAL_BLUEPRINTS.md).<br>
-<sub>[9 example workflows](docs/WORKFLOWS.md#procedural-math-functions) · [Watch the video](https://youtu.be/91WHuTc1yj0)</sub>
+<sub>[12 example workflows](docs/WORKFLOWS.md#procedural-math-functions) · [Watch the video](https://youtu.be/91WHuTc1yj0)</sub>
+
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
+<img src="docs/images/readme/icons/audio-card.png" width="74" align="left">
+
+**[Music, synths and VST plugins](docs/AUDIO_PLUGINS.md)**<br>
+Melodies, chords and drum patterns written as text, 19 instruments, drum kits, weather and film effects made from nothing, MIDI in and out, mixing and mastering. Installed **VST3 and CLAP plugins** play on the canvas with their own knobs and presets, [once switched on](docs/AUDIO_PLUGINS.md#turning-it-on).<br>
+<sub>[2 example workflows](docs/WORKFLOWS.md#music-and-sound) · [Features](FEATURES.md#music-drums-and-effects-made-from-nothing)</sub>
 
 </td>
 </tr>
@@ -144,8 +155,8 @@ Edits, transitions and titles, restored footage, faces restored through a shot, 
 <img src="docs/images/readme/icons/three-card.png" width="74" align="left">
 
 **3D and Three.js**<br>
-Scenes, generated models, characters and meshes, blockouts, point cloud worlds, Video Blueprint.<br>
-<sub>[25 example workflows](docs/WORKFLOWS.md#3d-and-threejs)</sub>
+[Models built from nothing](FEATURES.md#models-built-from-nothing), hair, cloth and things that break, a mannequin that walks to motion capture and speaks a recording, scenes with path tracing, generated models, blockouts, point cloud worlds, Video Blueprint.<br>
+<sub>[30 example workflows](docs/WORKFLOWS.md#3d-and-threejs)</sub>
 
 </td>
 </tr>
@@ -215,7 +226,7 @@ Since 2023, over a million downloads on Comfy Registry alone, and in daily use b
 
 ### 🎬 The whole pipeline in one pack
 Write it with a language model, generate it, edit it, grade it, film it, upscale it, cut it to
-music and save it, without leaving ComfyUI. 920 nodes, 195 example workflows ready to open.
+music and save it, without leaving ComfyUI. 954 nodes, 205 example workflows ready to open.
 
 </td>
 <td width="50%" valign="top">

@@ -45,6 +45,9 @@ TIMED_OUT = "timed_out"
 #: Seconds between checks while a node is waiting.
 TICK = 0.05
 
+#: Seconds without a word from the page drawing a job before another page of the same tab may take it over.
+SILENT = 2.0
+
 #: Most jobs held at once. Filing one past it drops the oldest.
 MAX_JOBS = 16
 
@@ -173,7 +176,8 @@ def file_job(
             "done": 0,
             "note": "",
             "client": client,
-            "claimed": False,
+            "pages": [],
+            "heard": 0.0,
             "frames": {kind: {} for kind in PASSES},
             "error": "",
         }
@@ -190,28 +194,32 @@ def _asking_client() -> str:
         return ""
 
 
-def pending(client: str = "") -> list[dict]:
-    """The jobs this browser has not claimed yet, and claim them.
+def pending(client: str = "", page: str = "") -> list[dict]:
+    """The jobs nobody is drawing for this browser, and claim them.
 
     Args:
         client: The asking browser's ComfyUI client id. Only jobs whose prompt was queued
             under that id are offered; an empty id is offered nothing.
+        page: Which load of the page asks. A reloaded page takes over what the one before it
+            left, once.
 
     Returns:
         One entry per job, each with its token, descriptor, frame size and moments, and
         ``network``: whether ``features.network`` was on when the job was filed.
     """
     taken = []
-    asking = str(client or "").strip()
+    asking, load = str(client or "").strip(), str(page or "")[:64]
     if not asking:
         return taken
+    now = time.monotonic()
     with _lock:
         for token, job in _jobs.items():
-            if job["claimed"] or any(job["frames"].values()):
+            if job["client"] != asking or load in job["pages"]:
                 continue
-            if job["client"] != asking:
+            if job["pages"] and now - job["heard"] < SILENT:
                 continue
-            job["claimed"] = True
+            job["pages"].append(load)
+            job["heard"] = now
             taken.append({
                 "token": token,
                 "app": job["app"],
@@ -249,6 +257,7 @@ def deliver(
         if error:
             job["error"] = error
             return True
+        job["heard"] = time.monotonic()
         place = int(index)
         # A frame belongs to a moment the job asked for, and is no larger than one frame.
         if place < 0 or place >= len(job["times"]):
@@ -277,6 +286,7 @@ def report(token: str, done: int, note: str = "") -> bool:
         job = _jobs.get(token)
         if job is None:
             return False
+        job["heard"] = time.monotonic()
         job["done"] = max(int(job["done"]), int(done))
         if note:
             job["note"] = str(note)[:120]
@@ -418,8 +428,9 @@ def register_routes() -> bool:
         @PromptServer.instance.routes.get(ROUTE)
         async def get_render_jobs(request):
             asking = str(request.query.get("client_id", "")).strip()
+            page = str(request.query.get("page", "")).strip()
             return web.json_response(
-                {"jobs": pending(asking)}, headers={"Cache-Control": "no-store"}
+                {"jobs": pending(asking, page)}, headers={"Cache-Control": "no-store"}
             )
 
         @PromptServer.instance.routes.post(ROUTE)

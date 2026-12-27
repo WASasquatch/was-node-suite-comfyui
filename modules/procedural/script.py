@@ -25,7 +25,7 @@ MAX_CHARS, MAX_STEPS, MAX_TURNS, MAX_WALKED = 40_000, 400, 64, 4000
 
 #: How procedural node ids begin, where their classes live, and those a script does not call.
 PREFIX, HOME = "WASProcedural", ".nodes.procedural."
-LEFT_OUT = ("WASProceduralControls", "WASProceduralExport", "WASProceduralRender", "WASProceduralScript")
+LEFT_OUT = ("WASProceduralControls", "WASProceduralExport", "WASProceduralMesh", "WASProceduralRender", "WASProceduralScript")
 
 #: Blocks that are a new one at every call.
 OWN = ("WASProceduralLoopStart", "WASProceduralLoopEnd")

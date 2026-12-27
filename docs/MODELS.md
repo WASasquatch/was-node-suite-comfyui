@@ -60,6 +60,16 @@ the first run that needs it.
 |---|---|
 | Beat This! | MIT, Institute of Computational Perception, JKU Linz |
 
+## Speech sounds
+
+| File | Goes in | Size | Read by | Download |
+|---|---|--:|---|---|
+| `wav2vec2-lv-60-espeak-cv-ft.safetensors` | `ComfyUI/models/audio_encoders` | 1.3 GB | **Character Lip Sync**, `speech_model` | `model.safetensors` from [facebook/wav2vec2-lv-60-espeak-cv-ft](https://huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft/tree/refs%2Fpr%2F4), saved under this name |
+
+| Weights | Licence |
+|---|---|
+| wav2vec 2.0 for phonemes | Apache-2.0, Meta AI |
+
 ## MiniMax H3
 
 | File | Goes in | Size | Read by | Download |

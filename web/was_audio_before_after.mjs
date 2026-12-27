@@ -402,6 +402,9 @@ function echoSection(node) {
 
 const hz = (value) => (Number(value) >= 1000 ? `${(Number(value) / 1000).toFixed(1)} kHz` : `${Number(value).toFixed(0)} Hz`);
 
+/** What a synthesizer played, and by how much it was turned down to stay below full level. */
+const synthFigures = figuresFrom("synth", (f) => `${f.name}${f.lowered_db ? `, turned down ${Math.abs(f.lowered_db).toFixed(1)} dB to fit` : ""}`);
+
 // Each node's additions to the shared panel.
 const FAMILY = {
   WASAudioNormalize: { figures: normalizeFigures },
@@ -415,6 +418,10 @@ const FAMILY = {
   WASAudioRemoveSilence: { layers: [silenceLayer], initial: "out" },
   WASAudioJoin: { sides: [{ key: "out", label: "Joined" }], layers: [joinLayer] },
   WASBeatGuideAudio: { sides: [{ key: "out", label: "Guide" }] },
+  WASSynthInstrument: { sides: [{ key: "out", label: "Sound" }], figures: synthFigures },
+  WASSynthVoice: { sides: [{ key: "out", label: "Sound" }], figures: synthFigures },
+  WASSynthDrums: { sides: [{ key: "out", label: "Sound" }], figures: synthFigures },
+  WASSynthNoise: { sides: [{ key: "out", label: "Sound" }], figures: synthFigures },
   WASAudioTransition: { sides: [{ key: "out", label: "Result" }], layers: [seamLayer], tool: seamTool },
   WASAudioSaturator: { initial: "out", height: 330, extra: saturationSection },
   WASAudioBitcrusher: { initial: "out", figures: crusherFigures },

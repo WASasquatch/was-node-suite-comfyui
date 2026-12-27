@@ -73,6 +73,7 @@ PRIVATE = {
     "image_library*": "picture library vectors",
     "civitai_cache*": "Civitai lookups of LoRA files",
     "prompt_cache*": "encoded MiniMax H3 prompts",
+    "audio_plugins.json*": "audio plugins installed on this machine",
 }
 
 #: Characters of a refused value repeated in the refusal.

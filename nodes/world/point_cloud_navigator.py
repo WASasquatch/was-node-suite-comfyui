@@ -66,6 +66,13 @@ class PointCloudNavigator(io.ComfyNode):
         )
 
     @classmethod
+    def fingerprint_inputs(cls, **inputs) -> str:
+        """Run again once what was handed to the page is no longer held."""
+        from ...modules.interface.three_asset import stamp
+
+        return stamp()
+
+    @classmethod
     def execute(cls, point_cloud, camera_info=None, frames=158, easing="linear", fps=24.0,
                 path="") -> io.NodeOutput:
         """Read the stored path, hand on its cameras and send the cloud to the panel.

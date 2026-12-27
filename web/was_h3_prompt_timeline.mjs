@@ -37,12 +37,12 @@ import { closePopupMenu, openPopupMenu } from "./interface/popup_menu.mjs";
 import { withGraphChange } from "./interface/region.mjs";
 import { ROW_PALETTE, rowColour, setRowColour } from "./interface/row_headers.mjs";
 import { KIND_COLOURS, compose, kindOf as stemKind, library as stemLibrary, parse as parseStems } from "./interface/stem_prompt.mjs";
-import { createStemBuilder, segment, segmentGroup, setSegment } from "./interface/stem_window.mjs";
+import { createStemBuilder } from "./interface/stem_window.mjs";
 import { joinTicking } from "./interface/switch_board.mjs";
 import {
   CARD, FIELD, FLOATING_PANEL, LABEL, LOOK, MONO, ROW, SANS, SCROLLBARS, SELECTED_FILL,
   button as kitButton, createNotice, el, field, focusRing, heading, numberField as makeNumber,
-  pill, select as makeSelect, setDisabled, tabStrip, textBox,
+  pill, segment, segmentGroup, select as makeSelect, setDisabled, setSegment, tabStrip, textBox,
 } from "./interface/window_kit.mjs";
 import { registerExtension } from "./interface/loader.mjs";
 

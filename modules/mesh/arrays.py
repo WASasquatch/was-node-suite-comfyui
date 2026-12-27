@@ -6,7 +6,7 @@ Attributes are ``(N, K)`` tensors keyed ``"uvs"``, ``"normals"``, ``"tangents"``
 
 from __future__ import annotations
 
-__all__ = ["TriMesh", "dense_skin", "from_part", "sparse_skin", "to_part"]
+__all__ = ["TriMesh", "dense_skin", "fewer_influences", "from_part", "sparse_skin", "to_part"]
 
 from dataclasses import dataclass, field, replace
 
@@ -18,7 +18,7 @@ from ..model3d.scene import MorphTarget, Part, Polygons
 MORPH_PREFIX = "morph:"
 
 #: Skin influences kept per vertex when dense weights are written back to a part.
-SKIN_INFLUENCES = 4
+SKIN_INFLUENCES = 8
 
 
 @dataclass
@@ -81,7 +81,7 @@ def dense_skin(joints: torch.Tensor, weights: torch.Tensor, joint_count: int) ->
 
 
 def sparse_skin(dense: torch.Tensor, influences: int = SKIN_INFLUENCES) -> tuple[torch.Tensor, torch.Tensor]:
-    """The strongest influences of dense weights, renormalised.
+    """The strongest influences of dense weights, the next strongest taken off each so none ends in a step.
 
     Args:
         dense: ``(N, J)`` weights.
@@ -91,7 +91,10 @@ def sparse_skin(dense: torch.Tensor, influences: int = SKIN_INFLUENCES) -> tuple
         ``(joints, weights)``: ``(N, influences)`` int64 and float32, rows summing to 1.
     """
     count = min(influences, dense.shape[1])
-    weights, joints = dense.clamp_min(0).topk(count, dim=1)
+    weights, joints = dense.clamp_min(0).topk(min(count + 1, dense.shape[1]), dim=1)
+    if weights.shape[1] > count:
+        cut = (weights[:, :count] - weights[:, count:]).clamp_min(0)
+        weights, joints = torch.where(cut.sum(1, keepdim=True) > 1e-6, cut, weights[:, :count]), joints[:, :count]
     total = weights.sum(dim=1, keepdim=True)
     weights = torch.where(total > 0, weights / total.clamp_min(1e-12), torch.zeros_like(weights))
     weights[:, 0] = torch.where(total[:, 0] > 0, weights[:, 0], torch.ones_like(weights[:, 0]))
@@ -100,6 +103,25 @@ def sparse_skin(dense: torch.Tensor, influences: int = SKIN_INFLUENCES) -> tuple
         joints = torch.cat([joints, joints.new_zeros(joints.shape[0], pad)], dim=1)
         weights = torch.cat([weights, weights.new_zeros(weights.shape[0], pad)], dim=1)
     return joints.long(), weights.float()
+
+
+def fewer_influences(joints: torch.Tensor, weights: torch.Tensor, influences: int) -> tuple[torch.Tensor, torch.Tensor]:
+    """Skin weights that name no more than a number of joints a vertex.
+
+    Args:
+        joints: ``(N, K)`` joint indices.
+        weights: ``(N, K)`` weights.
+        influences: Joints kept.
+
+    Returns:
+        ``(joints, weights)``, each ``(N, influences)`` or as wide as they were, rows summing to 1.
+    """
+    if joints.shape[1] <= influences:
+        return joints, weights
+    held, order = weights.float().clamp_min(0).sort(dim=1, descending=True)
+    cut = (held[:, :influences] - held[:, influences:influences + 1]).clamp_min(0)
+    held = torch.where(cut.sum(1, keepdim=True) > 1e-6, cut, held[:, :influences])
+    return joints.gather(1, order)[:, :influences], held / held.sum(1, keepdim=True).clamp_min(1e-12)
 
 
 def from_part(part: Part, joint_count: int = 0) -> TriMesh:

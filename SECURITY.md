@@ -11,11 +11,28 @@ input that reaches it is fixed fastest.
 
 | | |
 |---|---|
-| Start a process | No `subprocess`, `multiprocessing` or `pty`, and no `os.system`, `os.popen`, `os.exec*`, `os.spawn*`, `os.posix_spawn`, `os.startfile`, `os.fork` or `asyncio.create_subprocess_*`, in any import form |
+| Start a process | Out of the box, nothing does, plugins included. One setting allows one: with `features.plugins` and `plugins.separate_process` both set to `true`, `modules/audio/plugins/helper.py` starts this Python on the pack's own `modules/audio/plugins/host/worker.py`, to hold an audio plugin. See [Audio plugins](#audio-plugins). Everything else: no `subprocess`, `multiprocessing` or `pty`, and no `os.system`, `os.popen`, `os.exec*`, `os.spawn*`, `os.posix_spawn`, `os.startfile`, `os.fork` or `asyncio.create_subprocess_*`, in any import form |
 | Install a package | Nothing runs `pip`. A feature group that needs a library names it in the log with the command to run |
 | Execute supplied code on the server | No `eval`, no `exec`, no `compile` of runtime input. Supplied JavaScript runs in the browser in three places, all below: Three.js scenes while `threejs.allow_scripts` and `features.network` are both on, the page Three Compile writes under the same settings, and the Content Viewer's sandboxed frame while `viewer.allow_scripts` is on, which it is not by default. Shader text runs on the graphics card, under the limits in [Shaders](#shaders) |
 | Load arbitrary pickles | Every `torch.load` passes `weights_only=True`, and Load Cache, which reads a file a person picks, refuses torch older than 2.6. Every `comfy.utils.load_torch_file` passes `safe_load=True`. Diffusers Hub Model Down-Loader fetches and loads `.safetensors` weights only, and BLIP and CLIPSeg load `model.safetensors` only. The checkpoint and Diffusers model loaders hand a model-folder file to ComfyUI's own loading code, as ComfyUI's loader nodes do |
 | Require any package | The default node set installs nothing, and `requirements.txt` names no package. `requirements-optional.txt` points at `requirements/document_export.txt`, which names three packages for the `document_export` group, and at `requirements/llm.txt`, which names the packages of the `llm` group. Nothing installs them: each group prints the command for a person to run |
+
+## Audio plugins
+
+A VST3 or CLAP plugin is a program. `features.plugins` is `false` out of the box, and while it is off no
+plugin is looked for or started, its nodes do not load and its route is not registered.
+
+| | |
+|---|---|
+| Which plugins | Only files in the folders plugins are installed in, and those `plugins.folders` in config.yaml names. Links and junctions are not followed. A workflow carries a plugin's menu name, which is looked up in that listing and never read as a path, so a workflow cannot name a program |
+| When one starts | When a node that uses it runs, or when its knobs are asked for on the node. Opening a workflow starts none |
+| Where it runs | Inside ComfyUI, on one thread, with this machine user's rights, as in any music program. No process is started. A plugin that crashes can end ComfyUI with it, and one that hangs is given up on after 60 seconds, its thread left behind until ComfyUI restarts |
+| Where it runs with `plugins.separate_process: true` | In a process of its own, with the same rights. One that crashes, or gives no sign of life for 60 seconds, is ended alone. Cancel ends it |
+| How long it stays | At most three are kept open for their knobs, for 90 seconds. Inside ComfyUI, a plugin's file stays loaded until ComfyUI ends |
+| What it is given | The sound or notes of the run, its knobs, and a preset. Inside ComfyUI it shares ComfyUI's memory and environment, as every library does. In a process of its own, environment variables whose names hold `TOKEN`, `SECRET`, `PASSWORD`, `API_KEY`, `ACCESS_KEY`, `CREDENTIAL` or `PRIVATE_KEY` are left out |
+| Its window | Never asked for. The knobs on the node are drawn by the pack, from the names, places and texts the plugin gives, each shown as plain text. A plugin that waits for a licence may still open a window by itself |
+| Presets | A `.vstpreset` or `.fxp` of at most 128 MB, by its name in the list that lies with the plugin, or as a file in a folder the pack may read. Offsets and sizes a preset states are checked against the file |
+| What is kept | `audio_plugins.json` in the state directory: each plugin file's path, size, time and the names it holds. No node reads it |
 
 ## Number inputs
 
@@ -119,7 +136,7 @@ No other Python code here is an HTTP client: nothing else imports `requests`, `h
 page tool or a Three.js scene names, with `socket.getaddrinfo`, only while `features.network`
 is on, and connects to nothing. Three related names do appear, and none of them reaches the
 network. `aiohttp.web` serves
-this pack's own inbound routes in 27 modules, one of which only adds `Cache-Control: no-cache` to
+this pack's own inbound routes in 28 modules, one of which only adds `Cache-Control: no-cache` to
 the pack's scripts, and its client half is never used.
 `urllib.parse` reads strings in twelve files: it decodes a `data:` URI and a picture's name in
 the document exporter, checks the host of each preview picture Civitai Lookup takes, unescapes the file names a 3D model refers to, splits the address Three
@@ -299,7 +316,7 @@ also reads it as a single-file container.
 
 No node reads or writes the pack's settings. In the state directory, every file whose name
 begins `config.yaml`, `config.json`, `was_state.db`, `was_suite_config.json`,
-`was_suite_settings.json`, `was_history.json`, `file_menus.json`, `image_library`, `civitai_cache` or `prompt_cache` is refused as a read and a
+`was_suite_settings.json`, `was_history.json`, `file_menus.json`, `image_library`, `civitai_cache`, `audio_plugins.json` or `prompt_cache` is refused as a read and a
 write target. So are
 the config file in use and the one `WAS_CONFIG` names, with every file beside them whose name
 begins with theirs, and the `viewer-extensions/` folder as a write target. Names are compared
@@ -368,6 +385,7 @@ folder that is refused if it would leave it. None takes a path to open.
 | `GET /was/interface/api/edit_regions` | node id, workflow, client id, node class | an in-memory store of what Image Edit Regions found on its last run, 16 nodes at most, served only to the client id that queued the run, or to any client for a run queued without one |
 | `POST /was/interface/api/procedural_view` | a procedural graph as JSON, 4 MB at most, with a node id, workflow and client id | a JPEG of one procedural block, worked out in memory. Only the pack's procedural blocks are built, with every value held to its input's range or menu. Pictures and sounds wired in come from an in-memory store of the last run, held for 24 workflows and 2 GB at most and served only to the client id and workflow that queued it. Text in a block is 60,000 letters at most. No file is written, and none is read but a typeface from the font catalog. A shader in a **Procedural GLSL** block is drawn under the limits in [Shaders](#shaders). It answers nothing while ComfyUI is running a prompt |
 | `POST /was/interface/api/procedural_script` | a procedural graph as JSON, 4 MB at most, with the id of a Procedural Script in it, a workflow and client id | the blocks that script stands for, as JSON, for the page to add. The text is parsed and walked, never run, and names nothing but the pack's procedural blocks, numbers, words and arithmetic: 40,000 characters and 400 blocks at most |
+| `POST /was/interface/api/audio_plugin` | an audio plugin's menu name, a preset name, the node's knobs, a knob number, and up to 64 values or 120 letters of a value typed, 256 KB at most | registered only while `features.plugins` is on. The knobs with what they can be set to, their values as the plugin writes them, and preset names; the name is looked up in the listing of installed plugins, and the plugin runs where [Audio plugins](#audio-plugins) says |
 | `POST /was/interface/api/procedural_marks` | which held song and clip, by node id, with a workflow and client id, 64 KB at most | the times of a song's beats and a clip's cuts, as JSON, from the same in-memory store as the route above and served only to the client id and workflow that queued it |
 | `GET /was/interface/api/text_lines` | menu label | the file listing, then the allowlist |
 | `GET /was/interface/api/font` | font name | the font catalog |
@@ -551,6 +569,9 @@ whole tree.
 | Socket `bind` | `web/viewer/views/code_scripts/prism.min.txt`, `web/viewer/views/markdown_scripts/mermaid.min.txt` | The same JavaScript method, in Prism and Mermaid. They are syntax highlighting and diagram drawing, read as text and inlined into the sandboxed frame a view builds, which has no access to this page |
 | Network operation, database connection | `modules/state/store.py` | `sqlite3.connect`, opening a local database file. Reported twice, under both rule names |
 | Dynamic import | `__init__.py` | Walking this pack's own `nodes/` package and importing each valid module it finds |
+| Dynamic import | `modules/audio/plugins/host/worker.py` | Loading `vst3.py`, `clap.py` and `survey.py`, which lie beside it, by those three names |
+| Process start | `modules/audio/plugins/helper.py` | One `subprocess.Popen`, of this Python on the pack's own `worker.py`, with no shell and no word from a workflow in its command line. Reached only with `features.plugins` and `plugins.separate_process` on. See [Audio plugins](#audio-plugins) |
+| Native library | `modules/audio/plugins/host/vst3.py`, `modules/audio/plugins/host/clap.py` | `ctypes.CDLL` on an audio plugin installed on the machine. Reached only with `features.plugins` on |
 | Dynamic import | `modules/deps.py` | Resolving an optional dependency by name, so a missing one reports itself instead of raising on import |
 | Dynamic import | `prestartup_script.py` | Loading this pack's own `modules/viewer/install.py` before ComfyUI starts |
 | Dynamic import | `modules/viewer/parsers`, `modules/viewer/extension_nodes` | Loading the pack's own built-in parsers, and view extension modules placed there by hand or, with `viewer.install_extensions` on, installed from `viewer-extensions/*.zip` or a `custom_nodes/ComfyUI_Viewer_*` checkout |
@@ -560,7 +581,7 @@ whole tree.
 | Code parsing | `modules/procedural/script.py`, `modules/procedural/formula.py`, `modules/number/expression.py`, `modules/llm/tools.py` | `ast.parse`, which turns text into a tree and runs none of it. The pack walks the tree itself and refuses any part it does not know |
 | Code parsing | `nodes/text/dictionary/dictionary_new.py`, `nodes/text/dictionary/dictionary_convert.py` | `ast.literal_eval`, which reads lists, dictionaries, numbers and words, and runs nothing |
 | Dynamic import | `modules/model/pssr.py` | With `features.pssr` on, which is off by default, importing the PS-SR checkout the user places in `models/PS-SR` or names with `PSSR_ROOT`. That code and the `diffsynth` package it uses run as published, outside this pack's checks |
-| Environment access | `modules/config/paths.py`, `prestartup_script.py` | Reading eight variables and writing none: `WAS_CONFIG` and `WAS_CONFIG_DIR` relocate the config file, `LOCALAPPDATA` and `XDG_DATA_HOME` locate user data, `HF_HOME`, `HF_HUB_CACHE` and `HUGGINGFACE_HUB_CACHE` find weights already on disk, and `PSSR_ROOT` finds one model. Every read in `modules/` goes through one function, `paths.env_value`. Python's `Path.home()` and `expanduser()` read the user's home directory, and `tempfile.gettempdir()` reads `TMPDIR`, `TEMP` and `TMP` to find the scratch folder |
+| Environment access | `modules/config/paths.py`, `prestartup_script.py` | Reading eleven variables and writing none: `WAS_CONFIG` and `WAS_CONFIG_DIR` relocate the config file, `LOCALAPPDATA` and `XDG_DATA_HOME` locate user data, `HF_HOME`, `HF_HUB_CACHE` and `HUGGINGFACE_HUB_CACHE` find weights already on disk, `PSSR_ROOT` finds one model, and `COMMONPROGRAMFILES`, `APPDATA` and `PROGRAMDATA` find installed audio plugins and their presets while `features.plugins` is on. `modules/audio/plugins/helper.py` hands the environment on to the plugin process with names that look like secrets left out. Every read in `modules/` goes through one function, `paths.env_value`. Python's `Path.home()` and `expanduser()` read the user's home directory, and `tempfile.gettempdir()` reads `TMPDIR`, `TEMP` and `TMP` to find the scratch folder |
 | Sensitive file access | `modules/image/exr.py`, `modules/image/psd.py` | Reading the image file chosen in the node, resolved through the allowlist above whatever value arrives. See the section above for what bounds the parse |
 | Blacklisted URL | `modules/model/flow_networks.py` | The two Google Drive pages where FlowSeek's authors publish its checkpoints, quoted as text in the message a missing checkpoint raises. Nothing opens them: the pack fetches FlowSeek's weights from Hugging Face only, with `features.network` on, and no other shipped file names Google Drive |
 

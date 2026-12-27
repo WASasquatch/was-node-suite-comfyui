@@ -11,6 +11,7 @@
     "Kandinsky 6 video",
     "Video editing and restoration",
     "3D and Three.js",
+    "Music and sound",
     "Prompts and text",
     "Language models and Llama-Index",
     "Files, datasets and documents",
@@ -846,6 +847,36 @@
       "description": "A model's six projections redrawn by MiniMax H3 Image at 67 megapixels, delit, read for roughness and surface direction, and recompiled into 4096 base colour, roughness and normal maps."
     },
     {
+      "file": "mesh-pot-of-grass.json",
+      "section": "3D and Three.js",
+      "title": "A pot of grass built from nothing",
+      "description": "A clay pot turned from a line and worn at its edges, brass studs, soil with scattered pebbles, grass and a label of raised letters, saved as USD and path traced."
+    },
+    {
+      "file": "mesh-shattering-jar.json",
+      "section": "3D and Three.js",
+      "title": "A jar that falls and breaks",
+      "description": "A Greek jar turned from a line, its handles joined on, painted by a shader, dropped and shattered by its own fall, and path traced into a video."
+    },
+    {
+      "file": "character-lip-sync.json",
+      "section": "3D and Three.js",
+      "title": "A mannequin that speaks",
+      "description": "Character Lip Sync shapes a mannequin's lips, teeth and tongue for every sound in a recorded line, with blinks and nods, rendered with the voice. Reads lip-sync-voice.mp3 from ComfyUI/input."
+    },
+    {
+      "file": "character-mannequin-cape.json",
+      "section": "3D and Three.js",
+      "title": "A mannequin walking in a cape",
+      "description": "A figure made by Character Mannequin walks to a motion capture clip while a wool cape swings with it. Reads cmu_07_01_walk.bvh from ComfyUI/input."
+    },
+    {
+      "file": "procedural-feature-presentation.json",
+      "section": "3D and Three.js",
+      "title": "A videotape feature presentation",
+      "description": "Metal letters fall apart and play backwards into place through a worn videotape, over a score, drums and effects written as text."
+    },
+    {
       "file": "noodle-soup-pick.json",
       "section": "Prompts and text",
       "title": "Noodle Soup prompt terms",
@@ -1186,6 +1217,36 @@
       "section": "Procedural Math Functions",
       "title": "Shaders in and out",
       "description": "A Shadertoy style shader wrapped round a tunnel, and a cave flight saved as a shader and as a web page that plays in a browser."
+    },
+    {
+      "file": "procedural-space-bumper.json",
+      "section": "Procedural Math Functions",
+      "title": "A space station bumper",
+      "description": "Four scenes drawn by shaders and finished with bloom, grain and a camera feed: stars, a ship, four screens that join into one picture, and a corridor to a title."
+    },
+    {
+      "file": "procedural-night-swim.json",
+      "section": "Procedural Math Functions",
+      "title": "A late night bumper in a pool",
+      "description": "Two cards, three looks of pool footage, words painted on the pool floor, a name lying under the water behind a swimmer, and the same name in neon in a pool made of shaders."
+    },
+    {
+      "file": "procedural-was-productions.json",
+      "section": "Procedural Math Functions",
+      "title": "A film studio logo over Mount Rainier",
+      "description": "A film studio logo: a still, dark shape in a foggy forest, then Mount Rainier, built from public survey data, under a tower of lens clouds as a gold name rises through the sea of cloud."
+    },
+    {
+      "file": "synth-half-time-drop.json",
+      "section": "Music and sound",
+      "title": "Trap into a half-time drop",
+      "description": "A whole track written as text: 808, bells, choir and drums, then a wobble bass played on the Surge XT plugin with its filter moving in time."
+    },
+    {
+      "file": "synth-late-night-pool.json",
+      "section": "Music and sound",
+      "title": "A late night track from text",
+      "description": "Electric piano, bass, a lead and drums written as text, with record crackle and a whoosh, mixed, given a room and saved as sound and MIDI."
     }
   ]
 }

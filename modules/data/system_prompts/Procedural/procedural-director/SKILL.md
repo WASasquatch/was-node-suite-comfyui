@@ -471,6 +471,28 @@ Join two solids, cut one out of the other or keep where they meet, with an edge 
 - softness: Canvas heights they melt together over: `0` = a hard crease; `0.2` = liquid.
 - answers .solid: The two as one solid; .share: 0 on the first and 1 on the second, melting between, to paint each differently.
 
+**glsl_solid**(shader="...", control_1=0.5, control_2=0.5, control_3=0.5, control_4=0.5) -> .solid, .color, .roughness, .metal
+Sculpt a 3D solid in a few lines of GLSL: one function gives the distance to its surface, another its colour, roughness and metal. Turn it into a real model with mesh(), or join it with other solids.
+- shader: GLSL with `float solid(vec3 p)`, below 0 inside, and, for its look, `void surface(vec3 p, vec3 n, inout vec3 color, inout float roughness, inout float metal)`.
+- control_1: Read as `u_float0`, once the shader declares `uniform float u_float0;`: `0.5` = halfway for most.
+- control_2: Read as `u_float1`, once the shader declares `uniform float u_float1;`: `0.5` = halfway for most.
+- control_3: Read as `u_float2`, once the shader declares `uniform float u_float2;`: `0.5` = halfway for most.
+- control_4: Read as `u_float3`, once the shader declares `uniform float u_float3;`: `0.5` = halfway for most.
+- answers .solid: Distance to the surface in canvas heights, below 0 inside; .color: The colour `surface` gives it, white where there is none; .roughness: The roughness `surface` gives it: 0 polished, 1 dull; .metal: The metal `surface` gives it: 1 for bare metal.
+
+**mesh**(solid: look, color: look = None, roughness=0.6, metal=0, detail=256, reach=1, height=0, materials=6, name="solid") -> .model_3d, .mesh, .report
+Turn any procedural solid into a real 3D model, with its colour, shine and metal, for the mesh nodes, a Three scene with path tracing, or a GLB file. The surface is closed wherever the solid is.
+- solid: What to build: glsl_solid(), solid(), joined solids, or any maths where below 0 is inside.
+- color: Its own colour, kept on the vertices. Unwired = white.
+- roughness: How it shines: `0.1` = polished; `0.6` = satin; `1` = chalk.
+- metal: What it is: `0` = stone, bone, wood or skin; `1` = bare metal.
+- detail: Steps along its longest side: `128` = a quick look; `384` = fine relief; `768` = millions of triangles. Double makes four times the triangles.
+- reach: Canvas heights from the middle searched each way: `1` = a solid that fits the canvas; `4` = a large one. What lies beyond is cut off open.
+- height: How tall the model is, in metres: `1.8` = a person; `0` = one metre for each canvas height.
+- materials: Most materials its roughness and metal are split into, each a part of the model: `1` = one shine all over; `6` = worn metal; `16` = smooth changes.
+- name: What its parts are called in the model, such as `helmet`.
+- answers .model_3d: The model, for the mesh nodes, 3D Model Save and Three Load Model; .mesh: The same model as one mesh for core's mesh nodes and Save 3D Model; .report: Its size, triangles and materials, and the time taken.
+
 **solid**(shape="ball", size=0.6, stretch=1, thickness=0.2, rounding=0, x=0, y=0, z=0, hollow=False) -> .solid
 A 3D solid, given as the distance to its surface, so any maths can bend, melt or roughen it. Take noise or a spectrum away from it with math() to raise relief, then look at it with view_3d().
 - shape: `tube` = runs into the picture, a tunnel when `hollow`; `pillar` = runs up and down; `ground` = everything below `y`; `slab` = a sheet facing the viewer, for thick letters. Also `ball`, `box`, `square tube`, `ring`.

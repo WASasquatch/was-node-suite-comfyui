@@ -1,6 +1,6 @@
-"""Reading and writing whole 3D model files by format: GLB, glTF, VRM, FBX and OBJ.
+"""Reading and writing whole 3D model files: GLB, glTF, VRM, FBX, OBJ, and USD written only.
 
-Formats are named by id: ``"glb"``, ``"gltf"``, ``"vrm"``, ``"fbx"``, ``"obj"``. Every model read
+Formats are named by id, the keys of ``FORMATS``. Every model read
 carries its format in ``source_format`` and its file name in ``meta["source_name"]``.
 """
 
@@ -24,7 +24,10 @@ from .scene import Model3D
 logger = get_logger("model3d.files")
 
 #: File extensions a model is read from.
-SUFFIXES = (".glb", ".gltf", ".vrm", ".fbx", ".obj")
+SUFFIXES = (".glb", ".gltf", ".vrm", ".fbx", ".obj", ".bvh", ".vrma")
+
+#: Extensions read and never written, against the reader's format id.
+MOTIONS = {"bvh": "bvh", "vrma": "glb"}
 
 #: Format id against what it is.
 FORMATS = {
@@ -33,7 +36,12 @@ FORMATS = {
     "vrm": "VRM 1.0 avatar, a binary glTF with humanoid bones, expressions and spring bones",
     "fbx": "Autodesk FBX, binary",
     "obj": "Wavefront OBJ with its MTL material library and textures beside it",
+    "usdz": "Universal Scene Description, one file with its textures inside",
+    "usda": "Universal Scene Description text, with its textures in a folder beside it",
 }
+
+#: Format ids written and never read.
+WRITTEN = frozenset({"usdz", "usda"})
 
 #: Largest model file read.
 MAX_MODEL_BYTES = 512 * 1024 * 1024
@@ -148,7 +156,7 @@ def sniff(data: bytes, suffix: str = "") -> str:
         suffix: The file's extension, with or without the dot, used when the bytes decide nothing.
 
     Returns:
-        A key of `FORMATS`, or ``""`` when neither the bytes nor the extension name one.
+        A key of `FORMATS`, ``"bvh"``, or ``""`` when neither the bytes nor the extension name one.
     """
     if data[:4] == b"glTF":
         document = _glb_json(data)
@@ -156,6 +164,8 @@ def sniff(data: bytes, suffix: str = "") -> str:
     if data[:18] == b"Kaydara FBX Binary":
         return "fbx"
     head = data[:SNIFF_TEXT_BYTES]
+    if head.lstrip()[:9].upper() == b"HIERARCHY":
+        return "bvh"
     if head.startswith(b"\xef\xbb\xbf"):
         head = head[3:]
     stripped = head.lstrip()
@@ -174,7 +184,7 @@ def sniff(data: bytes, suffix: str = "") -> str:
     if b"\x00" not in head and _looks_like_obj(head):
         return "obj"
     chosen = suffix.lower().lstrip(".")
-    return chosen if chosen in FORMATS else ""
+    return chosen if chosen in FORMATS and chosen not in WRITTEN else ""
 
 
 def _reader(fmt: str):
@@ -191,9 +201,11 @@ def _reader(fmt: str):
         from . import fbx as module
     elif fmt == "obj":
         from . import obj as module
+    elif fmt == "bvh":
+        from . import mocap as module
     else:
         raise ValueError(f"'{fmt}' is not a 3D model format this pack reads; use one of "
-                         f"{', '.join(sorted(FORMATS))}")
+                         f"{', '.join(sorted(set(FORMATS) - WRITTEN))}")
     return module.read
 
 
@@ -237,10 +249,10 @@ def load_bytes(data: bytes, fmt: str, name: str = "", base_dir: str | None = Non
         raise ValueError(f"{leaf or 'the model file'} is empty; pick or wire a model file with content")
     given = str(fmt or "").lower().lstrip(".")
     sniffed = sniff(data, given or Path(leaf).suffix)
-    chosen = sniffed or given
+    chosen = sniffed or MOTIONS.get(given, given)
     if not chosen:
         raise ValueError(f"{leaf or 'the file'} is not a 3D model this pack reads; use a "
-                         f"{', '.join(sorted(FORMATS))} file")
+                         f"{', '.join(sorted({*FORMATS, *MOTIONS} - WRITTEN))} file")
     model = _reader(chosen)(data, base_dir, leaf)
     model.source_format = chosen
     if leaf:
@@ -337,7 +349,7 @@ def _fbx_beside(model: Model3D, stem: str) -> dict[str, bytes]:
     return produced
 
 
-def encode(model: Model3D, fmt: str, stem: str, embed_textures: bool | None = None) -> dict[str, bytes]:
+def encode(model: Model3D, fmt: str, stem: str, embed_textures: bool | None = None, influences: int = 4) -> dict[str, bytes]:
     """A model as the files one format writes.
 
     Args:
@@ -347,6 +359,7 @@ def encode(model: Model3D, fmt: str, stem: str, embed_textures: bool | None = No
         embed_textures: True puts textures inside a glTF or FBX file, False writes them beside it,
             None takes each format's own way (beside a glTF, inside an FBX). GLB and VRM always
             hold their textures; OBJ never does.
+        influences: Joints one vertex of a glTF is moved by at most.
 
     Returns:
         File name to bytes, the model file first.
@@ -361,12 +374,12 @@ def encode(model: Model3D, fmt: str, stem: str, embed_textures: bool | None = No
     stem = check_stem(stem)
     if fmt == "glb":
         from . import gltf
-        return {f"{stem}.glb": gltf.write(model, binary=True)}
+        return {f"{stem}.glb": gltf.write(model, binary=True, influences=influences)}
     if fmt == "gltf":
         from . import gltf
         if embed_textures:
-            return {f"{stem}.gltf": gltf.write(model, binary=False)}
-        return gltf.build(model, embed_images=False).to_gltf(stem)
+            return {f"{stem}.gltf": gltf.write(model, binary=False, influences=influences)}
+        return gltf.build(model, embed_images=False, influences=influences).to_gltf(stem)
     if fmt == "vrm":
         if not _has_vrm_module():
             raise ValueError("this install has no VRM writer; save the model as glb instead")
@@ -377,13 +390,16 @@ def encode(model: Model3D, fmt: str, stem: str, embed_textures: bool | None = No
             return _fbx_beside(model, stem)
         from . import fbx
         return {f"{stem}.fbx": fbx.write(model)}
+    if fmt in ("usdz", "usda"):
+        from . import usd
+        return usd.write(model, stem, packed=fmt == "usdz")
     from . import obj
     return obj.write(model, stem)
 
 
 def save(model: Model3D, fmt: str, directory: str | os.PathLike, stem: str,
          overwrite: bool = False, embed_textures: bool | None = None,
-         input_folder: bool = False) -> list[Path]:
+         input_folder: bool = False, influences: int = 4) -> list[Path]:
     """Write a model into a folder the pack may write to.
 
     Args:
@@ -394,6 +410,7 @@ def save(model: Model3D, fmt: str, directory: str | os.PathLike, stem: str,
         overwrite: Replace files already there; otherwise an existing file is refused.
         embed_textures: Where textures go, as `encode` takes it.
         input_folder: Also allow ComfyUI's input folder and the read folders, as picture saves do.
+        influences: Joints one vertex of a glTF is moved by at most.
 
     Returns:
         Every path written, the model file first.
@@ -404,7 +421,7 @@ def save(model: Model3D, fmt: str, directory: str | os.PathLike, stem: str,
         sandbox.PathNotAllowed: The folder is outside every folder the pack may write to.
         FileExistsError: A file of the same name is there and ``overwrite`` is off.
     """
-    produced = encode(model, fmt, stem, embed_textures=embed_textures)
+    produced = encode(model, fmt, stem, embed_textures=embed_textures, influences=influences)
     if input_folder:
         targets = [(sandbox.resolve_save_file(directory, name), data) for name, data in produced.items()]
     else:

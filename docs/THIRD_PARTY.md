@@ -15,6 +15,10 @@ runs.
 | ⤷ [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) 0.9.14 | MIT, Garrett Johnson | The hierarchy the tracer traces against, taken with it | [`LICENSE.mesh-bvh`](../web/vendor/pathtracer/LICENSE.mesh-bvh) |
 | [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) | MIT, Shiqi Yu | The face detector **Image Crop Face (YuNet)** uses, as weights converted to safetensors in [`modules/data/models/`](../modules/data/models/) | [`models/LICENSE`](../modules/data/models/LICENSE) |
 | [Marigold IID](https://huggingface.co/prs-eth/marigold-iid-appearance-v1-1) | Open RAIL++-M, PRS ETH Zürich | The two token empty prompt embedding the intrinsic maps on **Power Preprocessor** condition on, read out of the checkpoints' own text encoder into [`modules/data/models/`](../modules/data/models/). The checkpoints themselves are downloaded, not bundled | [`models/LICENSE`](../modules/data/models/LICENSE) |
+| [MakeHuman](https://github.com/makehumancommunity/makehuman) and [MPFB2](https://github.com/makehumancommunity/mpfb2) assets | CC0 1.0, public domain, the MakeHuman project | The base mesh, adult body shapes, facial shapes, joint places and skin weights **Character Mannequin** builds a figure from, packed into [`modules/data/figure/`](../modules/data/figure/). None of either project's program code is used | [`figure/LICENSE`](../modules/data/figure/LICENSE) |
+| [wav2vec 2.0 for phonemes](https://huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft) | Apache-2.0, Meta AI | The list of sounds the model **Character Lip Sync** hears with can answer, in [`modules/data/speech/sounds.txt`](../modules/data/speech/sounds.txt). The weights are downloaded, not bundled, and run through ComfyUI's own network | |
+| [GRID audio-visual speech corpus](https://zenodo.org/records/3625687) | CC BY 4.0, Martin Cooke, Jon Barker, Stuart Cunningham and Xu Shao | How far, how fast and how long lips move for each kind of sound in **Character Lip Sync**, measured on 12 of its speakers and on public domain addresses. No recording or picture is bundled | |
+| [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), as BVH by [Bruce Hahne](https://github.com/una-dinosauria/cmu-mocap) | Free for research and commercial use, no restrictions, Carnegie Mellon University | One walk, clip 07_01, which an example graph plays, in [`docs/workflows/`](workflows/cmu_07_01_walk.bvh). The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217 | |
 | [EMA-VFI](https://github.com/MCG-NJU/EMA-VFI) | Apache-2.0, Zhang, Zhu, Wang, Chen, Wu and Wang | The network **EMA-VFI Frame Interpolation** runs, vendored in [`modules/vendor/ema_vfi/`](../modules/vendor/ema_vfi/). No weights are bundled | [`LICENSE`](../modules/vendor/ema_vfi/LICENSE), [`NOTICE.md`](../modules/vendor/ema_vfi/NOTICE.md) |
 | [Beat This!](https://github.com/CPJKU/beat_this) | MIT, Institute of Computational Perception, JKU Linz | The beat and downbeat tracker **Audio Beat Map** runs, vendored in [`modules/vendor/beat_this/`](../modules/vendor/beat_this/). No weights are bundled | [`LICENSE`](../modules/vendor/beat_this/LICENSE), [`NOTICE.md`](../modules/vendor/beat_this/NOTICE.md) |
 | [SEA-RAFT](https://github.com/princeton-vl/SEA-RAFT) | BSD-3-Clause, Princeton Vision & Learning Lab | The optical flow network **Video Motion Model Loader** builds, vendored in [`modules/vendor/sea_raft/`](../modules/vendor/sea_raft/). No weights are bundled | [`LICENSE`](../modules/vendor/sea_raft/LICENSE), [`NOTICE.md`](../modules/vendor/sea_raft/NOTICE.md) |
@@ -49,8 +53,8 @@ runs.
 
 Fourteen of the components are MIT in their own code, and two of those compile in a copy of
 DOMPurify, which is dual licensed `MPL-2.0 OR Apache-2.0`. Of the rest, seven are Apache-2.0, two
-are BSD-3-Clause, one is zlib, two are under the SIL Open Font License, two are Bitstream Vera with Arev, one
-is public domain under CC0, one is Open RAIL++-M, and one is the MiniMax H3 Community License.
+are BSD-3-Clause, one is zlib, two are under the SIL Open Font License, two are Bitstream Vera with Arev, two
+are public domain under CC0, one is Open RAIL++-M, and one is the MiniMax H3 Community License.
 All of those permit redistribution. MPL-2.0 is the only copyleft licence here and its conditions
 are file level, reaching the two files DOMPurify is compiled into and nothing beside them;
 complying with Apache-2.0 instead satisfies the same component. Open RAIL++-M covers 8 KB of
@@ -59,9 +63,9 @@ restrictions. The two font licences ask that the licence and copyright travel wi
 which is what the `LICENSE` and `AUTHORS` beside each family are, and the OFL reserves the
 Liberation names against modified copies. These are unmodified.
 
-Counting every file rather than every component, the pack carries 185 third-party files, 27.8 MB
+Counting every file rather than every component, the pack carries 187 third-party files, 29.2 MB
 of the repository: browser libraries, fonts, the eight face cascades, three sets of weights, seven
-networks and one prompt. ZenTrainer, the meshoptimizer decoders, MikkTSpace and the three-vrm conversions
+networks, one prompt and one human figure. ZenTrainer, the meshoptimizer decoders, MikkTSpace and the three-vrm conversions
 are not among them: they are ported into the pack's own modules, and their licences ship beside
 them.
 

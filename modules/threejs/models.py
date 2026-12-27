@@ -36,7 +36,7 @@ FORMATS = {
 SUFFIXES = tuple(FORMATS)
 
 #: Largest model accepted, so one file cannot fill the asset store on its own.
-MAX_BYTES = 256 * 1024 * 1024
+MAX_BYTES = 512 * 1024 * 1024
 
 #: Files a model names by relative path, against the content type they are served as. Each
 #: is read from inside the model's own folder, sub-folders included.
@@ -303,8 +303,8 @@ def checked_suffix(name: str, suffix: str, size: int) -> str:
     if size > MAX_BYTES:
         raise ValueError(
             f"{name} is {size / 1048576:.0f} MB and the limit is "
-            f"{MAX_BYTES // 1048576} MB. A model that large will not draw smoothly in a "
-            f"browser either; decimate it first."
+            f"{MAX_BYTES // 1048576} MB. Thin its largest part with Mesh Decimate, grow fewer "
+            f"strands with Mesh Hair, or draw them as `ribbons`."
         )
     return suffix
 

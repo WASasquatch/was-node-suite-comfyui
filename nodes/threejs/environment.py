@@ -145,6 +145,13 @@ class ThreeEnvironment(io.ComfyNode):
         )
 
     @classmethod
+    def fingerprint_inputs(cls, **inputs) -> str:
+        """Run again once what was handed to the page is no longer held."""
+        from ...modules.interface.three_asset import stamp
+
+        return stamp()
+
+    @classmethod
     def execute(
         cls,
         source,

@@ -19,6 +19,7 @@ const NODES = [
   "WASModel3DMeta",
   "WASModel3DParts",
   "WASModel3DTransform",
+  "WASModel3DMerge",
   "WASModel3DMaterial",
   "WASMeshDecimate",
   "WASMeshRemesh",
@@ -30,6 +31,25 @@ const NODES = [
   "WASMeshCut",
   "WASMeshInspect",
   "WASMeshUnwrap",
+  "WASProceduralMesh",
+  "WASMeshShape",
+  "WASMeshExtrude",
+  "WASMeshLathe",
+  "WASMeshSweep",
+  "WASMeshBoolean",
+  "WASMeshDisplace",
+  "WASMeshPaint",
+  "WASMeshArray",
+  "WASMeshScatter",
+  "WASMeshAnchor",
+  "WASMeshAttach",
+  "WASCharacterMannequin",
+  "WASCharacterMotion",
+  "WASCharacterLipSync",
+  "WASMeshHair",
+  "WASMeshCloth",
+  "WASMeshShatter",
+  "WASMeshRigidBodies",
   "WASMeshBakeTextures",
   "WASCharacterAssemble",
   "WASCharacterRig",
@@ -43,7 +63,84 @@ const NODES = [
 const PICTURES = {
   WASMeshRenderViews: "views",
   WASMeshProjectViews: "texture",
+  WASMeshAnchor: "click to place it",
+  WASCharacterLipSync: "sounds and mouth",
 };
+
+// The nodes whose picture is clicked, and the inputs a click sets from 0 to 1 across and up.
+const PICKED = {
+  WASMeshAnchor: ["across", "up"],
+};
+
+/**
+ * A picture band whose picture is clicked to set two of the node's inputs.
+ *
+ * @param {object} node - The node the band is on.
+ * @param {object} options - What `createPictureBand` takes.
+ * @param {string[]} names - The inputs set, across then up.
+ * @returns {object} The band.
+ */
+function createPickedBand(node, options, names) {
+  const find = (name) => node.widgets?.find((widget) => widget?.name === name);
+  let place = null;
+  const band = createPictureBand(node, {
+    ...options,
+    overlay(pen, box) {
+      place = box;
+      const [across, up] = names.map((name) => Number(find(name)?.value));
+      if (!Number.isFinite(across) || !Number.isFinite(up)) return;
+      const x = box.x + across * box.width;
+      const y = box.y + (1 - up) * box.height;
+      const reach = 9 * (box.ratio || 1);
+      pen.save();
+      pen.lineWidth = 2 * (box.ratio || 1);
+      for (const [color, grow] of [["rgba(0,0,0,0.7)", 1.5], ["#ffffff", 0]]) {
+        pen.strokeStyle = color;
+        pen.beginPath();
+        pen.arc(x, y, reach + grow * (box.ratio || 1), 0, Math.PI * 2);
+        pen.stroke();
+      }
+      pen.restore();
+    },
+  });
+  const stage = band.element.querySelector("canvas");
+  stage.style.cursor = "crosshair";
+  let held = false;
+  const pick = (event) => {
+    if (!place?.width || !place?.height) return;
+    const edge = stage.getBoundingClientRect();
+    if (!edge.width || !edge.height) return;
+    const x = ((event.clientX - edge.left) / edge.width) * stage.width;
+    const y = ((event.clientY - edge.top) / edge.height) * stage.height;
+    const shares = [(x - place.x) / place.width, 1 - (y - place.y) / place.height];
+    names.forEach((name, index) => {
+      const widget = find(name);
+      if (!widget) return;
+      const value = Math.round(Math.min(1, Math.max(0, shares[index])) * 1000) / 1000;
+      widget.value = value;
+      widget.callback?.(value, null, node);
+    });
+    band.update();
+    node.setDirtyCanvas?.(true, true);
+  };
+  stage.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    held = true;
+    stage.setPointerCapture?.(event.pointerId);
+    pick(event);
+  });
+  stage.addEventListener("pointermove", (event) => {
+    if (held) pick(event);
+  });
+  for (const name of ["pointerup", "pointercancel"]) {
+    stage.addEventListener(name, () => {
+      held = false;
+    });
+  }
+  return band;
+}
 
 // Height of the panel in node units when it carries a picture, and of the picture in CSS pixels.
 const PICTURE_PANEL_HEIGHT = 460;
@@ -88,7 +185,11 @@ registerExtension({
           emptyLabel: EMPTY_LABEL,
           logName: EXT_NAME,
           failure: "Failed to read the 3D report:",
-          sketch: picture ? () => createPictureBand(this, { label: picture, height: PICTURE_HEIGHT }) : undefined,
+          sketch: picture
+            ? () => (PICKED[nodeData.name]
+              ? createPickedBand(this, { label: picture, height: PICTURE_HEIGHT }, PICKED[nodeData.name])
+              : createPictureBand(this, { label: picture, height: PICTURE_HEIGHT }))
+            : undefined,
         });
         appendInterfaceWidget(this, panel, { name: UI_WIDGET_NAME, type: UI_WIDGET_TYPE });
 

@@ -15,6 +15,12 @@ const TRACER_MODULE = "../vendor/pathtracer/index.module.mjs";
 export const RENDER_LATENCY_MS = 16;
 export const VIEW_LATENCY_MS = 10;
 
+// How much costlier than when it was built a followed tree may get before it is built again.
+const SLOWER = 1.25;
+
+// Random numbers a path takes at each bounce, four to a row.
+const PATTERN_ROWS = 20;
+
 // Most tiles one batch may hold.
 const MAX_BATCH = 64;
 
@@ -204,7 +210,7 @@ export class TilePacer {
  *
  * @param {object} station - The station from `tracingStation`.
  * @param {object} settings - `{bounces, transmissiveBounces, filterGlossy, tiles, textureSize,
- *   multipleImportanceSampling}`, each optional.
+ *   multipleImportanceSampling, aperture, focus}`, each optional.
  * @returns {Promise<object>} The tracer, to free with `disposeTracer`.
  */
 export async function createTracer(station, settings = {}) {
@@ -233,7 +239,97 @@ export async function createTracer(station, settings = {}) {
 
     const texture = Math.max(16, Math.floor(settings.textureSize ?? 1024));
     tracer.textureSize.set(texture, texture);
+    openLens(tracer, Math.max(0, Number(settings.aperture) || 0), Math.max(0, Number(settings.focus) || 0));
+    shuffleSamples(tracer);
+    await keepTreeGood(tracer);
     return tracer;
+}
+
+/**
+ * Give the camera a lens that blurs what is nearer or further than its focus.
+ *
+ * @param {object} tracer - The tracer.
+ * @param {number} aperture - How wide the lens opens, in scene units. 0 keeps everything sharp.
+ * @param {number} focus - The distance that is sharp, in scene units. 0 is what the camera looks at.
+ * @returns {void}
+ */
+function openLens(tracer, aperture, focus) {
+    const inner = tracer._pathTracer;
+    if (!(aperture > 0) || typeof inner?.setCamera !== "function") return;
+    const setCamera = inner.setCamera;
+    const eye = new THREE.Vector3();
+    inner.setCamera = function (camera) {
+        setCamera.call(this, camera);
+        const lens = this.material?.physicalCamera;
+        if (!lens || !camera.isPerspectiveCamera) return;
+        const target = camera.userData?.comfyTarget ?? new THREE.Vector3();
+        // The tracer reads the opening in thousandths of a scene unit.
+        lens.bokehSize = aperture * 1000;
+        lens.focusDistance = focus > 0 ? focus : Math.max(1e-3, eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(target));
+    };
+}
+
+/**
+ * Shuffle the sample pattern each time a picture starts.
+ *
+ * @param {object} tracer - The tracer.
+ * @returns {void}
+ */
+function shuffleSamples(tracer) {
+    const material = tracer._pathTracer?.material;
+    const pattern = material?.stratifiedTexture;
+    if (typeof pattern?.init !== "function" || !pattern.generator) return;
+    pattern.reset = function () {
+        this.generator.seed = 0;
+        // A fresh sampler shuffles before its first sample, which the tracer's own restart does not.
+        this.sampler = null;
+        this.init(PATTERN_ROWS, material.bounces + material.transmissiveBounces + 5);
+    };
+}
+
+/**
+ * Follow shape keys, and build the tree of triangles again once moving parts have left it slow.
+ *
+ * @param {object} tracer - The tracer.
+ * @returns {Promise<void>}
+ */
+async function keepTreeGood(tracer) {
+    const { MeshBVH, SAH, getBVHExtremes } = await import("../vendor/pathtracer/mesh-bvh.mjs");
+    const generator = tracer._generator;
+    if (typeof generator?.generate !== "function") return;
+    // The tracer's own, which only stretches the tree and does not see shape keys.
+    const generate = generator.generate;
+    const cost = (tree) => getBVHExtremes(tree).reduce((sum, root) => sum + root.surfaceAreaScore, 0);
+    let last = null;
+    let built = 0;
+    const shapes = new Map();
+    generator.generate = (...given) => {
+        const { objects, _intermediateGeometry: baked } = generator.staticGeometryGenerator;
+        for (const object of objects ?? []) {
+            object.traverse((child) => {
+                const weights = child.isMesh ? child.morphTargetInfluences : null;
+                if (!weights?.length) return;
+                const before = shapes.get(child.uuid);
+                if (before?.length === weights.length && before.every((value, index) => value === weights[index])) return;
+                shapes.set(child.uuid, [...weights]);
+                const difference = baked?.get(child.uuid)?._diff;
+                if (difference) difference.geometryHash = null;
+            });
+        }
+        const result = generate.call(generator, ...given);
+        const tree = result.bvh;
+        if (!tree?._roots || !result.bvhChanged) return result;
+        if (tree !== last) {
+            last = tree;
+            built = cost(tree);
+        } else if (cost(tree) > built * SLOWER) {
+            last = new MeshBVH(result.geometry, { strategy: SAH, maxLeafTris: 1, indirect: true });
+            built = cost(last);
+            generator.bvh = last;
+            result.bvh = last;
+        }
+        return result;
+    };
 }
 
 /**
@@ -259,7 +355,46 @@ export function disposeTracer(tracer) {
         } catch (error) {
             console.warn("[WAS ThreeJS] A path tracer resource was not released.", error);
         }
+        // The renderer keeps the material, and through it the whole scene's arrays.
+        if (value && typeof value === "object" && (value.isTexture || typeof value.dispose === "function"
+            || Object.values(value).some((part) => part?.isTexture))) {
+            uniform.value = null;
+        }
     }
+}
+
+/**
+ * Stand a plain mesh at every place an instanced one is drawn, which the tracer cannot read.
+ *
+ * @param {THREE.Scene} scene - The scene.
+ * @returns {Function} Puts the scene back as it was.
+ */
+function spreadInstances(scene) {
+    const held = [];
+    scene.traverseVisible((child) => {
+        if (child.isInstancedMesh && child.parent) held.push(child);
+    });
+    const stood = held.map((mesh) => {
+        const group = new THREE.Group();
+        group.matrixAutoUpdate = false;
+        group.matrix.copy(mesh.matrix);
+        for (let index = 0; index < mesh.count; index += 1) {
+            const copy = new THREE.Mesh(mesh.geometry, mesh.material);
+            copy.matrixAutoUpdate = false;
+            mesh.getMatrixAt(index, copy.matrix);
+            group.add(copy);
+        }
+        mesh.visible = false;
+        mesh.parent.add(group);
+        group.updateMatrixWorld(true);
+        return { mesh, group };
+    });
+    return () => {
+        for (const { mesh, group } of stood) {
+            group.removeFromParent();
+            mesh.visible = true;
+        }
+    };
 }
 
 /**
@@ -273,7 +408,12 @@ export function disposeTracer(tracer) {
  */
 export function prepareFrame(tracer, scene, camera, rebuild) {
     if (rebuild) {
-        tracer.setScene(scene, camera);
+        const gather = spreadInstances(scene);
+        try {
+            tracer.setScene(scene, camera);
+        } finally {
+            gather();
+        }
         return;
     }
     tracer.setCamera(camera);

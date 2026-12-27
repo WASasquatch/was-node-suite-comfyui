@@ -33,7 +33,7 @@ def chosen_path(file: str) -> str | None:
 
 
 class Model3DLoad(io.ComfyNode):
-    """Read a GLB, glTF, VRM, FBX or OBJ file as a 3D model."""
+    """Read a GLB, glTF, VRM, FBX or OBJ file as a 3D model, or a motion capture file as the motion alone."""
 
     @classmethod
     def define_schema(cls) -> io.Schema:
@@ -42,22 +42,21 @@ class Model3DLoad(io.ComfyNode):
             display_name="3D Model Load",
             search_aliases=[
                 "WASModel3DLoad", "3D Model Load", "load 3d model", "import glb", "load vrm",
-                "load fbx", "load obj", "gltf", "tripo",
+                "load fbx", "load obj", "gltf", "tripo", "load bvh", "vrma", "mocap", "motion",
             ],
             category="WAS Suite/3D/Model",
             description=(
                 "Read a GLB, glTF, VRM, FBX or OBJ file with its materials, skeleton, skin, shape "
-                "keys and animations, ready for the mesh and character nodes. It can stand the "
-                "model on the floor, scale it to a height and turn a rigged character to face "
-                "forward."
+                "keys and animations, or a BVH or VRMA motion for Character Motion. It can stand the "
+                "model on the floor, scale it to a height and turn a rigged character forward."
             ),
             inputs=[
                 picker.path_input(io.Combo.Input(
                     "file",
                     options=options(),
                     tooltip=(
-                        "Which model to read. The menu lists the newest .glb, .gltf, .vrm, .fbx and "
-                        ".obj files in ComfyUI's input, output and temp folders and in any folder "
+                        "Which file to read. The menu lists the newest .glb, .gltf, .vrm, .fbx, .obj, "
+                        ".bvh and .vrma files in ComfyUI's input, output and temp folders and in any folder "
                         "under paths.allow_read."
                     ),
                 )),
@@ -145,8 +144,15 @@ class Model3DLoad(io.ComfyNode):
                     "in ComfyUI's input folder and pick it, or wire a 3D file into model_3d."
                 )
             model = files.load_path(found)
+        moves = model.skeleton is not None and any(clip.channels for clip in model.animations)
+        if not model.parts and not moves:
+            raise ValueError("the file holds neither a mesh nor a motion; pick one that does")
         if not model.parts:
-            raise ValueError("the file holds no mesh to work on; pick a model with geometry in it")
+            clips = [f"{clip.name or 'motion'} {clip.duration:.2f} s" for clip in model.animations if clip.channels]
+            name = str(model.meta.get("source_name") or "the wired file")
+            report.publish(model, f"{name}: motion of {model.skeleton.count} joints", counts={"clips": len(clips)},
+                           facts={"file": name, "clips": ", ".join(clips)[:400]})
+            return io.NodeOutput(model, None)
         turned = orient.face_forward(model) if face_forward else 0.0
         factor = orient.scale_to_height(model, float(scale_to_height)) if scale_to_height > 0 else 1.0
         orient.place(model, ORIGINS.get(origin, "as is"))

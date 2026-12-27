@@ -1376,12 +1376,13 @@ def _rekey(keys: torch.Tensor, stride: int, count: int) -> torch.Tensor:
 # Normals
 
 
-def recompute_normals(surface: Surface, crease_angle: float) -> tuple[Surface, int]:
+def recompute_normals(surface: Surface, crease_angle: float, by_area: bool = False) -> tuple[Surface, int]:
     """Recompute normals, smooth across edges flatter than the crease angle and split where sharper.
 
     Args:
         surface: The surface.
         crease_angle: Dihedral angle in degrees at and above which an edge stays sharp; 180 smooths every edge.
+        by_area: Weigh large faces more, so flat sides stay flat beside narrow rounded edges.
 
     Returns:
         ``(surface, added)``: the surface and how many vertices were added along sharp edges.
@@ -1404,6 +1405,8 @@ def recompute_normals(surface: Surface, crease_angle: float) -> tuple[Surface, i
     corner_count = surface.face_count * 3
     group = topology.union_find(corner_count, link_a, link_b)
     angles = topology.corner_angles(positions.double(), welded)
+    if by_area:
+        angles = angles * topology.face_areas(positions.double(), welded)[:, None]
     weighted = normals[:, None, :] * angles[..., None]
     total = torch.zeros(corner_count, 3, dtype=torch.float64, device=device)
     total.index_add_(0, group, weighted.reshape(-1, 3))

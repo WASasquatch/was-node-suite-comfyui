@@ -5,9 +5,10 @@ Keyed by the bytes' own SHA-256. Bounded, oldest dropped first, and gone on rest
 
 from __future__ import annotations
 
-__all__ = ["ROUTE", "entry_for", "held", "keep", "read", "register_routes"]
+__all__ = ["ROUTE", "entry_for", "held", "keep", "read", "register_routes", "stamp"]
 
 import hashlib
+import secrets
 from collections import OrderedDict
 from threading import Lock
 
@@ -22,14 +23,24 @@ ROUTE = "/was/threejs/api/asset"
 MAX_ENTRIES = 64
 
 #: Most bytes kept at once, across every entry.
-MAX_BYTES = 512 * 1024 * 1024
+MAX_BYTES = 1024 * 1024 * 1024
 
 #: Characters of the digest used as a key.
 KEY_CHARS = 32
 
 _entries: OrderedDict[str, tuple[bytes, str]] = OrderedDict()
 _total = 0
+_dropped = 0
+_session = secrets.token_hex(6)
 _lock = Lock()
+
+
+def stamp() -> str:
+    """What everything held now is held under.
+
+    It changes with every restart and every asset dropped.
+    """
+    return f"{_session}:{_dropped}"
 
 
 def keep(body: bytes, content_type: str = "image/png") -> str:
@@ -42,7 +53,7 @@ def keep(body: bytes, content_type: str = "image/png") -> str:
     Returns:
         The key, which is the first :data:`KEY_CHARS` characters of the SHA-256 digest.
     """
-    global _total
+    global _total, _dropped
     key = hashlib.sha256(body).hexdigest()[:KEY_CHARS]
     with _lock:
         if key in _entries:
@@ -53,6 +64,7 @@ def keep(body: bytes, content_type: str = "image/png") -> str:
         while _entries and (len(_entries) > MAX_ENTRIES or _total > MAX_BYTES):
             _, (dropped, _kind) = _entries.popitem(last=False)
             _total -= len(dropped)
+            _dropped += 1
     return key
 
 

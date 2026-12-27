@@ -1,0 +1,3062 @@
+{
+  "id": "0e18aeb7-321a-4ffe-840a-72e2f55e3d9b",
+  "revision": 0,
+  "last_node_id": 28,
+  "last_link_id": 32,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "WASProceduralText",
+      "pos": [
+        760,
+        0
+      ],
+      "size": [
+        400,
+        528
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralText"
+      },
+      "inputs": [
+        {
+          "localized_name": "text",
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "font",
+          "name": "font",
+          "type": "COMBO",
+          "widget": {
+            "name": "font"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "size",
+          "name": "size",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "line_spacing",
+          "name": "line_spacing",
+          "type": "FLOAT",
+          "widget": {
+            "name": "line_spacing"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "center_x",
+          "name": "center_x",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "center_x"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "center_y",
+          "name": "center_y",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "center_y"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "align",
+          "name": "align",
+          "type": "COMBO",
+          "widget": {
+            "name": "align"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fit",
+          "name": "fit",
+          "type": "COMBO",
+          "widget": {
+            "name": "fit"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "value",
+          "name": "value",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "value"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "shapes",
+          "name": "shapes",
+          "type": "WAS_SHAPES",
+          "links": [
+            1
+          ]
+        },
+        {
+          "localized_name": "letters",
+          "name": "letters",
+          "type": "WAS_POINTS",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "WAS",
+        "Liberation Serif",
+        0.62,
+        1,
+        0.5,
+        0.5,
+        "center",
+        "off",
+        0.9,
+        0
+      ],
+      "widgets_values_named": {
+        "text": "WAS",
+        "font": "Liberation Serif",
+        "size": 0.62,
+        "line_spacing": 1,
+        "center_x": 0.5,
+        "center_y": 0.5,
+        "align": "center",
+        "fit": "off",
+        "width": 0.9,
+        "value": 0
+      }
+    },
+    {
+      "id": 2,
+      "type": "WASProceduralShapeField",
+      "pos": [
+        1240,
+        0
+      ],
+      "size": [
+        270,
+        258
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralShapeField"
+      },
+      "inputs": [
+        {
+          "localized_name": "shapes",
+          "name": "shapes",
+          "type": "WAS_SHAPES,WAS_FIELD,MASK,IMAGE",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "inside",
+          "name": "inside",
+          "type": "WAS_FIELD",
+          "links": null
+        },
+        {
+          "localized_name": "distance",
+          "name": "distance",
+          "type": "WAS_FIELD",
+          "links": [
+            26
+          ]
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 3,
+      "type": "WASProceduralText",
+      "pos": [
+        760,
+        696
+      ],
+      "size": [
+        400,
+        528
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralText"
+      },
+      "inputs": [
+        {
+          "localized_name": "text",
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "font",
+          "name": "font",
+          "type": "COMBO",
+          "widget": {
+            "name": "font"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "size",
+          "name": "size",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "line_spacing",
+          "name": "line_spacing",
+          "type": "FLOAT",
+          "widget": {
+            "name": "line_spacing"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "center_x",
+          "name": "center_x",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "center_x"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "center_y",
+          "name": "center_y",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "center_y"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "align",
+          "name": "align",
+          "type": "COMBO",
+          "widget": {
+            "name": "align"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fit",
+          "name": "fit",
+          "type": "COMBO",
+          "widget": {
+            "name": "fit"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "value",
+          "name": "value",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "value"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "shapes",
+          "name": "shapes",
+          "type": "WAS_SHAPES",
+          "links": [
+            2
+          ]
+        },
+        {
+          "localized_name": "letters",
+          "name": "letters",
+          "type": "WAS_POINTS",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "P R O D U C T I O N S",
+        "Liberation Serif",
+        0.165,
+        1,
+        0.5,
+        0.5,
+        "center",
+        "off",
+        0.9,
+        0
+      ],
+      "widgets_values_named": {
+        "text": "P R O D U C T I O N S",
+        "font": "Liberation Serif",
+        "size": 0.165,
+        "line_spacing": 1,
+        "center_x": 0.5,
+        "center_y": 0.5,
+        "align": "center",
+        "fit": "off",
+        "width": 0.9,
+        "value": 0
+      }
+    },
+    {
+      "id": 4,
+      "type": "WASProceduralShapeField",
+      "pos": [
+        1240,
+        696
+      ],
+      "size": [
+        270,
+        258
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralShapeField"
+      },
+      "inputs": [
+        {
+          "localized_name": "shapes",
+          "name": "shapes",
+          "type": "WAS_SHAPES,WAS_FIELD,MASK,IMAGE",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "inside",
+          "name": "inside",
+          "type": "WAS_FIELD",
+          "links": null
+        },
+        {
+          "localized_name": "distance",
+          "name": "distance",
+          "type": "WAS_FIELD",
+          "links": [
+            27
+          ]
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 5,
+      "type": "WASProceduralText",
+      "pos": [
+        760,
+        1392
+      ],
+      "size": [
+        400,
+        528
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralText"
+      },
+      "inputs": [
+        {
+          "localized_name": "text",
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "font",
+          "name": "font",
+          "type": "COMBO",
+          "widget": {
+            "name": "font"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "size",
+          "name": "size",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "line_spacing",
+          "name": "line_spacing",
+          "type": "FLOAT",
+          "widget": {
+            "name": "line_spacing"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "center_x",
+          "name": "center_x",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "center_x"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "center_y",
+          "name": "center_y",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "center_y"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "align",
+          "name": "align",
+          "type": "COMBO",
+          "widget": {
+            "name": "align"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fit",
+          "name": "fit",
+          "type": "COMBO",
+          "widget": {
+            "name": "fit"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "value",
+          "name": "value",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "value"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "shapes",
+          "name": "shapes",
+          "type": "WAS_SHAPES",
+          "links": [
+            3
+          ]
+        },
+        {
+          "localized_name": "letters",
+          "name": "letters",
+          "type": "WAS_POINTS",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "a  W a s h i n g t o n   S a s q u a t c h   c o m p a n y",
+        "Liberation Serif",
+        0.028,
+        1,
+        0.5,
+        0.848,
+        "center",
+        "off",
+        0.9,
+        0
+      ],
+      "widgets_values_named": {
+        "text": "a  W a s h i n g t o n   S a s q u a t c h   c o m p a n y",
+        "font": "Liberation Serif",
+        "size": 0.028,
+        "line_spacing": 1,
+        "center_x": 0.5,
+        "center_y": 0.848,
+        "align": "center",
+        "fit": "off",
+        "width": 0.9,
+        "value": 0
+      }
+    },
+    {
+      "id": 6,
+      "type": "WASProceduralShapeField",
+      "pos": [
+        1240,
+        1392
+      ],
+      "size": [
+        270,
+        258
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralShapeField"
+      },
+      "inputs": [
+        {
+          "localized_name": "shapes",
+          "name": "shapes",
+          "type": "WAS_SHAPES,WAS_FIELD,MASK,IMAGE",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "inside",
+          "name": "inside",
+          "type": "WAS_FIELD",
+          "links": [
+            30
+          ]
+        },
+        {
+          "localized_name": "distance",
+          "name": "distance",
+          "type": "WAS_FIELD",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 7,
+      "type": "PrimitiveInt",
+      "pos": [
+        760,
+        2088
+      ],
+      "size": [
+        270,
+        82
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "PrimitiveInt"
+      },
+      "inputs": [
+        {
+          "localized_name": "value",
+          "name": "value",
+          "type": "INT",
+          "widget": {
+            "name": "value"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "INT",
+          "name": "INT",
+          "type": "INT",
+          "links": [
+            16,
+            19
+          ]
+        }
+      ],
+      "widgets_values": [
+        1920,
+        "fixed"
+      ],
+      "widgets_values_named": {
+        "value": 1920,
+        "control_after_generate": "fixed"
+      }
+    },
+    {
+      "id": 8,
+      "type": "PrimitiveInt",
+      "pos": [
+        1240,
+        2088
+      ],
+      "size": [
+        270,
+        82
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "PrimitiveInt"
+      },
+      "inputs": [
+        {
+          "localized_name": "value",
+          "name": "value",
+          "type": "INT",
+          "widget": {
+            "name": "value"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "INT",
+          "name": "INT",
+          "type": "INT",
+          "links": [
+            17,
+            20
+          ]
+        }
+      ],
+      "widgets_values": [
+        1080,
+        "fixed"
+      ],
+      "widgets_values_named": {
+        "value": 1080,
+        "control_after_generate": "fixed"
+      }
+    },
+    {
+      "id": 9,
+      "type": "LoadImage",
+      "pos": [
+        2480,
+        0
+      ],
+      "size": [
+        270,
+        102
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            4
+          ]
+        },
+        {
+          "localized_name": "MASK",
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "forest-firs.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "forest-firs.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 10,
+      "type": "LoadImage",
+      "pos": [
+        2480,
+        442
+      ],
+      "size": [
+        270,
+        102
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            5
+          ]
+        },
+        {
+          "localized_name": "MASK",
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "forest-floor.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "forest-floor.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 11,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        2830,
+        0
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "localized_name": "shader",
+          "name": "shader",
+          "type": "STRING",
+          "widget": {
+            "name": "shader"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_1",
+          "name": "control_1",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_2",
+          "name": "control_2",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_3",
+          "name": "control_3",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_4",
+          "name": "control_4",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "edge",
+          "name": "edge",
+          "type": "COMBO",
+          "widget": {
+            "name": "edge"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "opaque",
+          "name": "opaque",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "opaque"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "picture_1",
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 4
+        },
+        {
+          "localized_name": "picture_2",
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 5
+        },
+        {
+          "localized_name": "picture_3",
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "localized_name": "picture_4",
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "color",
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            6
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// First light in an old forest, and something large standing in it, seen in passing.\n// picture_1 = three firs lying down, one in each colour. picture_2 = two banks of fern, and boughs for the corners.\nuniform float u_float0; // control_1: how thick the fog is, 0.5 = trees gone by a hundred paces\nuniform float u_float1; // control_2: how far along it stands, in paces: more is later in the shot\n#define AA 3\nfloat smin(float a,float b,float k){ float h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nfloat n3(vec3 p){ return mix(n2(p.xy+floor(p.z)*17.),n2(p.xy+floor(p.z)*17.+17.),smoothstep(0.,1.,fract(p.z))); }\nmat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,s,-s,c); }\nfloat cone(vec3 p,vec3 a,vec3 b,float r,float q){ vec3 u=p-a,d=b-a; float h=clamp(dot(u,d)/dot(d,d),0.,1.); return length(u-d*h)-mix(r,q,h); }\nfloat ell(vec3 p,vec3 r){ float k=length(p/r); return k*(k-1.)/length(p/(r*r)); }\n// It stands 2.7 tall and does not move, but for its breath. x is the way it faces, y up, z out to its side.\nfloat body(vec3 p,float air_){\n  vec3 q=p; q.xy*=rot(-.045*smoothstep(.9,2.,p.y)); p=q; float d=ell(p-vec3(.02,1.56,0.),vec3(.27+.010*air_,.44,.36+.006*air_)); d=smin(d,ell(p-vec3(-.02,1.17,0.),vec3(.235,.33,.265)),.22); d=smin(d,ell(p-vec3(-.03,1.79,0.),vec3(.24,.17,.41)),.20); d=smin(d,ell(p-vec3(-.10,1.02,0.),vec3(.20,.22,.28)),.16);\n  vec3 h=p-vec3(.13,2.03,.015); d=smin(d,ell(h,vec3(.150,.185,.140)),.19); d=smin(d,ell(h-vec3(-.030,.075,0.),vec3(.120,.125,.105)),.09);  // no neck, a peaked skull\n  for(int i=0;i<2;i++){ float s=i==0?1.:-1.; vec3 hip=vec3(-.02,1.08,.155*s),knee=vec3(.09-.05*s,.56,.20*s),ank=vec3(-.02-.09*s,.07,.215*s); d=smin(d,cone(p,hip,knee,.190,.130),.13); d=smin(d,cone(p,knee,ank,.128,.080),.08); d=smin(d,cone(p,ank,ank+vec3(.24,-.03,.02*s),.070,.050),.05);\n    vec3 a=vec3(.02,1.79,.385*s),b=vec3(-.03,1.29,.575*s),c=vec3(.12+.03*s,.80,.590*s); d=smin(d,cone(p,a,b,.128,.086),.10); d=smin(d,cone(p,b,c,.090,.062),.05); d=smin(d,cone(p,c,c+vec3(.045,-.19,-.02*s),.066,.036),.05); }\n  return d; }\nfloat map(vec3 p,float air_){ float d=body(p,air_); if(d<.12){ float hang=n3(vec3(p.x*21.,p.y*5.5,p.z*21.))*.55+n3(vec3(p.x*52.,p.y*12.,p.z*52.))*.45; d-=.052*hang*smoothstep(.02,.35,p.y)*(1.-.60*smoothstep(1.95,2.10,p.y))-.012; } return d; }\nfloat T,THICK; vec2 LAMP=vec2(-.30,.16);\nconst float LENS=2.45, EYE=1.35, FAR=12.6;\nvec3 fogc(vec2 p){ float r=length((p-LAMP)*vec2(.80,1.)); vec3 c=mix(vec3(.050,.078,.098),vec3(.205,.205,.185),exp(-r*1.25)); c+=vec3(1.,.60,.27)*(exp(-r*r*9.)*.85+exp(-r*3.1)*.34); return c*mix(.45,1.,smoothstep(-.95,.35,p.y)); }\nvec2 place(vec2 p,float z){ return vec2(p.x*z/LENS+T*.80,p.y*z/LENS+EYE); }\nfloat fir(vec2 m,float x,float H,float kind,float flip,float l){ vec2 u=vec2(m.y/H,.5+(m.x-x)*flip/(H*.5625)); if(abs(u.y-.5)>.5||u.x>.995) return 0.; u.x=max(u.x,.002); vec3 c=textureLod(iChannel0,u,l).rgb; return kind<.5?c.r:kind<1.5?c.g:c.b; }\n// how solid the wood is at depth z, softened by how far it stands from the focus\nfloat wood(vec2 p,float z,float id,float soft){\n  vec2 m=place(p,z); m.x+=.05*sin(T*.7+id)*max(m.y-3.,0.)*.02; float cell=id<2.?4.6:id<5.?3.9:3.3,s=0.,gx=m.x/cell; \n  for(int k=-1;k<=1;k++){ float i=floor(gx)+float(k),r=h1(vec2(i,id*7.+1.)),q=h1(vec2(i,id*7.+2.)),v=h1(vec2(i,id*7.+3.)); float x=(i+.14+.72*r)*cell; bool young=v<.30; float H=young?mix(4.5,11.,q):mix(27.,46.,q),kind=young?0.:v<.62?2.:1.; \n    float l=log2(max(1920./H*soft*z/LENS,1.)); s=max(s,fir(m,x,H,kind,h1(vec2(i,id))>.5?1.:-1.,l)); }\n  vec2 u=vec2(m.x/6.4+id*.37,(m.y+.30+.22*(n2(vec2(m.x*.21,id))-.5))/3.6); float l=log2(max(1920./6.4*soft*z/LENS,1.)); if(u.y<.995) s=max(s,u.y<.012?1.:max(textureLod(iChannel1,vec2(fract(u.x),u.y),l).r,textureLod(iChannel1,vec2(fract(u.x*1.37+.3),u.y),l).g)); return s; }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy; vec3 sum=vec3(0.); T=iTime; THICK=mix(.014,.062,u_float0);\n  for(int k=0;k<AA;k++){ float ff=float(k); vec2 j=vec2(fract(.5+ff*.7548),fract(.5+ff*.5698)),p=(2.*(at-.5+j)-R)/R.y; float px=2./R.y; p+=vec2(.004*sin(T*.8),.005*sin(T*1.1)); vec3 c=fogc(p)*(.80+.40*n2(p*vec2(1.2,2.3)+vec2(T*.05,0.)));\n    // light finds its way between the trunks\n    float ray=0.,dn=h1(at+ff*31.+fract(T*3.)*17.); vec2 dv=(LAMP-p)/30.; for(int i=0;i<30;i++){ vec2 q=p+dv*(float(i)+dn); float o=max(wood(q,52.,8.,.004),max(wood(q,34.,7.,.004),wood(q,23.,6.,.004))); ray+=(1.-o)*(1.-float(i)/34.); } ray/=17.; float nr=length(p-LAMP); float shaft=pow(clamp(ray,0.,1.),2.2);\n    vec4 it=vec4(0.); for(int L=10;L>=0;L--){ float id=float(L),z=L==10?84.:L==9?64.:L==8?52.:L==7?34.:L==6?23.:L==5?17.5:L==4?14.:L==3?11.4:L==2?7.0:L==1?4.6:3.0;\n      if(L==3){ // it is only a shape: no face, no eyes, a little light caught in the hair along one side\n        vec2 m=place(p,FAR); float x=5.10+u_float1; vec3 ro=vec3((m.x-x)/1.16,(m.y+.16)/1.20,6.),rd=vec3(0.,0.,-1.); if(abs(ro.x)<1.0&&ro.y<2.55&&ro.y>-.1){ float cover=0.,seen=smoothstep(1.05,1.30,T),rim=0.,air_=sin(T*1.7); vec2 l=normalize(LAMP-p+vec2(0.,.10)); for(int g=0;g<2;g++){ vec3 o=ro+vec3((float(g)-.5)*.006,(float(g)-.5)*.004,0.); float t=5.2,near_=9.; bool hit=false; mat2 turn=rot(1.22); for(int i=0;i<130;i++){ vec3 q=o+rd*t; q.xz*=turn; float d=map(q,air_); near_=min(near_,d); if(d<.004){ hit=true; break; } t+=d*.62; if(t>6.9) break; }\n            cover+=hit?1.:1.-smoothstep(.0,.020,near_); if(hit){ vec2 e=vec2(.03,0.); vec3 q=o+rd*t,qa=q+vec3(l*.045,0.); qa.xz*=turn; rim+=smoothstep(.0,.030,body(qa,air_)); } }\n          cover*=.5; rim*=.5; vec3 b=mix(vec3(.0024,.0030,.0034),fogc(p),.075)+vec3(1.,.56,.26)*rim*rim*.006*exp(-nr*1.1); cover*=seen*mix(.10,1.,smoothstep(.05,.95,m.y)); c=mix(c,b,cover); it=vec4(b,cover*(1.-smoothstep(2.7,3.0,T))); } }\n      float focus=abs(1./z-1./FAR)*.052+.0004, a=wood(p,z,id,max(px*.6,focus)); float haze=1.-exp(-z*THICK); vec3 back=fogc(p); vec3 ink=mix(vec3(.0026,.0036,.0038),back*.93,haze); \n      if(L==3) ink=mix(ink,it.rgb,it.a); float thin=a*(1.-a)*4.*(1.-it.a); ink+=vec3(1.,.56,.22)*exp(-nr*1.7)*(.030+.10*thin)*(1.-haze*.6)*smoothstep(1.5,5.,z); c=mix(c,ink,smoothstep(0.,1.,a));\n      float lie=smoothstep(.10,-.62,p.y)*n2(vec2(p.x*(1.0+.15*id)+T*(.05+.016*id),id*3.+p.y*2.2)); c=mix(c,back*1.05,lie*(L<2?.05:.20)); if(L==7||L==4||L==3) c+=vec3(1.,.60,.27)*shaft*.085*exp(-nr*.80); }\n    vec2 u=vec2(p.x*R.y/R.x,p.y)*.465+.5; u.x+=.28+T*.80*LENS/2.2*.2616; u.y+=.006*sin(T*1.3+u.x*5.); float b=0.; for(int i=0;i<3;i++){ vec2 q=vec2(fract(u.x+(float(i)-1.)*.0035),u.y); float e=smoothstep(0.,.012,min(q.x,1.-q.x)); q.x=mix(.5,q.x,1.); b+=mix(.5*(textureLod(iChannel1,vec2(.006,clamp(q.y,.001,.999)),3.6).b+textureLod(iChannel1,vec2(.994,clamp(q.y,.001,.999)),3.6).b),textureLod(iChannel1,clamp(q,.001,.999),3.6).b,e)/3.; } b*=smoothstep(.30,.55,u.y); c=mix(c,vec3(.0020,.0028,.0030)+fogc(p)*.05,smoothstep(.02,.95,b)); sum+=c; }\n  vec3 c=sum/float(AA); c*=1.18; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); c*=smoothstep(0.,1.1,iTime); float gone=smoothstep(4.10,4.88,iTime); c=mix(c,vec3(.74,.55,.42),gone*gone*mix(.75+.25*n2(at/R.y*3.+iTime),1.,gone*gone)); color=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.);\n}\n",
+        0.5,
+        0,
+        0,
+        0,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// First light in an old forest, and something large standing in it, seen in passing.\n// picture_1 = three firs lying down, one in each colour. picture_2 = two banks of fern, and boughs for the corners.\nuniform float u_float0; // control_1: how thick the fog is, 0.5 = trees gone by a hundred paces\nuniform float u_float1; // control_2: how far along it stands, in paces: more is later in the shot\n#define AA 3\nfloat smin(float a,float b,float k){ float h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nfloat n3(vec3 p){ return mix(n2(p.xy+floor(p.z)*17.),n2(p.xy+floor(p.z)*17.+17.),smoothstep(0.,1.,fract(p.z))); }\nmat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,s,-s,c); }\nfloat cone(vec3 p,vec3 a,vec3 b,float r,float q){ vec3 u=p-a,d=b-a; float h=clamp(dot(u,d)/dot(d,d),0.,1.); return length(u-d*h)-mix(r,q,h); }\nfloat ell(vec3 p,vec3 r){ float k=length(p/r); return k*(k-1.)/length(p/(r*r)); }\n// It stands 2.7 tall and does not move, but for its breath. x is the way it faces, y up, z out to its side.\nfloat body(vec3 p,float air_){\n  vec3 q=p; q.xy*=rot(-.045*smoothstep(.9,2.,p.y)); p=q; float d=ell(p-vec3(.02,1.56,0.),vec3(.27+.010*air_,.44,.36+.006*air_)); d=smin(d,ell(p-vec3(-.02,1.17,0.),vec3(.235,.33,.265)),.22); d=smin(d,ell(p-vec3(-.03,1.79,0.),vec3(.24,.17,.41)),.20); d=smin(d,ell(p-vec3(-.10,1.02,0.),vec3(.20,.22,.28)),.16);\n  vec3 h=p-vec3(.13,2.03,.015); d=smin(d,ell(h,vec3(.150,.185,.140)),.19); d=smin(d,ell(h-vec3(-.030,.075,0.),vec3(.120,.125,.105)),.09);  // no neck, a peaked skull\n  for(int i=0;i<2;i++){ float s=i==0?1.:-1.; vec3 hip=vec3(-.02,1.08,.155*s),knee=vec3(.09-.05*s,.56,.20*s),ank=vec3(-.02-.09*s,.07,.215*s); d=smin(d,cone(p,hip,knee,.190,.130),.13); d=smin(d,cone(p,knee,ank,.128,.080),.08); d=smin(d,cone(p,ank,ank+vec3(.24,-.03,.02*s),.070,.050),.05);\n    vec3 a=vec3(.02,1.79,.385*s),b=vec3(-.03,1.29,.575*s),c=vec3(.12+.03*s,.80,.590*s); d=smin(d,cone(p,a,b,.128,.086),.10); d=smin(d,cone(p,b,c,.090,.062),.05); d=smin(d,cone(p,c,c+vec3(.045,-.19,-.02*s),.066,.036),.05); }\n  return d; }\nfloat map(vec3 p,float air_){ float d=body(p,air_); if(d<.12){ float hang=n3(vec3(p.x*21.,p.y*5.5,p.z*21.))*.55+n3(vec3(p.x*52.,p.y*12.,p.z*52.))*.45; d-=.052*hang*smoothstep(.02,.35,p.y)*(1.-.60*smoothstep(1.95,2.10,p.y))-.012; } return d; }\nfloat T,THICK; vec2 LAMP=vec2(-.30,.16);\nconst float LENS=2.45, EYE=1.35, FAR=12.6;\nvec3 fogc(vec2 p){ float r=length((p-LAMP)*vec2(.80,1.)); vec3 c=mix(vec3(.050,.078,.098),vec3(.205,.205,.185),exp(-r*1.25)); c+=vec3(1.,.60,.27)*(exp(-r*r*9.)*.85+exp(-r*3.1)*.34); return c*mix(.45,1.,smoothstep(-.95,.35,p.y)); }\nvec2 place(vec2 p,float z){ return vec2(p.x*z/LENS+T*.80,p.y*z/LENS+EYE); }\nfloat fir(vec2 m,float x,float H,float kind,float flip,float l){ vec2 u=vec2(m.y/H,.5+(m.x-x)*flip/(H*.5625)); if(abs(u.y-.5)>.5||u.x>.995) return 0.; u.x=max(u.x,.002); vec3 c=textureLod(iChannel0,u,l).rgb; return kind<.5?c.r:kind<1.5?c.g:c.b; }\n// how solid the wood is at depth z, softened by how far it stands from the focus\nfloat wood(vec2 p,float z,float id,float soft){\n  vec2 m=place(p,z); m.x+=.05*sin(T*.7+id)*max(m.y-3.,0.)*.02; float cell=id<2.?4.6:id<5.?3.9:3.3,s=0.,gx=m.x/cell; \n  for(int k=-1;k<=1;k++){ float i=floor(gx)+float(k),r=h1(vec2(i,id*7.+1.)),q=h1(vec2(i,id*7.+2.)),v=h1(vec2(i,id*7.+3.)); float x=(i+.14+.72*r)*cell; bool young=v<.30; float H=young?mix(4.5,11.,q):mix(27.,46.,q),kind=young?0.:v<.62?2.:1.; \n    float l=log2(max(1920./H*soft*z/LENS,1.)); s=max(s,fir(m,x,H,kind,h1(vec2(i,id))>.5?1.:-1.,l)); }\n  vec2 u=vec2(m.x/6.4+id*.37,(m.y+.30+.22*(n2(vec2(m.x*.21,id))-.5))/3.6); float l=log2(max(1920./6.4*soft*z/LENS,1.)); if(u.y<.995) s=max(s,u.y<.012?1.:max(textureLod(iChannel1,vec2(fract(u.x),u.y),l).r,textureLod(iChannel1,vec2(fract(u.x*1.37+.3),u.y),l).g)); return s; }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy; vec3 sum=vec3(0.); T=iTime; THICK=mix(.014,.062,u_float0);\n  for(int k=0;k<AA;k++){ float ff=float(k); vec2 j=vec2(fract(.5+ff*.7548),fract(.5+ff*.5698)),p=(2.*(at-.5+j)-R)/R.y; float px=2./R.y; p+=vec2(.004*sin(T*.8),.005*sin(T*1.1)); vec3 c=fogc(p)*(.80+.40*n2(p*vec2(1.2,2.3)+vec2(T*.05,0.)));\n    // light finds its way between the trunks\n    float ray=0.,dn=h1(at+ff*31.+fract(T*3.)*17.); vec2 dv=(LAMP-p)/30.; for(int i=0;i<30;i++){ vec2 q=p+dv*(float(i)+dn); float o=max(wood(q,52.,8.,.004),max(wood(q,34.,7.,.004),wood(q,23.,6.,.004))); ray+=(1.-o)*(1.-float(i)/34.); } ray/=17.; float nr=length(p-LAMP); float shaft=pow(clamp(ray,0.,1.),2.2);\n    vec4 it=vec4(0.); for(int L=10;L>=0;L--){ float id=float(L),z=L==10?84.:L==9?64.:L==8?52.:L==7?34.:L==6?23.:L==5?17.5:L==4?14.:L==3?11.4:L==2?7.0:L==1?4.6:3.0;\n      if(L==3){ // it is only a shape: no face, no eyes, a little light caught in the hair along one side\n        vec2 m=place(p,FAR); float x=5.10+u_float1; vec3 ro=vec3((m.x-x)/1.16,(m.y+.16)/1.20,6.),rd=vec3(0.,0.,-1.); if(abs(ro.x)<1.0&&ro.y<2.55&&ro.y>-.1){ float cover=0.,seen=smoothstep(1.05,1.30,T),rim=0.,air_=sin(T*1.7); vec2 l=normalize(LAMP-p+vec2(0.,.10)); for(int g=0;g<2;g++){ vec3 o=ro+vec3((float(g)-.5)*.006,(float(g)-.5)*.004,0.); float t=5.2,near_=9.; bool hit=false; mat2 turn=rot(1.22); for(int i=0;i<130;i++){ vec3 q=o+rd*t; q.xz*=turn; float d=map(q,air_); near_=min(near_,d); if(d<.004){ hit=true; break; } t+=d*.62; if(t>6.9) break; }\n            cover+=hit?1.:1.-smoothstep(.0,.020,near_); if(hit){ vec2 e=vec2(.03,0.); vec3 q=o+rd*t,qa=q+vec3(l*.045,0.); qa.xz*=turn; rim+=smoothstep(.0,.030,body(qa,air_)); } }\n          cover*=.5; rim*=.5; vec3 b=mix(vec3(.0024,.0030,.0034),fogc(p),.075)+vec3(1.,.56,.26)*rim*rim*.006*exp(-nr*1.1); cover*=seen*mix(.10,1.,smoothstep(.05,.95,m.y)); c=mix(c,b,cover); it=vec4(b,cover*(1.-smoothstep(2.7,3.0,T))); } }\n      float focus=abs(1./z-1./FAR)*.052+.0004, a=wood(p,z,id,max(px*.6,focus)); float haze=1.-exp(-z*THICK); vec3 back=fogc(p); vec3 ink=mix(vec3(.0026,.0036,.0038),back*.93,haze); \n      if(L==3) ink=mix(ink,it.rgb,it.a); float thin=a*(1.-a)*4.*(1.-it.a); ink+=vec3(1.,.56,.22)*exp(-nr*1.7)*(.030+.10*thin)*(1.-haze*.6)*smoothstep(1.5,5.,z); c=mix(c,ink,smoothstep(0.,1.,a));\n      float lie=smoothstep(.10,-.62,p.y)*n2(vec2(p.x*(1.0+.15*id)+T*(.05+.016*id),id*3.+p.y*2.2)); c=mix(c,back*1.05,lie*(L<2?.05:.20)); if(L==7||L==4||L==3) c+=vec3(1.,.60,.27)*shaft*.085*exp(-nr*.80); }\n    vec2 u=vec2(p.x*R.y/R.x,p.y)*.465+.5; u.x+=.28+T*.80*LENS/2.2*.2616; u.y+=.006*sin(T*1.3+u.x*5.); float b=0.; for(int i=0;i<3;i++){ vec2 q=vec2(fract(u.x+(float(i)-1.)*.0035),u.y); float e=smoothstep(0.,.012,min(q.x,1.-q.x)); q.x=mix(.5,q.x,1.); b+=mix(.5*(textureLod(iChannel1,vec2(.006,clamp(q.y,.001,.999)),3.6).b+textureLod(iChannel1,vec2(.994,clamp(q.y,.001,.999)),3.6).b),textureLod(iChannel1,clamp(q,.001,.999),3.6).b,e)/3.; } b*=smoothstep(.30,.55,u.y); c=mix(c,vec3(.0020,.0028,.0030)+fogc(p)*.05,smoothstep(.02,.95,b)); sum+=c; }\n  vec3 c=sum/float(AA); c*=1.18; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); c*=smoothstep(0.,1.1,iTime); float gone=smoothstep(4.10,4.88,iTime); c=mix(c,vec3(.74,.55,.42),gone*gone*mix(.75+.25*n2(at/R.y*3.+iTime),1.,gone*gone)); color=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.);\n}\n",
+        "control_1": 0.5,
+        "control_2": 0,
+        "control_3": 0,
+        "control_4": 0,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 12,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        3310,
+        0
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 18,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "localized_name": "shader",
+          "name": "shader",
+          "type": "STRING",
+          "widget": {
+            "name": "shader"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_1",
+          "name": "control_1",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_2",
+          "name": "control_2",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_3",
+          "name": "control_3",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_4",
+          "name": "control_4",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "edge",
+          "name": "edge",
+          "type": "COMBO",
+          "widget": {
+            "name": "edge"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "opaque",
+          "name": "opaque",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "opaque"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "picture_1",
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 6
+        },
+        {
+          "localized_name": "picture_2",
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "localized_name": "picture_3",
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "localized_name": "picture_4",
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "color",
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            15
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// The finish of a feature film. picture_1 = the shot.\nuniform float u_float0; // control_1: glow round the lights, 0.5 = a clean modern lens\nuniform float u_float1; // control_2: grain, 0.5 = thirty five millimetre\nuniform float u_float2; // control_3: the shape of the frame, 2.39 = scope, 0 = the whole canvas\nuniform float u_float3; // control_4: vignette, 0.5 = the edges rest\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.),q=u-.5; float fr=floor(iTime*24.+.5); vec2 k=q*dot(q/a,q/a)*.0011; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b);\n  vec3 g=vec3(0.),w=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),z=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(z),sin(z))*r*a; vec3 n=look(u+d*.028,2.5),b=look(u+d*.20,5.); g+=e*n*smoothstep(.30,1.,max(n.r,max(n.g,n.b))); w+=e*b*smoothstep(.16,.9,max(b.r,max(b.g,b.b))); s+=e; } vec3 st=vec3(0.); float v=0.; for(int i=-16;i<=16;i++){ float x=float(i)/16.,e=exp(-x*x*3.2); vec3 n=look(u+vec2(x*.34,0.),3.); st+=e*n*smoothstep(.62,1.,max(n.r,max(n.g,n.b))); v+=e; }\n  c+=(g/s*.22+w/s*.36+st/v*vec3(1.,.72,.55)*.18)*u_float0;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.84,1.,1.16),vec3(1.06,1.,.91),smoothstep(.0,.42,l)),.65); c*=mix(1.,smoothstep(1.12,.22,length(q*vec2(1.10,1.0))),clamp(u_float3,0.,1.));\n  vec3 e=pow(clamp(c/(1.+c*.10)*1.05,0.,1.),vec3(1./2.2)); e=mix(e,e*e*(3.-2.*e),.22); float m=dot(e,vec3(.33)); vec2 x=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(x*(.95-.24*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.016+.085*sqrt(m)*(1.-m*.80)); e+=(h1(at+fr)-.5)/255.;\n  if(u_float2>0.){ float h=.5*(R.x/R.y)/u_float2; e*=smoothstep(h+.0006,h-.0006,abs(q.y)); }\n  color=vec4(e,1.);\n}\n",
+        0.5,
+        0.5,
+        2.39,
+        0.5,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// The finish of a feature film. picture_1 = the shot.\nuniform float u_float0; // control_1: glow round the lights, 0.5 = a clean modern lens\nuniform float u_float1; // control_2: grain, 0.5 = thirty five millimetre\nuniform float u_float2; // control_3: the shape of the frame, 2.39 = scope, 0 = the whole canvas\nuniform float u_float3; // control_4: vignette, 0.5 = the edges rest\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.),q=u-.5; float fr=floor(iTime*24.+.5); vec2 k=q*dot(q/a,q/a)*.0011; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b);\n  vec3 g=vec3(0.),w=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),z=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(z),sin(z))*r*a; vec3 n=look(u+d*.028,2.5),b=look(u+d*.20,5.); g+=e*n*smoothstep(.30,1.,max(n.r,max(n.g,n.b))); w+=e*b*smoothstep(.16,.9,max(b.r,max(b.g,b.b))); s+=e; } vec3 st=vec3(0.); float v=0.; for(int i=-16;i<=16;i++){ float x=float(i)/16.,e=exp(-x*x*3.2); vec3 n=look(u+vec2(x*.34,0.),3.); st+=e*n*smoothstep(.62,1.,max(n.r,max(n.g,n.b))); v+=e; }\n  c+=(g/s*.22+w/s*.36+st/v*vec3(1.,.72,.55)*.18)*u_float0;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.84,1.,1.16),vec3(1.06,1.,.91),smoothstep(.0,.42,l)),.65); c*=mix(1.,smoothstep(1.12,.22,length(q*vec2(1.10,1.0))),clamp(u_float3,0.,1.));\n  vec3 e=pow(clamp(c/(1.+c*.10)*1.05,0.,1.),vec3(1./2.2)); e=mix(e,e*e*(3.-2.*e),.22); float m=dot(e,vec3(.33)); vec2 x=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(x*(.95-.24*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.016+.085*sqrt(m)*(1.-m*.80)); e+=(h1(at+fr)-.5)/255.;\n  if(u_float2>0.){ float h=.5*(R.x/R.y)/u_float2; e*=smoothstep(h+.0006,h-.0006,abs(q.y)); }\n  color=vec4(e,1.);\n}\n",
+        "control_1": 0.5,
+        "control_2": 0.5,
+        "control_3": 2.39,
+        "control_4": 0.5,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 13,
+      "type": "WASProceduralRender",
+      "pos": [
+        3790,
+        0
+      ],
+      "size": [
+        270,
+        600
+      ],
+      "flags": {},
+      "order": 20,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralRender"
+      },
+      "inputs": [
+        {
+          "localized_name": "field",
+          "name": "field",
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 15
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 16
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 17
+        },
+        {
+          "localized_name": "frames",
+          "name": "frames",
+          "type": "INT",
+          "widget": {
+            "name": "frames"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "background",
+          "name": "background",
+          "type": "STRING",
+          "widget": {
+            "name": "background"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "loop",
+          "name": "loop",
+          "type": "FLOAT",
+          "widget": {
+            "name": "loop"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tile",
+          "name": "tile",
+          "type": "COMBO",
+          "widget": {
+            "name": "tile"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tile_blend",
+          "name": "tile_blend",
+          "type": "FLOAT",
+          "widget": {
+            "name": "tile_blend"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "match",
+          "name": "match",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            21
+          ]
+        },
+        {
+          "localized_name": "mask",
+          "name": "mask",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        1024,
+        1024,
+        120,
+        24,
+        "#000000",
+        0,
+        "off",
+        0.12
+      ],
+      "widgets_values_named": {
+        "width": 1024,
+        "height": 1024,
+        "frames": 120,
+        "fps": 24,
+        "background": "#000000",
+        "loop": 0,
+        "tile": "off",
+        "tile_blend": 0.12
+      }
+    },
+    {
+      "id": 14,
+      "type": "LoadImage",
+      "pos": [
+        2480,
+        1074
+      ],
+      "size": [
+        270,
+        102
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            7
+          ]
+        },
+        {
+          "localized_name": "MASK",
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "rainier-height.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "rainier-height.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 15,
+      "type": "LoadImage",
+      "pos": [
+        2480,
+        1516
+      ],
+      "size": [
+        270,
+        102
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            8
+          ]
+        },
+        {
+          "localized_name": "MASK",
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "rainier-normal.jpg",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "rainier-normal.jpg",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 16,
+      "type": "LoadImage",
+      "pos": [
+        2480,
+        1958
+      ],
+      "size": [
+        270,
+        102
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            9
+          ]
+        },
+        {
+          "localized_name": "MASK",
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "rainier-photo.jpg",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "rainier-photo.jpg",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 17,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        2830,
+        1074
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 21,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "localized_name": "shader",
+          "name": "shader",
+          "type": "STRING",
+          "widget": {
+            "name": "shader"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_1",
+          "name": "control_1",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_2",
+          "name": "control_2",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_3",
+          "name": "control_3",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_4",
+          "name": "control_4",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "edge",
+          "name": "edge",
+          "type": "COMBO",
+          "widget": {
+            "name": "edge"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "opaque",
+          "name": "opaque",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "opaque"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "picture_1",
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 7
+        },
+        {
+          "localized_name": "picture_2",
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 8
+        },
+        {
+          "localized_name": "picture_3",
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 9
+        },
+        {
+          "localized_name": "picture_4",
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 31
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "color",
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            32
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// Mount Rainier from the east at sunrise, over a sea of cloud. The ground is the U.S. Geological Survey's own.\n// picture_1 = height in three parts, picture_2 = the way the ground faces, picture_3 = its photograph.\n// picture_4 = the words: red holds how far each spot is from the name's edge, green the same for the line below, blue the small line.\nuniform float u_float0; // control_1: seconds before the name rises out of the cloud\nuniform float u_float1; // control_2: the clouds over the summit, 0 = a clear sky, 1 = a full stack\n#define AA 3\nfloat T;\nconst vec2 MIDDLE=vec2(9.8,8.1), SPAN=vec2(28.8,16.2);  // km; the summit is at 0, 0, x runs east and z north\nconst vec3 SUN=normalize(vec3(.36,.150,-.90));\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat h3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nfloat n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+1.),f.x),f.y),f.z); }\nfloat fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n2(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return s; }\nvec2 map2(vec2 p){ return vec2((p.x+MIDDLE.x)/SPAN.x,(p.y+MIDDLE.y)/SPAN.y); }\n// the height is kept as a coarse part and two folded fine ones, so eight bits a part come out finer than a metre\nfloat ground(vec2 p){\n  vec2 u=map2(p); vec2 o=max(abs(u-.5)-.497,0.); u=clamp(u,.003,.997); vec3 c=textureLod(iChannel0,u,0.).rgb; float t=c.r*18.,g=fract(t); bool A=abs(c.g-.5)<=abs(c.b-.5); float v=A?c.g:c.b,s=A?0.:.25,q=fract(t+s),a=v*.5,b=1.-v*.5;\n  float da=a-q,db=b-q; da-=floor(da+.5); db-=floor(db+.5); return (t+(abs(da)<abs(db)?da:db))*.25-dot(o,o)*40.; }\nfloat cloudTop(vec2 p){ return 2.06+.17*(n2(p*.21+vec2(T*.012,3.))-.5)*2.+.05*sin(p.y*1.1+p.x*.4+T*.05)+.155*(1.-abs(n2(p*.95+vec2(T*.03,1.))*2.-1.))-.09; }\nfloat rise(); \nfloat puff(vec3 p,int fine){ // how thick the cloud is: billows on billows, eaten away at the edge\n  float top=cloudTop(p.xz); if(T>u_float0-.6){ float g=clamp((T-u_float0+.6)/1.4,0.,1.)*mix(1.,.42,smoothstep(1.4,4.5,T-u_float0)); vec2 k=(p.xz-vec2(8.9,1.0))*vec2(1.5,.50); top+=.20*g*exp(-dot(k,k)*1.1); k=(p.xz-vec2(12.75,1.23))*vec2(2.2,.95); top+=.150*g*exp(-dot(k,k)*1.4); k=(p.xz-vec2(11.2,-.1))*vec2(.62,.62); top+=.27*clamp((T-u_float0+.8)/2.6,0.,1.)*exp(-dot(k,k)*dot(k,k)); } float y=top-p.y; if(y<-.17) return 0.; vec3 q=p*vec3(1.,1.55,1.)+vec3(T*.034,T*.006,T*.014); float w=n3(q*.8+3.); q+=.34*vec3(w,-w,w*.6);\n  float d=(1.-abs(n3(q*1.75)*2.-1.))*.44; d+=(1.-abs(n3(q*3.9+7.)*2.-1.))*.27; if(fine>0){ d+=(1.-abs(n3(q*8.7+vec3(0.,T*.05,0.))*2.-1.))*.155; d+=n3(q*19.)*.10; d+=n3(q*41.)*.05; } else d+=.15;\n  float b=smoothstep(-.17,.46,y); return clamp((d-.86+b*.92)*3.6,0.,1.)*smoothstep(-.17,-.04,y); }\nfloat shadow(vec3 p){ float r=1.,t=.06; for(int i=0;i<46;i++){ vec3 q=p+SUN*t; float h=q.y-ground(q.xz); r=min(r,h/t*26.); if(r<0.||q.y>4.45) break; t+=clamp(h*.55,.03,.7); } return smoothstep(0.,1.,r); }\nvec3 sky(vec3 d){\n  float y=max(d.y,0.),side=clamp(.5-d.z*1.15,0.,1.); vec3 low=mix(vec3(.34,.20,.25),vec3(.95,.43,.18),side*side); vec3 c=mix(low,mix(vec3(.16,.17,.30),vec3(.30,.22,.27),side),smoothstep(.0,.115,y)); c=mix(c,vec3(.030,.062,.145),smoothstep(.06,.34,y));\n  vec2 q=d.zy*vec2(1.,3.2); q=vec2(q.x*2.1+q.y*.55,q.y*2.1-q.x*.28); float w=fbm(q*vec2(1.1,1.7)+vec2(T*.010,2.)),v=fbm(q*vec2(2.6,6.5)+w*3.+vec2(T*.014,0.)); float ci=smoothstep(.50,.80,w*.55+v*.47)*smoothstep(.02,.10,d.y);\n  vec3 lit=mix(vec3(.55,.24,.24),vec3(1.,.50,.26),side)*mix(1.25,.70,smoothstep(.05,.35,y)); return mix(c,lit,ci*mix(.72,.34,u_float1)); }\nvec3 air(vec3 c,float t,vec3 d){ float a=1.-exp(-t*.026); vec3 k=mix(vec3(.23,.21,.32),vec3(.85,.42,.24),clamp(.45-d.z*1.3,0.,1.)); return mix(c,k,a*a*.80+a*.10); }\nvec3 land(vec3 p,vec3 rd,float t){\n  vec2 u=map2(p.xz); vec3 m=textureLod(iChannel1,u,0.).rgb; vec3 n=normalize(vec3((m.r-.5)*2.,max(m.b,.05),(m.g-.5)*2.)); vec3 ph=pow(textureLod(iChannel2,u,0.).rgb,vec3(2.2)); float l=dot(ph,vec3(.3,.5,.2)),sat=max(ph.r,max(ph.g,ph.b))-min(ph.r,min(ph.g,ph.b));\n  // finer relief than the survey holds\n  float near_=1./(1.+t*.05); vec2 q=p.xz*9.; float e=.05; float a=fbm(q),b=fbm(q+vec2(e,0.)),c0=fbm(q+vec2(0.,e)); n=normalize(n-vec3(b-a,0.,c0-a)*5.2*near_*(.35+.65*smoothstep(.95,.55,n.y)));\n  float snow=smoothstep(.22,.44,l+.10*(p.y-2.6)+.10*(a-.5))*smoothstep(1.75,2.3,p.y); float fresh=smoothstep(.60,.80,n.y+.10*(p.y-2.6)+.26*(a-.5))*smoothstep(1.9,2.7,p.y+.5*(a-.5)); snow=max(snow,fresh*.96);\n  vec3 rock=mix(ph*1.5,vec3(.120,.080,.062)*(.40+1.35*a),.70); rock=mix(rock,ph*1.25,smoothstep(2.1,1.7,p.y)); float strata=.86+.22*n2(vec2(p.y*42.+a*5.,p.x*1.3)); rock*=strata; vec3 alb=mix(rock,vec3(.80,.83,.88)*(.80+.34*a),snow);\n  float nl=max(dot(n,SUN),0.),s=nl>0.?shadow(p+n*.012):0.; float wrap=max((dot(n,SUN)+.35)/1.35,0.); vec3 sun=vec3(1.,.47,.20)*3.7; vec3 sk=mix(vec3(.050,.066,.135),vec3(.085,.122,.245),n.y*.5+.5);\n  float hollow=clamp(.55+(p.y-(ground(p.xz+vec2(.22,0.))+ground(p.xz-vec2(.22,0.))+ground(p.xz+vec2(0.,.22))+ground(p.xz-vec2(0.,.22)))*.25)*3.2,.25,1.);\n  vec3 c=alb*(sun*nl*s+sk*1.05*hollow+vec3(.30,.13,.08)*max(-n.y*.4+.45,0.)*.22*hollow); c+=snow*vec3(1.,.46,.30)*wrap*s*.16; // light carried through the snow\n  vec3 h=normalize(SUN-rd); c+=snow*pow(max(dot(n,h),0.),24.)*s*vec3(1.,.6,.4)*.22; return c; }\n// Lens clouds. Wind climbs the mountain and the cloud stands still in it, plate over plate, smooth as poured glass.\n// The sun is lower than they are, so it lights them from underneath, and the lowest breaks on the back of the summit.\nconst vec3 LOW=normalize(vec3(.42,-.170,-.88));\nfloat plate(vec3 p,float h,float R,float A,float x,float z,float flow,float fray){ vec2 e=(p.xz-vec2(x,z))*vec2(1.10,.80); float k=length(e)/R+.20*(flow-.5); if(k>1.) return 0.; float w=pow(1.-k*k*k,.75),y=p.y-h-.045*(p.z-z)+.040*(p.x-x)-.16*(flow-.5)-.05*(fray-.5)*k; float up=A*w,dn=-A*.34*w+A*.30*(1.-k)*(1.-k); return smoothstep(0.,.045+.05*k,up-y)*smoothstep(0.,.06+.05*k,y-dn)*smoothstep(1.,.86-.16*fray,k+.16*(fray-.35)*k*k); }\nfloat lens(vec3 p){\n  float an=atan(p.z,p.x+1.8),flow=n3(vec3(an*1.6+T*.012,p.y*1.9,length(p.xz)*.35-T*.05)),fray=n3(vec3(p.z*.9-T*.10,p.x*1.4,p.y*11.))*.62+n3(vec3(p.z*2.6-T*.16,p.x*3.8,p.y*27.))*.38;\n  float d=plate(p,4.12,2.30,.44,-1.75,-.25,flow,fray); d=max(d,plate(p,4.50,3.00,.34,-1.95,.05,flow,fray)); d=max(d,plate(p,4.86,3.90,.66,-1.90,.40,flow,fray)); d=max(d,plate(p,5.36,4.60,.34,-2.10,.55,flow,fray)*.92); d=max(d,plate(p,5.68,4.05,.62,-1.95,.95,flow,fray)); d=max(d,plate(p,6.20,4.35,.30,-2.05,1.25,flow,fray)*.85);\n  d*=.84+.12*sin(p.y*46.+flow*11.)+.34*(fray-.5);\n  float R=length((p.xz-vec2(-.35,.15))*vec2(1.,.85)),cone=4.44-.62*pow(R*.62,1.35),th=.30*smoothstep(.45,-1.,p.x+.30*abs(p.z))*smoothstep(2.9,.5,R),y=p.y-cone; float cap=th>.01?smoothstep(th+.02,th*.30,y+.10*(fray-.5)+.10*(flow-.5))*smoothstep(-.42,-.12,y)*smoothstep(.01,.09,th):0.; return clamp(max(d,cap*(.55+.6*fray))*u_float1,0.,1.); }\nvec4 stack(vec3 ro,vec3 rd,float far_,float dn){\n  vec3 o=ro-vec3(-1.95,5.2,.7); float b=dot(o,rd),c=dot(o,o)-6.6*6.6,h=b*b-c; if(h<0.||u_float1<=0.||rd.y<.0) return vec4(0.); h=sqrt(h); float t0=max(max(-b-h,.1),(3.0-ro.y)/rd.y),t1=min(min(-b+h,far_),(6.95-ro.y)/rd.y); if(t1<=t0) return vec4(0.);\n  float st=.070,s=t0+st*dn,a=0.; vec3 g=vec3(0.); for(int i=0;i<170;i++){ if(s-st*.5>t1||a>.985) break; vec3 q=ro+rd*min(s,t1); float d=lens(q); if(d>.012){ float l=0.; for(int m=0;m<6;m++) l+=lens(q+LOW*(.07+.24*float(m)))*(m<2?.6:1.); float sh=exp(-l*.80); float under=exp(-(lens(q-vec3(0.,.12,0.))+lens(q-vec3(0.,.27,0.))+lens(q-vec3(0.,.46,0.)))*1.15),over=exp(-(lens(q+vec3(0.,.14,0.))+lens(q+vec3(0.,.33,0.)))*1.2);\n      float side=smoothstep(3.4,-4.2,q.z); vec3 key=mix(vec3(1.,.17,.12),vec3(1.,.36,.12),side)*1.30*sh*(.50+.50*side); vec3 bounce=mix(vec3(.62,.12,.16),vec3(1.,.24,.13),side)*under*.24; vec3 am=mix(vec3(.026,.018,.050),vec3(.050,.058,.125),over); vec3 lit=air(key*(.30+.70*(1.-exp(-d*2.6)))+bounce+am,s*.30,rd); float op=1.-exp(-d*clamp(t1-s+st*.5,0.,st)*12.); g+=(1.-a)*op*lit; a+=(1.-a)*op; } s+=st*(d<.012?1.3:1.); }\n  return vec4(g,a); }\n// The letters: cut metal as tall as hills, standing in the cloud. Their outline is a distance, so each stroke rises to a true ridge.\nconst float NAMEX=8.9,LINEX=12.75,NAMEH=2.62,LINEH=1.16;\nconst float CUT=.80; float rise(){ float x=clamp((T-u_float0)/2.6,0.,1.); return 1.-pow(1.-x,3.2); }\nvec3 nameAt(){ return vec3(NAMEX,2.75-1.65*(1.-rise()),1.0); }\nvec3 lineAt(){ float x=clamp((T-u_float0-1.3)/2.3,0.,1.); return vec3(LINEX,2.425-.36*pow(1.-x,3.),1.325); }\nfloat block(vec3 p,vec3 c,float H,float deep,float cutt,int ch){ vec3 q=p-c; vec2 u=vec2(q.z/(H*1.77778)+.5,q.y/H+.5); vec2 o=max(abs(u-.5)-.498,0.)*H; u=clamp(u,.002,.998); vec3 k=textureLod(iChannel3,u,0.).rgb; float d=((ch==0?k.r:k.g)-.5)/4.*H+length(o),f=abs(q.x)-deep-cutt*max(-d,0.); f/=sqrt(1.+cutt*cutt); return min(max(d,f),0.)+length(max(vec2(d,f),0.)); }\nfloat words(vec3 p,out float who){ float a=block(p,nameAt(),NAMEH,.110,CUT,0),b=block(p,lineAt(),LINEH,.016,CUT,1); who=a<b?0.:1.; return min(a,b); }\nbool strike(vec3 ro,vec3 rd,out float t,out float who){ t=99.; who=0.; if(T<u_float0) return false; bool hit=false; for(int k=0;k<2;k++){ vec3 c=k==0?nameAt():lineAt(); float H=k==0?NAMEH:LINEH,dp=k==0?.22:.036; float a=(c.x+dp-ro.x)/rd.x,b=(c.x-dp-ro.x)/rd.x,s=max(min(a,b),0.),e=max(a,b); vec3 q=ro+rd*s; if(abs(q.z-c.z)>H*.9||abs(q.y-c.y)>H*.5) continue; for(int i=0;i<90;i++){ vec3 p=ro+rd*s; float d=k==0?block(p,c,H,.110,CUT,0):block(p,c,H,.016,CUT,1); if(d<.00035*s){ if(s<t){ t=s; who=float(k); hit=true; } break; } s+=max(d*.80,.0003*s); if(s>e+.02) break; } } return hit; }\nfloat overcast(vec3 p){ if(T<u_float0) return 1.; float t=(NAMEX-p.x)/SUN.x; if(t<0.) return 1.; vec3 q=p+SUN*t; float d=block(q,nameAt(),NAMEH,.110,CUT,0); return smoothstep(-.02,.10,d+.02*t*.2); }\nvec3 metal(vec3 p,vec3 rd,float who,float t){\n  float w; vec2 e=vec2(who<.5?.0050:.0016,0.); vec3 n=normalize(vec3(words(p+e.xyy,w)-words(p-e.xyy,w),words(p+e.yxy,w)-words(p-e.yxy,w),words(p+e.yyx,w)-words(p-e.yyx,w)));\n  float sc=who<.5?1.:4.; float br=n2(vec2(p.z*3.*sc,p.y*230.*sc))-.5,bl=fbm(p.zy*2.6*sc+3.); n=normalize(n+vec3(0.,br*.030,(bl-.5)*.05)); vec3 r=reflect(rd,n); float fr=pow(1.-max(dot(n,-rd),0.),5.);\n  vec3 f0=mix(vec3(.93,.58,.27),vec3(.97,.72,.43),smoothstep(.35,.7,bl)); vec3 F=f0+(1.-f0)*fr;\n  vec3 up=sky(normalize(vec3(r.x,abs(r.y)*.9+.02,r.z))); vec3 dn=vec3(.52,.27,.20)*.62+vec3(.05,.06,.12); vec3 env=mix(dn,up,smoothstep(-.22,.18,r.y+br*.12)); env+=vec3(1.,.40,.20)*.55*exp(-pow((r.y-.10)*5.5,2.))*smoothstep(.4,-.9,r.z);  // the lens clouds and the burning horizon in it\n  float nl=max(dot(n,SUN),0.),s=1.; if(nl>0.){ float q=.05; for(int i=0;i<22;i++){ float d=words(p+SUN*q,w); s=min(s,d/q*16.); if(s<0.) break; q+=clamp(d,.02,.25); if(q>3.2) break; } s=clamp(s,0.,1.); }\n  vec3 h=normalize(SUN-rd); float sp=pow(max(dot(n,h),0.),42.)*1.9+pow(max(dot(n,h),0.),9.)*.22; vec3 c=env*F*1.12+f0*vec3(1.,.50,.23)*(nl*.95+sp*nl*4.)*s+f0*vec3(.030,.036,.070);\n  float low=smoothstep(.55,.0,p.y-cloudTop(p.xz)); c+=f0*vec3(.60,.30,.20)*low*.22*max(.4-n.y,0.); c*=.84+.32*bl; return air(c,t*.6,rd); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy; vec3 sum=vec3(0.);\n  for(int k=0;k<AA;k++){ float f=float(k); vec2 j=vec2(fract(.5+f*.7548),fract(.5+f*.5698)),p=(2.*(at-.5+j)-R)/R.y; T=iTime;\n    float e=smoothstep(0.,1.,T/9.); vec3 ro=mix(vec3(18.6,2.52,2.75),vec3(16.4,2.86,1.70),e),ta=mix(vec3(0.,3.66,.30),vec3(0.,3.50,.10),e); vec3 w=normalize(ta-ro),u=normalize(cross(vec3(0.,1.,0.),w)),v=cross(w,u),rd=normalize(p.x*u+p.y*v+w*3.62);\n    // the mountain\n    float t=.4,h=0.; bool hit=false; for(int i=0;i<230;i++){ vec3 q=ro+rd*t; h=q.y-ground(q.xz); if(h<.0006*t){ hit=true; break; } t+=max(h*.42,.0012*t); if(t>34.||q.y>4.6&&rd.y>0.) break; }\n    vec3 c=hit?land(ro+rd*t,rd,t):sky(rd); if(hit){ vec3 q=ro+rd*t; float b=smoothstep(-.10,.14,cloudTop(q.xz)-q.y+.12*(n2(q.xz*3.1+T*.05)-.5)); c=mix(c,vec3(.50,.27,.205)*(.80+.5*n2(q.xz*1.6)),b*.92); c=air(c,t,rd); } float far_=hit?t:34.,dn0=h3(vec3(at,floor(T*30.+.5)+f*5.+91.)); vec4 z=stack(ro,rd,far_,dn0); c=c*(1.-z.a)+z.rgb; float tw,who; if(strike(ro,rd,tw,who)&&tw<far_){ c=metal(ro+rd*tw,rd,who,tw); far_=tw; }\n    // the cloud, from front to back\n    float a=0.; vec3 g=vec3(0.); float top=2.72,t0=rd.y<0.?max((top-ro.y)/rd.y,.0):(ro.y<top?0.:99.),t1=rd.y>0.?(top-ro.y)/rd.y:far_; t1=min(min(t1,far_),30.); if(t0<t1){ float dn=h3(vec3(at,floor(T*30.+.5)+f*7.)),s=t0+.02,st; for(int i=0;i<300;i++){ st=max(.028,s*.0098); vec3 q=ro+rd*(s+st*dn); if(s+st*(dn-.5)>t1||a>.985) break; q=ro+rd*min(s+st*dn,t1); float d=puff(q,1); if(d>.01){\n          float l=0.; for(int m=0;m<5;m++) l+=puff(q+SUN*(.05+.21*float(m)),0)*(m<1?.6:1.); float sh=exp(-l*2.6),powd=1.-exp(-d*3.); float ph=.35+1.5*pow(max(dot(rd,SUN),0.),5.); float veiled=overcast(q); vec3 lit=vec3(1.,.44,.19)*2.35*sh*veiled*(.30+.70*powd)*(.75+ph*.35)+vec3(.062,.082,.165)*(.45+.75*smoothstep(1.6,2.2,q.y)); lit=air(lit,s,rd);\n          float o=1.-exp(-d*clamp(t1-s-st*(dn-.5),0.,st)*24./(1.+.10*max(s-6.,0.))); g+=(1.-a)*o*lit; a+=(1.-a)*o; } s+=st; } }\n    c=c*(1.-a)+g; sum+=c/(1.+dot(c,vec3(.3,.5,.2))); }\n  vec3 c=sum/float(AA); c/=max(1.-dot(c,vec3(.3,.5,.2)),.02); c*=.60; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); vec2 m=at/R.y; float dark=smoothstep(3.4,4.8,iTime-u_float0); { vec2 w=at/R; float a=textureLod(iChannel3,w,0.).b,b=textureLod(iChannel3,w+vec2(-.001,.002),2.5).b; c*=1.-.35*dark*smoothstep(-.52,-.72,(w.y-.5)*2.); c*=1.-.5*b*dark; c=mix(c,vec3(.88,.80,.68),a*dark*.95); } float veil=1.-smoothstep(.0,1.75,iTime+.9*(n2(m*2.6+vec2(0.,iTime*.9))-.5)+.5*(m.y-.5)); c=mix(c,vec3(.74,.55,.42),veil*veil*(3.-2.*veil)); c*=1.-smoothstep(11.05,11.9,iTime); color=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.);\n}\n",
+        4.2,
+        1,
+        0,
+        0,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// Mount Rainier from the east at sunrise, over a sea of cloud. The ground is the U.S. Geological Survey's own.\n// picture_1 = height in three parts, picture_2 = the way the ground faces, picture_3 = its photograph.\n// picture_4 = the words: red holds how far each spot is from the name's edge, green the same for the line below, blue the small line.\nuniform float u_float0; // control_1: seconds before the name rises out of the cloud\nuniform float u_float1; // control_2: the clouds over the summit, 0 = a clear sky, 1 = a full stack\n#define AA 3\nfloat T;\nconst vec2 MIDDLE=vec2(9.8,8.1), SPAN=vec2(28.8,16.2);  // km; the summit is at 0, 0, x runs east and z north\nconst vec3 SUN=normalize(vec3(.36,.150,-.90));\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat h3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nfloat n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+1.),f.x),f.y),f.z); }\nfloat fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n2(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return s; }\nvec2 map2(vec2 p){ return vec2((p.x+MIDDLE.x)/SPAN.x,(p.y+MIDDLE.y)/SPAN.y); }\n// the height is kept as a coarse part and two folded fine ones, so eight bits a part come out finer than a metre\nfloat ground(vec2 p){\n  vec2 u=map2(p); vec2 o=max(abs(u-.5)-.497,0.); u=clamp(u,.003,.997); vec3 c=textureLod(iChannel0,u,0.).rgb; float t=c.r*18.,g=fract(t); bool A=abs(c.g-.5)<=abs(c.b-.5); float v=A?c.g:c.b,s=A?0.:.25,q=fract(t+s),a=v*.5,b=1.-v*.5;\n  float da=a-q,db=b-q; da-=floor(da+.5); db-=floor(db+.5); return (t+(abs(da)<abs(db)?da:db))*.25-dot(o,o)*40.; }\nfloat cloudTop(vec2 p){ return 2.06+.17*(n2(p*.21+vec2(T*.012,3.))-.5)*2.+.05*sin(p.y*1.1+p.x*.4+T*.05)+.155*(1.-abs(n2(p*.95+vec2(T*.03,1.))*2.-1.))-.09; }\nfloat rise(); \nfloat puff(vec3 p,int fine){ // how thick the cloud is: billows on billows, eaten away at the edge\n  float top=cloudTop(p.xz); if(T>u_float0-.6){ float g=clamp((T-u_float0+.6)/1.4,0.,1.)*mix(1.,.42,smoothstep(1.4,4.5,T-u_float0)); vec2 k=(p.xz-vec2(8.9,1.0))*vec2(1.5,.50); top+=.20*g*exp(-dot(k,k)*1.1); k=(p.xz-vec2(12.75,1.23))*vec2(2.2,.95); top+=.150*g*exp(-dot(k,k)*1.4); k=(p.xz-vec2(11.2,-.1))*vec2(.62,.62); top+=.27*clamp((T-u_float0+.8)/2.6,0.,1.)*exp(-dot(k,k)*dot(k,k)); } float y=top-p.y; if(y<-.17) return 0.; vec3 q=p*vec3(1.,1.55,1.)+vec3(T*.034,T*.006,T*.014); float w=n3(q*.8+3.); q+=.34*vec3(w,-w,w*.6);\n  float d=(1.-abs(n3(q*1.75)*2.-1.))*.44; d+=(1.-abs(n3(q*3.9+7.)*2.-1.))*.27; if(fine>0){ d+=(1.-abs(n3(q*8.7+vec3(0.,T*.05,0.))*2.-1.))*.155; d+=n3(q*19.)*.10; d+=n3(q*41.)*.05; } else d+=.15;\n  float b=smoothstep(-.17,.46,y); return clamp((d-.86+b*.92)*3.6,0.,1.)*smoothstep(-.17,-.04,y); }\nfloat shadow(vec3 p){ float r=1.,t=.06; for(int i=0;i<46;i++){ vec3 q=p+SUN*t; float h=q.y-ground(q.xz); r=min(r,h/t*26.); if(r<0.||q.y>4.45) break; t+=clamp(h*.55,.03,.7); } return smoothstep(0.,1.,r); }\nvec3 sky(vec3 d){\n  float y=max(d.y,0.),side=clamp(.5-d.z*1.15,0.,1.); vec3 low=mix(vec3(.34,.20,.25),vec3(.95,.43,.18),side*side); vec3 c=mix(low,mix(vec3(.16,.17,.30),vec3(.30,.22,.27),side),smoothstep(.0,.115,y)); c=mix(c,vec3(.030,.062,.145),smoothstep(.06,.34,y));\n  vec2 q=d.zy*vec2(1.,3.2); q=vec2(q.x*2.1+q.y*.55,q.y*2.1-q.x*.28); float w=fbm(q*vec2(1.1,1.7)+vec2(T*.010,2.)),v=fbm(q*vec2(2.6,6.5)+w*3.+vec2(T*.014,0.)); float ci=smoothstep(.50,.80,w*.55+v*.47)*smoothstep(.02,.10,d.y);\n  vec3 lit=mix(vec3(.55,.24,.24),vec3(1.,.50,.26),side)*mix(1.25,.70,smoothstep(.05,.35,y)); return mix(c,lit,ci*mix(.72,.34,u_float1)); }\nvec3 air(vec3 c,float t,vec3 d){ float a=1.-exp(-t*.026); vec3 k=mix(vec3(.23,.21,.32),vec3(.85,.42,.24),clamp(.45-d.z*1.3,0.,1.)); return mix(c,k,a*a*.80+a*.10); }\nvec3 land(vec3 p,vec3 rd,float t){\n  vec2 u=map2(p.xz); vec3 m=textureLod(iChannel1,u,0.).rgb; vec3 n=normalize(vec3((m.r-.5)*2.,max(m.b,.05),(m.g-.5)*2.)); vec3 ph=pow(textureLod(iChannel2,u,0.).rgb,vec3(2.2)); float l=dot(ph,vec3(.3,.5,.2)),sat=max(ph.r,max(ph.g,ph.b))-min(ph.r,min(ph.g,ph.b));\n  // finer relief than the survey holds\n  float near_=1./(1.+t*.05); vec2 q=p.xz*9.; float e=.05; float a=fbm(q),b=fbm(q+vec2(e,0.)),c0=fbm(q+vec2(0.,e)); n=normalize(n-vec3(b-a,0.,c0-a)*5.2*near_*(.35+.65*smoothstep(.95,.55,n.y)));\n  float snow=smoothstep(.22,.44,l+.10*(p.y-2.6)+.10*(a-.5))*smoothstep(1.75,2.3,p.y); float fresh=smoothstep(.60,.80,n.y+.10*(p.y-2.6)+.26*(a-.5))*smoothstep(1.9,2.7,p.y+.5*(a-.5)); snow=max(snow,fresh*.96);\n  vec3 rock=mix(ph*1.5,vec3(.120,.080,.062)*(.40+1.35*a),.70); rock=mix(rock,ph*1.25,smoothstep(2.1,1.7,p.y)); float strata=.86+.22*n2(vec2(p.y*42.+a*5.,p.x*1.3)); rock*=strata; vec3 alb=mix(rock,vec3(.80,.83,.88)*(.80+.34*a),snow);\n  float nl=max(dot(n,SUN),0.),s=nl>0.?shadow(p+n*.012):0.; float wrap=max((dot(n,SUN)+.35)/1.35,0.); vec3 sun=vec3(1.,.47,.20)*3.7; vec3 sk=mix(vec3(.050,.066,.135),vec3(.085,.122,.245),n.y*.5+.5);\n  float hollow=clamp(.55+(p.y-(ground(p.xz+vec2(.22,0.))+ground(p.xz-vec2(.22,0.))+ground(p.xz+vec2(0.,.22))+ground(p.xz-vec2(0.,.22)))*.25)*3.2,.25,1.);\n  vec3 c=alb*(sun*nl*s+sk*1.05*hollow+vec3(.30,.13,.08)*max(-n.y*.4+.45,0.)*.22*hollow); c+=snow*vec3(1.,.46,.30)*wrap*s*.16; // light carried through the snow\n  vec3 h=normalize(SUN-rd); c+=snow*pow(max(dot(n,h),0.),24.)*s*vec3(1.,.6,.4)*.22; return c; }\n// Lens clouds. Wind climbs the mountain and the cloud stands still in it, plate over plate, smooth as poured glass.\n// The sun is lower than they are, so it lights them from underneath, and the lowest breaks on the back of the summit.\nconst vec3 LOW=normalize(vec3(.42,-.170,-.88));\nfloat plate(vec3 p,float h,float R,float A,float x,float z,float flow,float fray){ vec2 e=(p.xz-vec2(x,z))*vec2(1.10,.80); float k=length(e)/R+.20*(flow-.5); if(k>1.) return 0.; float w=pow(1.-k*k*k,.75),y=p.y-h-.045*(p.z-z)+.040*(p.x-x)-.16*(flow-.5)-.05*(fray-.5)*k; float up=A*w,dn=-A*.34*w+A*.30*(1.-k)*(1.-k); return smoothstep(0.,.045+.05*k,up-y)*smoothstep(0.,.06+.05*k,y-dn)*smoothstep(1.,.86-.16*fray,k+.16*(fray-.35)*k*k); }\nfloat lens(vec3 p){\n  float an=atan(p.z,p.x+1.8),flow=n3(vec3(an*1.6+T*.012,p.y*1.9,length(p.xz)*.35-T*.05)),fray=n3(vec3(p.z*.9-T*.10,p.x*1.4,p.y*11.))*.62+n3(vec3(p.z*2.6-T*.16,p.x*3.8,p.y*27.))*.38;\n  float d=plate(p,4.12,2.30,.44,-1.75,-.25,flow,fray); d=max(d,plate(p,4.50,3.00,.34,-1.95,.05,flow,fray)); d=max(d,plate(p,4.86,3.90,.66,-1.90,.40,flow,fray)); d=max(d,plate(p,5.36,4.60,.34,-2.10,.55,flow,fray)*.92); d=max(d,plate(p,5.68,4.05,.62,-1.95,.95,flow,fray)); d=max(d,plate(p,6.20,4.35,.30,-2.05,1.25,flow,fray)*.85);\n  d*=.84+.12*sin(p.y*46.+flow*11.)+.34*(fray-.5);\n  float R=length((p.xz-vec2(-.35,.15))*vec2(1.,.85)),cone=4.44-.62*pow(R*.62,1.35),th=.30*smoothstep(.45,-1.,p.x+.30*abs(p.z))*smoothstep(2.9,.5,R),y=p.y-cone; float cap=th>.01?smoothstep(th+.02,th*.30,y+.10*(fray-.5)+.10*(flow-.5))*smoothstep(-.42,-.12,y)*smoothstep(.01,.09,th):0.; return clamp(max(d,cap*(.55+.6*fray))*u_float1,0.,1.); }\nvec4 stack(vec3 ro,vec3 rd,float far_,float dn){\n  vec3 o=ro-vec3(-1.95,5.2,.7); float b=dot(o,rd),c=dot(o,o)-6.6*6.6,h=b*b-c; if(h<0.||u_float1<=0.||rd.y<.0) return vec4(0.); h=sqrt(h); float t0=max(max(-b-h,.1),(3.0-ro.y)/rd.y),t1=min(min(-b+h,far_),(6.95-ro.y)/rd.y); if(t1<=t0) return vec4(0.);\n  float st=.070,s=t0+st*dn,a=0.; vec3 g=vec3(0.); for(int i=0;i<170;i++){ if(s-st*.5>t1||a>.985) break; vec3 q=ro+rd*min(s,t1); float d=lens(q); if(d>.012){ float l=0.; for(int m=0;m<6;m++) l+=lens(q+LOW*(.07+.24*float(m)))*(m<2?.6:1.); float sh=exp(-l*.80); float under=exp(-(lens(q-vec3(0.,.12,0.))+lens(q-vec3(0.,.27,0.))+lens(q-vec3(0.,.46,0.)))*1.15),over=exp(-(lens(q+vec3(0.,.14,0.))+lens(q+vec3(0.,.33,0.)))*1.2);\n      float side=smoothstep(3.4,-4.2,q.z); vec3 key=mix(vec3(1.,.17,.12),vec3(1.,.36,.12),side)*1.30*sh*(.50+.50*side); vec3 bounce=mix(vec3(.62,.12,.16),vec3(1.,.24,.13),side)*under*.24; vec3 am=mix(vec3(.026,.018,.050),vec3(.050,.058,.125),over); vec3 lit=air(key*(.30+.70*(1.-exp(-d*2.6)))+bounce+am,s*.30,rd); float op=1.-exp(-d*clamp(t1-s+st*.5,0.,st)*12.); g+=(1.-a)*op*lit; a+=(1.-a)*op; } s+=st*(d<.012?1.3:1.); }\n  return vec4(g,a); }\n// The letters: cut metal as tall as hills, standing in the cloud. Their outline is a distance, so each stroke rises to a true ridge.\nconst float NAMEX=8.9,LINEX=12.75,NAMEH=2.62,LINEH=1.16;\nconst float CUT=.80; float rise(){ float x=clamp((T-u_float0)/2.6,0.,1.); return 1.-pow(1.-x,3.2); }\nvec3 nameAt(){ return vec3(NAMEX,2.75-1.65*(1.-rise()),1.0); }\nvec3 lineAt(){ float x=clamp((T-u_float0-1.3)/2.3,0.,1.); return vec3(LINEX,2.425-.36*pow(1.-x,3.),1.325); }\nfloat block(vec3 p,vec3 c,float H,float deep,float cutt,int ch){ vec3 q=p-c; vec2 u=vec2(q.z/(H*1.77778)+.5,q.y/H+.5); vec2 o=max(abs(u-.5)-.498,0.)*H; u=clamp(u,.002,.998); vec3 k=textureLod(iChannel3,u,0.).rgb; float d=((ch==0?k.r:k.g)-.5)/4.*H+length(o),f=abs(q.x)-deep-cutt*max(-d,0.); f/=sqrt(1.+cutt*cutt); return min(max(d,f),0.)+length(max(vec2(d,f),0.)); }\nfloat words(vec3 p,out float who){ float a=block(p,nameAt(),NAMEH,.110,CUT,0),b=block(p,lineAt(),LINEH,.016,CUT,1); who=a<b?0.:1.; return min(a,b); }\nbool strike(vec3 ro,vec3 rd,out float t,out float who){ t=99.; who=0.; if(T<u_float0) return false; bool hit=false; for(int k=0;k<2;k++){ vec3 c=k==0?nameAt():lineAt(); float H=k==0?NAMEH:LINEH,dp=k==0?.22:.036; float a=(c.x+dp-ro.x)/rd.x,b=(c.x-dp-ro.x)/rd.x,s=max(min(a,b),0.),e=max(a,b); vec3 q=ro+rd*s; if(abs(q.z-c.z)>H*.9||abs(q.y-c.y)>H*.5) continue; for(int i=0;i<90;i++){ vec3 p=ro+rd*s; float d=k==0?block(p,c,H,.110,CUT,0):block(p,c,H,.016,CUT,1); if(d<.00035*s){ if(s<t){ t=s; who=float(k); hit=true; } break; } s+=max(d*.80,.0003*s); if(s>e+.02) break; } } return hit; }\nfloat overcast(vec3 p){ if(T<u_float0) return 1.; float t=(NAMEX-p.x)/SUN.x; if(t<0.) return 1.; vec3 q=p+SUN*t; float d=block(q,nameAt(),NAMEH,.110,CUT,0); return smoothstep(-.02,.10,d+.02*t*.2); }\nvec3 metal(vec3 p,vec3 rd,float who,float t){\n  float w; vec2 e=vec2(who<.5?.0050:.0016,0.); vec3 n=normalize(vec3(words(p+e.xyy,w)-words(p-e.xyy,w),words(p+e.yxy,w)-words(p-e.yxy,w),words(p+e.yyx,w)-words(p-e.yyx,w)));\n  float sc=who<.5?1.:4.; float br=n2(vec2(p.z*3.*sc,p.y*230.*sc))-.5,bl=fbm(p.zy*2.6*sc+3.); n=normalize(n+vec3(0.,br*.030,(bl-.5)*.05)); vec3 r=reflect(rd,n); float fr=pow(1.-max(dot(n,-rd),0.),5.);\n  vec3 f0=mix(vec3(.93,.58,.27),vec3(.97,.72,.43),smoothstep(.35,.7,bl)); vec3 F=f0+(1.-f0)*fr;\n  vec3 up=sky(normalize(vec3(r.x,abs(r.y)*.9+.02,r.z))); vec3 dn=vec3(.52,.27,.20)*.62+vec3(.05,.06,.12); vec3 env=mix(dn,up,smoothstep(-.22,.18,r.y+br*.12)); env+=vec3(1.,.40,.20)*.55*exp(-pow((r.y-.10)*5.5,2.))*smoothstep(.4,-.9,r.z);  // the lens clouds and the burning horizon in it\n  float nl=max(dot(n,SUN),0.),s=1.; if(nl>0.){ float q=.05; for(int i=0;i<22;i++){ float d=words(p+SUN*q,w); s=min(s,d/q*16.); if(s<0.) break; q+=clamp(d,.02,.25); if(q>3.2) break; } s=clamp(s,0.,1.); }\n  vec3 h=normalize(SUN-rd); float sp=pow(max(dot(n,h),0.),42.)*1.9+pow(max(dot(n,h),0.),9.)*.22; vec3 c=env*F*1.12+f0*vec3(1.,.50,.23)*(nl*.95+sp*nl*4.)*s+f0*vec3(.030,.036,.070);\n  float low=smoothstep(.55,.0,p.y-cloudTop(p.xz)); c+=f0*vec3(.60,.30,.20)*low*.22*max(.4-n.y,0.); c*=.84+.32*bl; return air(c,t*.6,rd); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy; vec3 sum=vec3(0.);\n  for(int k=0;k<AA;k++){ float f=float(k); vec2 j=vec2(fract(.5+f*.7548),fract(.5+f*.5698)),p=(2.*(at-.5+j)-R)/R.y; T=iTime;\n    float e=smoothstep(0.,1.,T/9.); vec3 ro=mix(vec3(18.6,2.52,2.75),vec3(16.4,2.86,1.70),e),ta=mix(vec3(0.,3.66,.30),vec3(0.,3.50,.10),e); vec3 w=normalize(ta-ro),u=normalize(cross(vec3(0.,1.,0.),w)),v=cross(w,u),rd=normalize(p.x*u+p.y*v+w*3.62);\n    // the mountain\n    float t=.4,h=0.; bool hit=false; for(int i=0;i<230;i++){ vec3 q=ro+rd*t; h=q.y-ground(q.xz); if(h<.0006*t){ hit=true; break; } t+=max(h*.42,.0012*t); if(t>34.||q.y>4.6&&rd.y>0.) break; }\n    vec3 c=hit?land(ro+rd*t,rd,t):sky(rd); if(hit){ vec3 q=ro+rd*t; float b=smoothstep(-.10,.14,cloudTop(q.xz)-q.y+.12*(n2(q.xz*3.1+T*.05)-.5)); c=mix(c,vec3(.50,.27,.205)*(.80+.5*n2(q.xz*1.6)),b*.92); c=air(c,t,rd); } float far_=hit?t:34.,dn0=h3(vec3(at,floor(T*30.+.5)+f*5.+91.)); vec4 z=stack(ro,rd,far_,dn0); c=c*(1.-z.a)+z.rgb; float tw,who; if(strike(ro,rd,tw,who)&&tw<far_){ c=metal(ro+rd*tw,rd,who,tw); far_=tw; }\n    // the cloud, from front to back\n    float a=0.; vec3 g=vec3(0.); float top=2.72,t0=rd.y<0.?max((top-ro.y)/rd.y,.0):(ro.y<top?0.:99.),t1=rd.y>0.?(top-ro.y)/rd.y:far_; t1=min(min(t1,far_),30.); if(t0<t1){ float dn=h3(vec3(at,floor(T*30.+.5)+f*7.)),s=t0+.02,st; for(int i=0;i<300;i++){ st=max(.028,s*.0098); vec3 q=ro+rd*(s+st*dn); if(s+st*(dn-.5)>t1||a>.985) break; q=ro+rd*min(s+st*dn,t1); float d=puff(q,1); if(d>.01){\n          float l=0.; for(int m=0;m<5;m++) l+=puff(q+SUN*(.05+.21*float(m)),0)*(m<1?.6:1.); float sh=exp(-l*2.6),powd=1.-exp(-d*3.); float ph=.35+1.5*pow(max(dot(rd,SUN),0.),5.); float veiled=overcast(q); vec3 lit=vec3(1.,.44,.19)*2.35*sh*veiled*(.30+.70*powd)*(.75+ph*.35)+vec3(.062,.082,.165)*(.45+.75*smoothstep(1.6,2.2,q.y)); lit=air(lit,s,rd);\n          float o=1.-exp(-d*clamp(t1-s-st*(dn-.5),0.,st)*24./(1.+.10*max(s-6.,0.))); g+=(1.-a)*o*lit; a+=(1.-a)*o; } s+=st; } }\n    c=c*(1.-a)+g; sum+=c/(1.+dot(c,vec3(.3,.5,.2))); }\n  vec3 c=sum/float(AA); c/=max(1.-dot(c,vec3(.3,.5,.2)),.02); c*=.60; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); vec2 m=at/R.y; float dark=smoothstep(3.4,4.8,iTime-u_float0); { vec2 w=at/R; float a=textureLod(iChannel3,w,0.).b,b=textureLod(iChannel3,w+vec2(-.001,.002),2.5).b; c*=1.-.35*dark*smoothstep(-.52,-.72,(w.y-.5)*2.); c*=1.-.5*b*dark; c=mix(c,vec3(.88,.80,.68),a*dark*.95); } float veil=1.-smoothstep(.0,1.75,iTime+.9*(n2(m*2.6+vec2(0.,iTime*.9))-.5)+.5*(m.y-.5)); c=mix(c,vec3(.74,.55,.42),veil*veil*(3.-2.*veil)); c*=1.-smoothstep(11.05,11.9,iTime); color=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.);\n}\n",
+        "control_1": 4.2,
+        "control_2": 1,
+        "control_3": 0,
+        "control_4": 0,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 19,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        3310,
+        1074
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 22,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "localized_name": "shader",
+          "name": "shader",
+          "type": "STRING",
+          "widget": {
+            "name": "shader"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_1",
+          "name": "control_1",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_2",
+          "name": "control_2",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_3",
+          "name": "control_3",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "control_4",
+          "name": "control_4",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "control_4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "edge",
+          "name": "edge",
+          "type": "COMBO",
+          "widget": {
+            "name": "edge"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "opaque",
+          "name": "opaque",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "opaque"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "picture_1",
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 32
+        },
+        {
+          "localized_name": "picture_2",
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "localized_name": "picture_3",
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "localized_name": "picture_4",
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "color",
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            18
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// The finish of a feature film. picture_1 = the shot.\nuniform float u_float0; // control_1: glow round the lights, 0.5 = a clean modern lens\nuniform float u_float1; // control_2: grain, 0.5 = thirty five millimetre\nuniform float u_float2; // control_3: the shape of the frame, 2.39 = scope, 0 = the whole canvas\nuniform float u_float3; // control_4: vignette, 0.5 = the edges rest\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.),q=u-.5; float fr=floor(iTime*24.+.5); vec2 k=q*dot(q/a,q/a)*.0011; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b);\n  vec3 g=vec3(0.),w=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),z=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(z),sin(z))*r*a; vec3 n=look(u+d*.028,2.5),b=look(u+d*.20,5.); g+=e*n*smoothstep(.30,1.,max(n.r,max(n.g,n.b))); w+=e*b*smoothstep(.16,.9,max(b.r,max(b.g,b.b))); s+=e; } vec3 st=vec3(0.); float v=0.; for(int i=-16;i<=16;i++){ float x=float(i)/16.,e=exp(-x*x*3.2); vec3 n=look(u+vec2(x*.34,0.),3.); st+=e*n*smoothstep(.62,1.,max(n.r,max(n.g,n.b))); v+=e; }\n  c+=(g/s*.22+w/s*.36+st/v*vec3(1.,.72,.55)*.18)*u_float0;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.84,1.,1.16),vec3(1.06,1.,.91),smoothstep(.0,.42,l)),.65); c*=mix(1.,smoothstep(1.12,.22,length(q*vec2(1.10,1.0))),clamp(u_float3,0.,1.));\n  vec3 e=pow(clamp(c/(1.+c*.10)*1.05,0.,1.),vec3(1./2.2)); e=mix(e,e*e*(3.-2.*e),.22); float m=dot(e,vec3(.33)); vec2 x=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(x*(.95-.24*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.016+.085*sqrt(m)*(1.-m*.80)); e+=(h1(at+fr)-.5)/255.;\n  if(u_float2>0.){ float h=.5*(R.x/R.y)/u_float2; e*=smoothstep(h+.0006,h-.0006,abs(q.y)); }\n  color=vec4(e,1.);\n}\n",
+        0.5,
+        0.5,
+        2.39,
+        0.5,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// The finish of a feature film. picture_1 = the shot.\nuniform float u_float0; // control_1: glow round the lights, 0.5 = a clean modern lens\nuniform float u_float1; // control_2: grain, 0.5 = thirty five millimetre\nuniform float u_float2; // control_3: the shape of the frame, 2.39 = scope, 0 = the whole canvas\nuniform float u_float3; // control_4: vignette, 0.5 = the edges rest\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.),q=u-.5; float fr=floor(iTime*24.+.5); vec2 k=q*dot(q/a,q/a)*.0011; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b);\n  vec3 g=vec3(0.),w=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),z=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(z),sin(z))*r*a; vec3 n=look(u+d*.028,2.5),b=look(u+d*.20,5.); g+=e*n*smoothstep(.30,1.,max(n.r,max(n.g,n.b))); w+=e*b*smoothstep(.16,.9,max(b.r,max(b.g,b.b))); s+=e; } vec3 st=vec3(0.); float v=0.; for(int i=-16;i<=16;i++){ float x=float(i)/16.,e=exp(-x*x*3.2); vec3 n=look(u+vec2(x*.34,0.),3.); st+=e*n*smoothstep(.62,1.,max(n.r,max(n.g,n.b))); v+=e; }\n  c+=(g/s*.22+w/s*.36+st/v*vec3(1.,.72,.55)*.18)*u_float0;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.84,1.,1.16),vec3(1.06,1.,.91),smoothstep(.0,.42,l)),.65); c*=mix(1.,smoothstep(1.12,.22,length(q*vec2(1.10,1.0))),clamp(u_float3,0.,1.));\n  vec3 e=pow(clamp(c/(1.+c*.10)*1.05,0.,1.),vec3(1./2.2)); e=mix(e,e*e*(3.-2.*e),.22); float m=dot(e,vec3(.33)); vec2 x=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(x*(.95-.24*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.016+.085*sqrt(m)*(1.-m*.80)); e+=(h1(at+fr)-.5)/255.;\n  if(u_float2>0.){ float h=.5*(R.x/R.y)/u_float2; e*=smoothstep(h+.0006,h-.0006,abs(q.y)); }\n  color=vec4(e,1.);\n}\n",
+        "control_1": 0.5,
+        "control_2": 0.5,
+        "control_3": 2.39,
+        "control_4": 0.5,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 20,
+      "type": "WASProceduralRender",
+      "pos": [
+        3790,
+        1074
+      ],
+      "size": [
+        270,
+        600
+      ],
+      "flags": {},
+      "order": 23,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralRender"
+      },
+      "inputs": [
+        {
+          "localized_name": "field",
+          "name": "field",
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 18
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 19
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 20
+        },
+        {
+          "localized_name": "frames",
+          "name": "frames",
+          "type": "INT",
+          "widget": {
+            "name": "frames"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "background",
+          "name": "background",
+          "type": "STRING",
+          "widget": {
+            "name": "background"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "loop",
+          "name": "loop",
+          "type": "FLOAT",
+          "widget": {
+            "name": "loop"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tile",
+          "name": "tile",
+          "type": "COMBO",
+          "widget": {
+            "name": "tile"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tile_blend",
+          "name": "tile_blend",
+          "type": "FLOAT",
+          "widget": {
+            "name": "tile_blend"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "match",
+          "name": "match",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            22
+          ]
+        },
+        {
+          "localized_name": "mask",
+          "name": "mask",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        1024,
+        1024,
+        288,
+        24,
+        "#000000",
+        0,
+        "off",
+        0.12
+      ],
+      "widgets_values_named": {
+        "width": 1024,
+        "height": 1024,
+        "frames": 288,
+        "fps": 24,
+        "background": "#000000",
+        "loop": 0,
+        "tile": "off",
+        "tile_blend": 0.12
+      }
+    },
+    {
+      "id": 21,
+      "type": "Image Batch",
+      "pos": [
+        4220,
+        0
+      ],
+      "size": [
+        210,
+        194
+      ],
+      "flags": {},
+      "order": 24,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "Image Batch"
+      },
+      "inputs": [
+        {
+          "localized_name": "images_a",
+          "name": "images_a",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 21
+        },
+        {
+          "localized_name": "images_b",
+          "name": "images_b",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 22
+        },
+        {
+          "localized_name": "images_c",
+          "name": "images_c",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            23
+          ]
+        },
+        {
+          "localized_name": "count",
+          "name": "count",
+          "type": "INT",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 22,
+      "type": "LoadAudio",
+      "pos": [
+        4220,
+        314
+      ],
+      "size": [
+        270,
+        136
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "LoadAudio"
+      },
+      "inputs": [
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "COMBO",
+          "widget": {
+            "name": "audio"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "audioUI",
+          "name": "audioUI",
+          "type": "AUDIO_UI",
+          "widget": {
+            "name": "audioUI"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "AUDIO",
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            24
+          ]
+        }
+      ],
+      "widgets_values": [
+        "was-productions-sound.mp3",
+        ""
+      ],
+      "widgets_values_named": {
+        "audio": "was-productions-sound.mp3",
+        "upload": ""
+      }
+    },
+    {
+      "id": 23,
+      "type": "CreateVideo",
+      "pos": [
+        4570,
+        0
+      ],
+      "size": [
+        284.158203125,
+        174
+      ],
+      "flags": {},
+      "order": 25,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "CreateVideo"
+      },
+      "inputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 23
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": 24
+        },
+        {
+          "localized_name": "bit_depth",
+          "name": "bit_depth",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "bit_depth"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "color_space",
+          "name": "color_space",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "color_space"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "chroma_subsampling",
+          "name": "chroma_subsampling",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "chroma_subsampling"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "codec",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "codec"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "VIDEO",
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            25
+          ]
+        }
+      ],
+      "widgets_values": [
+        24,
+        "auto",
+        "sRGB",
+        "auto",
+        "none"
+      ],
+      "widgets_values_named": {
+        "fps": 24,
+        "bit_depth": "auto",
+        "color_space": "sRGB",
+        "chroma_subsampling": "auto",
+        "codec": "none"
+      }
+    },
+    {
+      "id": 24,
+      "type": "SaveVideo",
+      "pos": [
+        4934.158203125,
+        0
+      ],
+      "size": [
+        900,
+        640
+      ],
+      "flags": {},
+      "order": 26,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "SaveVideo"
+      },
+      "inputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 25
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "format.codec",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format.codec"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "codec",
+          "shape": 7,
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "codec"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "video/was_productions",
+        "auto",
+        "auto",
+        "auto"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "video/was_productions",
+        "format": "auto",
+        "format.codec": "auto",
+        "codec": "auto"
+      }
+    },
+    {
+      "id": 25,
+      "type": "MarkdownNote",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        600,
+        1240
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "properties": {},
+      "inputs": [],
+      "outputs": [],
+      "widgets_values": [
+        "## WAS Productions\n\nA film studio logo, seventeen seconds long: the camera drifts through an old forest at first light and passes something large standing in it, then Mount Rainier appears under a tower of lens clouds, and a name in cut gold rises out of the sea of cloud. No model is loaded.\n\nThe mountain is the real one. Its shape and its photograph are from the U.S. Geological Survey, and they are in the public domain. The trees and ferns were grown by a script, and the clouds, the letters and the figure are formulas.\n\n**Before the first run**, copy these six files into `ComfyUI/input`, then press `R` so the menus list them. They all sit beside this workflow in the pack, in `custom_nodes/<the pack's folder>/docs/workflows`, and `docs/PROCEDURAL.md` links to them:\n\n- `forest-firs.png`, `forest-floor.png`\n- `rainier-height.png`, `rainier-normal.jpg`, `rainier-photo.jpg`\n- `was-productions-sound.mp3`\n\n**Make it yours**\n\n- **The words:** the name, the line under it, and the small line are three text boxes. Three to five letters suit the name best. Keep each line inside its canvas.\n- **The size:** width, then height, for both shots. Keep it 16:9: the black bars of the wide film frame are drawn inside it.\n\n| Dial | Where | Does |\n|---|---|---|\n| `control_1` | the forest | How thick the fog is |\n| `control_2` | the forest | How far along the figure stands: more is later in the shot |\n| `control_1` | the mountain | Seconds before the name starts to rise |\n| `control_2` | the mountain | The clouds over the summit: `0` = a clear sky, `1` = a full stack |\n| `control_1` | the finish | Glow round the lights |\n| `control_2` | the finish | Grain |\n| `control_3` | the finish | The frame: `2.39` = wide film, `0` = the whole canvas |\n| `control_4` | the finish | Vignette |\n\n**Trying it out for us?** Tell us your graphics card, system, the size and the seconds it took, and anything that looks wrong, with a frame of it, in an issue on the pack's GitHub page.\n"
+      ],
+      "widgets_values_named": {
+        "text": "## WAS Productions\n\nA film studio logo, seventeen seconds long: the camera drifts through an old forest at first light and passes something large standing in it, then Mount Rainier appears under a tower of lens clouds, and a name in cut gold rises out of the sea of cloud. No model is loaded.\n\nThe mountain is the real one. Its shape and its photograph are from the U.S. Geological Survey, and they are in the public domain. The trees and ferns were grown by a script, and the clouds, the letters and the figure are formulas.\n\n**Before the first run**, copy these six files into `ComfyUI/input`, then press `R` so the menus list them. They all sit beside this workflow in the pack, in `custom_nodes/<the pack's folder>/docs/workflows`, and `docs/PROCEDURAL.md` links to them:\n\n- `forest-firs.png`, `forest-floor.png`\n- `rainier-height.png`, `rainier-normal.jpg`, `rainier-photo.jpg`\n- `was-productions-sound.mp3`\n\n**Make it yours**\n\n- **The words:** the name, the line under it, and the small line are three text boxes. Three to five letters suit the name best. Keep each line inside its canvas.\n- **The size:** width, then height, for both shots. Keep it 16:9: the black bars of the wide film frame are drawn inside it.\n\n| Dial | Where | Does |\n|---|---|---|\n| `control_1` | the forest | How thick the fog is |\n| `control_2` | the forest | How far along the figure stands: more is later in the shot |\n| `control_1` | the mountain | Seconds before the name starts to rise |\n| `control_2` | the mountain | The clouds over the summit: `0` = a clear sky, `1` = a full stack |\n| `control_1` | the finish | Glow round the lights |\n| `control_2` | the finish | Grain |\n| `control_3` | the finish | The frame: `2.39` = wide film, `0` = the whole canvas |\n| `control_4` | the finish | Vignette |\n\n**Trying it out for us?** Tell us your graphics card, system, the size and the seconds it took, and anything that looks wrong, with a frame of it, in an issue on the pack's GitHub page.\n"
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 26,
+      "type": "WASProceduralFormula",
+      "pos": [
+        1590,
+        0
+      ],
+      "size": [
+        400,
+        290
+      ],
+      "flags": {},
+      "order": 16,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralFormula"
+      },
+      "inputs": [
+        {
+          "localized_name": "formula",
+          "name": "formula",
+          "type": "STRING",
+          "widget": {
+            "name": "formula"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "a",
+          "name": "a",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK,FLOAT,INT",
+          "link": 26
+        },
+        {
+          "localized_name": "b",
+          "name": "b",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK,FLOAT,INT",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "field",
+          "name": "field",
+          "type": "WAS_FIELD",
+          "links": [
+            28
+          ]
+        }
+      ],
+      "widgets_values": [
+        "0.5 + a * 4"
+      ],
+      "widgets_values_named": {
+        "formula": "0.5 + a * 4"
+      }
+    },
+    {
+      "id": 27,
+      "type": "WASProceduralFormula",
+      "pos": [
+        1590,
+        696
+      ],
+      "size": [
+        400,
+        290
+      ],
+      "flags": {},
+      "order": 17,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralFormula"
+      },
+      "inputs": [
+        {
+          "localized_name": "formula",
+          "name": "formula",
+          "type": "STRING",
+          "widget": {
+            "name": "formula"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "a",
+          "name": "a",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK,FLOAT,INT",
+          "link": 27
+        },
+        {
+          "localized_name": "b",
+          "name": "b",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK,FLOAT,INT",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "field",
+          "name": "field",
+          "type": "WAS_FIELD",
+          "links": [
+            29
+          ]
+        }
+      ],
+      "widgets_values": [
+        "0.5 + a * 4"
+      ],
+      "widgets_values_named": {
+        "formula": "0.5 + a * 4"
+      }
+    },
+    {
+      "id": 28,
+      "type": "WASProceduralCombineColor",
+      "pos": [
+        2070,
+        0
+      ],
+      "size": [
+        274.640234375,
+        312
+      ],
+      "flags": {},
+      "order": 19,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralCombineColor"
+      },
+      "inputs": [
+        {
+          "localized_name": "red",
+          "name": "red",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "red"
+          },
+          "link": 28
+        },
+        {
+          "localized_name": "green",
+          "name": "green",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "green"
+          },
+          "link": 29
+        },
+        {
+          "localized_name": "blue",
+          "name": "blue",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "blue"
+          },
+          "link": 30
+        },
+        {
+          "localized_name": "alpha",
+          "name": "alpha",
+          "type": "FLOAT,WAS_FIELD,IMAGE,MASK",
+          "widget": {
+            "name": "alpha"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "color",
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            31
+          ]
+        }
+      ],
+      "widgets_values": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "widgets_values_named": {
+        "red": 1,
+        "green": 1,
+        "blue": 1,
+        "alpha": 1
+      }
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "WAS_SHAPES"
+    ],
+    [
+      2,
+      3,
+      0,
+      4,
+      0,
+      "WAS_SHAPES"
+    ],
+    [
+      3,
+      5,
+      0,
+      6,
+      0,
+      "WAS_SHAPES"
+    ],
+    [
+      4,
+      9,
+      0,
+      11,
+      7,
+      "IMAGE"
+    ],
+    [
+      5,
+      10,
+      0,
+      11,
+      8,
+      "IMAGE"
+    ],
+    [
+      6,
+      11,
+      0,
+      12,
+      7,
+      "WAS_FIELD"
+    ],
+    [
+      7,
+      14,
+      0,
+      17,
+      7,
+      "IMAGE"
+    ],
+    [
+      8,
+      15,
+      0,
+      17,
+      8,
+      "IMAGE"
+    ],
+    [
+      9,
+      16,
+      0,
+      17,
+      9,
+      "IMAGE"
+    ],
+    [
+      15,
+      12,
+      0,
+      13,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      16,
+      7,
+      0,
+      13,
+      1,
+      "INT"
+    ],
+    [
+      17,
+      8,
+      0,
+      13,
+      2,
+      "INT"
+    ],
+    [
+      18,
+      19,
+      0,
+      20,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      19,
+      7,
+      0,
+      20,
+      1,
+      "INT"
+    ],
+    [
+      20,
+      8,
+      0,
+      20,
+      2,
+      "INT"
+    ],
+    [
+      21,
+      13,
+      0,
+      21,
+      0,
+      "IMAGE"
+    ],
+    [
+      22,
+      20,
+      0,
+      21,
+      1,
+      "IMAGE"
+    ],
+    [
+      23,
+      21,
+      0,
+      23,
+      0,
+      "IMAGE"
+    ],
+    [
+      24,
+      22,
+      0,
+      23,
+      2,
+      "AUDIO"
+    ],
+    [
+      25,
+      23,
+      0,
+      24,
+      0,
+      "VIDEO"
+    ],
+    [
+      26,
+      2,
+      1,
+      26,
+      1,
+      "WAS_FIELD"
+    ],
+    [
+      27,
+      4,
+      1,
+      27,
+      1,
+      "WAS_FIELD"
+    ],
+    [
+      28,
+      26,
+      0,
+      28,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      29,
+      27,
+      0,
+      28,
+      1,
+      "WAS_FIELD"
+    ],
+    [
+      30,
+      6,
+      0,
+      28,
+      2,
+      "WAS_FIELD"
+    ],
+    [
+      31,
+      28,
+      0,
+      17,
+      10,
+      "WAS_FIELD"
+    ],
+    [
+      32,
+      17,
+      0,
+      19,
+      7,
+      "WAS_FIELD"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "Start here",
+      "bounding": [
+        -40,
+        -120,
+        680,
+        1430
+      ],
+      "color": "#a1309b",
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "The words, and the size (width, height)",
+      "bounding": [
+        720,
+        -120,
+        1665,
+        2360
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "1  The forest: pictures, shot, finish, render",
+      "bounding": [
+        2440,
+        -120,
+        1660,
+        954
+      ],
+      "color": "#8A8",
+      "flags": {}
+    },
+    {
+      "id": 4,
+      "title": "2  The mountain: survey and words, shot, finish, render",
+      "bounding": [
+        2440,
+        954,
+        1660,
+        1396
+      ],
+      "color": "#8A8",
+      "flags": {}
+    },
+    {
+      "id": 5,
+      "title": "The film, and its score",
+      "bounding": [
+        4180,
+        -120,
+        1694,
+        830
+      ],
+      "color": "#b58b2a",
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 1.6813831816289573,
+      "offset": [
+        -4286.101330677618,
+        60.71854815452135
+      ]
+    }
+  },
+  "version": 0.4
+}

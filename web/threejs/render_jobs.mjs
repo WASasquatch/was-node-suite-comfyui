@@ -17,6 +17,13 @@ const POLL_MS = 250;
 // Backed off to this while nothing is queued, so an idle tab is not polling four times a second.
 const IDLE_MS = 1500;
 
+// This load of the page, so the server can tell it from the one before a reload.
+const PAGE = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+
+// Milliseconds after which a page asked to close, and still here, is staying.
+const STAYING_MS = 4000;
+
+let leaving = false;
 let running = false;
 let busy = false;
 let drawModule = null;
@@ -48,7 +55,7 @@ function sessionId() {
 async function serveJobs() {
     let taken = [];
     try {
-        const asking = `${ROUTE}?client_id=${encodeURIComponent(sessionId())}`;
+        const asking = `${ROUTE}?client_id=${encodeURIComponent(sessionId())}&page=${PAGE}`;
         const answer = await fetch(asking, { cache: "no-store" });
         if (!answer.ok) return 0;
         taken = (await answer.json()).jobs || [];
@@ -80,6 +87,8 @@ async function serveJobs() {
             );
             if (job.dropped) console.info("[WAS ThreeJS] Render job stopped: its run was cancelled.");
         } catch (error) {
+            // Requests cut off by a closing page are no fault of the scene. The next page draws it.
+            if (leaving) return taken.length;
             console.error("[WAS ThreeJS] Render job failed:", error);
             try {
                 await post({ error: String(error?.message || error).slice(0, 400) });
@@ -117,6 +126,22 @@ function startPolling() {
     setTimeout(tick, POLL_MS);
 }
 
+/**
+ * Start polling where a run is already waiting, as after a reload or a lost connection.
+ *
+ * @returns {Promise<void>}
+ */
+async function joinRun() {
+    try {
+        const queue = await (await api.fetchApi("/queue")).json();
+        if (!queue.queue_running?.length) return;
+        busy = true;
+        startPolling();
+    } catch (error) {
+        console.error("[WAS ThreeJS] Could not ask what is running:", error);
+    }
+}
+
 registerExtension({
     name: "WASNodeSuite.ThreeJSRender",
     setup() {
@@ -124,6 +149,13 @@ registerExtension({
             busy = true;
             startPolling();
         });
+        // A run that started before this was listening announced itself to nobody.
+        window.addEventListener("beforeunload", () => {
+            leaving = true;
+            setTimeout(() => { leaving = false; }, STAYING_MS);
+        });
+        api.addEventListener("reconnected", joinRun);
+        joinRun();
         for (const name of ["execution_success", "execution_error", "execution_interrupted"]) {
             api.addEventListener(name, () => {
                 busy = false;

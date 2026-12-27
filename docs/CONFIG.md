@@ -270,6 +270,8 @@ Set this to `true` only for workflows you wrote or have read.
 | Key | Type | Default | Does |
 |---|---|---|---|
 | `viewer.install_extensions` | bool | `false` | Unpacks `.zip` view extensions dropped in `<user_dir>/was-node-suite/viewer-extensions/` at startup. Also copies in view extensions cloned into `custom_nodes` as `ComfyUI_Viewer_*`. A package that needs python libraries has them named in the log; install those yourself. |
+| `plugins.folders` | list of folders | `[]` | More folders to look for VST3 and CLAP plugins in, beside the standard ones [`docs/AUDIO_PLUGINS.md`](AUDIO_PLUGINS.md) lists. Read while `features.plugins` is on |
+| `plugins.separate_process` | `true` or `false` | `false` | `true` runs each VST3 or CLAP plugin in a process of its own, which one that crashes or hangs ends alone. `false` runs them inside ComfyUI and starts no process |
 | `viewer.allow_scripts` | bool | `false` | Lets content shown in **Content Viewer** run its own scripts, submit forms and move its frame to another address. `false` shows the content with all of that taken out, and a note above it naming this key. |
 
 Content Viewer shows whatever a workflow wires into it, including text a loader node read from
@@ -317,7 +319,8 @@ saved: [`docs/LLM.md`](LLM.md).
 | `features.vector_stores` | LanceDB, FAISS and the Postgres client<br>`pip install -r requirements/vector_stores.txt` | off | No nodes. Lets **LLM Vector Store** keep an index in LanceDB or FAISS on this machine, or on a Postgres server |
 | `features.chroma` | Chroma, with kubernetes, OpenTelemetry, onnxruntime and gRPC<br>`pip install -r requirements/chroma.txt` | off | No nodes. Lets **LLM Vector Store** keep an index in Chroma on this machine or on a Chroma server |
 | `features.triton` | Triton, which PyTorch's Linux builds already install<br>`pip install -r requirements/triton.txt` | off | `H3 Stripe Attention`, on NVIDIA GPUs. The same install runs `spark-attn` on the `triton` kernel of **H3 Sparse Attention**, with the flag on or off |
-| `features.audio` | none. Runs on torch and scipy, which ComfyUI already installs | **on** | Every node under **WAS Suite/Audio**: editing, mixing, metering and effects |
+| `features.audio` | none. Runs on torch and scipy, which ComfyUI already installs | **on** | Every node under **WAS Suite/Audio** but the plugin nodes: editing, mixing, metering, effects, synthesizers and MIDI |
+| `features.plugins` | none. The host is written in Python. The plugins are those installed on the machine | off | `Synth Plugin`, `Audio Plugin` and `Plugin Knob Motion`, which play VST3 and CLAP plugins. See [`docs/AUDIO_PLUGINS.md`](AUDIO_PLUGINS.md) |
 | `features.threejs` | none. three.js ships with the pack, and the browser fetches it only when a scene runs | **on** | The 44 `Three` nodes |
 | `features.extras` | none | **on** | The 27 WAS_Extras nodes |
 | `features.viewer` | none | **on** | `Content Viewer` and `CV Canvas Compose Batch`, the two nodes shared with the ComfyUI_Viewer pack |

@@ -211,6 +211,29 @@ class ThreePathTraceRender(io.ComfyNode):
                         "the finest texture."
                     ),
                 ),
+                io.Float.Input(
+                    "aperture",
+                    default=0.0,
+                    min=0.0,
+                    max=1000.0,
+                    step=0.005,
+                    optional=True,
+                    tooltip=(
+                        "How wide the lens opens, in scene units. `0` = everything sharp; `0.03` = a soft "
+                        "background behind a person; `0.1` = a thin slice sharp. Perspective cameras only."
+                    ),
+                ),
+                io.Float.Input(
+                    "focus",
+                    default=0.0,
+                    min=0.0,
+                    max=100000.0,
+                    step=0.01,
+                    optional=True,
+                    tooltip=(
+                        "Distance from the camera that is sharp, in scene units. `0` = the point the camera looks at."
+                    ),
+                ),
             ],
             outputs=[
                 io.Image.Output(
@@ -260,6 +283,8 @@ class ThreePathTraceRender(io.ComfyNode):
         depth_near=0.0,
         depth_far=0.0,
         denoise=0.0,
+        aperture=0.0,
+        focus=0.0,
     ) -> io.NodeOutput:
         """Ask the browser to trace the frames and wait for them.
 
@@ -283,6 +308,8 @@ class ThreePathTraceRender(io.ComfyNode):
                 "tiles": int(tiles),
                 "textureSize": int(texture_size),
                 "denoise": max(0.0, float(denoise or 0.0)),
+                "aperture": max(0.0, float(aperture or 0.0)),
+                "focus": max(0.0, float(focus or 0.0)),
                 # The browser gives up on a frame no later than the node gives up on the run.
                 "patience": float(timeout) * 1000.0,
             },

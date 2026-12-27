@@ -1,0 +1,4180 @@
+{
+  "id": "02f37dcd-383f-4a07-b763-2eb3d57560c5",
+  "revision": 0,
+  "last_node_id": 43,
+  "last_link_id": 54,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "WASProceduralText",
+      "pos": [
+        720,
+        0
+      ],
+      "size": [
+        400,
+        528
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralText"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "shapes",
+          "type": "WAS_SHAPES",
+          "links": [
+            1
+          ]
+        },
+        {
+          "name": "letters",
+          "type": "WAS_POINTS",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "you have 47 images in the queue.",
+        "Liberation Sans Bold",
+        0.052,
+        1,
+        0.5,
+        0.5,
+        "center",
+        "off",
+        0.9,
+        0
+      ],
+      "widgets_values_named": {
+        "text": "you have 47 images in the queue.",
+        "font": "Liberation Sans Bold",
+        "size": 0.052,
+        "line_spacing": 1,
+        "center_x": 0.5,
+        "center_y": 0.5,
+        "align": "center",
+        "fit": "off",
+        "width": 0.9,
+        "value": 0
+      }
+    },
+    {
+      "id": 2,
+      "type": "WASProceduralShapeField",
+      "pos": [
+        1200,
+        0
+      ],
+      "size": [
+        270,
+        258
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralShapeField"
+      },
+      "inputs": [
+        {
+          "name": "shapes",
+          "type": "WAS_SHAPES,WAS_FIELD,MASK,IMAGE",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "inside",
+          "type": "WAS_FIELD",
+          "links": [
+            6
+          ]
+        },
+        {
+          "name": "distance",
+          "type": "WAS_FIELD",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 3,
+      "type": "WASProceduralText",
+      "pos": [
+        720,
+        696
+      ],
+      "size": [
+        400,
+        528
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralText"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "shapes",
+          "type": "WAS_SHAPES",
+          "links": [
+            2
+          ]
+        },
+        {
+          "name": "letters",
+          "type": "WAS_POINTS",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "they'll be fine.",
+        "Liberation Sans Bold",
+        0.052,
+        1,
+        0.5,
+        0.5,
+        "center",
+        "off",
+        0.9,
+        0
+      ],
+      "widgets_values_named": {
+        "text": "they'll be fine.",
+        "font": "Liberation Sans Bold",
+        "size": 0.052,
+        "line_spacing": 1,
+        "center_x": 0.5,
+        "center_y": 0.5,
+        "align": "center",
+        "fit": "off",
+        "width": 0.9,
+        "value": 0
+      }
+    },
+    {
+      "id": 4,
+      "type": "WASProceduralShapeField",
+      "pos": [
+        1200,
+        696
+      ],
+      "size": [
+        270,
+        258
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralShapeField"
+      },
+      "inputs": [
+        {
+          "name": "shapes",
+          "type": "WAS_SHAPES,WAS_FIELD,MASK,IMAGE",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "inside",
+          "type": "WAS_FIELD",
+          "links": [
+            7
+          ]
+        },
+        {
+          "name": "distance",
+          "type": "WAS_FIELD",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 5,
+      "type": "WASProceduralText",
+      "pos": [
+        720,
+        1392
+      ],
+      "size": [
+        400,
+        528
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralText"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "shapes",
+          "type": "WAS_SHAPES",
+          "links": [
+            3
+          ]
+        },
+        {
+          "name": "letters",
+          "type": "WAS_POINTS",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "go for a swim.",
+        "Liberation Sans Bold",
+        0.3,
+        1,
+        0.5,
+        0.5,
+        "center",
+        "shrink",
+        0.94,
+        0
+      ],
+      "widgets_values_named": {
+        "text": "go for a swim.",
+        "font": "Liberation Sans Bold",
+        "size": 0.3,
+        "line_spacing": 1,
+        "center_x": 0.5,
+        "center_y": 0.5,
+        "align": "center",
+        "fit": "shrink",
+        "width": 0.94,
+        "value": 0
+      }
+    },
+    {
+      "id": 6,
+      "type": "WASProceduralShapeField",
+      "pos": [
+        1200,
+        1392
+      ],
+      "size": [
+        270,
+        258
+      ],
+      "flags": {},
+      "order": 16,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralShapeField"
+      },
+      "inputs": [
+        {
+          "name": "shapes",
+          "type": "WAS_SHAPES,WAS_FIELD,MASK,IMAGE",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "inside",
+          "type": "WAS_FIELD",
+          "links": [
+            13
+          ]
+        },
+        {
+          "name": "distance",
+          "type": "WAS_FIELD",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 7,
+      "type": "WASProceduralText",
+      "pos": [
+        720,
+        2088
+      ],
+      "size": [
+        400,
+        528
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralText"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "shapes",
+          "type": "WAS_SHAPES",
+          "links": [
+            4
+          ]
+        },
+        {
+          "name": "letters",
+          "type": "WAS_POINTS",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "NIGHT\nSWIM",
+        "Liberation Sans Bold",
+        0.4,
+        0.8,
+        0.5,
+        0.5,
+        "center",
+        "off",
+        0.9,
+        0
+      ],
+      "widgets_values_named": {
+        "text": "NIGHT\nSWIM",
+        "font": "Liberation Sans Bold",
+        "size": 0.4,
+        "line_spacing": 0.8,
+        "center_x": 0.5,
+        "center_y": 0.5,
+        "align": "center",
+        "fit": "off",
+        "width": 0.9,
+        "value": 0
+      }
+    },
+    {
+      "id": 8,
+      "type": "WASProceduralShapeField",
+      "pos": [
+        1200,
+        2088
+      ],
+      "size": [
+        270,
+        258
+      ],
+      "flags": {},
+      "order": 17,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralShapeField"
+      },
+      "inputs": [
+        {
+          "name": "shapes",
+          "type": "WAS_SHAPES,WAS_FIELD,MASK,IMAGE",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "inside",
+          "type": "WAS_FIELD",
+          "links": [
+            34,
+            39
+          ]
+        },
+        {
+          "name": "distance",
+          "type": "WAS_FIELD",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 9,
+      "type": "WASProceduralText",
+      "pos": [
+        720,
+        2784
+      ],
+      "size": [
+        400,
+        528
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralText"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "shapes",
+          "type": "WAS_SHAPES",
+          "links": [
+            5
+          ]
+        },
+        {
+          "name": "letters",
+          "type": "WAS_POINTS",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "next  \nA NEW MINIMAX MODEL",
+        "Liberation Sans Bold",
+        0.045,
+        1,
+        0.94,
+        0.88,
+        "right",
+        "off",
+        0.9,
+        0
+      ],
+      "widgets_values_named": {
+        "text": "next  \nA NEW MINIMAX MODEL",
+        "font": "Liberation Sans Bold",
+        "size": 0.045,
+        "line_spacing": 1,
+        "center_x": 0.94,
+        "center_y": 0.88,
+        "align": "right",
+        "fit": "off",
+        "width": 0.9,
+        "value": 0
+      }
+    },
+    {
+      "id": 10,
+      "type": "WASProceduralShapeField",
+      "pos": [
+        1200,
+        2784
+      ],
+      "size": [
+        270,
+        258
+      ],
+      "flags": {},
+      "order": 18,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralShapeField"
+      },
+      "inputs": [
+        {
+          "name": "shapes",
+          "type": "WAS_SHAPES,WAS_FIELD,MASK,IMAGE",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "inside",
+          "type": "WAS_FIELD",
+          "links": [
+            40
+          ]
+        },
+        {
+          "name": "distance",
+          "type": "WAS_FIELD",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 11,
+      "type": "PrimitiveInt",
+      "pos": [
+        720,
+        3480
+      ],
+      "size": [
+        270,
+        82
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "PrimitiveInt"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "INT",
+          "type": "INT",
+          "links": [
+            10,
+            16,
+            21,
+            26,
+            31,
+            37,
+            43
+          ]
+        }
+      ],
+      "widgets_values": [
+        1280,
+        "fixed"
+      ],
+      "widgets_values_named": {
+        "value": 1280,
+        "control_after_generate": "fixed"
+      }
+    },
+    {
+      "id": 12,
+      "type": "PrimitiveInt",
+      "pos": [
+        1200,
+        3480
+      ],
+      "size": [
+        270,
+        82
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "PrimitiveInt"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "INT",
+          "type": "INT",
+          "links": [
+            11,
+            17,
+            22,
+            27,
+            32,
+            38,
+            44
+          ]
+        }
+      ],
+      "widgets_values": [
+        720,
+        "fixed"
+      ],
+      "widgets_values_named": {
+        "value": 720,
+        "control_after_generate": "fixed"
+      }
+    },
+    {
+      "id": 13,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        1630,
+        0
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 22,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 6
+        },
+        {
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 7
+        },
+        {
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            8
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// Two cards, white on black. picture_1 = the first line, picture_2 = the second, control_1 = seconds before the second.\nuniform float u_float0; // control_1\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 u=at/iResolution.xy; float t=iTime; bool two=t>=u_float0; float s=two?t-u_float0:t; u+=vec2(sin(t*31.)*.00012,cos(t*23.)*.0002);\n  float w=two?texture(iChannel1,u).r:texture(iChannel0,u).r; float g=two?textureLod(iChannel1,u,3.).r:textureLod(iChannel0,u,3.).r;\n  color=vec4(vec3(.93,.93,.90)*w*smoothstep(0.,.05,s)*smoothstep(.0,.04,two?1.:u_float0-t-.05)+vec3(.05,.04,.045)*g,1.);\n}\n",
+        1.93,
+        0,
+        0,
+        0,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// Two cards, white on black. picture_1 = the first line, picture_2 = the second, control_1 = seconds before the second.\nuniform float u_float0; // control_1\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 u=at/iResolution.xy; float t=iTime; bool two=t>=u_float0; float s=two?t-u_float0:t; u+=vec2(sin(t*31.)*.00012,cos(t*23.)*.0002);\n  float w=two?texture(iChannel1,u).r:texture(iChannel0,u).r; float g=two?textureLod(iChannel1,u,3.).r:textureLod(iChannel0,u,3.).r;\n  color=vec4(vec3(.93,.93,.90)*w*smoothstep(0.,.05,s)*smoothstep(.0,.04,two?1.:u_float0-t-.05)+vec3(.05,.04,.045)*g,1.);\n}\n",
+        "control_1": 1.93,
+        "control_2": 0,
+        "control_3": 0,
+        "control_4": 0,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 14,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        2109.9999999999995,
+        0
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 29,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 8
+        },
+        {
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            9
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// The print: everything after the pool. picture_1 = the cut film.\nuniform float u_float0; // control_1: halation, the red bleed round bright things, 0.5 = old stock\nuniform float u_float1; // control_2: grain, 0.5 = sixteen millimetre\nuniform float u_float2; // control_3: dust, hairs and weave, 0.5 = shown a hundred times. Its last digits deal the dust: 0.51 and 0.52 fall differently\nuniform float u_float3; // control_4: vignette, 0.5 = corners fall away\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.); float deal=floor(u_float2*1000.+.5),fr=floor(iTime*30.+.5)+deal*37.,T=iTime;\n  vec2 w=vec2(n2(vec2(fr*.31,2.))-.5,n2(vec2(fr*.23,9.))-.5)*vec2(.0011,.0022)*u_float2*2.; u=(u-.5)*.992+.5+w; vec2 q=u-.5;\n  vec2 k=q*dot(q/a,q/a)*.0022; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b); c=mix(c,(look(u+vec2(.0009,0.),0.)+look(u-vec2(.0009,0.),0.)+look(u+vec2(0.,.0014),0.)+look(u-vec2(0.,.0014),0.))*.25,.35);\n  vec3 near_=vec3(0.),wide=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),g=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(g),sin(g))*r*a; vec3 n=look(u+d*.030,2.5),b=look(u+d*.17,5.); near_+=e*n*smoothstep(.22,.95,max(n.r,max(n.g,n.b))); wide+=e*b*smoothstep(.12,.8,max(b.r,max(b.g,b.b))); s+=e; }\n  near_/=s; wide/=s; float hot=max(near_.r,max(near_.g,near_.b)*.8); c+=vec3(1.,.07,.02)*hot*u_float0*.42+wide*u_float0*.46+near_*u_float0*.16;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.92,1.,1.08),vec3(1.05,1.,.93),smoothstep(0.,.5,l)),.6); c+=vec3(.0022,.0016,.0024)*step(.0004,l);\n  c*=mix(1.,smoothstep(1.02,.20,length(q*vec2(1.08,1.02))),clamp(u_float3,0.,1.)); c*=1.+(h1(vec2(fr,3.))-.5)*.035*u_float2*2.;\n  vec3 e=pow(clamp(c/(1.+c*.12)*1.08,0.,1.),vec3(1./2.2)); float m=dot(e,vec3(.33)); vec2 g=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(g*(.92-.26*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.030+.115*sqrt(m)*(1.-m*.82))*vec3(1.,.96,1.05);\n  if(u_float2>0.){ vec2 p=u/a; for(int i=0;i<3;i++){ float z=h1(vec2(fr,float(i)+5.)); if(z<.055*u_float2*2.){ vec2 o=vec2(h1(vec2(fr,float(i)+11.))*R.x/R.y,h1(vec2(fr,float(i)+17.))),d=p-o; d+=.006*vec2(n2(d*90.+z*99.),n2(d*90.+7.+z*99.))-.003; e=mix(e,vec3(z<.03?.9:.05),smoothstep(.0055,.0025,length(d))*.75); } }\n    float hz=h1(vec2(floor(T*2.),41.+deal)); if(hz<.16*u_float2*2.){ vec2 d=p-vec2(hz*9.,.25+.5*h1(vec2(floor(T*2.),43.+deal))); float x=d.x-.02*sin(d.y*26.+hz*90.)-.012*sin(d.y*61.); e-=vec3(.30)*smoothstep(.0016,.0004,abs(x))*smoothstep(.055,.045,abs(d.y)); } }\n  color=vec4(e,1.);\n}\n",
+        0.5,
+        0.4,
+        0.5,
+        0.5,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// The print: everything after the pool. picture_1 = the cut film.\nuniform float u_float0; // control_1: halation, the red bleed round bright things, 0.5 = old stock\nuniform float u_float1; // control_2: grain, 0.5 = sixteen millimetre\nuniform float u_float2; // control_3: dust, hairs and weave, 0.5 = shown a hundred times. Its last digits deal the dust: 0.51 and 0.52 fall differently\nuniform float u_float3; // control_4: vignette, 0.5 = corners fall away\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.); float deal=floor(u_float2*1000.+.5),fr=floor(iTime*30.+.5)+deal*37.,T=iTime;\n  vec2 w=vec2(n2(vec2(fr*.31,2.))-.5,n2(vec2(fr*.23,9.))-.5)*vec2(.0011,.0022)*u_float2*2.; u=(u-.5)*.992+.5+w; vec2 q=u-.5;\n  vec2 k=q*dot(q/a,q/a)*.0022; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b); c=mix(c,(look(u+vec2(.0009,0.),0.)+look(u-vec2(.0009,0.),0.)+look(u+vec2(0.,.0014),0.)+look(u-vec2(0.,.0014),0.))*.25,.35);\n  vec3 near_=vec3(0.),wide=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),g=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(g),sin(g))*r*a; vec3 n=look(u+d*.030,2.5),b=look(u+d*.17,5.); near_+=e*n*smoothstep(.22,.95,max(n.r,max(n.g,n.b))); wide+=e*b*smoothstep(.12,.8,max(b.r,max(b.g,b.b))); s+=e; }\n  near_/=s; wide/=s; float hot=max(near_.r,max(near_.g,near_.b)*.8); c+=vec3(1.,.07,.02)*hot*u_float0*.42+wide*u_float0*.46+near_*u_float0*.16;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.92,1.,1.08),vec3(1.05,1.,.93),smoothstep(0.,.5,l)),.6); c+=vec3(.0022,.0016,.0024)*step(.0004,l);\n  c*=mix(1.,smoothstep(1.02,.20,length(q*vec2(1.08,1.02))),clamp(u_float3,0.,1.)); c*=1.+(h1(vec2(fr,3.))-.5)*.035*u_float2*2.;\n  vec3 e=pow(clamp(c/(1.+c*.12)*1.08,0.,1.),vec3(1./2.2)); float m=dot(e,vec3(.33)); vec2 g=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(g*(.92-.26*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.030+.115*sqrt(m)*(1.-m*.82))*vec3(1.,.96,1.05);\n  if(u_float2>0.){ vec2 p=u/a; for(int i=0;i<3;i++){ float z=h1(vec2(fr,float(i)+5.)); if(z<.055*u_float2*2.){ vec2 o=vec2(h1(vec2(fr,float(i)+11.))*R.x/R.y,h1(vec2(fr,float(i)+17.))),d=p-o; d+=.006*vec2(n2(d*90.+z*99.),n2(d*90.+7.+z*99.))-.003; e=mix(e,vec3(z<.03?.9:.05),smoothstep(.0055,.0025,length(d))*.75); } }\n    float hz=h1(vec2(floor(T*2.),41.+deal)); if(hz<.16*u_float2*2.){ vec2 d=p-vec2(hz*9.,.25+.5*h1(vec2(floor(T*2.),43.+deal))); float x=d.x-.02*sin(d.y*26.+hz*90.)-.012*sin(d.y*61.); e-=vec3(.30)*smoothstep(.0016,.0004,abs(x))*smoothstep(.055,.045,abs(d.y)); } }\n  color=vec4(e,1.);\n}\n",
+        "control_1": 0.5,
+        "control_2": 0.4,
+        "control_3": 0.5,
+        "control_4": 0.5,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 15,
+      "type": "WASProceduralRender",
+      "pos": [
+        2589.9999999999995,
+        0
+      ],
+      "size": [
+        270,
+        600
+      ],
+      "flags": {},
+      "order": 36,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralRender"
+      },
+      "inputs": [
+        {
+          "name": "field",
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 9
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 10
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 11
+        },
+        {
+          "name": "match",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            45
+          ]
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        1024,
+        1024,
+        100,
+        30,
+        "#000000",
+        0,
+        "off",
+        0.12
+      ],
+      "widgets_values_named": {
+        "width": 1024,
+        "height": 1024,
+        "frames": 100,
+        "fps": 30,
+        "background": "#000000",
+        "loop": 0,
+        "tile": "off",
+        "tile_blend": 0.12
+      }
+    },
+    {
+      "id": 16,
+      "type": "WASLoadVideo",
+      "pos": [
+        1630,
+        936
+      ],
+      "size": [
+        270,
+        394
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASLoadVideo",
+        "was_show_advanced": false
+      },
+      "inputs": [
+        {
+          "name": "path",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": [
+            12
+          ]
+        },
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": null
+        },
+        {
+          "name": "metadata",
+          "type": "WAS_VIDEO_METADATA",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "night-swim-clips.mp4 [input]",
+        100,
+        "head",
+        1,
+        0,
+        "fixed",
+        30,
+        "fit and pad",
+        0,
+        0,
+        0,
+        -1,
+        0,
+        "lanczos",
+        "middle center",
+        "#000000",
+        "RGB",
+        "image"
+      ],
+      "widgets_values_named": {
+        "file": "night-swim-clips.mp4 [input]",
+        "num_frames": 100,
+        "strategy": "head",
+        "nth": 1,
+        "seed": 0,
+        "control_after_generate": "fixed",
+        "target_fps": 30,
+        "resize_mode": "fit and pad",
+        "width": 0,
+        "height": 0,
+        "start": 0,
+        "end": -1,
+        "max_size": 0,
+        "interpolation": "lanczos",
+        "align": "middle center",
+        "pad_color": "#000000",
+        "channels": "RGB",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 17,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        1980,
+        936
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 23,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 12
+        },
+        {
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 13
+        },
+        {
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            14
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// Pool footage, developed the wrong way on purpose. picture_1 = the clip, picture_2 = words to put in the water.\nuniform float u_float0; // control_1: the look, 0 = pink highlights, 1 = gold, 2 = black and white, 3 = deep teal\nuniform float u_float1; // control_2: the words, 0 = none, 1 = painted on the pool floor, 2 = red, lying under the surface\nuniform float u_float2; // control_3: the flash the shot begins on, 1 = burnt out white\nuniform float u_float3; // control_4: how far the picture creeps closer, 0.1 = a tenth\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nfloat lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }\nvec3 clip(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nfloat word(vec2 u,float l){ return abs(u.x-.5)>.5||abs(u.y-.5)>.5?0.:textureLod(iChannel1,u,l).r; }\n// where the light on the water leans, which is how much it bends what lies below\nvec2 lean(vec2 u,float l){ float e=.004*exp2(l-2.); float a=sqrt(lum(clip(u,l)));  return vec2(sqrt(lum(clip(u+vec2(e,0.),l)))-a,sqrt(lum(clip(u+vec2(0.,e),l)))-a)/e; }\nvec3 develop(vec3 c,float k){\n  float mean=lum(clip(vec2(.5),9.))*.5+(lum(clip(vec2(.25),8.))+lum(clip(vec2(.75),8.)))*.25; c*=k>2.5?1.12:clamp((k<.5?.30:k<1.5?.24:.20)/max(mean,.01),.35,1.6); float l=lum(c); vec3 g;\n  if(k<.5){ // slide film through the wrong chemistry\n    vec3 e=pow(c,vec3(1./2.2)); e=mix(vec3(lum(e)),e,.95); float w=dot(e,vec3(.35,.45,.20)); e=vec3(smoothstep(.18,.86,w*.62+e.r*.55),smoothstep(.16,1.02,e.g*.72+w*.22),smoothstep(-.02,1.08,e.b)); float q=smoothstep(.40,.80,w); e+=vec3(.34,-.10,.02)*q+vec3(-.02,.0,.05)*(1.-q); g=dec(clamp(e,0.,1.2));\n  } else if(k<1.5){ float e=pow(l,.45); e=smoothstep(.30,.74,e); g=dec(mix(mix(vec3(.10,.02,.0),vec3(.86,.34,.03),smoothstep(.0,.55,e)),vec3(1.,.93,.48),smoothstep(.5,1.,e)))*1.05; }\n  else if(k<2.5){ float e=smoothstep(.16,.86,pow(l,.45)); g=dec(vec3(e)*vec3(1.,.985,.96)); }\n  else { vec3 e=pow(c,vec3(1./2.2)); float q=dot(e,vec3(.33)); e=smoothstep(vec3(.10,.0,-.02),vec3(1.0,.98,1.02),e); e+=vec3(.10,.0,-.05)*smoothstep(.6,1.,q); g=dec(e); }\n  return g;\n}\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R; float as=R.x/R.y,T=iTime; vec2 z=(u-.5)/(1.+u_float3*T*.35)+.5; z+=vec2(sin(T*1.3),cos(T*1.1))*.0012;\n  vec3 raw=clip(z,0.),c=raw; float l=lum(raw),mode=u_float1;\n  vec3 glow=vec3(0.);\n  if(mode>.5&&mode<1.5){ // paint on the floor, seen in the lens's own perspective\n    vec2 b=vec2(sin(z.y*90.+T*2.1)+sin(z.x*41.-T*1.6),cos(z.x*63.+T*1.8))*.0011; vec2 q=z+b; float d=.389-q.y; // the horizon stands at .389 from below\n    if(d>.02){ float X=(q.x-.447)*as/d+.14, Z=1./d; vec2 w=vec2(X/4.3+.5,(Z-4.55)/3.5*.40+.5); float o=smoothstep(.55,1.05,T+.35*h1(floor(w*vec2(46.,14.)))); float a=max(word(w,0.),0.)*o; float fade=smoothstep(.10,.17,d); float light=lum(clip(z,2.))/max(lum(clip(z,6.)),.02);\n      vec3 paint=clip(z,5.)*.55+vec3(.62,.66,.68)*(.30+.62*light); c=mix(c,paint,a*.94*fade); }\n  }\n  vec3 g=develop(c,u_float0);\n  if(mode>1.5){ // under the surface: bent by it, and hidden by whatever is on top of it\n    vec2 b=lean(z,4.)*.0085+lean(z,3.)*.0030; float calm=smoothstep(.0,2.1,T); b*=mix(1.15,.34,calm); vec2 q=z+b; vec2 p=vec2((q.x-.545)*as,q.y-.50); float per=1.+p.y*.42; p*=per*vec2(1.,1.16); p.x-=p.y*.05;\n    vec2 w=vec2(p.x/1.72+.5,p.y/1.72*as+.5); vec3 s=raw; float skin=smoothstep(.02,.11,s.r-s.b*.62), foam=smoothstep(.36,.68,min(s.r,min(s.g,s.b))), grey=smoothstep(.34,.20,(max(s.r,max(s.g,s.b))-min(s.r,min(s.g,s.b)))/max(max(s.r,max(s.g,s.b)),.004)), over=clamp(max(max(skin,foam),grey),0.,1.);\n    float on=smoothstep(.15,.7,T), a=word(w,0.)*on, h=(word(w,3.5)*.5+word(w,5.)*.55+word(w,6.)*.5)*on; float light=lum(clip(z,1.5))/max(lum(clip(z,6.)),.02);\n    vec3 red=dec(vec3(1.,.075,.055)); vec3 deep=red*(.42+.85*light)+vec3(.10,.012,.01); g=mix(g,deep*1.15,a*(1.-over)*.93); g=mix(g,g*vec3(1.25,.42,.40)+red*.10,clamp(h*(1.-a)*(1.-over)*.75,0.,1.)); g+=vec3(.9,.95,1.)*smoothstep(1.7,3.4,light)*.35*a; }\n  // burnt in from white, the way the end of a reel is\n  float f=u_float2*exp(-T*9.); g=g*(1.+f*7.)+vec3(1.,.93,.86)*f*1.15; f=u_float2*exp(-T*3.2); g+=vec3(1.,.30,.22)*f*.22*smoothstep(1.3,.0,length((u-vec2(.02,.75))*vec2(as,1.)*.8));\n  color=vec4(pow(clamp(g,0.,1.),vec3(1./2.2)),1.);\n}\n",
+        0,
+        1,
+        1,
+        0.1,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// Pool footage, developed the wrong way on purpose. picture_1 = the clip, picture_2 = words to put in the water.\nuniform float u_float0; // control_1: the look, 0 = pink highlights, 1 = gold, 2 = black and white, 3 = deep teal\nuniform float u_float1; // control_2: the words, 0 = none, 1 = painted on the pool floor, 2 = red, lying under the surface\nuniform float u_float2; // control_3: the flash the shot begins on, 1 = burnt out white\nuniform float u_float3; // control_4: how far the picture creeps closer, 0.1 = a tenth\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nfloat lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }\nvec3 clip(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nfloat word(vec2 u,float l){ return abs(u.x-.5)>.5||abs(u.y-.5)>.5?0.:textureLod(iChannel1,u,l).r; }\n// where the light on the water leans, which is how much it bends what lies below\nvec2 lean(vec2 u,float l){ float e=.004*exp2(l-2.); float a=sqrt(lum(clip(u,l)));  return vec2(sqrt(lum(clip(u+vec2(e,0.),l)))-a,sqrt(lum(clip(u+vec2(0.,e),l)))-a)/e; }\nvec3 develop(vec3 c,float k){\n  float mean=lum(clip(vec2(.5),9.))*.5+(lum(clip(vec2(.25),8.))+lum(clip(vec2(.75),8.)))*.25; c*=k>2.5?1.12:clamp((k<.5?.30:k<1.5?.24:.20)/max(mean,.01),.35,1.6); float l=lum(c); vec3 g;\n  if(k<.5){ // slide film through the wrong chemistry\n    vec3 e=pow(c,vec3(1./2.2)); e=mix(vec3(lum(e)),e,.95); float w=dot(e,vec3(.35,.45,.20)); e=vec3(smoothstep(.18,.86,w*.62+e.r*.55),smoothstep(.16,1.02,e.g*.72+w*.22),smoothstep(-.02,1.08,e.b)); float q=smoothstep(.40,.80,w); e+=vec3(.34,-.10,.02)*q+vec3(-.02,.0,.05)*(1.-q); g=dec(clamp(e,0.,1.2));\n  } else if(k<1.5){ float e=pow(l,.45); e=smoothstep(.30,.74,e); g=dec(mix(mix(vec3(.10,.02,.0),vec3(.86,.34,.03),smoothstep(.0,.55,e)),vec3(1.,.93,.48),smoothstep(.5,1.,e)))*1.05; }\n  else if(k<2.5){ float e=smoothstep(.16,.86,pow(l,.45)); g=dec(vec3(e)*vec3(1.,.985,.96)); }\n  else { vec3 e=pow(c,vec3(1./2.2)); float q=dot(e,vec3(.33)); e=smoothstep(vec3(.10,.0,-.02),vec3(1.0,.98,1.02),e); e+=vec3(.10,.0,-.05)*smoothstep(.6,1.,q); g=dec(e); }\n  return g;\n}\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R; float as=R.x/R.y,T=iTime; vec2 z=(u-.5)/(1.+u_float3*T*.35)+.5; z+=vec2(sin(T*1.3),cos(T*1.1))*.0012;\n  vec3 raw=clip(z,0.),c=raw; float l=lum(raw),mode=u_float1;\n  vec3 glow=vec3(0.);\n  if(mode>.5&&mode<1.5){ // paint on the floor, seen in the lens's own perspective\n    vec2 b=vec2(sin(z.y*90.+T*2.1)+sin(z.x*41.-T*1.6),cos(z.x*63.+T*1.8))*.0011; vec2 q=z+b; float d=.389-q.y; // the horizon stands at .389 from below\n    if(d>.02){ float X=(q.x-.447)*as/d+.14, Z=1./d; vec2 w=vec2(X/4.3+.5,(Z-4.55)/3.5*.40+.5); float o=smoothstep(.55,1.05,T+.35*h1(floor(w*vec2(46.,14.)))); float a=max(word(w,0.),0.)*o; float fade=smoothstep(.10,.17,d); float light=lum(clip(z,2.))/max(lum(clip(z,6.)),.02);\n      vec3 paint=clip(z,5.)*.55+vec3(.62,.66,.68)*(.30+.62*light); c=mix(c,paint,a*.94*fade); }\n  }\n  vec3 g=develop(c,u_float0);\n  if(mode>1.5){ // under the surface: bent by it, and hidden by whatever is on top of it\n    vec2 b=lean(z,4.)*.0085+lean(z,3.)*.0030; float calm=smoothstep(.0,2.1,T); b*=mix(1.15,.34,calm); vec2 q=z+b; vec2 p=vec2((q.x-.545)*as,q.y-.50); float per=1.+p.y*.42; p*=per*vec2(1.,1.16); p.x-=p.y*.05;\n    vec2 w=vec2(p.x/1.72+.5,p.y/1.72*as+.5); vec3 s=raw; float skin=smoothstep(.02,.11,s.r-s.b*.62), foam=smoothstep(.36,.68,min(s.r,min(s.g,s.b))), grey=smoothstep(.34,.20,(max(s.r,max(s.g,s.b))-min(s.r,min(s.g,s.b)))/max(max(s.r,max(s.g,s.b)),.004)), over=clamp(max(max(skin,foam),grey),0.,1.);\n    float on=smoothstep(.15,.7,T), a=word(w,0.)*on, h=(word(w,3.5)*.5+word(w,5.)*.55+word(w,6.)*.5)*on; float light=lum(clip(z,1.5))/max(lum(clip(z,6.)),.02);\n    vec3 red=dec(vec3(1.,.075,.055)); vec3 deep=red*(.42+.85*light)+vec3(.10,.012,.01); g=mix(g,deep*1.15,a*(1.-over)*.93); g=mix(g,g*vec3(1.25,.42,.40)+red*.10,clamp(h*(1.-a)*(1.-over)*.75,0.,1.)); g+=vec3(.9,.95,1.)*smoothstep(1.7,3.4,light)*.35*a; }\n  // burnt in from white, the way the end of a reel is\n  float f=u_float2*exp(-T*9.); g=g*(1.+f*7.)+vec3(1.,.93,.86)*f*1.15; f=u_float2*exp(-T*3.2); g+=vec3(1.,.30,.22)*f*.22*smoothstep(1.3,.0,length((u-vec2(.02,.75))*vec2(as,1.)*.8));\n  color=vec4(pow(clamp(g,0.,1.),vec3(1./2.2)),1.);\n}\n",
+        "control_1": 0,
+        "control_2": 1,
+        "control_3": 1,
+        "control_4": 0.1,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 18,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        2460,
+        936
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 30,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 14
+        },
+        {
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            15
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// The print: everything after the pool. picture_1 = the cut film.\nuniform float u_float0; // control_1: halation, the red bleed round bright things, 0.5 = old stock\nuniform float u_float1; // control_2: grain, 0.5 = sixteen millimetre\nuniform float u_float2; // control_3: dust, hairs and weave, 0.5 = shown a hundred times. Its last digits deal the dust: 0.51 and 0.52 fall differently\nuniform float u_float3; // control_4: vignette, 0.5 = corners fall away\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.); float deal=floor(u_float2*1000.+.5),fr=floor(iTime*30.+.5)+deal*37.,T=iTime;\n  vec2 w=vec2(n2(vec2(fr*.31,2.))-.5,n2(vec2(fr*.23,9.))-.5)*vec2(.0011,.0022)*u_float2*2.; u=(u-.5)*.992+.5+w; vec2 q=u-.5;\n  vec2 k=q*dot(q/a,q/a)*.0022; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b); c=mix(c,(look(u+vec2(.0009,0.),0.)+look(u-vec2(.0009,0.),0.)+look(u+vec2(0.,.0014),0.)+look(u-vec2(0.,.0014),0.))*.25,.35);\n  vec3 near_=vec3(0.),wide=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),g=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(g),sin(g))*r*a; vec3 n=look(u+d*.030,2.5),b=look(u+d*.17,5.); near_+=e*n*smoothstep(.22,.95,max(n.r,max(n.g,n.b))); wide+=e*b*smoothstep(.12,.8,max(b.r,max(b.g,b.b))); s+=e; }\n  near_/=s; wide/=s; float hot=max(near_.r,max(near_.g,near_.b)*.8); c+=vec3(1.,.07,.02)*hot*u_float0*.42+wide*u_float0*.46+near_*u_float0*.16;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.92,1.,1.08),vec3(1.05,1.,.93),smoothstep(0.,.5,l)),.6); c+=vec3(.0022,.0016,.0024)*step(.0004,l);\n  c*=mix(1.,smoothstep(1.02,.20,length(q*vec2(1.08,1.02))),clamp(u_float3,0.,1.)); c*=1.+(h1(vec2(fr,3.))-.5)*.035*u_float2*2.;\n  vec3 e=pow(clamp(c/(1.+c*.12)*1.08,0.,1.),vec3(1./2.2)); float m=dot(e,vec3(.33)); vec2 g=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(g*(.92-.26*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.030+.115*sqrt(m)*(1.-m*.82))*vec3(1.,.96,1.05);\n  if(u_float2>0.){ vec2 p=u/a; for(int i=0;i<3;i++){ float z=h1(vec2(fr,float(i)+5.)); if(z<.055*u_float2*2.){ vec2 o=vec2(h1(vec2(fr,float(i)+11.))*R.x/R.y,h1(vec2(fr,float(i)+17.))),d=p-o; d+=.006*vec2(n2(d*90.+z*99.),n2(d*90.+7.+z*99.))-.003; e=mix(e,vec3(z<.03?.9:.05),smoothstep(.0055,.0025,length(d))*.75); } }\n    float hz=h1(vec2(floor(T*2.),41.+deal)); if(hz<.16*u_float2*2.){ vec2 d=p-vec2(hz*9.,.25+.5*h1(vec2(floor(T*2.),43.+deal))); float x=d.x-.02*sin(d.y*26.+hz*90.)-.012*sin(d.y*61.); e-=vec3(.30)*smoothstep(.0016,.0004,abs(x))*smoothstep(.055,.045,abs(d.y)); } }\n  color=vec4(e,1.);\n}\n",
+        0.5,
+        0.4,
+        0.51,
+        0.5,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// The print: everything after the pool. picture_1 = the cut film.\nuniform float u_float0; // control_1: halation, the red bleed round bright things, 0.5 = old stock\nuniform float u_float1; // control_2: grain, 0.5 = sixteen millimetre\nuniform float u_float2; // control_3: dust, hairs and weave, 0.5 = shown a hundred times. Its last digits deal the dust: 0.51 and 0.52 fall differently\nuniform float u_float3; // control_4: vignette, 0.5 = corners fall away\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.); float deal=floor(u_float2*1000.+.5),fr=floor(iTime*30.+.5)+deal*37.,T=iTime;\n  vec2 w=vec2(n2(vec2(fr*.31,2.))-.5,n2(vec2(fr*.23,9.))-.5)*vec2(.0011,.0022)*u_float2*2.; u=(u-.5)*.992+.5+w; vec2 q=u-.5;\n  vec2 k=q*dot(q/a,q/a)*.0022; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b); c=mix(c,(look(u+vec2(.0009,0.),0.)+look(u-vec2(.0009,0.),0.)+look(u+vec2(0.,.0014),0.)+look(u-vec2(0.,.0014),0.))*.25,.35);\n  vec3 near_=vec3(0.),wide=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),g=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(g),sin(g))*r*a; vec3 n=look(u+d*.030,2.5),b=look(u+d*.17,5.); near_+=e*n*smoothstep(.22,.95,max(n.r,max(n.g,n.b))); wide+=e*b*smoothstep(.12,.8,max(b.r,max(b.g,b.b))); s+=e; }\n  near_/=s; wide/=s; float hot=max(near_.r,max(near_.g,near_.b)*.8); c+=vec3(1.,.07,.02)*hot*u_float0*.42+wide*u_float0*.46+near_*u_float0*.16;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.92,1.,1.08),vec3(1.05,1.,.93),smoothstep(0.,.5,l)),.6); c+=vec3(.0022,.0016,.0024)*step(.0004,l);\n  c*=mix(1.,smoothstep(1.02,.20,length(q*vec2(1.08,1.02))),clamp(u_float3,0.,1.)); c*=1.+(h1(vec2(fr,3.))-.5)*.035*u_float2*2.;\n  vec3 e=pow(clamp(c/(1.+c*.12)*1.08,0.,1.),vec3(1./2.2)); float m=dot(e,vec3(.33)); vec2 g=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(g*(.92-.26*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.030+.115*sqrt(m)*(1.-m*.82))*vec3(1.,.96,1.05);\n  if(u_float2>0.){ vec2 p=u/a; for(int i=0;i<3;i++){ float z=h1(vec2(fr,float(i)+5.)); if(z<.055*u_float2*2.){ vec2 o=vec2(h1(vec2(fr,float(i)+11.))*R.x/R.y,h1(vec2(fr,float(i)+17.))),d=p-o; d+=.006*vec2(n2(d*90.+z*99.),n2(d*90.+7.+z*99.))-.003; e=mix(e,vec3(z<.03?.9:.05),smoothstep(.0055,.0025,length(d))*.75); } }\n    float hz=h1(vec2(floor(T*2.),41.+deal)); if(hz<.16*u_float2*2.){ vec2 d=p-vec2(hz*9.,.25+.5*h1(vec2(floor(T*2.),43.+deal))); float x=d.x-.02*sin(d.y*26.+hz*90.)-.012*sin(d.y*61.); e-=vec3(.30)*smoothstep(.0016,.0004,abs(x))*smoothstep(.055,.045,abs(d.y)); } }\n  color=vec4(e,1.);\n}\n",
+        "control_1": 0.5,
+        "control_2": 0.4,
+        "control_3": 0.51,
+        "control_4": 0.5,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 19,
+      "type": "WASProceduralRender",
+      "pos": [
+        2940,
+        936
+      ],
+      "size": [
+        270,
+        600
+      ],
+      "flags": {},
+      "order": 37,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralRender"
+      },
+      "inputs": [
+        {
+          "name": "field",
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 15
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 16
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 17
+        },
+        {
+          "name": "match",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            46
+          ]
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        1024,
+        1024,
+        100,
+        30,
+        "#000000",
+        0,
+        "off",
+        0.12
+      ],
+      "widgets_values_named": {
+        "width": 1024,
+        "height": 1024,
+        "frames": 100,
+        "fps": 30,
+        "background": "#000000",
+        "loop": 0,
+        "tile": "off",
+        "tile_blend": 0.12
+      }
+    },
+    {
+      "id": 20,
+      "type": "WASLoadVideo",
+      "pos": [
+        1630,
+        1872
+      ],
+      "size": [
+        270,
+        394
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASLoadVideo",
+        "was_show_advanced": false
+      },
+      "inputs": [
+        {
+          "name": "path",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": [
+            18
+          ]
+        },
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": null
+        },
+        {
+          "name": "metadata",
+          "type": "WAS_VIDEO_METADATA",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "night-swim-clips.mp4 [input]",
+        80,
+        "head",
+        1,
+        0,
+        "fixed",
+        30,
+        "fit and pad",
+        0,
+        0,
+        100,
+        -1,
+        0,
+        "lanczos",
+        "middle center",
+        "#000000",
+        "RGB",
+        "image"
+      ],
+      "widgets_values_named": {
+        "file": "night-swim-clips.mp4 [input]",
+        "num_frames": 80,
+        "strategy": "head",
+        "nth": 1,
+        "seed": 0,
+        "control_after_generate": "fixed",
+        "target_fps": 30,
+        "resize_mode": "fit and pad",
+        "width": 0,
+        "height": 0,
+        "start": 100,
+        "end": -1,
+        "max_size": 0,
+        "interpolation": "lanczos",
+        "align": "middle center",
+        "pad_color": "#000000",
+        "channels": "RGB",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 21,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        1980,
+        1872
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 19,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 18
+        },
+        {
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            19
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// Pool footage, developed the wrong way on purpose. picture_1 = the clip, picture_2 = words to put in the water.\nuniform float u_float0; // control_1: the look, 0 = pink highlights, 1 = gold, 2 = black and white, 3 = deep teal\nuniform float u_float1; // control_2: the words, 0 = none, 1 = painted on the pool floor, 2 = red, lying under the surface\nuniform float u_float2; // control_3: the flash the shot begins on, 1 = burnt out white\nuniform float u_float3; // control_4: how far the picture creeps closer, 0.1 = a tenth\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nfloat lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }\nvec3 clip(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nfloat word(vec2 u,float l){ return abs(u.x-.5)>.5||abs(u.y-.5)>.5?0.:textureLod(iChannel1,u,l).r; }\n// where the light on the water leans, which is how much it bends what lies below\nvec2 lean(vec2 u,float l){ float e=.004*exp2(l-2.); float a=sqrt(lum(clip(u,l)));  return vec2(sqrt(lum(clip(u+vec2(e,0.),l)))-a,sqrt(lum(clip(u+vec2(0.,e),l)))-a)/e; }\nvec3 develop(vec3 c,float k){\n  float mean=lum(clip(vec2(.5),9.))*.5+(lum(clip(vec2(.25),8.))+lum(clip(vec2(.75),8.)))*.25; c*=k>2.5?1.12:clamp((k<.5?.30:k<1.5?.24:.20)/max(mean,.01),.35,1.6); float l=lum(c); vec3 g;\n  if(k<.5){ // slide film through the wrong chemistry\n    vec3 e=pow(c,vec3(1./2.2)); e=mix(vec3(lum(e)),e,.95); float w=dot(e,vec3(.35,.45,.20)); e=vec3(smoothstep(.18,.86,w*.62+e.r*.55),smoothstep(.16,1.02,e.g*.72+w*.22),smoothstep(-.02,1.08,e.b)); float q=smoothstep(.40,.80,w); e+=vec3(.34,-.10,.02)*q+vec3(-.02,.0,.05)*(1.-q); g=dec(clamp(e,0.,1.2));\n  } else if(k<1.5){ float e=pow(l,.45); e=smoothstep(.30,.74,e); g=dec(mix(mix(vec3(.10,.02,.0),vec3(.86,.34,.03),smoothstep(.0,.55,e)),vec3(1.,.93,.48),smoothstep(.5,1.,e)))*1.05; }\n  else if(k<2.5){ float e=smoothstep(.16,.86,pow(l,.45)); g=dec(vec3(e)*vec3(1.,.985,.96)); }\n  else { vec3 e=pow(c,vec3(1./2.2)); float q=dot(e,vec3(.33)); e=smoothstep(vec3(.10,.0,-.02),vec3(1.0,.98,1.02),e); e+=vec3(.10,.0,-.05)*smoothstep(.6,1.,q); g=dec(e); }\n  return g;\n}\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R; float as=R.x/R.y,T=iTime; vec2 z=(u-.5)/(1.+u_float3*T*.35)+.5; z+=vec2(sin(T*1.3),cos(T*1.1))*.0012;\n  vec3 raw=clip(z,0.),c=raw; float l=lum(raw),mode=u_float1;\n  vec3 glow=vec3(0.);\n  if(mode>.5&&mode<1.5){ // paint on the floor, seen in the lens's own perspective\n    vec2 b=vec2(sin(z.y*90.+T*2.1)+sin(z.x*41.-T*1.6),cos(z.x*63.+T*1.8))*.0011; vec2 q=z+b; float d=.389-q.y; // the horizon stands at .389 from below\n    if(d>.02){ float X=(q.x-.447)*as/d+.14, Z=1./d; vec2 w=vec2(X/4.3+.5,(Z-4.55)/3.5*.40+.5); float o=smoothstep(.55,1.05,T+.35*h1(floor(w*vec2(46.,14.)))); float a=max(word(w,0.),0.)*o; float fade=smoothstep(.10,.17,d); float light=lum(clip(z,2.))/max(lum(clip(z,6.)),.02);\n      vec3 paint=clip(z,5.)*.55+vec3(.62,.66,.68)*(.30+.62*light); c=mix(c,paint,a*.94*fade); }\n  }\n  vec3 g=develop(c,u_float0);\n  if(mode>1.5){ // under the surface: bent by it, and hidden by whatever is on top of it\n    vec2 b=lean(z,4.)*.0085+lean(z,3.)*.0030; float calm=smoothstep(.0,2.1,T); b*=mix(1.15,.34,calm); vec2 q=z+b; vec2 p=vec2((q.x-.545)*as,q.y-.50); float per=1.+p.y*.42; p*=per*vec2(1.,1.16); p.x-=p.y*.05;\n    vec2 w=vec2(p.x/1.72+.5,p.y/1.72*as+.5); vec3 s=raw; float skin=smoothstep(.02,.11,s.r-s.b*.62), foam=smoothstep(.36,.68,min(s.r,min(s.g,s.b))), grey=smoothstep(.34,.20,(max(s.r,max(s.g,s.b))-min(s.r,min(s.g,s.b)))/max(max(s.r,max(s.g,s.b)),.004)), over=clamp(max(max(skin,foam),grey),0.,1.);\n    float on=smoothstep(.15,.7,T), a=word(w,0.)*on, h=(word(w,3.5)*.5+word(w,5.)*.55+word(w,6.)*.5)*on; float light=lum(clip(z,1.5))/max(lum(clip(z,6.)),.02);\n    vec3 red=dec(vec3(1.,.075,.055)); vec3 deep=red*(.42+.85*light)+vec3(.10,.012,.01); g=mix(g,deep*1.15,a*(1.-over)*.93); g=mix(g,g*vec3(1.25,.42,.40)+red*.10,clamp(h*(1.-a)*(1.-over)*.75,0.,1.)); g+=vec3(.9,.95,1.)*smoothstep(1.7,3.4,light)*.35*a; }\n  // burnt in from white, the way the end of a reel is\n  float f=u_float2*exp(-T*9.); g=g*(1.+f*7.)+vec3(1.,.93,.86)*f*1.15; f=u_float2*exp(-T*3.2); g+=vec3(1.,.30,.22)*f*.22*smoothstep(1.3,.0,length((u-vec2(.02,.75))*vec2(as,1.)*.8));\n  color=vec4(pow(clamp(g,0.,1.),vec3(1./2.2)),1.);\n}\n",
+        2,
+        0,
+        1,
+        0.1,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// Pool footage, developed the wrong way on purpose. picture_1 = the clip, picture_2 = words to put in the water.\nuniform float u_float0; // control_1: the look, 0 = pink highlights, 1 = gold, 2 = black and white, 3 = deep teal\nuniform float u_float1; // control_2: the words, 0 = none, 1 = painted on the pool floor, 2 = red, lying under the surface\nuniform float u_float2; // control_3: the flash the shot begins on, 1 = burnt out white\nuniform float u_float3; // control_4: how far the picture creeps closer, 0.1 = a tenth\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nfloat lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }\nvec3 clip(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nfloat word(vec2 u,float l){ return abs(u.x-.5)>.5||abs(u.y-.5)>.5?0.:textureLod(iChannel1,u,l).r; }\n// where the light on the water leans, which is how much it bends what lies below\nvec2 lean(vec2 u,float l){ float e=.004*exp2(l-2.); float a=sqrt(lum(clip(u,l)));  return vec2(sqrt(lum(clip(u+vec2(e,0.),l)))-a,sqrt(lum(clip(u+vec2(0.,e),l)))-a)/e; }\nvec3 develop(vec3 c,float k){\n  float mean=lum(clip(vec2(.5),9.))*.5+(lum(clip(vec2(.25),8.))+lum(clip(vec2(.75),8.)))*.25; c*=k>2.5?1.12:clamp((k<.5?.30:k<1.5?.24:.20)/max(mean,.01),.35,1.6); float l=lum(c); vec3 g;\n  if(k<.5){ // slide film through the wrong chemistry\n    vec3 e=pow(c,vec3(1./2.2)); e=mix(vec3(lum(e)),e,.95); float w=dot(e,vec3(.35,.45,.20)); e=vec3(smoothstep(.18,.86,w*.62+e.r*.55),smoothstep(.16,1.02,e.g*.72+w*.22),smoothstep(-.02,1.08,e.b)); float q=smoothstep(.40,.80,w); e+=vec3(.34,-.10,.02)*q+vec3(-.02,.0,.05)*(1.-q); g=dec(clamp(e,0.,1.2));\n  } else if(k<1.5){ float e=pow(l,.45); e=smoothstep(.30,.74,e); g=dec(mix(mix(vec3(.10,.02,.0),vec3(.86,.34,.03),smoothstep(.0,.55,e)),vec3(1.,.93,.48),smoothstep(.5,1.,e)))*1.05; }\n  else if(k<2.5){ float e=smoothstep(.16,.86,pow(l,.45)); g=dec(vec3(e)*vec3(1.,.985,.96)); }\n  else { vec3 e=pow(c,vec3(1./2.2)); float q=dot(e,vec3(.33)); e=smoothstep(vec3(.10,.0,-.02),vec3(1.0,.98,1.02),e); e+=vec3(.10,.0,-.05)*smoothstep(.6,1.,q); g=dec(e); }\n  return g;\n}\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R; float as=R.x/R.y,T=iTime; vec2 z=(u-.5)/(1.+u_float3*T*.35)+.5; z+=vec2(sin(T*1.3),cos(T*1.1))*.0012;\n  vec3 raw=clip(z,0.),c=raw; float l=lum(raw),mode=u_float1;\n  vec3 glow=vec3(0.);\n  if(mode>.5&&mode<1.5){ // paint on the floor, seen in the lens's own perspective\n    vec2 b=vec2(sin(z.y*90.+T*2.1)+sin(z.x*41.-T*1.6),cos(z.x*63.+T*1.8))*.0011; vec2 q=z+b; float d=.389-q.y; // the horizon stands at .389 from below\n    if(d>.02){ float X=(q.x-.447)*as/d+.14, Z=1./d; vec2 w=vec2(X/4.3+.5,(Z-4.55)/3.5*.40+.5); float o=smoothstep(.55,1.05,T+.35*h1(floor(w*vec2(46.,14.)))); float a=max(word(w,0.),0.)*o; float fade=smoothstep(.10,.17,d); float light=lum(clip(z,2.))/max(lum(clip(z,6.)),.02);\n      vec3 paint=clip(z,5.)*.55+vec3(.62,.66,.68)*(.30+.62*light); c=mix(c,paint,a*.94*fade); }\n  }\n  vec3 g=develop(c,u_float0);\n  if(mode>1.5){ // under the surface: bent by it, and hidden by whatever is on top of it\n    vec2 b=lean(z,4.)*.0085+lean(z,3.)*.0030; float calm=smoothstep(.0,2.1,T); b*=mix(1.15,.34,calm); vec2 q=z+b; vec2 p=vec2((q.x-.545)*as,q.y-.50); float per=1.+p.y*.42; p*=per*vec2(1.,1.16); p.x-=p.y*.05;\n    vec2 w=vec2(p.x/1.72+.5,p.y/1.72*as+.5); vec3 s=raw; float skin=smoothstep(.02,.11,s.r-s.b*.62), foam=smoothstep(.36,.68,min(s.r,min(s.g,s.b))), grey=smoothstep(.34,.20,(max(s.r,max(s.g,s.b))-min(s.r,min(s.g,s.b)))/max(max(s.r,max(s.g,s.b)),.004)), over=clamp(max(max(skin,foam),grey),0.,1.);\n    float on=smoothstep(.15,.7,T), a=word(w,0.)*on, h=(word(w,3.5)*.5+word(w,5.)*.55+word(w,6.)*.5)*on; float light=lum(clip(z,1.5))/max(lum(clip(z,6.)),.02);\n    vec3 red=dec(vec3(1.,.075,.055)); vec3 deep=red*(.42+.85*light)+vec3(.10,.012,.01); g=mix(g,deep*1.15,a*(1.-over)*.93); g=mix(g,g*vec3(1.25,.42,.40)+red*.10,clamp(h*(1.-a)*(1.-over)*.75,0.,1.)); g+=vec3(.9,.95,1.)*smoothstep(1.7,3.4,light)*.35*a; }\n  // burnt in from white, the way the end of a reel is\n  float f=u_float2*exp(-T*9.); g=g*(1.+f*7.)+vec3(1.,.93,.86)*f*1.15; f=u_float2*exp(-T*3.2); g+=vec3(1.,.30,.22)*f*.22*smoothstep(1.3,.0,length((u-vec2(.02,.75))*vec2(as,1.)*.8));\n  color=vec4(pow(clamp(g,0.,1.),vec3(1./2.2)),1.);\n}\n",
+        "control_1": 2,
+        "control_2": 0,
+        "control_3": 1,
+        "control_4": 0.1,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 22,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        2460,
+        1872
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 26,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 19
+        },
+        {
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            20
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// The print: everything after the pool. picture_1 = the cut film.\nuniform float u_float0; // control_1: halation, the red bleed round bright things, 0.5 = old stock\nuniform float u_float1; // control_2: grain, 0.5 = sixteen millimetre\nuniform float u_float2; // control_3: dust, hairs and weave, 0.5 = shown a hundred times. Its last digits deal the dust: 0.51 and 0.52 fall differently\nuniform float u_float3; // control_4: vignette, 0.5 = corners fall away\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.); float deal=floor(u_float2*1000.+.5),fr=floor(iTime*30.+.5)+deal*37.,T=iTime;\n  vec2 w=vec2(n2(vec2(fr*.31,2.))-.5,n2(vec2(fr*.23,9.))-.5)*vec2(.0011,.0022)*u_float2*2.; u=(u-.5)*.992+.5+w; vec2 q=u-.5;\n  vec2 k=q*dot(q/a,q/a)*.0022; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b); c=mix(c,(look(u+vec2(.0009,0.),0.)+look(u-vec2(.0009,0.),0.)+look(u+vec2(0.,.0014),0.)+look(u-vec2(0.,.0014),0.))*.25,.35);\n  vec3 near_=vec3(0.),wide=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),g=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(g),sin(g))*r*a; vec3 n=look(u+d*.030,2.5),b=look(u+d*.17,5.); near_+=e*n*smoothstep(.22,.95,max(n.r,max(n.g,n.b))); wide+=e*b*smoothstep(.12,.8,max(b.r,max(b.g,b.b))); s+=e; }\n  near_/=s; wide/=s; float hot=max(near_.r,max(near_.g,near_.b)*.8); c+=vec3(1.,.07,.02)*hot*u_float0*.42+wide*u_float0*.46+near_*u_float0*.16;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.92,1.,1.08),vec3(1.05,1.,.93),smoothstep(0.,.5,l)),.6); c+=vec3(.0022,.0016,.0024)*step(.0004,l);\n  c*=mix(1.,smoothstep(1.02,.20,length(q*vec2(1.08,1.02))),clamp(u_float3,0.,1.)); c*=1.+(h1(vec2(fr,3.))-.5)*.035*u_float2*2.;\n  vec3 e=pow(clamp(c/(1.+c*.12)*1.08,0.,1.),vec3(1./2.2)); float m=dot(e,vec3(.33)); vec2 g=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(g*(.92-.26*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.030+.115*sqrt(m)*(1.-m*.82))*vec3(1.,.96,1.05);\n  if(u_float2>0.){ vec2 p=u/a; for(int i=0;i<3;i++){ float z=h1(vec2(fr,float(i)+5.)); if(z<.055*u_float2*2.){ vec2 o=vec2(h1(vec2(fr,float(i)+11.))*R.x/R.y,h1(vec2(fr,float(i)+17.))),d=p-o; d+=.006*vec2(n2(d*90.+z*99.),n2(d*90.+7.+z*99.))-.003; e=mix(e,vec3(z<.03?.9:.05),smoothstep(.0055,.0025,length(d))*.75); } }\n    float hz=h1(vec2(floor(T*2.),41.+deal)); if(hz<.16*u_float2*2.){ vec2 d=p-vec2(hz*9.,.25+.5*h1(vec2(floor(T*2.),43.+deal))); float x=d.x-.02*sin(d.y*26.+hz*90.)-.012*sin(d.y*61.); e-=vec3(.30)*smoothstep(.0016,.0004,abs(x))*smoothstep(.055,.045,abs(d.y)); } }\n  color=vec4(e,1.);\n}\n",
+        0.5,
+        0.4,
+        0.52,
+        0.5,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// The print: everything after the pool. picture_1 = the cut film.\nuniform float u_float0; // control_1: halation, the red bleed round bright things, 0.5 = old stock\nuniform float u_float1; // control_2: grain, 0.5 = sixteen millimetre\nuniform float u_float2; // control_3: dust, hairs and weave, 0.5 = shown a hundred times. Its last digits deal the dust: 0.51 and 0.52 fall differently\nuniform float u_float3; // control_4: vignette, 0.5 = corners fall away\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.); float deal=floor(u_float2*1000.+.5),fr=floor(iTime*30.+.5)+deal*37.,T=iTime;\n  vec2 w=vec2(n2(vec2(fr*.31,2.))-.5,n2(vec2(fr*.23,9.))-.5)*vec2(.0011,.0022)*u_float2*2.; u=(u-.5)*.992+.5+w; vec2 q=u-.5;\n  vec2 k=q*dot(q/a,q/a)*.0022; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b); c=mix(c,(look(u+vec2(.0009,0.),0.)+look(u-vec2(.0009,0.),0.)+look(u+vec2(0.,.0014),0.)+look(u-vec2(0.,.0014),0.))*.25,.35);\n  vec3 near_=vec3(0.),wide=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),g=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(g),sin(g))*r*a; vec3 n=look(u+d*.030,2.5),b=look(u+d*.17,5.); near_+=e*n*smoothstep(.22,.95,max(n.r,max(n.g,n.b))); wide+=e*b*smoothstep(.12,.8,max(b.r,max(b.g,b.b))); s+=e; }\n  near_/=s; wide/=s; float hot=max(near_.r,max(near_.g,near_.b)*.8); c+=vec3(1.,.07,.02)*hot*u_float0*.42+wide*u_float0*.46+near_*u_float0*.16;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.92,1.,1.08),vec3(1.05,1.,.93),smoothstep(0.,.5,l)),.6); c+=vec3(.0022,.0016,.0024)*step(.0004,l);\n  c*=mix(1.,smoothstep(1.02,.20,length(q*vec2(1.08,1.02))),clamp(u_float3,0.,1.)); c*=1.+(h1(vec2(fr,3.))-.5)*.035*u_float2*2.;\n  vec3 e=pow(clamp(c/(1.+c*.12)*1.08,0.,1.),vec3(1./2.2)); float m=dot(e,vec3(.33)); vec2 g=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(g*(.92-.26*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.030+.115*sqrt(m)*(1.-m*.82))*vec3(1.,.96,1.05);\n  if(u_float2>0.){ vec2 p=u/a; for(int i=0;i<3;i++){ float z=h1(vec2(fr,float(i)+5.)); if(z<.055*u_float2*2.){ vec2 o=vec2(h1(vec2(fr,float(i)+11.))*R.x/R.y,h1(vec2(fr,float(i)+17.))),d=p-o; d+=.006*vec2(n2(d*90.+z*99.),n2(d*90.+7.+z*99.))-.003; e=mix(e,vec3(z<.03?.9:.05),smoothstep(.0055,.0025,length(d))*.75); } }\n    float hz=h1(vec2(floor(T*2.),41.+deal)); if(hz<.16*u_float2*2.){ vec2 d=p-vec2(hz*9.,.25+.5*h1(vec2(floor(T*2.),43.+deal))); float x=d.x-.02*sin(d.y*26.+hz*90.)-.012*sin(d.y*61.); e-=vec3(.30)*smoothstep(.0016,.0004,abs(x))*smoothstep(.055,.045,abs(d.y)); } }\n  color=vec4(e,1.);\n}\n",
+        "control_1": 0.5,
+        "control_2": 0.4,
+        "control_3": 0.52,
+        "control_4": 0.5,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 23,
+      "type": "WASProceduralRender",
+      "pos": [
+        2940,
+        1872
+      ],
+      "size": [
+        270,
+        600
+      ],
+      "flags": {},
+      "order": 33,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralRender"
+      },
+      "inputs": [
+        {
+          "name": "field",
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 20
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 21
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 22
+        },
+        {
+          "name": "match",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            50
+          ]
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        1024,
+        1024,
+        80,
+        30,
+        "#000000",
+        0,
+        "off",
+        0.12
+      ],
+      "widgets_values_named": {
+        "width": 1024,
+        "height": 1024,
+        "frames": 80,
+        "fps": 30,
+        "background": "#000000",
+        "loop": 0,
+        "tile": "off",
+        "tile_blend": 0.12
+      }
+    },
+    {
+      "id": 24,
+      "type": "WASLoadVideo",
+      "pos": [
+        1630,
+        2808
+      ],
+      "size": [
+        270,
+        394
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASLoadVideo",
+        "was_show_advanced": false
+      },
+      "inputs": [
+        {
+          "name": "path",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": [
+            23
+          ]
+        },
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": null
+        },
+        {
+          "name": "metadata",
+          "type": "WAS_VIDEO_METADATA",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "night-swim-clips.mp4 [input]",
+        40,
+        "head",
+        1,
+        0,
+        "fixed",
+        30,
+        "fit and pad",
+        0,
+        0,
+        180,
+        -1,
+        0,
+        "lanczos",
+        "middle center",
+        "#000000",
+        "RGB",
+        "image"
+      ],
+      "widgets_values_named": {
+        "file": "night-swim-clips.mp4 [input]",
+        "num_frames": 40,
+        "strategy": "head",
+        "nth": 1,
+        "seed": 0,
+        "control_after_generate": "fixed",
+        "target_fps": 30,
+        "resize_mode": "fit and pad",
+        "width": 0,
+        "height": 0,
+        "start": 180,
+        "end": -1,
+        "max_size": 0,
+        "interpolation": "lanczos",
+        "align": "middle center",
+        "pad_color": "#000000",
+        "channels": "RGB",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 25,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        1980,
+        2808
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 20,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 23
+        },
+        {
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            24
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// Pool footage, developed the wrong way on purpose. picture_1 = the clip, picture_2 = words to put in the water.\nuniform float u_float0; // control_1: the look, 0 = pink highlights, 1 = gold, 2 = black and white, 3 = deep teal\nuniform float u_float1; // control_2: the words, 0 = none, 1 = painted on the pool floor, 2 = red, lying under the surface\nuniform float u_float2; // control_3: the flash the shot begins on, 1 = burnt out white\nuniform float u_float3; // control_4: how far the picture creeps closer, 0.1 = a tenth\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nfloat lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }\nvec3 clip(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nfloat word(vec2 u,float l){ return abs(u.x-.5)>.5||abs(u.y-.5)>.5?0.:textureLod(iChannel1,u,l).r; }\n// where the light on the water leans, which is how much it bends what lies below\nvec2 lean(vec2 u,float l){ float e=.004*exp2(l-2.); float a=sqrt(lum(clip(u,l)));  return vec2(sqrt(lum(clip(u+vec2(e,0.),l)))-a,sqrt(lum(clip(u+vec2(0.,e),l)))-a)/e; }\nvec3 develop(vec3 c,float k){\n  float mean=lum(clip(vec2(.5),9.))*.5+(lum(clip(vec2(.25),8.))+lum(clip(vec2(.75),8.)))*.25; c*=k>2.5?1.12:clamp((k<.5?.30:k<1.5?.24:.20)/max(mean,.01),.35,1.6); float l=lum(c); vec3 g;\n  if(k<.5){ // slide film through the wrong chemistry\n    vec3 e=pow(c,vec3(1./2.2)); e=mix(vec3(lum(e)),e,.95); float w=dot(e,vec3(.35,.45,.20)); e=vec3(smoothstep(.18,.86,w*.62+e.r*.55),smoothstep(.16,1.02,e.g*.72+w*.22),smoothstep(-.02,1.08,e.b)); float q=smoothstep(.40,.80,w); e+=vec3(.34,-.10,.02)*q+vec3(-.02,.0,.05)*(1.-q); g=dec(clamp(e,0.,1.2));\n  } else if(k<1.5){ float e=pow(l,.45); e=smoothstep(.30,.74,e); g=dec(mix(mix(vec3(.10,.02,.0),vec3(.86,.34,.03),smoothstep(.0,.55,e)),vec3(1.,.93,.48),smoothstep(.5,1.,e)))*1.05; }\n  else if(k<2.5){ float e=smoothstep(.16,.86,pow(l,.45)); g=dec(vec3(e)*vec3(1.,.985,.96)); }\n  else { vec3 e=pow(c,vec3(1./2.2)); float q=dot(e,vec3(.33)); e=smoothstep(vec3(.10,.0,-.02),vec3(1.0,.98,1.02),e); e+=vec3(.10,.0,-.05)*smoothstep(.6,1.,q); g=dec(e); }\n  return g;\n}\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R; float as=R.x/R.y,T=iTime; vec2 z=(u-.5)/(1.+u_float3*T*.35)+.5; z+=vec2(sin(T*1.3),cos(T*1.1))*.0012;\n  vec3 raw=clip(z,0.),c=raw; float l=lum(raw),mode=u_float1;\n  vec3 glow=vec3(0.);\n  if(mode>.5&&mode<1.5){ // paint on the floor, seen in the lens's own perspective\n    vec2 b=vec2(sin(z.y*90.+T*2.1)+sin(z.x*41.-T*1.6),cos(z.x*63.+T*1.8))*.0011; vec2 q=z+b; float d=.389-q.y; // the horizon stands at .389 from below\n    if(d>.02){ float X=(q.x-.447)*as/d+.14, Z=1./d; vec2 w=vec2(X/4.3+.5,(Z-4.55)/3.5*.40+.5); float o=smoothstep(.55,1.05,T+.35*h1(floor(w*vec2(46.,14.)))); float a=max(word(w,0.),0.)*o; float fade=smoothstep(.10,.17,d); float light=lum(clip(z,2.))/max(lum(clip(z,6.)),.02);\n      vec3 paint=clip(z,5.)*.55+vec3(.62,.66,.68)*(.30+.62*light); c=mix(c,paint,a*.94*fade); }\n  }\n  vec3 g=develop(c,u_float0);\n  if(mode>1.5){ // under the surface: bent by it, and hidden by whatever is on top of it\n    vec2 b=lean(z,4.)*.0085+lean(z,3.)*.0030; float calm=smoothstep(.0,2.1,T); b*=mix(1.15,.34,calm); vec2 q=z+b; vec2 p=vec2((q.x-.545)*as,q.y-.50); float per=1.+p.y*.42; p*=per*vec2(1.,1.16); p.x-=p.y*.05;\n    vec2 w=vec2(p.x/1.72+.5,p.y/1.72*as+.5); vec3 s=raw; float skin=smoothstep(.02,.11,s.r-s.b*.62), foam=smoothstep(.36,.68,min(s.r,min(s.g,s.b))), grey=smoothstep(.34,.20,(max(s.r,max(s.g,s.b))-min(s.r,min(s.g,s.b)))/max(max(s.r,max(s.g,s.b)),.004)), over=clamp(max(max(skin,foam),grey),0.,1.);\n    float on=smoothstep(.15,.7,T), a=word(w,0.)*on, h=(word(w,3.5)*.5+word(w,5.)*.55+word(w,6.)*.5)*on; float light=lum(clip(z,1.5))/max(lum(clip(z,6.)),.02);\n    vec3 red=dec(vec3(1.,.075,.055)); vec3 deep=red*(.42+.85*light)+vec3(.10,.012,.01); g=mix(g,deep*1.15,a*(1.-over)*.93); g=mix(g,g*vec3(1.25,.42,.40)+red*.10,clamp(h*(1.-a)*(1.-over)*.75,0.,1.)); g+=vec3(.9,.95,1.)*smoothstep(1.7,3.4,light)*.35*a; }\n  // burnt in from white, the way the end of a reel is\n  float f=u_float2*exp(-T*9.); g=g*(1.+f*7.)+vec3(1.,.93,.86)*f*1.15; f=u_float2*exp(-T*3.2); g+=vec3(1.,.30,.22)*f*.22*smoothstep(1.3,.0,length((u-vec2(.02,.75))*vec2(as,1.)*.8));\n  color=vec4(pow(clamp(g,0.,1.),vec3(1./2.2)),1.);\n}\n",
+        1,
+        0,
+        1,
+        0.1,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// Pool footage, developed the wrong way on purpose. picture_1 = the clip, picture_2 = words to put in the water.\nuniform float u_float0; // control_1: the look, 0 = pink highlights, 1 = gold, 2 = black and white, 3 = deep teal\nuniform float u_float1; // control_2: the words, 0 = none, 1 = painted on the pool floor, 2 = red, lying under the surface\nuniform float u_float2; // control_3: the flash the shot begins on, 1 = burnt out white\nuniform float u_float3; // control_4: how far the picture creeps closer, 0.1 = a tenth\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nfloat lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }\nvec3 clip(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nfloat word(vec2 u,float l){ return abs(u.x-.5)>.5||abs(u.y-.5)>.5?0.:textureLod(iChannel1,u,l).r; }\n// where the light on the water leans, which is how much it bends what lies below\nvec2 lean(vec2 u,float l){ float e=.004*exp2(l-2.); float a=sqrt(lum(clip(u,l)));  return vec2(sqrt(lum(clip(u+vec2(e,0.),l)))-a,sqrt(lum(clip(u+vec2(0.,e),l)))-a)/e; }\nvec3 develop(vec3 c,float k){\n  float mean=lum(clip(vec2(.5),9.))*.5+(lum(clip(vec2(.25),8.))+lum(clip(vec2(.75),8.)))*.25; c*=k>2.5?1.12:clamp((k<.5?.30:k<1.5?.24:.20)/max(mean,.01),.35,1.6); float l=lum(c); vec3 g;\n  if(k<.5){ // slide film through the wrong chemistry\n    vec3 e=pow(c,vec3(1./2.2)); e=mix(vec3(lum(e)),e,.95); float w=dot(e,vec3(.35,.45,.20)); e=vec3(smoothstep(.18,.86,w*.62+e.r*.55),smoothstep(.16,1.02,e.g*.72+w*.22),smoothstep(-.02,1.08,e.b)); float q=smoothstep(.40,.80,w); e+=vec3(.34,-.10,.02)*q+vec3(-.02,.0,.05)*(1.-q); g=dec(clamp(e,0.,1.2));\n  } else if(k<1.5){ float e=pow(l,.45); e=smoothstep(.30,.74,e); g=dec(mix(mix(vec3(.10,.02,.0),vec3(.86,.34,.03),smoothstep(.0,.55,e)),vec3(1.,.93,.48),smoothstep(.5,1.,e)))*1.05; }\n  else if(k<2.5){ float e=smoothstep(.16,.86,pow(l,.45)); g=dec(vec3(e)*vec3(1.,.985,.96)); }\n  else { vec3 e=pow(c,vec3(1./2.2)); float q=dot(e,vec3(.33)); e=smoothstep(vec3(.10,.0,-.02),vec3(1.0,.98,1.02),e); e+=vec3(.10,.0,-.05)*smoothstep(.6,1.,q); g=dec(e); }\n  return g;\n}\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R; float as=R.x/R.y,T=iTime; vec2 z=(u-.5)/(1.+u_float3*T*.35)+.5; z+=vec2(sin(T*1.3),cos(T*1.1))*.0012;\n  vec3 raw=clip(z,0.),c=raw; float l=lum(raw),mode=u_float1;\n  vec3 glow=vec3(0.);\n  if(mode>.5&&mode<1.5){ // paint on the floor, seen in the lens's own perspective\n    vec2 b=vec2(sin(z.y*90.+T*2.1)+sin(z.x*41.-T*1.6),cos(z.x*63.+T*1.8))*.0011; vec2 q=z+b; float d=.389-q.y; // the horizon stands at .389 from below\n    if(d>.02){ float X=(q.x-.447)*as/d+.14, Z=1./d; vec2 w=vec2(X/4.3+.5,(Z-4.55)/3.5*.40+.5); float o=smoothstep(.55,1.05,T+.35*h1(floor(w*vec2(46.,14.)))); float a=max(word(w,0.),0.)*o; float fade=smoothstep(.10,.17,d); float light=lum(clip(z,2.))/max(lum(clip(z,6.)),.02);\n      vec3 paint=clip(z,5.)*.55+vec3(.62,.66,.68)*(.30+.62*light); c=mix(c,paint,a*.94*fade); }\n  }\n  vec3 g=develop(c,u_float0);\n  if(mode>1.5){ // under the surface: bent by it, and hidden by whatever is on top of it\n    vec2 b=lean(z,4.)*.0085+lean(z,3.)*.0030; float calm=smoothstep(.0,2.1,T); b*=mix(1.15,.34,calm); vec2 q=z+b; vec2 p=vec2((q.x-.545)*as,q.y-.50); float per=1.+p.y*.42; p*=per*vec2(1.,1.16); p.x-=p.y*.05;\n    vec2 w=vec2(p.x/1.72+.5,p.y/1.72*as+.5); vec3 s=raw; float skin=smoothstep(.02,.11,s.r-s.b*.62), foam=smoothstep(.36,.68,min(s.r,min(s.g,s.b))), grey=smoothstep(.34,.20,(max(s.r,max(s.g,s.b))-min(s.r,min(s.g,s.b)))/max(max(s.r,max(s.g,s.b)),.004)), over=clamp(max(max(skin,foam),grey),0.,1.);\n    float on=smoothstep(.15,.7,T), a=word(w,0.)*on, h=(word(w,3.5)*.5+word(w,5.)*.55+word(w,6.)*.5)*on; float light=lum(clip(z,1.5))/max(lum(clip(z,6.)),.02);\n    vec3 red=dec(vec3(1.,.075,.055)); vec3 deep=red*(.42+.85*light)+vec3(.10,.012,.01); g=mix(g,deep*1.15,a*(1.-over)*.93); g=mix(g,g*vec3(1.25,.42,.40)+red*.10,clamp(h*(1.-a)*(1.-over)*.75,0.,1.)); g+=vec3(.9,.95,1.)*smoothstep(1.7,3.4,light)*.35*a; }\n  // burnt in from white, the way the end of a reel is\n  float f=u_float2*exp(-T*9.); g=g*(1.+f*7.)+vec3(1.,.93,.86)*f*1.15; f=u_float2*exp(-T*3.2); g+=vec3(1.,.30,.22)*f*.22*smoothstep(1.3,.0,length((u-vec2(.02,.75))*vec2(as,1.)*.8));\n  color=vec4(pow(clamp(g,0.,1.),vec3(1./2.2)),1.);\n}\n",
+        "control_1": 1,
+        "control_2": 0,
+        "control_3": 1,
+        "control_4": 0.1,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 26,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        2460,
+        2808
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 27,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 24
+        },
+        {
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            25
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// The print: everything after the pool. picture_1 = the cut film.\nuniform float u_float0; // control_1: halation, the red bleed round bright things, 0.5 = old stock\nuniform float u_float1; // control_2: grain, 0.5 = sixteen millimetre\nuniform float u_float2; // control_3: dust, hairs and weave, 0.5 = shown a hundred times. Its last digits deal the dust: 0.51 and 0.52 fall differently\nuniform float u_float3; // control_4: vignette, 0.5 = corners fall away\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.); float deal=floor(u_float2*1000.+.5),fr=floor(iTime*30.+.5)+deal*37.,T=iTime;\n  vec2 w=vec2(n2(vec2(fr*.31,2.))-.5,n2(vec2(fr*.23,9.))-.5)*vec2(.0011,.0022)*u_float2*2.; u=(u-.5)*.992+.5+w; vec2 q=u-.5;\n  vec2 k=q*dot(q/a,q/a)*.0022; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b); c=mix(c,(look(u+vec2(.0009,0.),0.)+look(u-vec2(.0009,0.),0.)+look(u+vec2(0.,.0014),0.)+look(u-vec2(0.,.0014),0.))*.25,.35);\n  vec3 near_=vec3(0.),wide=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),g=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(g),sin(g))*r*a; vec3 n=look(u+d*.030,2.5),b=look(u+d*.17,5.); near_+=e*n*smoothstep(.22,.95,max(n.r,max(n.g,n.b))); wide+=e*b*smoothstep(.12,.8,max(b.r,max(b.g,b.b))); s+=e; }\n  near_/=s; wide/=s; float hot=max(near_.r,max(near_.g,near_.b)*.8); c+=vec3(1.,.07,.02)*hot*u_float0*.42+wide*u_float0*.46+near_*u_float0*.16;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.92,1.,1.08),vec3(1.05,1.,.93),smoothstep(0.,.5,l)),.6); c+=vec3(.0022,.0016,.0024)*step(.0004,l);\n  c*=mix(1.,smoothstep(1.02,.20,length(q*vec2(1.08,1.02))),clamp(u_float3,0.,1.)); c*=1.+(h1(vec2(fr,3.))-.5)*.035*u_float2*2.;\n  vec3 e=pow(clamp(c/(1.+c*.12)*1.08,0.,1.),vec3(1./2.2)); float m=dot(e,vec3(.33)); vec2 g=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(g*(.92-.26*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.030+.115*sqrt(m)*(1.-m*.82))*vec3(1.,.96,1.05);\n  if(u_float2>0.){ vec2 p=u/a; for(int i=0;i<3;i++){ float z=h1(vec2(fr,float(i)+5.)); if(z<.055*u_float2*2.){ vec2 o=vec2(h1(vec2(fr,float(i)+11.))*R.x/R.y,h1(vec2(fr,float(i)+17.))),d=p-o; d+=.006*vec2(n2(d*90.+z*99.),n2(d*90.+7.+z*99.))-.003; e=mix(e,vec3(z<.03?.9:.05),smoothstep(.0055,.0025,length(d))*.75); } }\n    float hz=h1(vec2(floor(T*2.),41.+deal)); if(hz<.16*u_float2*2.){ vec2 d=p-vec2(hz*9.,.25+.5*h1(vec2(floor(T*2.),43.+deal))); float x=d.x-.02*sin(d.y*26.+hz*90.)-.012*sin(d.y*61.); e-=vec3(.30)*smoothstep(.0016,.0004,abs(x))*smoothstep(.055,.045,abs(d.y)); } }\n  color=vec4(e,1.);\n}\n",
+        0.5,
+        0.4,
+        0.53,
+        0.5,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// The print: everything after the pool. picture_1 = the cut film.\nuniform float u_float0; // control_1: halation, the red bleed round bright things, 0.5 = old stock\nuniform float u_float1; // control_2: grain, 0.5 = sixteen millimetre\nuniform float u_float2; // control_3: dust, hairs and weave, 0.5 = shown a hundred times. Its last digits deal the dust: 0.51 and 0.52 fall differently\nuniform float u_float3; // control_4: vignette, 0.5 = corners fall away\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.); float deal=floor(u_float2*1000.+.5),fr=floor(iTime*30.+.5)+deal*37.,T=iTime;\n  vec2 w=vec2(n2(vec2(fr*.31,2.))-.5,n2(vec2(fr*.23,9.))-.5)*vec2(.0011,.0022)*u_float2*2.; u=(u-.5)*.992+.5+w; vec2 q=u-.5;\n  vec2 k=q*dot(q/a,q/a)*.0022; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b); c=mix(c,(look(u+vec2(.0009,0.),0.)+look(u-vec2(.0009,0.),0.)+look(u+vec2(0.,.0014),0.)+look(u-vec2(0.,.0014),0.))*.25,.35);\n  vec3 near_=vec3(0.),wide=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),g=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(g),sin(g))*r*a; vec3 n=look(u+d*.030,2.5),b=look(u+d*.17,5.); near_+=e*n*smoothstep(.22,.95,max(n.r,max(n.g,n.b))); wide+=e*b*smoothstep(.12,.8,max(b.r,max(b.g,b.b))); s+=e; }\n  near_/=s; wide/=s; float hot=max(near_.r,max(near_.g,near_.b)*.8); c+=vec3(1.,.07,.02)*hot*u_float0*.42+wide*u_float0*.46+near_*u_float0*.16;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.92,1.,1.08),vec3(1.05,1.,.93),smoothstep(0.,.5,l)),.6); c+=vec3(.0022,.0016,.0024)*step(.0004,l);\n  c*=mix(1.,smoothstep(1.02,.20,length(q*vec2(1.08,1.02))),clamp(u_float3,0.,1.)); c*=1.+(h1(vec2(fr,3.))-.5)*.035*u_float2*2.;\n  vec3 e=pow(clamp(c/(1.+c*.12)*1.08,0.,1.),vec3(1./2.2)); float m=dot(e,vec3(.33)); vec2 g=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(g*(.92-.26*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.030+.115*sqrt(m)*(1.-m*.82))*vec3(1.,.96,1.05);\n  if(u_float2>0.){ vec2 p=u/a; for(int i=0;i<3;i++){ float z=h1(vec2(fr,float(i)+5.)); if(z<.055*u_float2*2.){ vec2 o=vec2(h1(vec2(fr,float(i)+11.))*R.x/R.y,h1(vec2(fr,float(i)+17.))),d=p-o; d+=.006*vec2(n2(d*90.+z*99.),n2(d*90.+7.+z*99.))-.003; e=mix(e,vec3(z<.03?.9:.05),smoothstep(.0055,.0025,length(d))*.75); } }\n    float hz=h1(vec2(floor(T*2.),41.+deal)); if(hz<.16*u_float2*2.){ vec2 d=p-vec2(hz*9.,.25+.5*h1(vec2(floor(T*2.),43.+deal))); float x=d.x-.02*sin(d.y*26.+hz*90.)-.012*sin(d.y*61.); e-=vec3(.30)*smoothstep(.0016,.0004,abs(x))*smoothstep(.055,.045,abs(d.y)); } }\n  color=vec4(e,1.);\n}\n",
+        "control_1": 0.5,
+        "control_2": 0.4,
+        "control_3": 0.53,
+        "control_4": 0.5,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 27,
+      "type": "WASProceduralRender",
+      "pos": [
+        2940,
+        2808
+      ],
+      "size": [
+        270,
+        600
+      ],
+      "flags": {},
+      "order": 34,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralRender"
+      },
+      "inputs": [
+        {
+          "name": "field",
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 25
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 26
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 27
+        },
+        {
+          "name": "match",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            51
+          ]
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        1024,
+        1024,
+        40,
+        30,
+        "#000000",
+        0,
+        "off",
+        0.12
+      ],
+      "widgets_values_named": {
+        "width": 1024,
+        "height": 1024,
+        "frames": 40,
+        "fps": 30,
+        "background": "#000000",
+        "loop": 0,
+        "tile": "off",
+        "tile_blend": 0.12
+      }
+    },
+    {
+      "id": 28,
+      "type": "WASLoadVideo",
+      "pos": [
+        1630,
+        3744
+      ],
+      "size": [
+        270,
+        394
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASLoadVideo",
+        "was_show_advanced": false
+      },
+      "inputs": [
+        {
+          "name": "path",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": [
+            28
+          ]
+        },
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": null
+        },
+        {
+          "name": "metadata",
+          "type": "WAS_VIDEO_METADATA",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "night-swim-clips.mp4 [input]",
+        40,
+        "head",
+        1,
+        0,
+        "fixed",
+        30,
+        "fit and pad",
+        0,
+        0,
+        220,
+        -1,
+        0,
+        "lanczos",
+        "middle center",
+        "#000000",
+        "RGB",
+        "image"
+      ],
+      "widgets_values_named": {
+        "file": "night-swim-clips.mp4 [input]",
+        "num_frames": 40,
+        "strategy": "head",
+        "nth": 1,
+        "seed": 0,
+        "control_after_generate": "fixed",
+        "target_fps": 30,
+        "resize_mode": "fit and pad",
+        "width": 0,
+        "height": 0,
+        "start": 220,
+        "end": -1,
+        "max_size": 0,
+        "interpolation": "lanczos",
+        "align": "middle center",
+        "pad_color": "#000000",
+        "channels": "RGB",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 29,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        1980,
+        3744
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 21,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 28
+        },
+        {
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            29
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// Pool footage, developed the wrong way on purpose. picture_1 = the clip, picture_2 = words to put in the water.\nuniform float u_float0; // control_1: the look, 0 = pink highlights, 1 = gold, 2 = black and white, 3 = deep teal\nuniform float u_float1; // control_2: the words, 0 = none, 1 = painted on the pool floor, 2 = red, lying under the surface\nuniform float u_float2; // control_3: the flash the shot begins on, 1 = burnt out white\nuniform float u_float3; // control_4: how far the picture creeps closer, 0.1 = a tenth\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nfloat lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }\nvec3 clip(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nfloat word(vec2 u,float l){ return abs(u.x-.5)>.5||abs(u.y-.5)>.5?0.:textureLod(iChannel1,u,l).r; }\n// where the light on the water leans, which is how much it bends what lies below\nvec2 lean(vec2 u,float l){ float e=.004*exp2(l-2.); float a=sqrt(lum(clip(u,l)));  return vec2(sqrt(lum(clip(u+vec2(e,0.),l)))-a,sqrt(lum(clip(u+vec2(0.,e),l)))-a)/e; }\nvec3 develop(vec3 c,float k){\n  float mean=lum(clip(vec2(.5),9.))*.5+(lum(clip(vec2(.25),8.))+lum(clip(vec2(.75),8.)))*.25; c*=k>2.5?1.12:clamp((k<.5?.30:k<1.5?.24:.20)/max(mean,.01),.35,1.6); float l=lum(c); vec3 g;\n  if(k<.5){ // slide film through the wrong chemistry\n    vec3 e=pow(c,vec3(1./2.2)); e=mix(vec3(lum(e)),e,.95); float w=dot(e,vec3(.35,.45,.20)); e=vec3(smoothstep(.18,.86,w*.62+e.r*.55),smoothstep(.16,1.02,e.g*.72+w*.22),smoothstep(-.02,1.08,e.b)); float q=smoothstep(.40,.80,w); e+=vec3(.34,-.10,.02)*q+vec3(-.02,.0,.05)*(1.-q); g=dec(clamp(e,0.,1.2));\n  } else if(k<1.5){ float e=pow(l,.45); e=smoothstep(.30,.74,e); g=dec(mix(mix(vec3(.10,.02,.0),vec3(.86,.34,.03),smoothstep(.0,.55,e)),vec3(1.,.93,.48),smoothstep(.5,1.,e)))*1.05; }\n  else if(k<2.5){ float e=smoothstep(.16,.86,pow(l,.45)); g=dec(vec3(e)*vec3(1.,.985,.96)); }\n  else { vec3 e=pow(c,vec3(1./2.2)); float q=dot(e,vec3(.33)); e=smoothstep(vec3(.10,.0,-.02),vec3(1.0,.98,1.02),e); e+=vec3(.10,.0,-.05)*smoothstep(.6,1.,q); g=dec(e); }\n  return g;\n}\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R; float as=R.x/R.y,T=iTime; vec2 z=(u-.5)/(1.+u_float3*T*.35)+.5; z+=vec2(sin(T*1.3),cos(T*1.1))*.0012;\n  vec3 raw=clip(z,0.),c=raw; float l=lum(raw),mode=u_float1;\n  vec3 glow=vec3(0.);\n  if(mode>.5&&mode<1.5){ // paint on the floor, seen in the lens's own perspective\n    vec2 b=vec2(sin(z.y*90.+T*2.1)+sin(z.x*41.-T*1.6),cos(z.x*63.+T*1.8))*.0011; vec2 q=z+b; float d=.389-q.y; // the horizon stands at .389 from below\n    if(d>.02){ float X=(q.x-.447)*as/d+.14, Z=1./d; vec2 w=vec2(X/4.3+.5,(Z-4.55)/3.5*.40+.5); float o=smoothstep(.55,1.05,T+.35*h1(floor(w*vec2(46.,14.)))); float a=max(word(w,0.),0.)*o; float fade=smoothstep(.10,.17,d); float light=lum(clip(z,2.))/max(lum(clip(z,6.)),.02);\n      vec3 paint=clip(z,5.)*.55+vec3(.62,.66,.68)*(.30+.62*light); c=mix(c,paint,a*.94*fade); }\n  }\n  vec3 g=develop(c,u_float0);\n  if(mode>1.5){ // under the surface: bent by it, and hidden by whatever is on top of it\n    vec2 b=lean(z,4.)*.0085+lean(z,3.)*.0030; float calm=smoothstep(.0,2.1,T); b*=mix(1.15,.34,calm); vec2 q=z+b; vec2 p=vec2((q.x-.545)*as,q.y-.50); float per=1.+p.y*.42; p*=per*vec2(1.,1.16); p.x-=p.y*.05;\n    vec2 w=vec2(p.x/1.72+.5,p.y/1.72*as+.5); vec3 s=raw; float skin=smoothstep(.02,.11,s.r-s.b*.62), foam=smoothstep(.36,.68,min(s.r,min(s.g,s.b))), grey=smoothstep(.34,.20,(max(s.r,max(s.g,s.b))-min(s.r,min(s.g,s.b)))/max(max(s.r,max(s.g,s.b)),.004)), over=clamp(max(max(skin,foam),grey),0.,1.);\n    float on=smoothstep(.15,.7,T), a=word(w,0.)*on, h=(word(w,3.5)*.5+word(w,5.)*.55+word(w,6.)*.5)*on; float light=lum(clip(z,1.5))/max(lum(clip(z,6.)),.02);\n    vec3 red=dec(vec3(1.,.075,.055)); vec3 deep=red*(.42+.85*light)+vec3(.10,.012,.01); g=mix(g,deep*1.15,a*(1.-over)*.93); g=mix(g,g*vec3(1.25,.42,.40)+red*.10,clamp(h*(1.-a)*(1.-over)*.75,0.,1.)); g+=vec3(.9,.95,1.)*smoothstep(1.7,3.4,light)*.35*a; }\n  // burnt in from white, the way the end of a reel is\n  float f=u_float2*exp(-T*9.); g=g*(1.+f*7.)+vec3(1.,.93,.86)*f*1.15; f=u_float2*exp(-T*3.2); g+=vec3(1.,.30,.22)*f*.22*smoothstep(1.3,.0,length((u-vec2(.02,.75))*vec2(as,1.)*.8));\n  color=vec4(pow(clamp(g,0.,1.),vec3(1./2.2)),1.);\n}\n",
+        0,
+        0,
+        1,
+        0.1,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// Pool footage, developed the wrong way on purpose. picture_1 = the clip, picture_2 = words to put in the water.\nuniform float u_float0; // control_1: the look, 0 = pink highlights, 1 = gold, 2 = black and white, 3 = deep teal\nuniform float u_float1; // control_2: the words, 0 = none, 1 = painted on the pool floor, 2 = red, lying under the surface\nuniform float u_float2; // control_3: the flash the shot begins on, 1 = burnt out white\nuniform float u_float3; // control_4: how far the picture creeps closer, 0.1 = a tenth\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nfloat lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }\nvec3 clip(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nfloat word(vec2 u,float l){ return abs(u.x-.5)>.5||abs(u.y-.5)>.5?0.:textureLod(iChannel1,u,l).r; }\n// where the light on the water leans, which is how much it bends what lies below\nvec2 lean(vec2 u,float l){ float e=.004*exp2(l-2.); float a=sqrt(lum(clip(u,l)));  return vec2(sqrt(lum(clip(u+vec2(e,0.),l)))-a,sqrt(lum(clip(u+vec2(0.,e),l)))-a)/e; }\nvec3 develop(vec3 c,float k){\n  float mean=lum(clip(vec2(.5),9.))*.5+(lum(clip(vec2(.25),8.))+lum(clip(vec2(.75),8.)))*.25; c*=k>2.5?1.12:clamp((k<.5?.30:k<1.5?.24:.20)/max(mean,.01),.35,1.6); float l=lum(c); vec3 g;\n  if(k<.5){ // slide film through the wrong chemistry\n    vec3 e=pow(c,vec3(1./2.2)); e=mix(vec3(lum(e)),e,.95); float w=dot(e,vec3(.35,.45,.20)); e=vec3(smoothstep(.18,.86,w*.62+e.r*.55),smoothstep(.16,1.02,e.g*.72+w*.22),smoothstep(-.02,1.08,e.b)); float q=smoothstep(.40,.80,w); e+=vec3(.34,-.10,.02)*q+vec3(-.02,.0,.05)*(1.-q); g=dec(clamp(e,0.,1.2));\n  } else if(k<1.5){ float e=pow(l,.45); e=smoothstep(.30,.74,e); g=dec(mix(mix(vec3(.10,.02,.0),vec3(.86,.34,.03),smoothstep(.0,.55,e)),vec3(1.,.93,.48),smoothstep(.5,1.,e)))*1.05; }\n  else if(k<2.5){ float e=smoothstep(.16,.86,pow(l,.45)); g=dec(vec3(e)*vec3(1.,.985,.96)); }\n  else { vec3 e=pow(c,vec3(1./2.2)); float q=dot(e,vec3(.33)); e=smoothstep(vec3(.10,.0,-.02),vec3(1.0,.98,1.02),e); e+=vec3(.10,.0,-.05)*smoothstep(.6,1.,q); g=dec(e); }\n  return g;\n}\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R; float as=R.x/R.y,T=iTime; vec2 z=(u-.5)/(1.+u_float3*T*.35)+.5; z+=vec2(sin(T*1.3),cos(T*1.1))*.0012;\n  vec3 raw=clip(z,0.),c=raw; float l=lum(raw),mode=u_float1;\n  vec3 glow=vec3(0.);\n  if(mode>.5&&mode<1.5){ // paint on the floor, seen in the lens's own perspective\n    vec2 b=vec2(sin(z.y*90.+T*2.1)+sin(z.x*41.-T*1.6),cos(z.x*63.+T*1.8))*.0011; vec2 q=z+b; float d=.389-q.y; // the horizon stands at .389 from below\n    if(d>.02){ float X=(q.x-.447)*as/d+.14, Z=1./d; vec2 w=vec2(X/4.3+.5,(Z-4.55)/3.5*.40+.5); float o=smoothstep(.55,1.05,T+.35*h1(floor(w*vec2(46.,14.)))); float a=max(word(w,0.),0.)*o; float fade=smoothstep(.10,.17,d); float light=lum(clip(z,2.))/max(lum(clip(z,6.)),.02);\n      vec3 paint=clip(z,5.)*.55+vec3(.62,.66,.68)*(.30+.62*light); c=mix(c,paint,a*.94*fade); }\n  }\n  vec3 g=develop(c,u_float0);\n  if(mode>1.5){ // under the surface: bent by it, and hidden by whatever is on top of it\n    vec2 b=lean(z,4.)*.0085+lean(z,3.)*.0030; float calm=smoothstep(.0,2.1,T); b*=mix(1.15,.34,calm); vec2 q=z+b; vec2 p=vec2((q.x-.545)*as,q.y-.50); float per=1.+p.y*.42; p*=per*vec2(1.,1.16); p.x-=p.y*.05;\n    vec2 w=vec2(p.x/1.72+.5,p.y/1.72*as+.5); vec3 s=raw; float skin=smoothstep(.02,.11,s.r-s.b*.62), foam=smoothstep(.36,.68,min(s.r,min(s.g,s.b))), grey=smoothstep(.34,.20,(max(s.r,max(s.g,s.b))-min(s.r,min(s.g,s.b)))/max(max(s.r,max(s.g,s.b)),.004)), over=clamp(max(max(skin,foam),grey),0.,1.);\n    float on=smoothstep(.15,.7,T), a=word(w,0.)*on, h=(word(w,3.5)*.5+word(w,5.)*.55+word(w,6.)*.5)*on; float light=lum(clip(z,1.5))/max(lum(clip(z,6.)),.02);\n    vec3 red=dec(vec3(1.,.075,.055)); vec3 deep=red*(.42+.85*light)+vec3(.10,.012,.01); g=mix(g,deep*1.15,a*(1.-over)*.93); g=mix(g,g*vec3(1.25,.42,.40)+red*.10,clamp(h*(1.-a)*(1.-over)*.75,0.,1.)); g+=vec3(.9,.95,1.)*smoothstep(1.7,3.4,light)*.35*a; }\n  // burnt in from white, the way the end of a reel is\n  float f=u_float2*exp(-T*9.); g=g*(1.+f*7.)+vec3(1.,.93,.86)*f*1.15; f=u_float2*exp(-T*3.2); g+=vec3(1.,.30,.22)*f*.22*smoothstep(1.3,.0,length((u-vec2(.02,.75))*vec2(as,1.)*.8));\n  color=vec4(pow(clamp(g,0.,1.),vec3(1./2.2)),1.);\n}\n",
+        "control_1": 0,
+        "control_2": 0,
+        "control_3": 1,
+        "control_4": 0.1,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 30,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        2460,
+        3744
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 28,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 29
+        },
+        {
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            30
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// The print: everything after the pool. picture_1 = the cut film.\nuniform float u_float0; // control_1: halation, the red bleed round bright things, 0.5 = old stock\nuniform float u_float1; // control_2: grain, 0.5 = sixteen millimetre\nuniform float u_float2; // control_3: dust, hairs and weave, 0.5 = shown a hundred times. Its last digits deal the dust: 0.51 and 0.52 fall differently\nuniform float u_float3; // control_4: vignette, 0.5 = corners fall away\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.); float deal=floor(u_float2*1000.+.5),fr=floor(iTime*30.+.5)+deal*37.,T=iTime;\n  vec2 w=vec2(n2(vec2(fr*.31,2.))-.5,n2(vec2(fr*.23,9.))-.5)*vec2(.0011,.0022)*u_float2*2.; u=(u-.5)*.992+.5+w; vec2 q=u-.5;\n  vec2 k=q*dot(q/a,q/a)*.0022; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b); c=mix(c,(look(u+vec2(.0009,0.),0.)+look(u-vec2(.0009,0.),0.)+look(u+vec2(0.,.0014),0.)+look(u-vec2(0.,.0014),0.))*.25,.35);\n  vec3 near_=vec3(0.),wide=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),g=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(g),sin(g))*r*a; vec3 n=look(u+d*.030,2.5),b=look(u+d*.17,5.); near_+=e*n*smoothstep(.22,.95,max(n.r,max(n.g,n.b))); wide+=e*b*smoothstep(.12,.8,max(b.r,max(b.g,b.b))); s+=e; }\n  near_/=s; wide/=s; float hot=max(near_.r,max(near_.g,near_.b)*.8); c+=vec3(1.,.07,.02)*hot*u_float0*.42+wide*u_float0*.46+near_*u_float0*.16;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.92,1.,1.08),vec3(1.05,1.,.93),smoothstep(0.,.5,l)),.6); c+=vec3(.0022,.0016,.0024)*step(.0004,l);\n  c*=mix(1.,smoothstep(1.02,.20,length(q*vec2(1.08,1.02))),clamp(u_float3,0.,1.)); c*=1.+(h1(vec2(fr,3.))-.5)*.035*u_float2*2.;\n  vec3 e=pow(clamp(c/(1.+c*.12)*1.08,0.,1.),vec3(1./2.2)); float m=dot(e,vec3(.33)); vec2 g=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(g*(.92-.26*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.030+.115*sqrt(m)*(1.-m*.82))*vec3(1.,.96,1.05);\n  if(u_float2>0.){ vec2 p=u/a; for(int i=0;i<3;i++){ float z=h1(vec2(fr,float(i)+5.)); if(z<.055*u_float2*2.){ vec2 o=vec2(h1(vec2(fr,float(i)+11.))*R.x/R.y,h1(vec2(fr,float(i)+17.))),d=p-o; d+=.006*vec2(n2(d*90.+z*99.),n2(d*90.+7.+z*99.))-.003; e=mix(e,vec3(z<.03?.9:.05),smoothstep(.0055,.0025,length(d))*.75); } }\n    float hz=h1(vec2(floor(T*2.),41.+deal)); if(hz<.16*u_float2*2.){ vec2 d=p-vec2(hz*9.,.25+.5*h1(vec2(floor(T*2.),43.+deal))); float x=d.x-.02*sin(d.y*26.+hz*90.)-.012*sin(d.y*61.); e-=vec3(.30)*smoothstep(.0016,.0004,abs(x))*smoothstep(.055,.045,abs(d.y)); } }\n  color=vec4(e,1.);\n}\n",
+        0.5,
+        0.4,
+        0.54,
+        0.5,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// The print: everything after the pool. picture_1 = the cut film.\nuniform float u_float0; // control_1: halation, the red bleed round bright things, 0.5 = old stock\nuniform float u_float1; // control_2: grain, 0.5 = sixteen millimetre\nuniform float u_float2; // control_3: dust, hairs and weave, 0.5 = shown a hundred times. Its last digits deal the dust: 0.51 and 0.52 fall differently\nuniform float u_float3; // control_4: vignette, 0.5 = corners fall away\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.); float deal=floor(u_float2*1000.+.5),fr=floor(iTime*30.+.5)+deal*37.,T=iTime;\n  vec2 w=vec2(n2(vec2(fr*.31,2.))-.5,n2(vec2(fr*.23,9.))-.5)*vec2(.0011,.0022)*u_float2*2.; u=(u-.5)*.992+.5+w; vec2 q=u-.5;\n  vec2 k=q*dot(q/a,q/a)*.0022; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b); c=mix(c,(look(u+vec2(.0009,0.),0.)+look(u-vec2(.0009,0.),0.)+look(u+vec2(0.,.0014),0.)+look(u-vec2(0.,.0014),0.))*.25,.35);\n  vec3 near_=vec3(0.),wide=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),g=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(g),sin(g))*r*a; vec3 n=look(u+d*.030,2.5),b=look(u+d*.17,5.); near_+=e*n*smoothstep(.22,.95,max(n.r,max(n.g,n.b))); wide+=e*b*smoothstep(.12,.8,max(b.r,max(b.g,b.b))); s+=e; }\n  near_/=s; wide/=s; float hot=max(near_.r,max(near_.g,near_.b)*.8); c+=vec3(1.,.07,.02)*hot*u_float0*.42+wide*u_float0*.46+near_*u_float0*.16;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.92,1.,1.08),vec3(1.05,1.,.93),smoothstep(0.,.5,l)),.6); c+=vec3(.0022,.0016,.0024)*step(.0004,l);\n  c*=mix(1.,smoothstep(1.02,.20,length(q*vec2(1.08,1.02))),clamp(u_float3,0.,1.)); c*=1.+(h1(vec2(fr,3.))-.5)*.035*u_float2*2.;\n  vec3 e=pow(clamp(c/(1.+c*.12)*1.08,0.,1.),vec3(1./2.2)); float m=dot(e,vec3(.33)); vec2 g=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(g*(.92-.26*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.030+.115*sqrt(m)*(1.-m*.82))*vec3(1.,.96,1.05);\n  if(u_float2>0.){ vec2 p=u/a; for(int i=0;i<3;i++){ float z=h1(vec2(fr,float(i)+5.)); if(z<.055*u_float2*2.){ vec2 o=vec2(h1(vec2(fr,float(i)+11.))*R.x/R.y,h1(vec2(fr,float(i)+17.))),d=p-o; d+=.006*vec2(n2(d*90.+z*99.),n2(d*90.+7.+z*99.))-.003; e=mix(e,vec3(z<.03?.9:.05),smoothstep(.0055,.0025,length(d))*.75); } }\n    float hz=h1(vec2(floor(T*2.),41.+deal)); if(hz<.16*u_float2*2.){ vec2 d=p-vec2(hz*9.,.25+.5*h1(vec2(floor(T*2.),43.+deal))); float x=d.x-.02*sin(d.y*26.+hz*90.)-.012*sin(d.y*61.); e-=vec3(.30)*smoothstep(.0016,.0004,abs(x))*smoothstep(.055,.045,abs(d.y)); } }\n  color=vec4(e,1.);\n}\n",
+        "control_1": 0.5,
+        "control_2": 0.4,
+        "control_3": 0.54,
+        "control_4": 0.5,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 31,
+      "type": "WASProceduralRender",
+      "pos": [
+        2940,
+        3744
+      ],
+      "size": [
+        270,
+        600
+      ],
+      "flags": {},
+      "order": 35,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralRender"
+      },
+      "inputs": [
+        {
+          "name": "field",
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 30
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 31
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 32
+        },
+        {
+          "name": "match",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            52
+          ]
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        1024,
+        1024,
+        40,
+        30,
+        "#000000",
+        0,
+        "off",
+        0.12
+      ],
+      "widgets_values_named": {
+        "width": 1024,
+        "height": 1024,
+        "frames": 40,
+        "fps": 30,
+        "background": "#000000",
+        "loop": 0,
+        "tile": "off",
+        "tile_blend": 0.12
+      }
+    },
+    {
+      "id": 32,
+      "type": "WASLoadVideo",
+      "pos": [
+        1630,
+        4680
+      ],
+      "size": [
+        270,
+        394
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASLoadVideo",
+        "was_show_advanced": false
+      },
+      "inputs": [
+        {
+          "name": "path",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": [
+            33
+          ]
+        },
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": null
+        },
+        {
+          "name": "metadata",
+          "type": "WAS_VIDEO_METADATA",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "night-swim-clips.mp4 [input]",
+        80,
+        "head",
+        1,
+        0,
+        "fixed",
+        30,
+        "fit and pad",
+        0,
+        0,
+        260,
+        -1,
+        0,
+        "lanczos",
+        "middle center",
+        "#000000",
+        "RGB",
+        "image"
+      ],
+      "widgets_values_named": {
+        "file": "night-swim-clips.mp4 [input]",
+        "num_frames": 80,
+        "strategy": "head",
+        "nth": 1,
+        "seed": 0,
+        "control_after_generate": "fixed",
+        "target_fps": 30,
+        "resize_mode": "fit and pad",
+        "width": 0,
+        "height": 0,
+        "start": 260,
+        "end": -1,
+        "max_size": 0,
+        "interpolation": "lanczos",
+        "align": "middle center",
+        "pad_color": "#000000",
+        "channels": "RGB",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 33,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        1980,
+        4680
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 24,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 33
+        },
+        {
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 34
+        },
+        {
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            35
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// Pool footage, developed the wrong way on purpose. picture_1 = the clip, picture_2 = words to put in the water.\nuniform float u_float0; // control_1: the look, 0 = pink highlights, 1 = gold, 2 = black and white, 3 = deep teal\nuniform float u_float1; // control_2: the words, 0 = none, 1 = painted on the pool floor, 2 = red, lying under the surface\nuniform float u_float2; // control_3: the flash the shot begins on, 1 = burnt out white\nuniform float u_float3; // control_4: how far the picture creeps closer, 0.1 = a tenth\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nfloat lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }\nvec3 clip(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nfloat word(vec2 u,float l){ return abs(u.x-.5)>.5||abs(u.y-.5)>.5?0.:textureLod(iChannel1,u,l).r; }\n// where the light on the water leans, which is how much it bends what lies below\nvec2 lean(vec2 u,float l){ float e=.004*exp2(l-2.); float a=sqrt(lum(clip(u,l)));  return vec2(sqrt(lum(clip(u+vec2(e,0.),l)))-a,sqrt(lum(clip(u+vec2(0.,e),l)))-a)/e; }\nvec3 develop(vec3 c,float k){\n  float mean=lum(clip(vec2(.5),9.))*.5+(lum(clip(vec2(.25),8.))+lum(clip(vec2(.75),8.)))*.25; c*=k>2.5?1.12:clamp((k<.5?.30:k<1.5?.24:.20)/max(mean,.01),.35,1.6); float l=lum(c); vec3 g;\n  if(k<.5){ // slide film through the wrong chemistry\n    vec3 e=pow(c,vec3(1./2.2)); e=mix(vec3(lum(e)),e,.95); float w=dot(e,vec3(.35,.45,.20)); e=vec3(smoothstep(.18,.86,w*.62+e.r*.55),smoothstep(.16,1.02,e.g*.72+w*.22),smoothstep(-.02,1.08,e.b)); float q=smoothstep(.40,.80,w); e+=vec3(.34,-.10,.02)*q+vec3(-.02,.0,.05)*(1.-q); g=dec(clamp(e,0.,1.2));\n  } else if(k<1.5){ float e=pow(l,.45); e=smoothstep(.30,.74,e); g=dec(mix(mix(vec3(.10,.02,.0),vec3(.86,.34,.03),smoothstep(.0,.55,e)),vec3(1.,.93,.48),smoothstep(.5,1.,e)))*1.05; }\n  else if(k<2.5){ float e=smoothstep(.16,.86,pow(l,.45)); g=dec(vec3(e)*vec3(1.,.985,.96)); }\n  else { vec3 e=pow(c,vec3(1./2.2)); float q=dot(e,vec3(.33)); e=smoothstep(vec3(.10,.0,-.02),vec3(1.0,.98,1.02),e); e+=vec3(.10,.0,-.05)*smoothstep(.6,1.,q); g=dec(e); }\n  return g;\n}\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R; float as=R.x/R.y,T=iTime; vec2 z=(u-.5)/(1.+u_float3*T*.35)+.5; z+=vec2(sin(T*1.3),cos(T*1.1))*.0012;\n  vec3 raw=clip(z,0.),c=raw; float l=lum(raw),mode=u_float1;\n  vec3 glow=vec3(0.);\n  if(mode>.5&&mode<1.5){ // paint on the floor, seen in the lens's own perspective\n    vec2 b=vec2(sin(z.y*90.+T*2.1)+sin(z.x*41.-T*1.6),cos(z.x*63.+T*1.8))*.0011; vec2 q=z+b; float d=.389-q.y; // the horizon stands at .389 from below\n    if(d>.02){ float X=(q.x-.447)*as/d+.14, Z=1./d; vec2 w=vec2(X/4.3+.5,(Z-4.55)/3.5*.40+.5); float o=smoothstep(.55,1.05,T+.35*h1(floor(w*vec2(46.,14.)))); float a=max(word(w,0.),0.)*o; float fade=smoothstep(.10,.17,d); float light=lum(clip(z,2.))/max(lum(clip(z,6.)),.02);\n      vec3 paint=clip(z,5.)*.55+vec3(.62,.66,.68)*(.30+.62*light); c=mix(c,paint,a*.94*fade); }\n  }\n  vec3 g=develop(c,u_float0);\n  if(mode>1.5){ // under the surface: bent by it, and hidden by whatever is on top of it\n    vec2 b=lean(z,4.)*.0085+lean(z,3.)*.0030; float calm=smoothstep(.0,2.1,T); b*=mix(1.15,.34,calm); vec2 q=z+b; vec2 p=vec2((q.x-.545)*as,q.y-.50); float per=1.+p.y*.42; p*=per*vec2(1.,1.16); p.x-=p.y*.05;\n    vec2 w=vec2(p.x/1.72+.5,p.y/1.72*as+.5); vec3 s=raw; float skin=smoothstep(.02,.11,s.r-s.b*.62), foam=smoothstep(.36,.68,min(s.r,min(s.g,s.b))), grey=smoothstep(.34,.20,(max(s.r,max(s.g,s.b))-min(s.r,min(s.g,s.b)))/max(max(s.r,max(s.g,s.b)),.004)), over=clamp(max(max(skin,foam),grey),0.,1.);\n    float on=smoothstep(.15,.7,T), a=word(w,0.)*on, h=(word(w,3.5)*.5+word(w,5.)*.55+word(w,6.)*.5)*on; float light=lum(clip(z,1.5))/max(lum(clip(z,6.)),.02);\n    vec3 red=dec(vec3(1.,.075,.055)); vec3 deep=red*(.42+.85*light)+vec3(.10,.012,.01); g=mix(g,deep*1.15,a*(1.-over)*.93); g=mix(g,g*vec3(1.25,.42,.40)+red*.10,clamp(h*(1.-a)*(1.-over)*.75,0.,1.)); g+=vec3(.9,.95,1.)*smoothstep(1.7,3.4,light)*.35*a; }\n  // burnt in from white, the way the end of a reel is\n  float f=u_float2*exp(-T*9.); g=g*(1.+f*7.)+vec3(1.,.93,.86)*f*1.15; f=u_float2*exp(-T*3.2); g+=vec3(1.,.30,.22)*f*.22*smoothstep(1.3,.0,length((u-vec2(.02,.75))*vec2(as,1.)*.8));\n  color=vec4(pow(clamp(g,0.,1.),vec3(1./2.2)),1.);\n}\n",
+        3,
+        2,
+        1,
+        0.1,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// Pool footage, developed the wrong way on purpose. picture_1 = the clip, picture_2 = words to put in the water.\nuniform float u_float0; // control_1: the look, 0 = pink highlights, 1 = gold, 2 = black and white, 3 = deep teal\nuniform float u_float1; // control_2: the words, 0 = none, 1 = painted on the pool floor, 2 = red, lying under the surface\nuniform float u_float2; // control_3: the flash the shot begins on, 1 = burnt out white\nuniform float u_float3; // control_4: how far the picture creeps closer, 0.1 = a tenth\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nfloat lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }\nvec3 clip(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nfloat word(vec2 u,float l){ return abs(u.x-.5)>.5||abs(u.y-.5)>.5?0.:textureLod(iChannel1,u,l).r; }\n// where the light on the water leans, which is how much it bends what lies below\nvec2 lean(vec2 u,float l){ float e=.004*exp2(l-2.); float a=sqrt(lum(clip(u,l)));  return vec2(sqrt(lum(clip(u+vec2(e,0.),l)))-a,sqrt(lum(clip(u+vec2(0.,e),l)))-a)/e; }\nvec3 develop(vec3 c,float k){\n  float mean=lum(clip(vec2(.5),9.))*.5+(lum(clip(vec2(.25),8.))+lum(clip(vec2(.75),8.)))*.25; c*=k>2.5?1.12:clamp((k<.5?.30:k<1.5?.24:.20)/max(mean,.01),.35,1.6); float l=lum(c); vec3 g;\n  if(k<.5){ // slide film through the wrong chemistry\n    vec3 e=pow(c,vec3(1./2.2)); e=mix(vec3(lum(e)),e,.95); float w=dot(e,vec3(.35,.45,.20)); e=vec3(smoothstep(.18,.86,w*.62+e.r*.55),smoothstep(.16,1.02,e.g*.72+w*.22),smoothstep(-.02,1.08,e.b)); float q=smoothstep(.40,.80,w); e+=vec3(.34,-.10,.02)*q+vec3(-.02,.0,.05)*(1.-q); g=dec(clamp(e,0.,1.2));\n  } else if(k<1.5){ float e=pow(l,.45); e=smoothstep(.30,.74,e); g=dec(mix(mix(vec3(.10,.02,.0),vec3(.86,.34,.03),smoothstep(.0,.55,e)),vec3(1.,.93,.48),smoothstep(.5,1.,e)))*1.05; }\n  else if(k<2.5){ float e=smoothstep(.16,.86,pow(l,.45)); g=dec(vec3(e)*vec3(1.,.985,.96)); }\n  else { vec3 e=pow(c,vec3(1./2.2)); float q=dot(e,vec3(.33)); e=smoothstep(vec3(.10,.0,-.02),vec3(1.0,.98,1.02),e); e+=vec3(.10,.0,-.05)*smoothstep(.6,1.,q); g=dec(e); }\n  return g;\n}\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R; float as=R.x/R.y,T=iTime; vec2 z=(u-.5)/(1.+u_float3*T*.35)+.5; z+=vec2(sin(T*1.3),cos(T*1.1))*.0012;\n  vec3 raw=clip(z,0.),c=raw; float l=lum(raw),mode=u_float1;\n  vec3 glow=vec3(0.);\n  if(mode>.5&&mode<1.5){ // paint on the floor, seen in the lens's own perspective\n    vec2 b=vec2(sin(z.y*90.+T*2.1)+sin(z.x*41.-T*1.6),cos(z.x*63.+T*1.8))*.0011; vec2 q=z+b; float d=.389-q.y; // the horizon stands at .389 from below\n    if(d>.02){ float X=(q.x-.447)*as/d+.14, Z=1./d; vec2 w=vec2(X/4.3+.5,(Z-4.55)/3.5*.40+.5); float o=smoothstep(.55,1.05,T+.35*h1(floor(w*vec2(46.,14.)))); float a=max(word(w,0.),0.)*o; float fade=smoothstep(.10,.17,d); float light=lum(clip(z,2.))/max(lum(clip(z,6.)),.02);\n      vec3 paint=clip(z,5.)*.55+vec3(.62,.66,.68)*(.30+.62*light); c=mix(c,paint,a*.94*fade); }\n  }\n  vec3 g=develop(c,u_float0);\n  if(mode>1.5){ // under the surface: bent by it, and hidden by whatever is on top of it\n    vec2 b=lean(z,4.)*.0085+lean(z,3.)*.0030; float calm=smoothstep(.0,2.1,T); b*=mix(1.15,.34,calm); vec2 q=z+b; vec2 p=vec2((q.x-.545)*as,q.y-.50); float per=1.+p.y*.42; p*=per*vec2(1.,1.16); p.x-=p.y*.05;\n    vec2 w=vec2(p.x/1.72+.5,p.y/1.72*as+.5); vec3 s=raw; float skin=smoothstep(.02,.11,s.r-s.b*.62), foam=smoothstep(.36,.68,min(s.r,min(s.g,s.b))), grey=smoothstep(.34,.20,(max(s.r,max(s.g,s.b))-min(s.r,min(s.g,s.b)))/max(max(s.r,max(s.g,s.b)),.004)), over=clamp(max(max(skin,foam),grey),0.,1.);\n    float on=smoothstep(.15,.7,T), a=word(w,0.)*on, h=(word(w,3.5)*.5+word(w,5.)*.55+word(w,6.)*.5)*on; float light=lum(clip(z,1.5))/max(lum(clip(z,6.)),.02);\n    vec3 red=dec(vec3(1.,.075,.055)); vec3 deep=red*(.42+.85*light)+vec3(.10,.012,.01); g=mix(g,deep*1.15,a*(1.-over)*.93); g=mix(g,g*vec3(1.25,.42,.40)+red*.10,clamp(h*(1.-a)*(1.-over)*.75,0.,1.)); g+=vec3(.9,.95,1.)*smoothstep(1.7,3.4,light)*.35*a; }\n  // burnt in from white, the way the end of a reel is\n  float f=u_float2*exp(-T*9.); g=g*(1.+f*7.)+vec3(1.,.93,.86)*f*1.15; f=u_float2*exp(-T*3.2); g+=vec3(1.,.30,.22)*f*.22*smoothstep(1.3,.0,length((u-vec2(.02,.75))*vec2(as,1.)*.8));\n  color=vec4(pow(clamp(g,0.,1.),vec3(1./2.2)),1.);\n}\n",
+        "control_1": 3,
+        "control_2": 2,
+        "control_3": 1,
+        "control_4": 0.1,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 34,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        2460,
+        4680
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 31,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 35
+        },
+        {
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            36
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// The print: everything after the pool. picture_1 = the cut film.\nuniform float u_float0; // control_1: halation, the red bleed round bright things, 0.5 = old stock\nuniform float u_float1; // control_2: grain, 0.5 = sixteen millimetre\nuniform float u_float2; // control_3: dust, hairs and weave, 0.5 = shown a hundred times. Its last digits deal the dust: 0.51 and 0.52 fall differently\nuniform float u_float3; // control_4: vignette, 0.5 = corners fall away\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.); float deal=floor(u_float2*1000.+.5),fr=floor(iTime*30.+.5)+deal*37.,T=iTime;\n  vec2 w=vec2(n2(vec2(fr*.31,2.))-.5,n2(vec2(fr*.23,9.))-.5)*vec2(.0011,.0022)*u_float2*2.; u=(u-.5)*.992+.5+w; vec2 q=u-.5;\n  vec2 k=q*dot(q/a,q/a)*.0022; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b); c=mix(c,(look(u+vec2(.0009,0.),0.)+look(u-vec2(.0009,0.),0.)+look(u+vec2(0.,.0014),0.)+look(u-vec2(0.,.0014),0.))*.25,.35);\n  vec3 near_=vec3(0.),wide=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),g=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(g),sin(g))*r*a; vec3 n=look(u+d*.030,2.5),b=look(u+d*.17,5.); near_+=e*n*smoothstep(.22,.95,max(n.r,max(n.g,n.b))); wide+=e*b*smoothstep(.12,.8,max(b.r,max(b.g,b.b))); s+=e; }\n  near_/=s; wide/=s; float hot=max(near_.r,max(near_.g,near_.b)*.8); c+=vec3(1.,.07,.02)*hot*u_float0*.42+wide*u_float0*.46+near_*u_float0*.16;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.92,1.,1.08),vec3(1.05,1.,.93),smoothstep(0.,.5,l)),.6); c+=vec3(.0022,.0016,.0024)*step(.0004,l);\n  c*=mix(1.,smoothstep(1.02,.20,length(q*vec2(1.08,1.02))),clamp(u_float3,0.,1.)); c*=1.+(h1(vec2(fr,3.))-.5)*.035*u_float2*2.;\n  vec3 e=pow(clamp(c/(1.+c*.12)*1.08,0.,1.),vec3(1./2.2)); float m=dot(e,vec3(.33)); vec2 g=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(g*(.92-.26*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.030+.115*sqrt(m)*(1.-m*.82))*vec3(1.,.96,1.05);\n  if(u_float2>0.){ vec2 p=u/a; for(int i=0;i<3;i++){ float z=h1(vec2(fr,float(i)+5.)); if(z<.055*u_float2*2.){ vec2 o=vec2(h1(vec2(fr,float(i)+11.))*R.x/R.y,h1(vec2(fr,float(i)+17.))),d=p-o; d+=.006*vec2(n2(d*90.+z*99.),n2(d*90.+7.+z*99.))-.003; e=mix(e,vec3(z<.03?.9:.05),smoothstep(.0055,.0025,length(d))*.75); } }\n    float hz=h1(vec2(floor(T*2.),41.+deal)); if(hz<.16*u_float2*2.){ vec2 d=p-vec2(hz*9.,.25+.5*h1(vec2(floor(T*2.),43.+deal))); float x=d.x-.02*sin(d.y*26.+hz*90.)-.012*sin(d.y*61.); e-=vec3(.30)*smoothstep(.0016,.0004,abs(x))*smoothstep(.055,.045,abs(d.y)); } }\n  color=vec4(e,1.);\n}\n",
+        0.5,
+        0.4,
+        0.55,
+        0.5,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// The print: everything after the pool. picture_1 = the cut film.\nuniform float u_float0; // control_1: halation, the red bleed round bright things, 0.5 = old stock\nuniform float u_float1; // control_2: grain, 0.5 = sixteen millimetre\nuniform float u_float2; // control_3: dust, hairs and weave, 0.5 = shown a hundred times. Its last digits deal the dust: 0.51 and 0.52 fall differently\nuniform float u_float3; // control_4: vignette, 0.5 = corners fall away\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.); float deal=floor(u_float2*1000.+.5),fr=floor(iTime*30.+.5)+deal*37.,T=iTime;\n  vec2 w=vec2(n2(vec2(fr*.31,2.))-.5,n2(vec2(fr*.23,9.))-.5)*vec2(.0011,.0022)*u_float2*2.; u=(u-.5)*.992+.5+w; vec2 q=u-.5;\n  vec2 k=q*dot(q/a,q/a)*.0022; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b); c=mix(c,(look(u+vec2(.0009,0.),0.)+look(u-vec2(.0009,0.),0.)+look(u+vec2(0.,.0014),0.)+look(u-vec2(0.,.0014),0.))*.25,.35);\n  vec3 near_=vec3(0.),wide=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),g=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(g),sin(g))*r*a; vec3 n=look(u+d*.030,2.5),b=look(u+d*.17,5.); near_+=e*n*smoothstep(.22,.95,max(n.r,max(n.g,n.b))); wide+=e*b*smoothstep(.12,.8,max(b.r,max(b.g,b.b))); s+=e; }\n  near_/=s; wide/=s; float hot=max(near_.r,max(near_.g,near_.b)*.8); c+=vec3(1.,.07,.02)*hot*u_float0*.42+wide*u_float0*.46+near_*u_float0*.16;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.92,1.,1.08),vec3(1.05,1.,.93),smoothstep(0.,.5,l)),.6); c+=vec3(.0022,.0016,.0024)*step(.0004,l);\n  c*=mix(1.,smoothstep(1.02,.20,length(q*vec2(1.08,1.02))),clamp(u_float3,0.,1.)); c*=1.+(h1(vec2(fr,3.))-.5)*.035*u_float2*2.;\n  vec3 e=pow(clamp(c/(1.+c*.12)*1.08,0.,1.),vec3(1./2.2)); float m=dot(e,vec3(.33)); vec2 g=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(g*(.92-.26*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.030+.115*sqrt(m)*(1.-m*.82))*vec3(1.,.96,1.05);\n  if(u_float2>0.){ vec2 p=u/a; for(int i=0;i<3;i++){ float z=h1(vec2(fr,float(i)+5.)); if(z<.055*u_float2*2.){ vec2 o=vec2(h1(vec2(fr,float(i)+11.))*R.x/R.y,h1(vec2(fr,float(i)+17.))),d=p-o; d+=.006*vec2(n2(d*90.+z*99.),n2(d*90.+7.+z*99.))-.003; e=mix(e,vec3(z<.03?.9:.05),smoothstep(.0055,.0025,length(d))*.75); } }\n    float hz=h1(vec2(floor(T*2.),41.+deal)); if(hz<.16*u_float2*2.){ vec2 d=p-vec2(hz*9.,.25+.5*h1(vec2(floor(T*2.),43.+deal))); float x=d.x-.02*sin(d.y*26.+hz*90.)-.012*sin(d.y*61.); e-=vec3(.30)*smoothstep(.0016,.0004,abs(x))*smoothstep(.055,.045,abs(d.y)); } }\n  color=vec4(e,1.);\n}\n",
+        "control_1": 0.5,
+        "control_2": 0.4,
+        "control_3": 0.55,
+        "control_4": 0.5,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 35,
+      "type": "WASProceduralRender",
+      "pos": [
+        2940,
+        4680
+      ],
+      "size": [
+        270,
+        600
+      ],
+      "flags": {},
+      "order": 38,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralRender"
+      },
+      "inputs": [
+        {
+          "name": "field",
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 36
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 37
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 38
+        },
+        {
+          "name": "match",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            53
+          ]
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        1024,
+        1024,
+        80,
+        30,
+        "#000000",
+        0,
+        "off",
+        0.12
+      ],
+      "widgets_values_named": {
+        "width": 1024,
+        "height": 1024,
+        "frames": 80,
+        "fps": 30,
+        "background": "#000000",
+        "loop": 0,
+        "tile": "off",
+        "tile_blend": 0.12
+      }
+    },
+    {
+      "id": 36,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        1980,
+        5616
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 25,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 39
+        },
+        {
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 40
+        },
+        {
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            41
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// The pool after hours. picture_1 = the name, in neon on the floor. picture_2 = what is on next.\nuniform float u_float0; // control_1: how rough the water is, 0.5 = someone has just got out\nuniform float u_float1; // control_2: seconds before the next programme is named\n#define AA 3\nfloat T;\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nmat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,s,-s,c); }\nconst float DEEP=1.35; const vec3 RED=vec3(1.,.018,.010);\n// swell, chop, and rings from two drops\nfloat water(vec2 p){\n  float h=0.,a=.030*(.35+u_float0*1.3),f=1.25; vec2 q=p; for(int i=0;i<6;i++){ q=rot(1.17)*q; float w=q.x*f+T*(1.0+.32*float(i))+float(i)*1.7; h+=a*(sin(w+.6*sin(q.y*f*.7+T*.6))); a*=.52; f*=1.72; }\n  for(int i=0;i<2;i++){ vec2 c=i==0?vec2(1.5,-1.35):vec2(-1.9,.9); float t=T-(i==0?.67:3.33); if(t>0.){ float r=length(p-c),e=exp(-pow((r-t*1.25)*2.6,2.))*exp(-t*.75); h+=.034*sin((r-t*1.25)*17.)*e; } }\n  return h;\n}\nvec3 wn(vec2 p){ float e=.012,h=water(p); return normalize(vec3(h-water(p+vec2(e,0.)),e,h-water(p+vec2(0.,e)))); }\n// the web of light the surface throws on the floor\nfloat net(vec2 p){ float s=0.; vec2 q=p*1.15; for(int i=0;i<3;i++){ float f=float(i); vec2 g=q*(1.+f*.55)+vec2(T*.16,-T*.11)*(1.+f*.4); g+=.35*vec2(sin(g.y*2.1+T*.8+f),cos(g.x*1.9-T*.7+f)); float a=n2(g*1.7+f*9.),b=n2(g*1.7+vec2(5.2,1.3)+T*.12); s+=pow(1.-abs(a-b)*1.9,9.)*(1.-f*.22); } return s*.55; }\nvec2 tuv(vec2 p){ p=(p-vec2(0.,.10))*vec2(1.,1.); return vec2(p.x/6.1+.5,p.y/6.1*1.7778+.5); }\nfloat word(vec2 p,float l){ vec2 u=tuv(p); return abs(u.x-.5)>.5||abs(u.y-.5)>.5?0.:textureLod(iChannel0,u,l).r; }\nfloat halo(vec2 p,float r){ float s=0.,w=0.; for(int i=0;i<30;i++){ float f=float(i)+.5,a=f*2.39996,q=sqrt(f/30.),g=exp(-q*q*3.4); vec2 u=tuv(p+r*q*vec2(cos(a),sin(a))); s+=g*textureLod(iChannel0,clamp(u,.02,.98),r>1.?5.5:4.).r; w+=g; } return s/w; }\n// a tired transformer: it catches on the beat, drops, catches again\nfloat lit(){ float a=step(.10,T)*step(T,.17)*.5+step(.30,T)*step(T,.36)*.35+smoothstep(.60,.67,T); a*=1.-.55*step(.80,T)*step(T,.85); return a*(.965+.035*sin(T*61.))*(1.-.30*step(.93,h1(vec2(floor(T*9.),7.)))*step(1.2,T)*step(T,3.)); }\nvec3 bed(vec3 p,vec3 rd){\n  vec2 q=p.xz; float on=lit();\n  vec2 c=q/.26,i=floor(c),f=abs(fract(c)-.5); float grout=smoothstep(.485,.455,max(f.x,f.y)); vec3 tile=mix(vec3(.10,.17,.20),vec3(.42,.60,.66),.72+.28*h1(i)); float lane=smoothstep(.03,-.03,abs(abs(q.x)-2.86)-.17); lane=max(lane,smoothstep(.03,-.03,abs(q.y-3.4)-.13)*step(abs(q.x),4.4)); tile=mix(tile,vec3(.012,.018,.030)*(1.+h1(i)),lane); tile*=mix(.45,1.,grout);\n  float k=net(q); vec3 L=vec3(.0045,.012,.024)*(.45+1.7*k);                                                   // moonlight through the water\n  for(int s=0;s<3;s++){ vec3 w=vec3((float(s)-1.)*4.1,-.55,6.2)-p; L+=vec3(.02,.42,.52)*max(w.y+.55,.12)/(.5+dot(w,w)*.62)*(.35+1.4*k)*.62; }        // lamps in the far wall\n  float a=word(q,0.),h1_=halo(q,.62),h2_=halo(q,2.7),in1=word(q,2.5); L+=RED*(h1_*1.9+h2_*2.6)*on*(.7+.75*k);\n  vec3 col=tile*L; vec3 tube=mix(RED*1.25,vec3(1.,.016,.010)*1.75,smoothstep(.66,1.,in1)); return mix(col,tube*(on*1.05+.012),a)+RED*h1_*on*.10;\n}\nfloat rope(vec3 p){ vec2 b=vec2(abs(p.x)-3.75,p.y-water(vec2(sign(p.x)*3.75,p.z))*.8-.012); float z=p.z/.17,f=fract(z)-.5; float r=.088*sqrt(max(1.-pow(abs(f)*2.,4.),.06)); return max(length(b)-r,abs(f)*.17-.082)*.75; }\nvec3 scene(vec3 ro,vec3 rd){\n  float t=(0.-ro.y)/rd.y; vec3 p=ro+rd*t; for(int i=0;i<3;i++){ t+=(water(p.xz)-p.y)/rd.y*.8; p=ro+rd*t; }\n  float s=max(t-1.4,0.),d; bool hit=false; for(int i=0;i<46;i++){ d=rope(ro+rd*s); if(d<.0015){ hit=true; break; } s+=max(d,.004); if(s>t+.4) break; }\n  vec3 n=wn(p.xz); \n  if(p.z>7.0){ // the edge of the pool, and the deck behind it\n    float a=(-.0+.16-ro.y)/rd.y; vec3 e=ro+rd*((7.0-ro.z)/rd.z); if(e.y<.16){ float g=smoothstep(.47,.44,abs(fract(e.x/.5)-.5)); return mix(vec3(.02),vec3(.06,.085,.10),g)*(.5+.9*net(vec2(e.x,e.y*3.+T*.2)))+RED*.018*lit()*exp(-abs(e.x)*.25); } vec3 k=ro+rd*a; return vec3(.012,.015,.020)*(.6+.5*n2(k.xz*3.))*exp(-(k.z-7.)*.12); }\n  float fr=.02+.98*pow(1.-max(dot(-rd,n),0.),5.); vec3 r=refract(rd,n,1./1.33); float g=(-DEEP-p.y)/r.y; vec3 b=p+r*g,c;\n  // the far wall is reached before the floor\n  if(b.z>6.6){ float w=(6.6-p.z)/r.z; vec3 q=p+r*w; vec2 f=abs(fract(q.xy/.26)-.5); c=vec3(.10,.17,.20)*mix(.4,1.,smoothstep(.485,.455,max(f.x,f.y)))*(.12+.5*net(q.xy*1.4)); for(int i=0;i<3;i++){ float m=length(q.xy-vec2((float(i)-1.)*4.1,-.55)); c+=vec3(.12,.85,.92)*(smoothstep(.20,.14,m)*2.2+.10/(m*m+.05)); } b=q; g=w; }\n  else c=bed(b,r);\n  // red hangs in the water over the letters\n  float haze=0.; for(int i=0;i<5;i++){ vec3 q=p+r*g*(float(i)+.5)/5.; haze+=word(q.xz,6.); } c=c*exp(-g*vec3(.42,.10,.07))+RED*haze/5.*lit()*.30+vec3(.002,.010,.014)*g;\n  vec3 m=reflect(rd,n); vec3 sky=vec3(.004,.007,.013)+vec3(.020,.028,.040)*smoothstep(.0,1.,1.-m.y); float moon=pow(max(dot(m,normalize(vec3(-.42,.62,.52))),0.),700.)*9.+pow(max(dot(m,normalize(vec3(-.42,.62,.52))),0.),60.)*.05; for(int i=0;i<4;i++){ vec3 o=normalize(vec3(-3.+2.*float(i),2.6,5.5)); sky+=vec3(1.,.62,.28)*pow(max(dot(m,o),0.),900.)*2.2; } \n  c=mix(c,sky+vec3(.80,.90,1.)*moon,clamp(fr+.012,0.,1.));\n  if(hit){ vec3 q=ro+rd*s; vec2 e=vec2(.002,0.); vec3 v=normalize(vec3(rope(q+e.xyy)-rope(q-e.xyy),rope(q+e.yxy)-rope(q-e.yxy),rope(q+e.yyx)-rope(q-e.yyx))); float band=step(.5,fract(q.z/.17/6.)); vec3 alb=mix(vec3(.62,.64,.66),vec3(.50,.035,.03),band); vec3 l=normalize(vec3(-.42,.62,.52));\n    vec3 k=alb*(vec3(.16,.20,.26)*max(dot(v,l),0.)+vec3(.012,.018,.026)*(.5+.5*v.y)+vec3(.02,.12,.14)*max(-v.y*.5+v.z*.5,0.)+RED*halo(q.xz-vec2(sign(q.x)*.9,0.),1.6)*lit()*max(-v.x*sign(q.x),0.)*2.4)+vec3(.8,.9,1.)*pow(max(dot(v,normalize(l-rd)),0.),70.)*.7; c=q.y<water(q.xz)-.004?mix(k*.5,c,.45):k; }\n  return c;\n}\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy; vec3 sum=vec3(0.);\n  for(int i=0;i<AA;i++){ float f=float(i); vec2 j=vec2(fract(.5+f*.7548),fract(.5+f*.5698)); T=iTime+f/float(AA)*.5/30.; vec2 p=(2.*(at-.5+j)-R)/R.y;\n    float e=smoothstep(0.,6.5,T); vec3 ro=mix(vec3(0.,3.05,-1.05),vec3(.12,4.25,-3.35),e),ta=mix(vec3(0.,-1.2,.05),vec3(0.,-1.1,.55),e); vec3 w=normalize(ta-ro),u=normalize(cross(vec3(.012*sin(T*.5),1.,0.),w)),v=cross(w,u); sum+=min(scene(ro,normalize(p.x*u+p.y*v+w*1.72)),vec3(5.)); }\n  vec3 c=sum/float(AA); c+=vec3(.75,.12,.09)*exp(-iTime*9.)*.5; c=c/(1.+c*.35)*1.2; c=pow(max(c-vec3(.0045,.0050,.0055),0.),vec3(1.08,1.16,1.10))*1.08;\n  float t=iTime-u_float1; if(t>0.){ vec2 u=at/R; float a=texture(iChannel1,u).r*smoothstep(.0,.25,t-u.x*.18); c=mix(c,vec3(.80,.81,.80),a); }\n  c*=1.-smoothstep(5.55,5.95,iTime); color=vec4(pow(max(c,0.),vec3(1./2.2)),1.);\n}\n",
+        0.5,
+        3,
+        0,
+        0,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// The pool after hours. picture_1 = the name, in neon on the floor. picture_2 = what is on next.\nuniform float u_float0; // control_1: how rough the water is, 0.5 = someone has just got out\nuniform float u_float1; // control_2: seconds before the next programme is named\n#define AA 3\nfloat T;\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nmat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,s,-s,c); }\nconst float DEEP=1.35; const vec3 RED=vec3(1.,.018,.010);\n// swell, chop, and rings from two drops\nfloat water(vec2 p){\n  float h=0.,a=.030*(.35+u_float0*1.3),f=1.25; vec2 q=p; for(int i=0;i<6;i++){ q=rot(1.17)*q; float w=q.x*f+T*(1.0+.32*float(i))+float(i)*1.7; h+=a*(sin(w+.6*sin(q.y*f*.7+T*.6))); a*=.52; f*=1.72; }\n  for(int i=0;i<2;i++){ vec2 c=i==0?vec2(1.5,-1.35):vec2(-1.9,.9); float t=T-(i==0?.67:3.33); if(t>0.){ float r=length(p-c),e=exp(-pow((r-t*1.25)*2.6,2.))*exp(-t*.75); h+=.034*sin((r-t*1.25)*17.)*e; } }\n  return h;\n}\nvec3 wn(vec2 p){ float e=.012,h=water(p); return normalize(vec3(h-water(p+vec2(e,0.)),e,h-water(p+vec2(0.,e)))); }\n// the web of light the surface throws on the floor\nfloat net(vec2 p){ float s=0.; vec2 q=p*1.15; for(int i=0;i<3;i++){ float f=float(i); vec2 g=q*(1.+f*.55)+vec2(T*.16,-T*.11)*(1.+f*.4); g+=.35*vec2(sin(g.y*2.1+T*.8+f),cos(g.x*1.9-T*.7+f)); float a=n2(g*1.7+f*9.),b=n2(g*1.7+vec2(5.2,1.3)+T*.12); s+=pow(1.-abs(a-b)*1.9,9.)*(1.-f*.22); } return s*.55; }\nvec2 tuv(vec2 p){ p=(p-vec2(0.,.10))*vec2(1.,1.); return vec2(p.x/6.1+.5,p.y/6.1*1.7778+.5); }\nfloat word(vec2 p,float l){ vec2 u=tuv(p); return abs(u.x-.5)>.5||abs(u.y-.5)>.5?0.:textureLod(iChannel0,u,l).r; }\nfloat halo(vec2 p,float r){ float s=0.,w=0.; for(int i=0;i<30;i++){ float f=float(i)+.5,a=f*2.39996,q=sqrt(f/30.),g=exp(-q*q*3.4); vec2 u=tuv(p+r*q*vec2(cos(a),sin(a))); s+=g*textureLod(iChannel0,clamp(u,.02,.98),r>1.?5.5:4.).r; w+=g; } return s/w; }\n// a tired transformer: it catches on the beat, drops, catches again\nfloat lit(){ float a=step(.10,T)*step(T,.17)*.5+step(.30,T)*step(T,.36)*.35+smoothstep(.60,.67,T); a*=1.-.55*step(.80,T)*step(T,.85); return a*(.965+.035*sin(T*61.))*(1.-.30*step(.93,h1(vec2(floor(T*9.),7.)))*step(1.2,T)*step(T,3.)); }\nvec3 bed(vec3 p,vec3 rd){\n  vec2 q=p.xz; float on=lit();\n  vec2 c=q/.26,i=floor(c),f=abs(fract(c)-.5); float grout=smoothstep(.485,.455,max(f.x,f.y)); vec3 tile=mix(vec3(.10,.17,.20),vec3(.42,.60,.66),.72+.28*h1(i)); float lane=smoothstep(.03,-.03,abs(abs(q.x)-2.86)-.17); lane=max(lane,smoothstep(.03,-.03,abs(q.y-3.4)-.13)*step(abs(q.x),4.4)); tile=mix(tile,vec3(.012,.018,.030)*(1.+h1(i)),lane); tile*=mix(.45,1.,grout);\n  float k=net(q); vec3 L=vec3(.0045,.012,.024)*(.45+1.7*k);                                                   // moonlight through the water\n  for(int s=0;s<3;s++){ vec3 w=vec3((float(s)-1.)*4.1,-.55,6.2)-p; L+=vec3(.02,.42,.52)*max(w.y+.55,.12)/(.5+dot(w,w)*.62)*(.35+1.4*k)*.62; }        // lamps in the far wall\n  float a=word(q,0.),h1_=halo(q,.62),h2_=halo(q,2.7),in1=word(q,2.5); L+=RED*(h1_*1.9+h2_*2.6)*on*(.7+.75*k);\n  vec3 col=tile*L; vec3 tube=mix(RED*1.25,vec3(1.,.016,.010)*1.75,smoothstep(.66,1.,in1)); return mix(col,tube*(on*1.05+.012),a)+RED*h1_*on*.10;\n}\nfloat rope(vec3 p){ vec2 b=vec2(abs(p.x)-3.75,p.y-water(vec2(sign(p.x)*3.75,p.z))*.8-.012); float z=p.z/.17,f=fract(z)-.5; float r=.088*sqrt(max(1.-pow(abs(f)*2.,4.),.06)); return max(length(b)-r,abs(f)*.17-.082)*.75; }\nvec3 scene(vec3 ro,vec3 rd){\n  float t=(0.-ro.y)/rd.y; vec3 p=ro+rd*t; for(int i=0;i<3;i++){ t+=(water(p.xz)-p.y)/rd.y*.8; p=ro+rd*t; }\n  float s=max(t-1.4,0.),d; bool hit=false; for(int i=0;i<46;i++){ d=rope(ro+rd*s); if(d<.0015){ hit=true; break; } s+=max(d,.004); if(s>t+.4) break; }\n  vec3 n=wn(p.xz); \n  if(p.z>7.0){ // the edge of the pool, and the deck behind it\n    float a=(-.0+.16-ro.y)/rd.y; vec3 e=ro+rd*((7.0-ro.z)/rd.z); if(e.y<.16){ float g=smoothstep(.47,.44,abs(fract(e.x/.5)-.5)); return mix(vec3(.02),vec3(.06,.085,.10),g)*(.5+.9*net(vec2(e.x,e.y*3.+T*.2)))+RED*.018*lit()*exp(-abs(e.x)*.25); } vec3 k=ro+rd*a; return vec3(.012,.015,.020)*(.6+.5*n2(k.xz*3.))*exp(-(k.z-7.)*.12); }\n  float fr=.02+.98*pow(1.-max(dot(-rd,n),0.),5.); vec3 r=refract(rd,n,1./1.33); float g=(-DEEP-p.y)/r.y; vec3 b=p+r*g,c;\n  // the far wall is reached before the floor\n  if(b.z>6.6){ float w=(6.6-p.z)/r.z; vec3 q=p+r*w; vec2 f=abs(fract(q.xy/.26)-.5); c=vec3(.10,.17,.20)*mix(.4,1.,smoothstep(.485,.455,max(f.x,f.y)))*(.12+.5*net(q.xy*1.4)); for(int i=0;i<3;i++){ float m=length(q.xy-vec2((float(i)-1.)*4.1,-.55)); c+=vec3(.12,.85,.92)*(smoothstep(.20,.14,m)*2.2+.10/(m*m+.05)); } b=q; g=w; }\n  else c=bed(b,r);\n  // red hangs in the water over the letters\n  float haze=0.; for(int i=0;i<5;i++){ vec3 q=p+r*g*(float(i)+.5)/5.; haze+=word(q.xz,6.); } c=c*exp(-g*vec3(.42,.10,.07))+RED*haze/5.*lit()*.30+vec3(.002,.010,.014)*g;\n  vec3 m=reflect(rd,n); vec3 sky=vec3(.004,.007,.013)+vec3(.020,.028,.040)*smoothstep(.0,1.,1.-m.y); float moon=pow(max(dot(m,normalize(vec3(-.42,.62,.52))),0.),700.)*9.+pow(max(dot(m,normalize(vec3(-.42,.62,.52))),0.),60.)*.05; for(int i=0;i<4;i++){ vec3 o=normalize(vec3(-3.+2.*float(i),2.6,5.5)); sky+=vec3(1.,.62,.28)*pow(max(dot(m,o),0.),900.)*2.2; } \n  c=mix(c,sky+vec3(.80,.90,1.)*moon,clamp(fr+.012,0.,1.));\n  if(hit){ vec3 q=ro+rd*s; vec2 e=vec2(.002,0.); vec3 v=normalize(vec3(rope(q+e.xyy)-rope(q-e.xyy),rope(q+e.yxy)-rope(q-e.yxy),rope(q+e.yyx)-rope(q-e.yyx))); float band=step(.5,fract(q.z/.17/6.)); vec3 alb=mix(vec3(.62,.64,.66),vec3(.50,.035,.03),band); vec3 l=normalize(vec3(-.42,.62,.52));\n    vec3 k=alb*(vec3(.16,.20,.26)*max(dot(v,l),0.)+vec3(.012,.018,.026)*(.5+.5*v.y)+vec3(.02,.12,.14)*max(-v.y*.5+v.z*.5,0.)+RED*halo(q.xz-vec2(sign(q.x)*.9,0.),1.6)*lit()*max(-v.x*sign(q.x),0.)*2.4)+vec3(.8,.9,1.)*pow(max(dot(v,normalize(l-rd)),0.),70.)*.7; c=q.y<water(q.xz)-.004?mix(k*.5,c,.45):k; }\n  return c;\n}\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy; vec3 sum=vec3(0.);\n  for(int i=0;i<AA;i++){ float f=float(i); vec2 j=vec2(fract(.5+f*.7548),fract(.5+f*.5698)); T=iTime+f/float(AA)*.5/30.; vec2 p=(2.*(at-.5+j)-R)/R.y;\n    float e=smoothstep(0.,6.5,T); vec3 ro=mix(vec3(0.,3.05,-1.05),vec3(.12,4.25,-3.35),e),ta=mix(vec3(0.,-1.2,.05),vec3(0.,-1.1,.55),e); vec3 w=normalize(ta-ro),u=normalize(cross(vec3(.012*sin(T*.5),1.,0.),w)),v=cross(w,u); sum+=min(scene(ro,normalize(p.x*u+p.y*v+w*1.72)),vec3(5.)); }\n  vec3 c=sum/float(AA); c+=vec3(.75,.12,.09)*exp(-iTime*9.)*.5; c=c/(1.+c*.35)*1.2; c=pow(max(c-vec3(.0045,.0050,.0055),0.),vec3(1.08,1.16,1.10))*1.08;\n  float t=iTime-u_float1; if(t>0.){ vec2 u=at/R; float a=texture(iChannel1,u).r*smoothstep(.0,.25,t-u.x*.18); c=mix(c,vec3(.80,.81,.80),a); }\n  c*=1.-smoothstep(5.55,5.95,iTime); color=vec4(pow(max(c,0.),vec3(1./2.2)),1.);\n}\n",
+        "control_1": 0.5,
+        "control_2": 3,
+        "control_3": 0,
+        "control_4": 0,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 37,
+      "type": "WASProceduralGLSL",
+      "pos": [
+        2460,
+        5616
+      ],
+      "size": [
+        400,
+        474
+      ],
+      "flags": {},
+      "order": 32,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralGLSL"
+      },
+      "inputs": [
+        {
+          "name": "picture_1",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 41
+        },
+        {
+          "name": "picture_2",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_3",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        },
+        {
+          "name": "picture_4",
+          "shape": 7,
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "WAS_FIELD",
+          "links": [
+            42
+          ]
+        }
+      ],
+      "widgets_values": [
+        "// The print: everything after the pool. picture_1 = the cut film.\nuniform float u_float0; // control_1: halation, the red bleed round bright things, 0.5 = old stock\nuniform float u_float1; // control_2: grain, 0.5 = sixteen millimetre\nuniform float u_float2; // control_3: dust, hairs and weave, 0.5 = shown a hundred times. Its last digits deal the dust: 0.51 and 0.52 fall differently\nuniform float u_float3; // control_4: vignette, 0.5 = corners fall away\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.); float deal=floor(u_float2*1000.+.5),fr=floor(iTime*30.+.5)+deal*37.,T=iTime;\n  vec2 w=vec2(n2(vec2(fr*.31,2.))-.5,n2(vec2(fr*.23,9.))-.5)*vec2(.0011,.0022)*u_float2*2.; u=(u-.5)*.992+.5+w; vec2 q=u-.5;\n  vec2 k=q*dot(q/a,q/a)*.0022; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b); c=mix(c,(look(u+vec2(.0009,0.),0.)+look(u-vec2(.0009,0.),0.)+look(u+vec2(0.,.0014),0.)+look(u-vec2(0.,.0014),0.))*.25,.35);\n  vec3 near_=vec3(0.),wide=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),g=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(g),sin(g))*r*a; vec3 n=look(u+d*.030,2.5),b=look(u+d*.17,5.); near_+=e*n*smoothstep(.22,.95,max(n.r,max(n.g,n.b))); wide+=e*b*smoothstep(.12,.8,max(b.r,max(b.g,b.b))); s+=e; }\n  near_/=s; wide/=s; float hot=max(near_.r,max(near_.g,near_.b)*.8); c+=vec3(1.,.07,.02)*hot*u_float0*.42+wide*u_float0*.46+near_*u_float0*.16;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.92,1.,1.08),vec3(1.05,1.,.93),smoothstep(0.,.5,l)),.6); c+=vec3(.0022,.0016,.0024)*step(.0004,l);\n  c*=mix(1.,smoothstep(1.02,.20,length(q*vec2(1.08,1.02))),clamp(u_float3,0.,1.)); c*=1.+(h1(vec2(fr,3.))-.5)*.035*u_float2*2.;\n  vec3 e=pow(clamp(c/(1.+c*.12)*1.08,0.,1.),vec3(1./2.2)); float m=dot(e,vec3(.33)); vec2 g=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(g*(.92-.26*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.030+.115*sqrt(m)*(1.-m*.82))*vec3(1.,.96,1.05);\n  if(u_float2>0.){ vec2 p=u/a; for(int i=0;i<3;i++){ float z=h1(vec2(fr,float(i)+5.)); if(z<.055*u_float2*2.){ vec2 o=vec2(h1(vec2(fr,float(i)+11.))*R.x/R.y,h1(vec2(fr,float(i)+17.))),d=p-o; d+=.006*vec2(n2(d*90.+z*99.),n2(d*90.+7.+z*99.))-.003; e=mix(e,vec3(z<.03?.9:.05),smoothstep(.0055,.0025,length(d))*.75); } }\n    float hz=h1(vec2(floor(T*2.),41.+deal)); if(hz<.16*u_float2*2.){ vec2 d=p-vec2(hz*9.,.25+.5*h1(vec2(floor(T*2.),43.+deal))); float x=d.x-.02*sin(d.y*26.+hz*90.)-.012*sin(d.y*61.); e-=vec3(.30)*smoothstep(.0016,.0004,abs(x))*smoothstep(.055,.045,abs(d.y)); } }\n  color=vec4(e,1.);\n}\n",
+        0.5,
+        0.4,
+        0.56,
+        0.5,
+        "mirror",
+        true
+      ],
+      "widgets_values_named": {
+        "shader": "// The print: everything after the pool. picture_1 = the cut film.\nuniform float u_float0; // control_1: halation, the red bleed round bright things, 0.5 = old stock\nuniform float u_float1; // control_2: grain, 0.5 = sixteen millimetre\nuniform float u_float2; // control_3: dust, hairs and weave, 0.5 = shown a hundred times. Its last digits deal the dust: 0.51 and 0.52 fall differently\nuniform float u_float3; // control_4: vignette, 0.5 = corners fall away\nfloat h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }\nvec3 dec(vec3 c){ return pow(max(c,0.),vec3(2.2)); }\nvec3 look(vec2 u,float l){ return dec(textureLod(iChannel0,clamp(u,.002,.998),l).rgb); }\nvoid mainImage(out vec4 color,in vec2 at){\n  vec2 R=iResolution.xy,u=at/R,a=vec2(R.y/R.x,1.); float deal=floor(u_float2*1000.+.5),fr=floor(iTime*30.+.5)+deal*37.,T=iTime;\n  vec2 w=vec2(n2(vec2(fr*.31,2.))-.5,n2(vec2(fr*.23,9.))-.5)*vec2(.0011,.0022)*u_float2*2.; u=(u-.5)*.992+.5+w; vec2 q=u-.5;\n  vec2 k=q*dot(q/a,q/a)*.0022; vec3 c=vec3(look(u+k,0.).r,look(u,0.).g,look(u-k,0.).b); c=mix(c,(look(u+vec2(.0009,0.),0.)+look(u-vec2(.0009,0.),0.)+look(u+vec2(0.,.0014),0.)+look(u-vec2(0.,.0014),0.))*.25,.35);\n  vec3 near_=vec3(0.),wide=vec3(0.); float s=0.; for(int i=0;i<36;i++){ float f=float(i)+.5,r=sqrt(f/36.),g=f*2.39996,e=exp(-r*r*2.6); vec2 d=vec2(cos(g),sin(g))*r*a; vec3 n=look(u+d*.030,2.5),b=look(u+d*.17,5.); near_+=e*n*smoothstep(.22,.95,max(n.r,max(n.g,n.b))); wide+=e*b*smoothstep(.12,.8,max(b.r,max(b.g,b.b))); s+=e; }\n  near_/=s; wide/=s; float hot=max(near_.r,max(near_.g,near_.b)*.8); c+=vec3(1.,.07,.02)*hot*u_float0*.42+wide*u_float0*.46+near_*u_float0*.16;\n  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*mix(vec3(.92,1.,1.08),vec3(1.05,1.,.93),smoothstep(0.,.5,l)),.6); c+=vec3(.0022,.0016,.0024)*step(.0004,l);\n  c*=mix(1.,smoothstep(1.02,.20,length(q*vec2(1.08,1.02))),clamp(u_float3,0.,1.)); c*=1.+(h1(vec2(fr,3.))-.5)*.035*u_float2*2.;\n  vec3 e=pow(clamp(c/(1.+c*.12)*1.08,0.,1.),vec3(1./2.2)); float m=dot(e,vec3(.33)); vec2 g=at*1080./R.y; float gr=0.; for(int i=0;i<3;i++){ float f=float(i); gr+=(n2(g*(.92-.26*f)+h1(vec2(fr,f+1.))*517.+f*31.)-.5)*(1.-f*.22); }\n  e+=gr*u_float1*(.030+.115*sqrt(m)*(1.-m*.82))*vec3(1.,.96,1.05);\n  if(u_float2>0.){ vec2 p=u/a; for(int i=0;i<3;i++){ float z=h1(vec2(fr,float(i)+5.)); if(z<.055*u_float2*2.){ vec2 o=vec2(h1(vec2(fr,float(i)+11.))*R.x/R.y,h1(vec2(fr,float(i)+17.))),d=p-o; d+=.006*vec2(n2(d*90.+z*99.),n2(d*90.+7.+z*99.))-.003; e=mix(e,vec3(z<.03?.9:.05),smoothstep(.0055,.0025,length(d))*.75); } }\n    float hz=h1(vec2(floor(T*2.),41.+deal)); if(hz<.16*u_float2*2.){ vec2 d=p-vec2(hz*9.,.25+.5*h1(vec2(floor(T*2.),43.+deal))); float x=d.x-.02*sin(d.y*26.+hz*90.)-.012*sin(d.y*61.); e-=vec3(.30)*smoothstep(.0016,.0004,abs(x))*smoothstep(.055,.045,abs(d.y)); } }\n  color=vec4(e,1.);\n}\n",
+        "control_1": 0.5,
+        "control_2": 0.4,
+        "control_3": 0.56,
+        "control_4": 0.5,
+        "edge": "mirror",
+        "opaque": true
+      }
+    },
+    {
+      "id": 38,
+      "type": "WASProceduralRender",
+      "pos": [
+        2940,
+        5616
+      ],
+      "size": [
+        270,
+        600
+      ],
+      "flags": {},
+      "order": 39,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "WASProceduralRender"
+      },
+      "inputs": [
+        {
+          "name": "field",
+          "type": "WAS_FIELD,IMAGE,MASK",
+          "link": 42
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 43
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 44
+        },
+        {
+          "name": "match",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            54
+          ]
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        1024,
+        1024,
+        180,
+        30,
+        "#000000",
+        0,
+        "off",
+        0.12
+      ],
+      "widgets_values_named": {
+        "width": 1024,
+        "height": 1024,
+        "frames": 180,
+        "fps": 30,
+        "background": "#000000",
+        "loop": 0,
+        "tile": "off",
+        "tile_blend": 0.12
+      }
+    },
+    {
+      "id": 39,
+      "type": "Image Batch",
+      "pos": [
+        3019.9999999999995,
+        0
+      ],
+      "size": [
+        210,
+        294
+      ],
+      "flags": {},
+      "order": 40,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "Image Batch"
+      },
+      "inputs": [
+        {
+          "name": "images_a",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 45
+        },
+        {
+          "name": "images_b",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 46
+        },
+        {
+          "name": "images_c",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 50
+        },
+        {
+          "name": "images_d",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 51
+        },
+        {
+          "name": "images_e",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 52
+        },
+        {
+          "name": "images_f",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 53
+        },
+        {
+          "name": "images_g",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 54
+        },
+        {
+          "name": "images_h",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            47
+          ]
+        },
+        {
+          "name": "count",
+          "type": "INT",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 40,
+      "type": "LoadAudio",
+      "pos": [
+        3019.9999999999995,
+        414
+      ],
+      "size": [
+        270,
+        136
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "LoadAudio"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            48
+          ]
+        }
+      ],
+      "widgets_values": [
+        "night-swim-sound.mp3",
+        ""
+      ],
+      "widgets_values_named": {
+        "audio": "night-swim-sound.mp3",
+        "upload": ""
+      }
+    },
+    {
+      "id": 41,
+      "type": "CreateVideo",
+      "pos": [
+        3369.9999999999995,
+        0
+      ],
+      "size": [
+        284.158203125,
+        174
+      ],
+      "flags": {},
+      "order": 41,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "CreateVideo"
+      },
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 47
+        },
+        {
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": 48
+        }
+      ],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            49
+          ]
+        }
+      ],
+      "widgets_values": [
+        30,
+        "auto",
+        "sRGB",
+        "auto",
+        "none"
+      ],
+      "widgets_values_named": {
+        "fps": 30,
+        "bit_depth": "auto",
+        "color_space": "sRGB",
+        "chroma_subsampling": "auto",
+        "codec": "none"
+      }
+    },
+    {
+      "id": 42,
+      "type": "SaveVideo",
+      "pos": [
+        3734.1582031249995,
+        0
+      ],
+      "size": [
+        760,
+        640
+      ],
+      "flags": {},
+      "order": 42,
+      "mode": 0,
+      "properties": {
+        "ue_properties": {
+          "version": "8.0.2",
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "title_regex": null,
+          "input_regex": null,
+          "group_regex": null,
+          "title_regex_invert": false,
+          "input_regex_invert": false,
+          "group_regex_invert": false,
+          "apply_to_unrepeated": 0,
+          "send_to_any": 0,
+          "string_to_combo": 0,
+          "repeated_type_rule": 0,
+          "group_restricted": 0,
+          "color_restricted": 0
+        },
+        "Node name for S&R": "SaveVideo"
+      },
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 49
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "video/night_swim",
+        "auto",
+        "auto",
+        "auto"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "video/night_swim",
+        "format": "auto",
+        "format.codec": "auto",
+        "codec": "auto"
+      }
+    },
+    {
+      "id": 43,
+      "type": "MarkdownNote",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        560,
+        1240
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "properties": {},
+      "inputs": [],
+      "outputs": [],
+      "widgets_values": [
+        "## Night swim\n\nA late night station bumper, about twenty seconds long: two cards, a pool, three flash cuts, a name lying under the water, and the same name in neon on the floor of a pool that is drawn from nothing. No model is loaded.\n\n**Before the first run**, put your two asset files in `ComfyUI/input`, then press `R` so the menus list them. The video assets from this workflow come from Pexels searching for \"**senior swim pool**\". The assets used here both sit beside this workflow in the pack, in `custom_nodes/was-node-suite-comfyui/docs/workflows`, and `docs/PROCEDURAL.md` links to them:\n\n- `night-swim-clips.mp4`: five moments of stock footage, one after another\n- `night-swim-sound.mp3`: the music, 90 beats a minute, with every cut on a beat\n\n**Make it yours**\n\n- **The words:** each one is a text box. The name is `NIGHT` over `SWIM`.\n- **The footage:** each shot has a loader of its own. Pick any clip and set `start`. Pool or sea footage works best, as the water in it bends the words.\n- **The size:** width, then height, for every shot. `1920` by `1080` is full quality and needs about 32 GB of memory or free disk.\n\n**The look** of a footage shot is its first block:\n\n| Dial | Does |\n|---|---|\n| `control_1` | `0` = pink slide film, `1` = gold, `2` = black and white, `3` = deep teal |\n| `control_2` | Words: `0` = none, `1` = painted on the floor, `2` = red, under the surface |\n| `control_3` | The white flash it opens on |\n| `control_4` | How fast the picture creeps closer |\n\n**The print** is the second block of every row:\n\n| Dial | Does |\n|---|---|\n| `control_1` | Red glow round bright things |\n| `control_2` | Grain |\n| `control_3` | Dust, hairs and weave. `0` = a clean copy. The second digit deals the dust, so `0.51` and `0.52` fall differently |\n| `control_4` | Vignette |\n\n**Trying it out for us?** Tell us your graphics card, system, the size and the seconds it took, and anything that looks wrong, with a frame of it, in an issue on the pack's GitHub page.\n"
+      ],
+      "widgets_values_named": {
+        "text": "## Night swim\n\nA late night station bumper, about twenty seconds long: two cards, a pool, three flash cuts, a name lying under the water, and the same name in neon on the floor of a pool that is drawn from nothing. No model is loaded.\n\n**Before the first run**, put your two asset files in `ComfyUI/input`, then press `R` so the menus list them. The video assets from this workflow come from Pexels searching for \"**senior swim pool**\". The assets used here both sit beside this workflow in the pack, in `custom_nodes/was-node-suite-comfyui/docs/workflows`, and `docs/PROCEDURAL.md` links to them:\n\n- `night-swim-clips.mp4`: five moments of stock footage, one after another\n- `night-swim-sound.mp3`: the music, 90 beats a minute, with every cut on a beat\n\n**Make it yours**\n\n- **The words:** each one is a text box. The name is `NIGHT` over `SWIM`.\n- **The footage:** each shot has a loader of its own. Pick any clip and set `start`. Pool or sea footage works best, as the water in it bends the words.\n- **The size:** width, then height, for every shot. `1920` by `1080` is full quality and needs about 32 GB of memory or free disk.\n\n**The look** of a footage shot is its first block:\n\n| Dial | Does |\n|---|---|\n| `control_1` | `0` = pink slide film, `1` = gold, `2` = black and white, `3` = deep teal |\n| `control_2` | Words: `0` = none, `1` = painted on the floor, `2` = red, under the surface |\n| `control_3` | The white flash it opens on |\n| `control_4` | How fast the picture creeps closer |\n\n**The print** is the second block of every row:\n\n| Dial | Does |\n|---|---|\n| `control_1` | Red glow round bright things |\n| `control_2` | Grain |\n| `control_3` | Dust, hairs and weave. `0` = a clean copy. The second digit deals the dust, so `0.51` and `0.52` fall differently |\n| `control_4` | Vignette |\n\n**Trying it out for us?** Tell us your graphics card, system, the size and the seconds it took, and anything that looks wrong, with a frame of it, in an issue on the pack's GitHub page.\n"
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "WAS_SHAPES"
+    ],
+    [
+      2,
+      3,
+      0,
+      4,
+      0,
+      "WAS_SHAPES"
+    ],
+    [
+      3,
+      5,
+      0,
+      6,
+      0,
+      "WAS_SHAPES"
+    ],
+    [
+      4,
+      7,
+      0,
+      8,
+      0,
+      "WAS_SHAPES"
+    ],
+    [
+      5,
+      9,
+      0,
+      10,
+      0,
+      "WAS_SHAPES"
+    ],
+    [
+      6,
+      2,
+      0,
+      13,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      7,
+      4,
+      0,
+      13,
+      1,
+      "WAS_FIELD"
+    ],
+    [
+      8,
+      13,
+      0,
+      14,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      9,
+      14,
+      0,
+      15,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      10,
+      11,
+      0,
+      15,
+      1,
+      "INT"
+    ],
+    [
+      11,
+      12,
+      0,
+      15,
+      2,
+      "INT"
+    ],
+    [
+      12,
+      16,
+      1,
+      17,
+      0,
+      "IMAGE"
+    ],
+    [
+      13,
+      6,
+      0,
+      17,
+      1,
+      "WAS_FIELD"
+    ],
+    [
+      14,
+      17,
+      0,
+      18,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      15,
+      18,
+      0,
+      19,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      16,
+      11,
+      0,
+      19,
+      1,
+      "INT"
+    ],
+    [
+      17,
+      12,
+      0,
+      19,
+      2,
+      "INT"
+    ],
+    [
+      18,
+      20,
+      1,
+      21,
+      0,
+      "IMAGE"
+    ],
+    [
+      19,
+      21,
+      0,
+      22,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      20,
+      22,
+      0,
+      23,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      21,
+      11,
+      0,
+      23,
+      1,
+      "INT"
+    ],
+    [
+      22,
+      12,
+      0,
+      23,
+      2,
+      "INT"
+    ],
+    [
+      23,
+      24,
+      1,
+      25,
+      0,
+      "IMAGE"
+    ],
+    [
+      24,
+      25,
+      0,
+      26,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      25,
+      26,
+      0,
+      27,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      26,
+      11,
+      0,
+      27,
+      1,
+      "INT"
+    ],
+    [
+      27,
+      12,
+      0,
+      27,
+      2,
+      "INT"
+    ],
+    [
+      28,
+      28,
+      1,
+      29,
+      0,
+      "IMAGE"
+    ],
+    [
+      29,
+      29,
+      0,
+      30,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      30,
+      30,
+      0,
+      31,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      31,
+      11,
+      0,
+      31,
+      1,
+      "INT"
+    ],
+    [
+      32,
+      12,
+      0,
+      31,
+      2,
+      "INT"
+    ],
+    [
+      33,
+      32,
+      1,
+      33,
+      0,
+      "IMAGE"
+    ],
+    [
+      34,
+      8,
+      0,
+      33,
+      1,
+      "WAS_FIELD"
+    ],
+    [
+      35,
+      33,
+      0,
+      34,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      36,
+      34,
+      0,
+      35,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      37,
+      11,
+      0,
+      35,
+      1,
+      "INT"
+    ],
+    [
+      38,
+      12,
+      0,
+      35,
+      2,
+      "INT"
+    ],
+    [
+      39,
+      8,
+      0,
+      36,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      40,
+      10,
+      0,
+      36,
+      1,
+      "WAS_FIELD"
+    ],
+    [
+      41,
+      36,
+      0,
+      37,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      42,
+      37,
+      0,
+      38,
+      0,
+      "WAS_FIELD"
+    ],
+    [
+      43,
+      11,
+      0,
+      38,
+      1,
+      "INT"
+    ],
+    [
+      44,
+      12,
+      0,
+      38,
+      2,
+      "INT"
+    ],
+    [
+      45,
+      15,
+      0,
+      39,
+      0,
+      "IMAGE"
+    ],
+    [
+      46,
+      19,
+      0,
+      39,
+      1,
+      "IMAGE"
+    ],
+    [
+      47,
+      39,
+      0,
+      41,
+      0,
+      "IMAGE"
+    ],
+    [
+      48,
+      40,
+      0,
+      41,
+      1,
+      "AUDIO"
+    ],
+    [
+      49,
+      41,
+      0,
+      42,
+      0,
+      "VIDEO"
+    ],
+    [
+      50,
+      23,
+      0,
+      39,
+      2,
+      "IMAGE"
+    ],
+    [
+      51,
+      27,
+      0,
+      39,
+      3,
+      "IMAGE"
+    ],
+    [
+      52,
+      31,
+      0,
+      39,
+      4,
+      "IMAGE"
+    ],
+    [
+      53,
+      35,
+      0,
+      39,
+      5,
+      "IMAGE"
+    ],
+    [
+      54,
+      38,
+      0,
+      39,
+      6,
+      "IMAGE"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "Start here",
+      "bounding": [
+        -40,
+        -120,
+        640,
+        1430
+      ],
+      "color": "#a1309b",
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "The words, and the size (width, height)",
+      "bounding": [
+        680,
+        -120,
+        830,
+        3752
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "1  Two cards: look, print, render",
+      "bounding": [
+        1590,
+        -120,
+        1310,
+        816
+      ],
+      "color": "#a33",
+      "flags": {}
+    },
+    {
+      "id": 4,
+      "title": "2  The empty pool, words on its floor: clip, look, print, render",
+      "bounding": [
+        1590,
+        816,
+        1660,
+        816
+      ],
+      "color": "#8A8",
+      "flags": {}
+    },
+    {
+      "id": 5,
+      "title": "3  Black and white: clip, look, print, render",
+      "bounding": [
+        1590,
+        1752,
+        1660,
+        816
+      ],
+      "color": "#8A8",
+      "flags": {}
+    },
+    {
+      "id": 6,
+      "title": "4  Gold: clip, look, print, render",
+      "bounding": [
+        1590,
+        2688,
+        1660,
+        816
+      ],
+      "color": "#8A8",
+      "flags": {}
+    },
+    {
+      "id": 7,
+      "title": "5  Pink: clip, look, print, render",
+      "bounding": [
+        1590,
+        3624,
+        1660,
+        816
+      ],
+      "color": "#8A8",
+      "flags": {}
+    },
+    {
+      "id": 8,
+      "title": "6  The name, under the water: clip, look, print, render",
+      "bounding": [
+        1590,
+        4560,
+        1660,
+        816
+      ],
+      "color": "#8A8",
+      "flags": {}
+    },
+    {
+      "id": 9,
+      "title": "7  The pool at night, drawn from nothing: look, print, render",
+      "bounding": [
+        1940,
+        5496,
+        1310,
+        816
+      ],
+      "color": "#a33",
+      "flags": {}
+    },
+    {
+      "id": 10,
+      "title": "The film, and its music",
+      "bounding": [
+        2979.9999999999995,
+        -120,
+        1554.158203125,
+        830
+      ],
+      "color": "#b58b2a",
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ue_links": [],
+    "links_added_by_ue": [],
+    "ds": {
+      "scale": 0.49560852639981917,
+      "offset": [
+        711.344550239635,
+        939.3018411659364
+      ]
+    },
+    "frontendVersion": "1.61.16",
+    "VHS_latentpreview": false,
+    "VHS_latentpreviewrate": 0,
+    "VHS_MetadataImage": true,
+    "VHS_KeepIntermediate": true
+  },
+  "version": 0.4,
+  "seed_widgets": {
+    "16": 5,
+    "20": 5,
+    "24": 5,
+    "28": 5,
+    "32": 5
+  }
+}

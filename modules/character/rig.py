@@ -341,7 +341,8 @@ def heat_weights(vertices: torch.Tensor, faces: torch.Tensor, start: torch.Tenso
         torch.cat([laplacian.values().float(), diagonal]), (count, count), check_invariants=False).coalesce()
     weights = topology.solve_cg(system, (area * heat)[:, None] * target, tol=1e-7, max_iter=3000)
     weights = weights.clamp_min(0)
-    weights = torch.where(weights < WEIGHT_FLOOR, torch.zeros_like(weights), weights)
+    # Taken off every weight rather than cut at, so no step shows where a bone's reach ends.
+    weights = (weights - WEIGHT_FLOOR).clamp_min(0)
     total = weights.sum(dim=1, keepdim=True)
     fallback = torch.zeros_like(weights)
     fallback[rows, distance.argmin(dim=1)] = 1.0

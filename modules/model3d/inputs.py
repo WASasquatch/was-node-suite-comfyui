@@ -11,11 +11,12 @@ __all__ = ["mesh_wanted", "node_output", "to_model"]
 from .scene import Model3D
 
 
-def to_model(value) -> Model3D:
+def to_model(value, copies: bool = False) -> Model3D:
     """A wired value as a model the node may change freely.
 
     Args:
         value: A `scene.Model3D`, a core ``MESH`` or a core ``File3D``.
+        copies: Leave a part that is drawn many times as it is. Off gives every copy its own triangles.
 
     Returns:
         A new model sharing no tensor with the value.
@@ -27,7 +28,8 @@ def to_model(value) -> Model3D:
     if value is None:
         raise ValueError("no model is wired; connect a 3D model, a mesh or a 3D file")
     if isinstance(value, Model3D):
-        return value.copy()
+        from .instances import realised
+        return value.copy() if copies else realised(value.copy())
     if hasattr(value, "get_bytes") and hasattr(value, "is_disk_backed"):
         from . import files
         return files.load_file3d(value)
@@ -77,4 +79,7 @@ def node_output(model: Model3D, mesh: bool = True) -> tuple:
         ValueError: The model has no triangles and a mesh was asked for.
     """
     from .core_mesh import to_core_mesh
+    from .instances import realised
+    if mesh and any(part.instances is not None for part in model.parts):
+        return model, to_core_mesh(realised(model.copy()))
     return model, (to_core_mesh(model) if mesh else None)

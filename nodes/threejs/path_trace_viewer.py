@@ -103,6 +103,29 @@ class ThreePathTraceViewer(io.ComfyNode):
                         "most work; 2048 keeps fine detail in a close-up, at more memory."
                     ),
                 ),
+                io.Float.Input(
+                    "aperture",
+                    default=0.0,
+                    min=0.0,
+                    max=1000.0,
+                    step=0.005,
+                    optional=True,
+                    tooltip=(
+                        "How wide the lens opens, in scene units. `0` = everything sharp; `0.03` = a soft "
+                        "background behind a person; `0.1` = a thin slice sharp. Perspective cameras only."
+                    ),
+                ),
+                io.Float.Input(
+                    "focus",
+                    default=0.0,
+                    min=0.0,
+                    max=100000.0,
+                    step=0.01,
+                    optional=True,
+                    tooltip=(
+                        "Distance from the camera that is sharp, in scene units. `0` = the point the camera looks at."
+                    ),
+                ),
             ],
             outputs=[],
         )
@@ -110,7 +133,7 @@ class ThreePathTraceViewer(io.ComfyNode):
     @classmethod
     def execute(
         cls, app, max_samples, bounces, transmissive_bounces, filter_glossy, tiles,
-        texture_size,
+        texture_size, aperture=0.0, focus=0.0,
     ) -> io.NodeOutput:
         """Hand the descriptor and the tracer settings to the browser.
 
@@ -129,6 +152,8 @@ class ThreePathTraceViewer(io.ComfyNode):
                 "filterGlossy": float(filter_glossy),
                 "tiles": int(tiles),
                 "textureSize": int(texture_size),
+                "aperture": max(0.0, float(aperture or 0.0)),
+                "focus": max(0.0, float(focus or 0.0)),
             },
         }
         return io.NodeOutput(ui={"three_app": [json.dumps(payload, separators=(",", ":"))]})

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from .core import COLOR, VALUE, Field, sample
 from .macros import bare, written_out
 
-__all__ = ["CONTROLS", "INPUTS", "Prepared", "foreign", "prepared"]
+__all__ = ["CONTROLS", "INPUTS", "Prepared", "foreign", "prepared", "solid_of"]
 
 #: Letters of shader text accepted.
 MAX_CHARS = 60_000
@@ -405,3 +405,75 @@ def control(value) -> Field:
     read = as_field(value)
     return read if read.kind == VALUE else Field(VALUE, lambda place: read.at(place, VALUE), (read,),
                                                  op=("read", {"field": read}))
+
+
+#: What is asked of a pasted solid: its distance, and what it is made of there.
+_AWAY = """
+uniform sampler2D iChannel0;
+void mainImage(out vec4 made, in vec2 at) { made = vec4(solid(texelFetch(iChannel0, ivec2(at), 0).xyz)); }
+"""
+_LOOK = """
+uniform sampler2D iChannel0;
+void mainImage(out vec4 made, in vec2 at) {
+  vec3 p = texelFetch(iChannel0, ivec2(at), 0).xyz, n = vec3(0.0), color = vec3(1.0);
+  float roughness = 0.6, metal = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec3 e = vec3(i == 0 || i == 3 ? 1.0 : -1.0, i == 1 || i == 3 ? 1.0 : -1.0, i == 2 || i == 3 ? 1.0 : -1.0);
+    n += e * solid(p + e * 0.001);
+  }
+  surface(p, normalize(n), color, roughness, metal);
+  made = vec4(max(color, 0.0), floor(clamp(roughness, 0.0, 1.0) * 1000.0) + clamp(metal, 0.0, 0.999));
+}
+"""
+
+
+def solid_of(text: str, controls: list) -> tuple[Field, Field, Field, Field]:
+    """A solid written in GLSL, and what it is made of.
+
+    Args:
+        text: Shader text with ``float solid(vec3 p)`` and, for its look, ``void surface(vec3 p, vec3 n,
+            inout vec3 color, inout float roughness, inout float metal)``.
+        controls: Fields it reads as numbers, at the middle of the canvas.
+
+    Returns:
+        ``(solid, color, roughness, metal)``. In the shader x runs right, y up and z towards the viewer from the
+        middle of the canvas, in canvas heights, and colour is linear.
+
+    Raises:
+        ValueError: The shader cannot be used.
+    """
+    from .core import constant, way
+
+    plain = bare(str(text).replace("\r\n", "\n").replace("\r", "\n"))
+    if not re.search(r"\bfloat\s+solid\s*\(\s*(?:in\s+)?vec3\b", plain):
+        raise ValueError("the shader has no `float solid(vec3 p)`. Name the function that answers the distance to the "
+                         "surface `solid`")
+    if re.search(r"\bvoid\s+main(?:Image)?\s*\(", plain):
+        raise ValueError("the shader draws a picture as well. Leave its `mainImage` or `main` out, so only the solid is left")
+    try:
+        away_from = prepared(str(text) + _AWAY)
+        look = prepared(str(text) + _LOOK) if re.search(r"\bvoid\s+surface\s*\(", plain) else None
+    except RecursionError:
+        raise ValueError("the shader's brackets, loops or macros stand too deep inside each other") from None
+
+    def asked(place, made):
+        from .gl import answered
+
+        spots = way(place.xy[..., 0] - place.run.aspect / 2, 0.5 - place.xy[..., 1], -place.deep())
+        return answered(place.run, made, controls, spots.reshape(-1, 3)).reshape(*spots.shape[:-1], 4)
+
+    parents = tuple(controls)
+    solid = Field(VALUE, lambda place: asked(place, away_from)[..., :1], parents, timed=away_from.timed)
+    if look is None:
+        return solid, constant((1.0, 1.0, 1.0, 1.0), COLOR), constant(0.6), constant(0.0)
+    held = Field(COLOR, lambda place: asked(place, look), parents, timed=look.timed)
+
+    def colored(place):
+        import torch
+
+        read = held.at(place)
+        return torch.cat((read[..., :3], torch.ones_like(read[..., 3:])), -1)
+
+    return (solid, Field(COLOR, colored, (held,)),
+            Field(VALUE, lambda place: held.at(place)[..., 3:].floor() / 1000, (held,)),
+            Field(VALUE, lambda place: held.at(place)[..., 3:] % 1 / 0.999, (held,)))

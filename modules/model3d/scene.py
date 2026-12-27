@@ -155,6 +155,8 @@ class Part:
         weights: ``(N, K)`` float32 skin weights, rows summing to 1, or None.
         morphs: Shape keys by name, in file order.
         extras: Format-specific data carried through untouched.
+        instances: ``(I, 4, 4)`` float32 places the part is drawn at, or None for once, where its
+            vertices are.
     """
 
     name: str
@@ -171,6 +173,7 @@ class Part:
     weights: torch.Tensor | None = None
     morphs: dict[str, MorphTarget] = field(default_factory=dict)
     extras: dict[str, Any] = field(default_factory=dict)
+    instances: torch.Tensor | None = None
 
     #: Per-vertex attribute names, in the order they are listed.
     VERTEX_ATTRIBUTES = ("uvs", "normals", "tangents", "colors", "joints", "weights")
@@ -195,7 +198,12 @@ class Part:
         if self.vertex_count == 0:
             zero = torch.zeros(3)
             return zero, zero.clone()
-        return self.vertices.min(dim=0).values, self.vertices.max(dim=0).values
+        low, high = self.vertices.min(dim=0).values, self.vertices.max(dim=0).values
+        if self.instances is None or not len(self.instances):
+            return low, high
+        corners = torch.cartesian_prod(*torch.stack((low, high), -1).unbind(0))
+        spots = torch.matmul(corners[None], self.instances[:, :3, :3].transpose(1, 2)) + self.instances[:, None, :3, 3]
+        return spots.reshape(-1, 3).amin(0), spots.reshape(-1, 3).amax(0)
 
     def copy(self) -> Part:
         """A copy sharing no tensor with this part."""

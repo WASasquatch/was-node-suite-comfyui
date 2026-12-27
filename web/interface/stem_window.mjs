@@ -9,11 +9,12 @@ import { app } from "../../../scripts/app.js";
 import {
   DRAG_TYPE as FILE_TYPE, carriesFiles, createAssetBrowser, kindOf as fileKind, thumbnailUrl,
 } from "./asset_browser.mjs";
-import { CARD_LOOK, CHIP_TONES, cardChip, cardRule } from "./card.mjs";
+import { CARD_LOOK, cardChip, cardRule } from "./card.mjs";
 import { createFloatingWindow } from "./floating_window.mjs";
 import { emphasisEditor, presetOf, summaryOf } from "./stem_emphasis.mjs";
 import {
-  FIELD, FLOATING_PANEL, LOOK, SANS, SCROLLBARS, SELECTED_FILL, STRONG_BORDER, button, createSplitter, el,
+  FIELD, FLOATING_PANEL, LOOK, SANS, SCROLLBARS, SELECTED_FILL, STRONG_BORDER, button, createSplitter, el, segment,
+  segmentGroup, setSegment,
 } from "./window_kit.mjs";
 
 /** CSS of a block's weight, boost and curve controls. */
@@ -132,73 +133,6 @@ function leaf(key) {
 function folderOf(key) {
   const at = String(key).lastIndexOf("/");
   return at < 0 ? "" : String(key).slice(0, at);
-}
-
-/**
- * One segment of a joined toolbar.
- *
- * @param {string} label - The words on it.
- * @param {string} hint - Its tooltip.
- * @param {(event: Event) => void} onPress - Called when pressed.
- * @param {string} [logName] - The name errors are logged under.
- * @returns {HTMLButtonElement} The segment.
- */
-export function segment(label, hint, onPress, logName = WINDOW_NAME) {
-  const press = el("button", "flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;"
-    + "height:28px;padding:0 10px;border:none;margin:0;cursor:pointer;background:transparent;"
-    + `color:${CARD_LOOK.text};font:600 11.5px/1 ${SANS};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`,
-  label);
-  press.type = "button";
-  press.title = hint;
-  press.tone = CARD_LOOK.text;
-  press.addEventListener("mouseenter", () => {
-    if (!press.on) press.style.background = `color-mix(in srgb, ${CARD_LOOK.text} 8%, transparent)`;
-  });
-  press.addEventListener("mouseleave", () => {
-    if (!press.on) press.style.background = "transparent";
-  });
-  press.addEventListener("click", (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    try {
-      onPress(event);
-    } catch (error) {
-      console.error(`[${logName}] ${label} failed:`, error);
-    }
-  });
-  return press;
-}
-
-/**
- * Show a segment as chosen, or at rest, in a chip tone.
- *
- * @param {HTMLButtonElement} press - The segment.
- * @param {boolean} on - Whether it is chosen.
- * @param {string} [tone] - A key of `CHIP_TONES`.
- * @returns {void}
- */
-export function setSegment(press, on, tone = "accent") {
-  const look = CHIP_TONES[tone] ?? CHIP_TONES.accent;
-  press.on = on;
-  press.style.background = on ? look.background : "transparent";
-  press.style.color = on ? look.color : press.tone;
-}
-
-/**
- * Segments joined into one bar in an inset well, with hairlines between them.
- *
- * @param {HTMLElement[]} parts - The segments, or a field taking the first place.
- * @param {number} [grow] - The bar's share of its row.
- * @returns {HTMLElement} The bar.
- */
-export function segmentGroup(parts, grow = 1) {
-  const group = el("div", `flex:${grow} 1 0;min-width:0;display:flex;align-items:stretch;border-radius:7px;`
-    + `overflow:hidden;background:${CARD_LOOK.inset};border:1px solid ${CARD_LOOK.edge};box-shadow:${CARD_LOOK.shine}`);
-  parts.forEach((part, index) => {
-    if (index) group.append(el("span", `flex:none;width:1px;background:${CARD_LOOK.edge}`));
-    group.append(part);
-  });
-  return group;
 }
 
 /**

@@ -5,6 +5,7 @@
  */
 
 import * as THREE from "../vendor/three/three.module.mjs";
+import { readEveryBone } from "./skinning.mjs";
 import { readSprings } from "./springs.mjs";
 import { bodyPath, buildBlockoutProp, cameraMoves, cameraShots } from "./blockout.mjs";
 
@@ -535,6 +536,7 @@ async function readModel(params, manager) {
         }
         // Clips ride on the object, the way three's own loaders leave them.
         root.animations = gltf.animations || [];
+        readEveryBone(root);
         const springs = await readSprings(gltf);
         if (springs) springsOf.set(root, springs);
         return root;

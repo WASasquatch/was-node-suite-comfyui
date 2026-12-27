@@ -1924,6 +1924,17 @@ def to_model(doc: GltfDocument, name: str = "") -> tuple[Model3D, NodeMap]:
                 climb(index)
         for joint in joint_nodes:
             climb(graph.parent[joint])
+        if not joint_nodes and not any("mesh" in nodes[index] for index in active):
+            # A file of motion alone: everything that moves, and all above and below it, is the skeleton.
+            above = set()
+            for start in animated:
+                current = start
+                while current >= 0 and current not in above:
+                    above.add(current)
+                    current = graph.parent[current]
+            for index in graph.order:
+                if index in above or graph.parent[index] in promote:
+                    promote.add(index)
     for index in sorted(promote - joint_set):
         joint_nodes.append(index)
         skin_has_ibm[index] = False
@@ -2045,6 +2056,8 @@ def to_model(doc: GltfDocument, name: str = "") -> tuple[Model3D, NodeMap]:
                     part.extras["morph_weights"] = [_number(value, 0.0) for value in mesh["weights"]]
                 if isinstance(extras.get("label"), str):
                     part.label = extras["label"]
+                if isinstance(extras.get("was_piece"), str):
+                    part.extras["was_piece"] = extras["was_piece"][:80]
                 position = len(parts)
                 parts.append(part)
                 node_map.parts_of_mesh.setdefault(mesh_index, []).append(position)
@@ -2195,7 +2208,17 @@ def read(data: bytes, base_dir: str | None = None, name: str = "") -> Model3D:
     Raises:
         GltfError: The file is not glTF 2.0, is damaged, or exceeds the model limits.
     """
-    return to_model(parse(data, base_dir), name)[0]
+    document = parse(data, base_dir)
+    model, node_map = to_model(document, name)
+    # A VRMA file says which of its nodes is which bone.
+    held = (document.json.get("extensions") or {}).get("VRMC_vrm_animation") if isinstance(document.json.get("extensions"), dict) else None
+    named = (held.get("humanoid") or {}).get("humanBones") if isinstance(held, dict) and isinstance(held.get("humanoid"), dict) else None
+    if model.skeleton is not None and isinstance(named, dict):
+        for bone, entry in named.items():
+            node = entry.get("node") if isinstance(entry, dict) else None
+            if isinstance(node, int) and node in node_map.joint_of_node:
+                model.skeleton.humanoid.setdefault(str(bone)[:40], node_map.joint_of_node[node])
+    return model
 
 
 # ---------------------------------------------------------------------------------------------
@@ -2629,7 +2652,7 @@ def _write_skeleton(out: GltfBuild, skeleton: Skeleton, scene_nodes: list[int]) 
             scene_nodes.append(start + joint)
 
 
-def _write_part(out: GltfBuild, part: Part, joint_count: int, skin_index: int | None) -> int:
+def _write_part(out: GltfBuild, part: Part, joint_count: int, skin_index: int | None, influences: int = 4) -> int:
     vertices = part.vertices.detach().float().cpu()
     faces = part.faces.detach().long().cpu().reshape(-1, 3)
     count = vertices.shape[0]
@@ -2667,8 +2690,9 @@ def _write_part(out: GltfBuild, part: Part, joint_count: int, skin_index: int | 
             colors = torch.cat([colors, torch.ones(count, 1)], dim=1)
         attributes["COLOR_0"] = out.add_accessor(colors.numpy(), target=_ARRAY_BUFFER)
     if skin_index is not None and part.joints is not None and part.weights is not None:
-        joints = part.joints.detach().long().cpu()
-        weights = part.weights.detach().float().cpu().clamp_min(0)
+        from ..mesh.arrays import fewer_influences
+
+        joints, weights = fewer_influences(part.joints.detach().long().cpu(), part.weights.detach().float().cpu().clamp_min(0), influences)
         if joints.numel() and (int(joints.max()) >= joint_count or int(joints.min()) < 0):
             raise GltfError(f"part {part.name!r} is skinned to joints the skeleton does not hold. "
                             f"Rebind the part before saving.")
@@ -2721,11 +2745,25 @@ def _write_part(out: GltfBuild, part: Part, joint_count: int, skin_index: int | 
             mesh["weights"] = [0.0] * len(targets)
     if part.label:
         extras["label"] = part.label
+    if isinstance(part.extras.get("was_piece"), str):
+        extras["was_piece"] = part.extras["was_piece"]
     if extras:
         mesh["extras"] = extras
     meshes = out.entries("meshes")
     meshes.append(mesh)
     return len(meshes) - 1
+
+
+def _write_places(out: GltfBuild, places: torch.Tensor) -> dict:
+    """The attributes of a node drawn at every one of ``(I, 4, 4)`` places."""
+    matrices = places.detach().double().cpu()
+    scale = matrices[:, :3, :3].norm(dim=1)
+    scale[:, 0] *= torch.where(torch.linalg.det(matrices[:, :3, :3]) < 0, -1.0, 1.0)
+    turns = matrices[:, :3, :3] / torch.where(scale.abs() < 1e-12, 1e-12, scale)[:, None, :]
+    quats = np.stack([_matrix_quat(turn) for turn in turns.numpy()]) if len(turns) else np.zeros((0, 4))
+    return {"TRANSLATION": out.add_accessor(matrices[:, :3, 3].float().numpy()),
+            "ROTATION": out.add_accessor(quats.astype(np.float32)),
+            "SCALE": out.add_accessor(scale.float().numpy())}
 
 
 def _write_animations(out: GltfBuild, model: Model3D) -> None:
@@ -2801,12 +2839,13 @@ def _morph_track(out: GltfBuild, model: Model3D, track: dict, samplers: list, ch
         channels.append({"sampler": sampler_index, "target": {"node": node, "path": "weights"}})
 
 
-def build(model: Model3D, embed_images: bool = True) -> GltfBuild:
+def build(model: Model3D, embed_images: bool = True, influences: int = 4) -> GltfBuild:
     """Assemble a glTF document for a model.
 
     Args:
         model: The model.
         embed_images: Store images in the binary buffer; False keeps them as separate files.
+        influences: Joints one vertex is moved by at most. Many programs read no more than 4.
 
     Returns:
         The assembled document.
@@ -2841,10 +2880,13 @@ def build(model: Model3D, embed_images: bool = True) -> GltfBuild:
             continue
         skinned = skin_index is not None and part.joints is not None and part.weights is not None
         mesh = _write_part(out, part, skeleton.count if skeleton is not None else 0,
-                           skin_index if skinned else None)
+                           skin_index if skinned else None, influences)
         node: dict = {"name": part.name or "part", "mesh": mesh}
         if skinned:
             node["skin"] = skin_index
+        elif part.instances is not None:
+            node["extensions"] = {"EXT_mesh_gpu_instancing": {"attributes": _write_places(out, part.instances)}}
+            out.add_extension_used("EXT_mesh_gpu_instancing")
         nodes.append(node)
         out.part_meshes.append(mesh)
         out.part_nodes.append(len(nodes) - 1)
@@ -2864,12 +2906,13 @@ def build(model: Model3D, embed_images: bool = True) -> GltfBuild:
     return out
 
 
-def write(model: Model3D, binary: bool = True) -> bytes:
+def write(model: Model3D, binary: bool = True, influences: int = 4) -> bytes:
     """Write a model as one glTF file.
 
     Args:
         model: The model.
         binary: True writes a ``.glb``; False writes a self-contained ``.gltf``.
+        influences: Joints one vertex is moved by at most.
 
     Returns:
         The file's bytes.
@@ -2877,5 +2920,5 @@ def write(model: Model3D, binary: bool = True) -> bytes:
     Raises:
         GltfError: The model holds data that cannot be written.
     """
-    assembled = build(model, embed_images=True)
+    assembled = build(model, embed_images=True, influences=influences)
     return assembled.to_glb() if binary else assembled.to_embedded_gltf()

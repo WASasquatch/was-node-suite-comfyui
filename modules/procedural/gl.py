@@ -234,6 +234,9 @@ FRAME_SECONDS = 60
 #: Pixels across the smallest part of a canvas drawn by itself.
 SMALLEST = 8
 
+#: Places a shader answers in one row of a picture.
+ANSWERED = 2048
+
 #: Internal formats, transfer formats and types of a drawn field.
 _FORMS = {VALUE: ("GL_R32F", "GL_RED", 1), VECTOR: ("GL_RGBA32F", "GL_RGBA", 4), COLOR: ("GL_RGBA16F", "GL_RGBA", 4)}
 _FINE = ("GL_RGBA32F", "GL_RGBA", 4)
@@ -837,7 +840,28 @@ class Drawer:
             gl.glActiveTexture(gl.GL_TEXTURE0 + unit)
             gl.glBindTexture(gl.GL_TEXTURE_2D, handed[index])
             gl.glUniform1i(gl.glGetUniformLocation(program, name), unit)
-        run, values = self.run, [self.run.number(each) for each in parts["controls"]]
+        self._told(program, made, parts["controls"], width, height)
+        try:
+            self._in_parts(card, program, made.text, target, stopped, spot, width, height)
+        finally:
+            card.into(target, width, height)
+            gl.glFramebufferTexture2D(gl.GL_FRAMEBUFFER, gl.GL_COLOR_ATTACHMENT0 + 1, gl.GL_TEXTURE_2D, 0, 0)
+            gl.glDrawBuffers(1, [gl.GL_COLOR_ATTACHMENT0])
+            gl.glDisable(gl.GL_SCISSOR_TEST)
+        step = card.program(TAKE)
+        out = card.texture(width, height, _FORMS[COLOR], True, repeat)
+        gl.glUseProgram(step)
+        card.bind(step, 0, target)
+        gl.glUniform4f(gl.glGetUniformLocation(step, "B"), float(parts["opaque"]), 0, 0, 0)
+        card.into(out, width, height)
+        card.go()
+        card.drop([*spare, target])
+        return out, width, height
+
+    def _told(self, program, made, controls, width, height):
+        """Hand a foreign shader its clock, its sizes and its controls."""
+        gl = _card().gl
+        run, values = self.run, [self.run.number(each) for each in controls]
         gl.glUniform2f(gl.glGetUniformLocation(program, "was_size"), width, height)
         for name, sort, meaning in made.numbers:
             read = {"time": (run.seconds,), "frame": (run.frame,), "size": (width, height, 1.0, 1.0),
@@ -860,22 +884,49 @@ class Drawer:
                 if count is None:
                     raise ValueError(f"the shader asks for `{name[:30]}`, a {sort}, which cannot be handed to it")
                 getattr(gl, f"glUniform{count}f")(place, *read[:count])
+
+    def answered(self, made, controls, points):
+        """What a foreign shader answers at places in space.
+
+        Args:
+            made: The shader, which reads its places from its first picture, one for each pixel.
+            controls: Fields it reads as numbers.
+            points: ``(count, 3)`` places.
+
+        Returns:
+            ``(count, 4)`` on the processor.
+        """
+        card, gl, count = _card(), _card().gl, int(points.shape[0])
         try:
-            self._in_parts(card, program, made.text, target, stopped, spot, width, height)
+            program = card.program(made.text)
+        except NoShader as error:
+            raise ValueError(f"the shader does not compile: {tidied(error)}") from None
+        self.room = self.room or card.room()
+        width, height = min(count, ANSWERED), -(-count // ANSWERED)
+        held = np.zeros((height * width, 4), np.float32)
+        held[:count, :3] = points.to(torch.float32).cpu().numpy()
+        places = card.texture(width, height, _FORMS[VECTOR], False, pixels=held.reshape(height, width, 4))
+        target = card.texture(width, height, _FORMS[VECTOR], False)
+        stopped, spot = (card.texture(width, height, ("GL_R8", "GL_RED", 1), False) for _ in range(2))
+        try:
+            gl.glUseProgram(program)
+            for unit, (name, _) in enumerate(made.pictures):
+                gl.glActiveTexture(gl.GL_TEXTURE0 + unit)
+                gl.glBindTexture(gl.GL_TEXTURE_2D, places)
+                gl.glUniform1i(gl.glGetUniformLocation(program, name), unit)
+            self._told(program, made, controls, width, height)
+            try:
+                self._in_parts(card, program, made.text, target, stopped, spot, width, height)
+            finally:
+                card.into(target, width, height)
+                gl.glFramebufferTexture2D(gl.GL_FRAMEBUFFER, gl.GL_COLOR_ATTACHMENT0 + 1, gl.GL_TEXTURE_2D, 0, 0)
+                gl.glDrawBuffers(1, [gl.GL_COLOR_ATTACHMENT0])
+                gl.glDisable(gl.GL_SCISSOR_TEST)
+            read = np.empty((height * width, 4), np.float32)
+            gl.glReadPixels(0, 0, width, height, gl.GL_RGBA, gl.GL_FLOAT, read)
         finally:
-            card.into(target, width, height)
-            gl.glFramebufferTexture2D(gl.GL_FRAMEBUFFER, gl.GL_COLOR_ATTACHMENT0 + 1, gl.GL_TEXTURE_2D, 0, 0)
-            gl.glDrawBuffers(1, [gl.GL_COLOR_ATTACHMENT0])
-            gl.glDisable(gl.GL_SCISSOR_TEST)
-        step = card.program(TAKE)
-        out = card.texture(width, height, _FORMS[COLOR], True, repeat)
-        gl.glUseProgram(step)
-        card.bind(step, 0, target)
-        gl.glUniform4f(gl.glGetUniformLocation(step, "B"), float(parts["opaque"]), 0, 0, 0)
-        card.into(out, width, height)
-        card.go()
-        card.drop([*spare, target])
-        return out, width, height
+            card.drop([places, target, stopped, spot])
+        return torch.from_numpy(read[:count])
 
     def _in_parts(self, card, program, text, target, stopped, spot, width, height):
         """Draw a foreign shader whole, and again in smaller parts wherever its pixels need more work than that allows.
@@ -1108,6 +1159,21 @@ def compiles(text: str) -> str:
     except NoShader as error:
         return tidied(error)
     return ""
+
+
+def answered(run: Run, made, controls, points):
+    """What a foreign shader answers at ``(count, 3)`` places, as ``(count, 4)`` on the run's device.
+
+    Raises:
+        ValueError: The shader is wrong or too slow, or this machine cannot run shaders.
+    """
+    if not available():
+        raise ValueError("this machine cannot run shaders: ComfyUI's own shader support did not start. ComfyUI's log "
+                         "names the reason")
+    if run.drawer is None:
+        run.drawer = Drawer(run)
+    parts = [on_thread(run.drawer.answered, made, controls, part) for part in points.split(ANSWERED * 1024)]
+    return torch.cat(parts).to(run.device)
 
 
 def _let_go(names: list) -> None:

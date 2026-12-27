@@ -27,7 +27,7 @@ import torch
 from ..model3d.scene import Part, Polygons
 from . import device as mesh_device
 from . import topology
-from .arrays import MORPH_PREFIX, TriMesh, from_part, sparse_skin, to_part
+from .arrays import MORPH_PREFIX, SKIN_INFLUENCES, TriMesh, from_part, sparse_skin, to_part
 
 #: Schemes `subdivide` offers.
 SCHEMES = ("loop", "catmull_clark", "midpoint")
@@ -338,7 +338,7 @@ def apply_stencil(stencil: Stencil, values: torch.Tensor) -> torch.Tensor:
 
 def blend_skin(joints: torch.Tensor, weights: torch.Tensor, rows: torch.Tensor, cols: torch.Tensor,
                values: torch.Tensor, count: int, joint_count: int,
-               influences: int = 4) -> tuple[torch.Tensor, torch.Tensor]:
+               influences: int = SKIN_INFLUENCES) -> tuple[torch.Tensor, torch.Tensor]:
     """Skin of new vertices made as weighted sums of old vertices' skin.
 
     Args:
